@@ -33,6 +33,7 @@
 #include "devices/ecat_serial_bridge.h"
 #include "ecat_config.h"
 #include "ecat_startcheck.h"
+#include "ecat_syncs.h"
 
 static void lcec_guard_event(struct lcec_master *master, int state, unsigned al_states);
 
@@ -1465,6 +1466,35 @@ int rtapi_app_main(void) {
         if (ecrt_slave_config_pdos(slave->config, EC_END, slave->sync_info)) {
           rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "fail to configure slave %s.%s\n", master->name, slave->name);
           goto fail2;
+        }
+        // PDOs the SII puts on a mailbox sync manager (not standard) are taken
+        // out, and the event log says so (ecat_syncs.h); needs the master's
+        // ecrt_master_get_sync_manager (1.6)
+        if (ecrt_master_get_sync_manager != NULL) {
+          uint8_t configured[EC_MAX_SYNC_MANAGERS], clear[2];
+          unsigned default_pdos[2] = {0, 0};
+          int n_configured = 0, i;
+          for (const ec_sync_info_t *sm = slave->sync_info;
+               sm->index != (uint8_t)EC_END && n_configured < EC_MAX_SYNC_MANAGERS; sm++) {
+            configured[n_configured++] = sm->index;
+          }
+          for (i = 0; i < 2; i++) {
+            ec_sync_info_t sync;
+            if (ecrt_master_get_sync_manager(master->master, slave->index, i, &sync) == 0) default_pdos[i] = sync.n_pdos;
+          }
+          int n_clear = ecat_syncs_to_clear(configured, n_configured, default_pdos, clear);
+          for (i = 0; i < n_clear; i++) {
+            char text[ECAT_TEXT_LEN];
+            if (ecrt_slave_config_pdo_assign_clear(slave->config, clear[i])) {
+              rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "fail to clear SM%d of slave %s.%s\n", clear[i], master->name, slave->name);
+              goto fail2;
+            }
+            snprintf(text, sizeof(text), "slave %d (%s): its SII assigns %u PDO%s to SM%d, the mailbox "
+                     "(not standard: 0xFF means not assigned); they are not used",
+                     slave->index, slave->name, default_pdos[clear[i]], default_pdos[clear[i]] == 1 ? "" : "s", clear[i]);
+            if (master->events != NULL) ecat_events_text(master->events, 6, text);
+            rtapi_print("[INFO] " LCEC_MSG_PFX "%s\n", text);
+          }
         }
       }
 

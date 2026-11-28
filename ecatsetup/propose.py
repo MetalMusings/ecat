@@ -328,6 +328,13 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
     elif esi_dev and esi_dev.profile in PROFILE_NAMES:
         p.profile, p.profile_source = esi_dev.profile, "ESI"
     p.recognised = p.profile
+    odd = getattr(sii, "mailbox_pdos", None) or []
+    for sm in sorted({x for _, x in odd}):
+        on = ["0x%04X" % i for i, x in odd if x == sm]
+        p.notes.append("the SII assigns PDO%s %s to SM%d, the mailbox (not standard: 0xFF means not "
+                       "assigned); %s taken as not assigned, and ecat leaves SM%d without PDOs" % (
+                           "" if len(on) == 1 else "s", ", ".join(on), sm,
+                           "it is" if len(on) == 1 else "they are", sm))
     if profile is not None:
         wanted = {"cia402": 402, "mdp": 5001, "generic": None}[profile]
         if wanted != p.profile:

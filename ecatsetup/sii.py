@@ -82,6 +82,7 @@ class Sii:
     sync_managers: list = field(default_factory=list)
     pdos: list = field(default_factory=list)
     dc_modes: list = field(default_factory=list)
+    mailbox_pdos: list = field(default_factory=list)   # [(PDO index, SM)] the SII put on a mailbox SM
 
     @property
     def has_coe(self):
@@ -166,4 +167,12 @@ def parse(data):
                  _desc) = struct.unpack_from("<IIIhHhBB", body, i * 24)
                 sii.dc_modes.append(DcMode(_string(strings, name_idx), assign,
                                            cycle0, shift0, s0f, shift1, s1f))
+    # a PDO on a mailbox sync manager is not assigned: a Lichuan LC10E's SII puts
+    # its optional PDOs on SM0 where 0xFF belongs (the component gives the mailbox
+    # no PDOs either, component/ecat_syncs.h)
+    mailbox = {m.index for m in sii.sync_managers if m.type.startswith("mailbox")}
+    for pdo in sii.pdos:
+        if pdo.sm in mailbox:
+            sii.mailbox_pdos.append((pdo.index, pdo.sm))
+            pdo.sm = None
     return sii

@@ -103,6 +103,38 @@ class TestPropose(unittest.TestCase):
         self.assertTrue(any("DC is optional" in n for n in p.notes))
         self.assertEqual(len(p.settings), 10)
 
+    def test_a_pdo_on_a_mailbox_sync_manager_is_not_assigned(self):
+        # a Lichuan LC10E's SII (forum, 2026-11-28): optional PDOs on SM0, the
+        # mailbox, where 0xFF ("not assigned") belongs
+        import struct
+
+        def cat(ctype, body):
+            if len(body) % 2:
+                body += b"\0"
+            return struct.pack("<HH", ctype, len(body) // 2) + body
+
+        def pdo(index, sm, entries):
+            return struct.pack("<HBBBBH", index, len(entries), sm, 0, 0, 0) + b"".join(
+                struct.pack("<HBBBBH", i, sub, 0, 0x07, bits, 0) for i, sub, bits in entries)
+        header = bytearray(128)
+        struct.pack_into("<IIII", header, 0x10, 0x766, 0x402, 1, 0)
+        syncm = b"".join(struct.pack("<HHBBBB", a, n, c, 0, 1, t) for a, n, c, t in (
+            (0x1000, 128, 0x26, 1), (0x1100, 128, 0x22, 2), (0x1200, 7, 0x64, 3), (0x1300, 11, 0x20, 4)))
+        data = bytes(header) + cat(sii.CAT_SYNCM, syncm) \
+            + cat(sii.CAT_RXPDO, pdo(0x1600, 2, [(0x6040, 0, 16)]) + pdo(0x1701, 0, [(0x6040, 0, 16)])) \
+            + cat(sii.CAT_TXPDO, pdo(0x1A00, 3, [(0x6041, 0, 16)]) + pdo(0x1B01, 0, [(0x6041, 0, 16)])) \
+            + struct.pack("<H", sii.CAT_END)
+        s = sii.parse(data)
+        self.assertEqual({p.index: p.sm for p in s.pdos},
+                         {0x1600: 2, 0x1701: None, 0x1A00: 3, 0x1B01: None})
+        # said in the proposal, with the other notes on the device
+        p = propose.propose({"position": 1, "dc": False}, s, coe.Dictionary())
+        self.assertTrue(any("PDOs 0x1701, 0x1B01 to SM0, the mailbox (not standard" in n
+                            for n in p.notes), p.notes)
+        # a standard SII says nothing of it
+        p = propose.propose({"position": 1, "dc": False}, self.cia402_sii([]), coe.Dictionary())
+        self.assertFalse(any("mailbox" in n for n in p.notes), p.notes)
+
     def cia402_sii(self, tx_entries):
         s = sii.Sii(0xA88, 0xA880002, 0x202, 0, 0x04, name="Drive")
         s.pdos = [

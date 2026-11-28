@@ -1033,6 +1033,17 @@ point 4, which is a deliberate act:
 The steps below go through them in order. Stop at the first one that
 explains the fault.
 
+**A device whose SII is not standard.** The SII in the slave's EEPROM says
+which sync manager each PDO belongs to, and 0xFF for one that is not
+assigned. Some devices write 0 there for their optional PDOs (a Lichuan
+LC10E: 0x1701-0x1705 and 0x1B01-0x1B04), which puts them on SM0, the
+mailbox. The master would take them into the process data, and the drive
+stays in SAFEOP with "Synchronization error" (0x001A) or "Sync manager
+watchdog" (0x001B). ecat leaves the mailbox's sync managers without PDOs for
+such a device; the proposal's notes say "the SII assigns PDOs ... to SM0,
+the mailbox (not standard ...)", and the event log has an INFO line for it
+at every start. A device that keeps to the standard is not touched.
+
 ### Step 1: the slave on the bus
 
 1. A master must run. With LinuxCNC stopped, EtherCAT Setup offers to start

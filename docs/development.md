@@ -4512,3 +4512,26 @@ below as before. Sharing posts your notes and settings; a shared or opened file'
 notes are taken *under* yours, headed by where they came from
 (`devicedata.add_notes`), never in their place. Settings keep their fact-by-fact
 review and *Try it*.
+
+## PDOs on a mailbox sync manager (2026-11-28)
+
+From a forum post (an lcec user with a Lichuan LC10E): the drive's SII
+assigns its optional PDOs to SM0 (0 where 0xFF, "not assigned", belongs).
+The master copies the SII's PDO lists into a slave configuration's default
+(`ec_slave_config_load_default_sync_config`, every SM), and
+`ecrt_slave_config_pdos()` replaces only the SMs it is given: SM0 kept nine
+PDOs, the domain became 196 bytes instead of 18, and the drive did not reach
+OP. His fix was empty `<syncManager idx="0"/>` and `idx="1"` in lcec's XML.
+ecat had the same gap.
+
+Not standard, so the fix is kept narrow (the user's wish): the component
+clears SM0/SM1 (`component/ecat_syncs.c`) only when they are below the first
+SM the file configures AND the master's default list has PDOs on them
+(`ecrt_master_get_sync_manager`, master 1.6), and writes an INFO line to the
+event log saying so. The master writes PDO assignments by CoE only from SM2
+on (`fsm_pdo.c`), so nothing is sent to the slave; SM2 and up are never
+cleared. A standard device gets the same calls as before (checked: the
+plasma bus's ECT60s and EaserCAT 7000 have no PDOs on SM0/SM1).
+`sii.parse` takes a PDO on a mailbox SM (by the SII's own SyncM types) as
+not assigned and keeps it in `Sii.mailbox_pdos`; the proposal notes it. Not
+tried on such a device (we have none).
