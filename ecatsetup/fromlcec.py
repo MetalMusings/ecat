@@ -176,7 +176,7 @@ def _glue_line(t, instances):
     """The component's loadrt, or an addf of one of these instances."""
     if t[0] == "loadrt" and len(t) > 1 and t[1] == COMPONENT:
         return True
-    return t[0] == "addf" and len(t) > 1 and any(t[1].startswith(i + ".") for i in instances)
+    return t[0] in ("addf", "initf") and len(t) > 1 and any(t[1].startswith(i + ".") for i in instances)
 
 
 def _find_glue(f):
@@ -457,7 +457,7 @@ def substitute(t, m, gone):
         if not names:
             return t            # count=: the instances cannot be taken out one by one
         return [x if not x.startswith("names=") else "names=" + ",".join(keep) for x in t]
-    if t[0] == "addf" and len(t) > 1 and any(t[1].startswith(i + ".") for i in gone):
+    if t[0] in ("addf", "initf") and len(t) > 1 and any(t[1].startswith(i + ".") for i in gone):
         return None
     if not any(x in m for x in t):
         return t

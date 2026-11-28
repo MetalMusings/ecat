@@ -156,7 +156,9 @@ SHLIBS=$(echo "$SHLIBS" | sed -E 's/(^|, )linuxcnc-uspace [^,]*//g; s/^, //')
 if [ "$SERIES" = 2.9 ]; then
     LINUXCNC_DEP="linuxcnc-uspace (>= 1:$LINUXCNC29_MIN), linuxcnc-uspace (<< 1:2.10~)"
 else
-    LINUXCNC_DEP="linuxcnc-uspace (>= 1:2.10~)"
+    # 2.10.0~pre2 marks 2.10's HAL API change (64-bit pins): a 2.10.0~pre1
+    # package has the old API, and ecat.so does not load in it
+    LINUXCNC_DEP="linuxcnc-uspace (>= 1:2.10.0~pre2)"
 fi
 SHLIBS="$LINUXCNC_DEP${SHLIBS:+, $SHLIBS}"
 

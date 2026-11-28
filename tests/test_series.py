@@ -47,6 +47,18 @@ class TestSeries(unittest.TestCase):
         self.assertIsNone(lcnc_env.parse_series(None))
         self.assertIsNone(lcnc_env.parse_series("master"))
 
+    def test_a_210_from_before_the_hal_api_change(self):
+        # a forum user's 2.10.0~pre1 package: "HAL: ERROR: component -1 not found"
+        for v in ("2.10.0~pre1", "2.10.0-pre1-1234-gabc", "2.10.0~pre0"):
+            self.assertTrue(lcnc_env.before_api_change(v), v)
+        for v in ("2.10.0~pre2", "2.10.0-pre2-436-gb0e7b191b9", "2.10.0~pre10", "2.10.0",
+                  "2.9.4", "2.11.0~pre1", ""):
+            self.assertFalse(lcnc_env.before_api_change(v), v)
+        with mock.patch.object(lcnc_env, "version", return_value="2.10.0~pre1"):
+            self.assertIn("2.10.0~pre2 or newer", lcnc_env.unsupported())
+        with mock.patch.object(lcnc_env, "version", return_value="2.10.0~pre2"):
+            self.assertIsNone(lcnc_env.unsupported())
+
     def test_from_the_run_in_place_tree(self):
         root = os.path.realpath(os.path.join(self.tmp.name, "rip"))
         fake_tree(root)

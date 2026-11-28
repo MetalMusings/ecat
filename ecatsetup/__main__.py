@@ -821,7 +821,17 @@ def import_file(args):
 
 
 def check_file(path, esi_paths=()):
-    """Check a configuration file, then the bus against it. Returns an exit code."""
+    """Check a configuration file, then the bus against it, and that ecat can
+    load in the LinuxCNC in use. Returns an exit code."""
+    from . import lcnc_env
+    code = _check_file(path, esi_paths)
+    bad = lcnc_env.unsupported()
+    if bad:
+        print("Error: %s" % bad)
+    return code or (1 if bad else 0)
+
+
+def _check_file(path, esi_paths=()):
     try:
         cfg = config.load(path)
     except (OSError, yaml.YAMLError) as e:

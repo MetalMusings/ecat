@@ -2040,8 +2040,15 @@ than one master is refused: ecat drives one.
   `#ecatsetup: added`: your HAL files keep their order, comments and signal
   names. A pin taken out leaves the line's other pins on the signal; a line
   with nothing left goes. lcec's own lines (`loadusr lcec_conf`, `loadrt
-  lcec`, `addf lcec.*`) are commented out as always. A `.tcl` HAL file with
+  lcec`, `addf lcec.*`, `initf lcec.activate`) are commented out as always. A `.tcl` HAL file with
   old pins is turned into a `.hal` file, as for a simulation.
+- **Your own `ethercat.hal`.** Many lcec configurations have a HAL file of
+  their own named `ethercat.hal` (or `ethercat-load.hal`), the names of the
+  files EtherCAT Setup writes. Such a file (one without EtherCAT Setup's
+  first line, "Written by EtherCAT Setup") is yours: it is kept as
+  `machine.hal` (`machine-2.hal` ... when that name is taken), changed there
+  as above, and the INI file points to it, between ecat's two files. The
+  old one stays as `ethercat.hal.bak`.
 - **lcec's settings.** lcec wrote its `sdoConfig` values (and modParams,
   through its drivers: [lcec translations](reference.md#lcec-translations))
   at every start. Those the configuration does not have, or has with

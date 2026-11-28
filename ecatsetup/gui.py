@@ -8897,6 +8897,11 @@ class MainWindow(QMainWindow):
         self.lcnc_label = QLabel("LinuxCNC: " + lcnc_env.describe())
         self.lcnc_label.setToolTip("The LinuxCNC the tests (halrun) and the HAL files' library "
                                    "come from; set `linuxcnc:` in %s" % settings.path())
+        bad = lcnc_env.unsupported()
+        if bad:
+            self.lcnc_label.setText("LinuxCNC: %s: ecat does not load in it" % lcnc_env.describe())
+            self.lcnc_label.setStyleSheet("color: %s" % RED.name())
+            self.lcnc_label.setToolTip(bad)
         self.statusBar().addPermanentWidget(self.lcnc_label)
         self._actions()
         # the start page when there is nothing yet, else where the work is

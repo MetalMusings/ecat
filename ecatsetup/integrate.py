@@ -211,10 +211,37 @@ def user_hal_files(ini_path, postgui=None):
             continue
         for v in ini_all(e, "HAL", key):
             name = v.split()[0] if v.split() else ""
-            if name in (LOAD_FILE, MAIN_FILE) or not name:
+            if not name or is_ours(d, name):
                 continue
             files.append(find_hal_file(d, name))
     return files
+
+
+def is_ours(d, name):
+    """Whether the INI's HAL file `name` (in folder d) is one of ecat's own:
+    named as one and written by EtherCAT Setup, or not written yet. An lcec
+    configuration often has a file of the user's named ethercat.hal: that one
+    is the user's, and Apply gives it another name (OWN_RENAME)."""
+    if name not in (LOAD_FILE, MAIN_FILE):
+        return False
+    try:
+        head = read_text(os.path.join(d, name))[:400]
+    except OSError:
+        return True
+    return HEADER.splitlines()[0] in head
+
+
+# what a file of the user's named as one of ecat's becomes
+OWN_RENAME = {MAIN_FILE: "machine.hal", LOAD_FILE: "machine-load.hal"}
+
+
+def own_rename(d, name):
+    """The free name in d for a file of the user's named `name` (ecat's)."""
+    stem, ext = os.path.splitext(OWN_RENAME[name])
+    new, n = stem + ext, 2
+    while os.path.exists(os.path.join(d, new)):
+        new, n = "%s-%d%s" % (stem, n, ext), n + 1
+    return new
 
 
 def hal_entries(ini_path):
@@ -224,7 +251,7 @@ def hal_entries(ini_path):
     for key in ("HALFILE", "POSTGUI_HALFILE"):
         for v in ini_all(read_ini(ini_path), "HAL", key):
             name = v.split()[0] if v.split() else ""
-            if name in (LOAD_FILE, MAIN_FILE) or not name:
+            if not name or is_ours(d, name):
                 continue
             out.append((v, find_hal_file(d, name), key == "POSTGUI_HALFILE"))
     return out
@@ -1107,12 +1134,13 @@ def _loaded_names(t):
 
 
 def _is_ecat_line(t):
-    """A statement that loads lcec or ecat, or adds their functions."""
+    """A statement that loads lcec or ecat, or adds their functions to a thread."""
     if t[0] == "loadusr" and any("lcec_conf" in x for x in t[1:]):
         return True
     if t[0] == "loadrt" and len(t) > 1 and t[1] in ("lcec", "lcec_uspace", "ecat"):
         return True
-    if t[0] == "addf" and len(t) > 1 and t[1].split(".")[0] in ("lcec", "ecat"):
+    # initf (LinuxCNC 2.10): lcec's lcec.activate, run once at start
+    if t[0] in ("addf", "initf") and len(t) > 1 and t[1].split(".")[0] in ("lcec", "ecat"):
         return True
     return False
 
@@ -1121,6 +1149,8 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
     """What writing the configuration into the INI file's configuration
     would change. Nothing is written. max_counts: see joint_checks()."""
     p = Plan()
+    if lcnc_env.unsupported():
+        p.warnings.append(lcnc_env.unsupported())
     d = os.path.dirname(os.path.abspath(ini_path))
     if not os.path.exists(ini_path):
         p.errors.append("%s does not exist" % ini_path)
@@ -1156,7 +1186,6 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
             p.errors.append("%s is connected to two joints" % j.get("slave"))
         seen.add(j.get("slave"))
     if uses_homecomp(cfg):
-        from . import lcnc_env
         if not lcnc_env.has_module(HOMECOMP):
             p.warnings.append(
                 "a joint homes through %s, but LinuxCNC has no such module (%s): LinuxCNC will "
@@ -1249,6 +1278,20 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
     # lines are commented out there
     virtual = {}             # new .hal path -> its text, for a converted .tcl file
     virtual_from = {}        # new .hal path -> (the .tcl path, its line of each text line)
+    renamed_from = {}        # new .hal path -> the user's file named as one of ecat's
+    for value, path, _ in hal_entries(ini_path):
+        name = os.path.basename(path)
+        if path in hal_files and os.path.dirname(os.path.abspath(path)) == d \
+                and name in (LOAD_FILE, MAIN_FILE):
+            target = os.path.join(d, own_rename(d, name))
+            virtual[target] = read_text(path)
+            renamed_from[target] = path
+            if path in postgui:
+                postgui.add(target)
+            ini_replace[value] = os.path.basename(target)
+            p.notes.append("your %s has the name of a file EtherCAT Setup writes: it is kept as "
+                           "%s (the INI file points to it), and %s becomes ecat's" % (
+                               name, os.path.basename(target), name))
     for path in tcl_files:
         from . import haltcl
         try:
@@ -1307,7 +1350,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
 
     # what the user's files connect, before any change (a converted .tcl file by its .tcl)
     old_sig = signals(hal_files + tcl_files, ini_path)
-    hal_files = hal_files + list(virtual)
+    hal_files = [f for f in hal_files if f not in renamed_from.values()] + list(virtual)
 
     def text_of(path):
         return virtual[path] if path in virtual else read_text(path)
@@ -1321,7 +1364,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
         if path in postgui:
             continue
         try:
-            text = read_hal(path, ini_path)
+            text = read_hal(renamed_from.get(path, path), ini_path)
         except OSError:
             continue
         for _, _, t in statements(original(text)):
@@ -1442,7 +1485,12 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
             p.notes.append("%s is copied into the configuration folder and changed there; "
                            "LinuxCNC's own file is not" % os.path.basename(path))
             continue
-        if path in virtual:
+        if path in renamed_from:
+            n = len(hit)
+            p.changes.append(FileChange(path, "new", "", new, "your %s under a new name, %d line%s "
+                                        "commented out" % (os.path.basename(renamed_from[path]), n,
+                                                           "" if n == 1 else "s")))
+        elif path in virtual:
             tcl, tcl_lines = virtual_from[path]
             n = len(hit)
             p.changes.append(FileChange(path, "new", "", new, "%s as HAL, %d line%s commented out" % (

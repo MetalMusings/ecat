@@ -129,6 +129,25 @@ def series():
             or parse_series(version()) or (2, 10))
 
 
+def before_api_change(v=None):
+    """True for a LinuxCNC 2.10 from before its HAL API change (2.10.0~pre0
+    and ~pre1: 32-bit pins, hal_export_funct with uses_fp up to April 2026).
+    ecat's 2.10 build cannot load in it ("HAL: ERROR: component -1 not
+    found"), and its 2.9 layer does not fit it either."""
+    import re
+    v = version() if v is None else v
+    return bool(re.match(r"\s*2\.10\.0[~-]pre[01]\b", v or ""))
+
+
+def unsupported():
+    """What is wrong with the LinuxCNC in use for ecat, or None."""
+    if before_api_change():
+        return ("LinuxCNC %s is a 2.10 from before the HAL API change of 2.10.0~pre2: ecat does "
+                "not load in it (\"HAL: ERROR: component -1 not found\"). Update LinuxCNC to "
+                "2.10.0~pre2 or newer, or use LinuxCNC 2.9 with ecat's 2.9 package" % version())
+    return None
+
+
 def wide_pins(s=None):
     """True when HAL's integer pins have 64 bits (2.10 and later); s: a
     series, else the one in use."""

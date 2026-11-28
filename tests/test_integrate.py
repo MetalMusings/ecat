@@ -753,6 +753,55 @@ class TestFromSimulation(Folder):
 
 
 @unittest.skipIf(shutil.which(haltcl.TCLSH) is None, "tclsh is not installed")
+class TestOwnFileNamedAsOurs(Folder):
+    """An lcec configuration's own ethercat.hal (motmod, kinematics, lcec) is
+    the user's file, not ecat's: it is kept under another name (a forum
+    user's, 2026-11-28: Apply replaced it, and LinuxCNC lost motmod)."""
+
+    def setUp(self):
+        super().setUp()
+        self.write("machine.ini", INI.replace("HALFILE = machine.hal\nHALFILE = LIB:basic.hal\n",
+                                              "HALFILE = ethercat.hal\n"))
+        os.remove(os.path.join(self.dir.name, "machine.hal"))
+        self.write("ethercat.hal", MACHINE + "initf lcec.activate servo-thread\n")
+
+    def plan(self):
+        c = cfg()
+        integrate.set_joint(c, 0, "x", 100.0)
+        integrate.set_joint(c, 1, "y", 50.0)
+        p = integrate.plan(self.ini, c)
+        self.assertEqual(p.errors, [])
+        return c, p
+
+    def test_kept_as_machine_hal(self):
+        self.assertFalse(integrate.is_ours(self.dir.name, "ethercat.hal"))
+        self.assertIn(os.path.join(self.dir.name, "ethercat.hal"), integrate.user_hal_files(self.ini))
+        c, p = self.plan()
+        self.assertEqual([(ch.name, ch.kind) for ch in p.changes], [
+            ("machine.hal", "new"), ("ethercat-load.hal", "new"), ("ethercat.hal", "change"),
+            ("machine.ini", "change")])
+        integrate.apply(p)
+        mine = self.read("machine.hal")
+        # motion's lines stay, lcec's go (initf too: LinuxCNC 2.10's)
+        self.assertIn("\nloadrt [EMCMOT]EMCMOT servo_period_nsec", mine)
+        self.assertIn("\naddf motion-command-handler servo-thread", mine)
+        self.assertIn(integrate.COMMENT + "loadrt lcec\n", mine)
+        self.assertIn(integrate.COMMENT + "initf lcec.activate servo-thread\n", mine)
+        self.assertTrue(self.read("ethercat.hal").startswith(integrate.HEADER))
+        self.assertTrue(integrate.is_ours(self.dir.name, "ethercat.hal"))
+        hal = [x.split("=", 1)[1].strip() for x in self.read("machine.ini").splitlines()
+               if x.startswith("HALFILE")]
+        self.assertEqual(hal, ["ethercat-load.hal", "machine.hal", "ethercat.hal"])
+        # written again: nothing more to rename, nothing changes
+        _, p = self.plan()
+        self.assertEqual(p.changes, [])
+
+    def test_a_taken_name_is_not_overwritten(self):
+        self.write("machine.hal", "# something else\n")
+        _, p = self.plan()
+        self.assertIn("machine-2.hal", [ch.name for ch in p.changes])
+
+
 class TestTclConverted(Folder):
     """A .tcl HALFILE that connects pins ethercat.hal connects now is turned into a
     .hal file (the Tcl run once), and the lines are commented out there."""

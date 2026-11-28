@@ -2424,7 +2424,11 @@ EtherCAT Setup (`ecatsetup/`):
 
 Packaging and docs:
 
-12. DONE: `scripts/build-deb.sh`: `Depends: linuxcnc-uspace (>= 1:2.10~)`,
+12. DONE: `scripts/build-deb.sh`: `Depends: linuxcnc-uspace (>= 1:2.10~)`
+    (since 2026-11-28 `>= 1:2.10.0~pre2`: a forum user's `2.10.0~pre1` package,
+    from before the HAL API change, took the package and ecat did not load,
+    "HAL: ERROR: component -1 not found"; `lcnc_env.unsupported()` says so in
+    the window, `--check` and Apply),
     version 0.12 (the break). (Up to 0.16 also `LINUXCNC_LIBDIR=/usr/lib`
     for the run path to liblinuxcnchal; since then `ecat.so` is not linked to
     that library at all: HAL and RTAPI come from hal_lib.so and rtapi_app, as

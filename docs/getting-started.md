@@ -43,7 +43,9 @@ gone at the next boot).
 
 ## Install
 
-ecat needs LinuxCNC 2.9 (2.9.4 or newer) or 2.10, and the userspace master
+ecat needs LinuxCNC 2.9 (2.9.4 or newer) or 2.10 (2.10.0~pre2 or newer: a
+`2.10.0~pre1` is from before 2.10's HAL API change, and ecat does not load in
+it, "HAL: ERROR: component -1 not found"), and the userspace master
 `linuxcnc-ethercat-uspace` (1.7 or newer, from the
 [releases](https://github.com/MetalMusings/ethercat/releases) of the master).
 Both are for Debian 12 or 13. Install the master first:
