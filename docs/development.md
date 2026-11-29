@@ -4459,10 +4459,17 @@ at 500 us with no drive enabled, for 5 minutes each time. The ESC error counters
 | Idle master, 60 s | PREOP | - | - / 0 | all 0 |
 | Plasma file (slave 4 not in it) | PREOP | 1 | 1 / 2 | slave 4 port 0: 1 invalid frame, 1 RX error, 1 processing-unit error; slaves 0-3: 1 forwarded error on port 1 |
 | Plasma file + slave 4 (`--update`) | OP | 0 | 0 / 0 | all 0 |
+| The same, 20 min, `stress-ng` (cpu 4, vm 2, io 2) and an SDO read of slave 4 every second | OP | 1 | 1 / 2 | the same pattern: slave 4 port 0 one invalid frame + one processing-unit error, slaves 0-3 one forwarded error |
 
 Turn-around was 2 in both runs. The one error in the second run came in at slave 4's
 port 0: the link from slave 3, or the card's PHY. Every slave before it counted the
-error as forwarded. That is far from the bursts of 2026-11-28, which came every 3 s.
+error as forwarded. That is far from the bursts of 2026-11-28, which came every 3 s. In the 20-minute run the
+lost frame was the cyclic datagram ("SKIPPED 1 time"). At about the same time one of the
+1165 SDO reads failed: "Received upload response for wrong SDO (0x1C32:0B, requested:
+0x1000:00)". That was most likely the mailbox catching up after the same frame. So one
+error comes every 5 to 20 minutes, always at slave 4's port 0. The next step is with the
+user: swap the cable between slaves 3 and 4. If the errors stay at slave 4's port 0 after
+that, the card is the cause; if they move away from it, the old cable was.
 The counters on slaves 0-3 were saturated (0xff) from older tests before they were
 cleared. Saturated counters say nothing about the present, so clear them before
 reading.
