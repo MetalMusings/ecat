@@ -4445,6 +4445,28 @@ at all) is told apart from one that only leaves doubt (unknown methods: all may 
 tried). Switch rows belong to the Switches card also when the goal is limit switches
 without homing.
 
+## The EaserCAT 3000 back on the bus (2026-11-29)
+
+On 2026-11-28 the test card at position 4 gave "working counter zero" every few
+seconds and then dropped the whole bus, and was unplugged. On 2026-11-29 the user put
+it back. It now answers as 0xD0BED1D0/0x00003402 "EaserCAT 3000 CiA402": its own
+four-axis firmware, not the a6-sim-2 simulation. The plasma bus was run in halrun
+at 500 us with no drive enabled, for 5 minutes each time. The ESC error counters
+(0x300-0x313) were cleared after OP and read at the end.
+
+| Run | Slave 4 | Bad cycles | Frames lost (component / master) | ESC counters |
+|---|---|---|---|---|
+| Idle master, 60 s | PREOP | - | - / 0 | all 0 |
+| Plasma file (slave 4 not in it) | PREOP | 1 | 1 / 2 | slave 4 port 0: 1 invalid frame, 1 RX error, 1 processing-unit error; slaves 0-3: 1 forwarded error on port 1 |
+| Plasma file + slave 4 (`--update`) | OP | 0 | 0 / 0 | all 0 |
+
+Turn-around was 2 in both runs. The one error in the second run came in at slave 4's
+port 0: the link from slave 3, or the card's PHY. Every slave before it counted the
+error as forwarded. That is far from the bursts of 2026-11-28, which came every 3 s.
+The counters on slaves 0-3 were saturated (0xff) from older tests before they were
+cleared. Saturated counters say nothing about the present, so clear them before
+reading.
+
 ## lcec's translations apart from the device files (2026-11-28)
 
 The quirk files' `lcec` key (lcec's per-product drivers: type names, modParams,
