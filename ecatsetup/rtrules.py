@@ -490,6 +490,10 @@ def evidence(inv, run=None):
             "irq": row["irq"], "name": name, "chip": row.get("chip", ""), "affinity": aff,
             "affinity_text": rtcheck.list_text(aff), "on_rt": on_rt, "rate_rt": rate, "key": key,
             "nic": nic, "io_nic": nic in io_nics if nic else False,
+            # the card's interrupt has no thread of its own (see rtcheck.rx_handling)
+            "nic_unthreaded": bool(nic) and any(
+                x["name"] == nic and x.get("irq_threaded") is False and not x.get("napi_threaded")
+                for x in d.get("nics") or []),
             # MSI-X queue vectors spread one per CPU are managed by the kernel:
             # their affinity cannot be written (isolcpus=managed_irq keeps them off)
             "managed": bool(re.search(r"-(TxRx|rx|tx|txrx|fp|comp)-?\d+$|^nvme\d+q\d+", name)) and len(aff) == 1,
@@ -507,7 +511,12 @@ def evidence(inv, run=None):
                      "aspm_on": any((x.get("aspm") or {}).values()),
                      "default_route": x["name"] == d.get("default_route"),
                      "up": x.get("operstate") == "up",
-                     "rx_drops": dict(x.get("rx_drops") or {})})
+                     "rx_drops": dict(x.get("rx_drops") or {}),
+                     # its interrupt has no thread (None: not known); threaded NAPI
+                     "irq_threaded": x.get("irq_threaded"), "napi_threaded": x.get("napi_threaded"),
+                     "napi_prio": x.get("napi_prio"),
+                     "irqs_text": ", ".join(x.get("irqs") or []) or "?",
+                     "irq_on_rt": any(i["on_rt"] for i in irqs if i["nic"] == x["name"])})
     ctx["nics"] = nics
     return ctx
 

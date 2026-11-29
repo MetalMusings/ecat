@@ -189,20 +189,33 @@
         ruled-out: {nic: {name: enp2s0}, hal_running: true, nic_irq_on_rt: true}
         not checked: {nic: {name: enp2s0}, hal_running: false, nic_irq_on_rt: false}
 
-    - id: nic-realtek
-      title: The EtherCAT card is a Realtek card (r8169)
-      possible: "nic and nic.driver == 'r8169'"
-      ruled-out: "nic and nic.driver and nic.driver != 'r8169'"
+    - id: nic-softirq
+      title: The EtherCAT card's received frames are handled at normal priority
+      likely: "nic and rt and nic.irq_threaded == False and not nic.napi_threaded and not (rt_isolated and nic_irq_on_rt)"
+      possible: "nic and nic.driver == 'r8169' and nic.irq_threaded is None"
+      ruled-out: "nic and (nic.irq_threaded or nic.napi_threaded or (rt_isolated and nic_irq_on_rt))"
       evidence: >
-        {nic_name} uses r8169: often reported on the LinuxCNC forum for late frames;
-        it can do only the raw transport
-      check: "ethtool -i <card> names the driver"
+        {nic_name}'s interrupt has no thread of its own ({nic.driver}) and NAPI is not
+        threaded: its frames are received in ksoftirqd, at normal priority, behind the
+        desktop
+      check: >
+        The Timing tab (rule ethercat-nic-softirq), or: grep {nic_name} /proc/interrupts
+        gives the IRQ, and ps -eo comm | grep irq/<that IRQ> shows no thread for it
       fix: >
-        When the causes above are ruled out: a card with an Intel chip (igb, igc,
-        e1000e) and the transport xdp-native.
+        Measured on a Realtek card (r8169) at 500 us: about 50 bad cycles a second this
+        way. Isolate a CPU for the servo thread and set master irq-cpu to it (the Master
+        page): none. Without an isolated CPU, threaded NAPI at real-time priority (echo 1 >
+        /sys/class/net/{nic_name}/threaded; chrt -f -p 50 on napi/{nic_name}-...): far
+        fewer, with a turn-around of three cycles. Or a driver or card whose interrupt is
+        threaded (Realtek's r8168, a card with an Intel chip).
+      look: timing
       tests:
-        possible: {nic: {name: enp1s0, driver: r8169}, nic_name: enp1s0}
-        ruled-out: {nic: {name: enp1s0, driver: igc}, nic_name: enp1s0}
+        likely: {nic: {name: eno1, driver: r8169, irq_threaded: false, napi_threaded: false}, nic_name: eno1,
+                 rt: true, rt_isolated: false, nic_irq_on_rt: false}
+        possible: {nic: {name: eno1, driver: r8169, irq_threaded: null, napi_threaded: null}, nic_name: eno1,
+                   rt: true, rt_isolated: false, nic_irq_on_rt: null}
+        ruled-out: {nic: {name: enp2s0, driver: igc, irq_threaded: true, napi_threaded: false}, nic_name: enp2s0,
+                    rt: true, rt_isolated: true, nic_irq_on_rt: true}
         not checked: {nic: null}
 
     - id: cable

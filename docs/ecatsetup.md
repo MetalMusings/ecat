@@ -134,7 +134,12 @@ until then: enough to try slaves on their own with the workbench), **Network car
 leaves them where the system put them). The line under them gives the recommendation for this computer,
 with *Use the recommendation*: the interrupts on the CPU isolated for real time (`isolcpus=`, where the
 servo thread runs; marked "recommended" in the list), the master's own threads not bound (they do no
-work in the servo cycle); without an isolated CPU, neither pinned and **Distributed clocks**: whether to use them, *Who sets the time*
+work in the servo cycle); without an isolated CPU, neither pinned. An amber line under it says when the
+card's interrupt has **no thread of its own** (a Realtek card with `r8169` on a PREEMPT_RT kernel): its
+frames are then received at normal priority, behind the desktop, and some come back too late. Measured on
+such a card at 500 us: about 50 bad cycles a second; none with the interrupts pinned on the isolated CPU;
+pinning them on a CPU that is not isolated did not help. See [A card whose interrupt has no
+thread](#a-card-whose-interrupt-has-no-thread). And **Distributed clocks**: whether to use them, *Who sets the time*
 (the slaves follow the servo thread, or the servo thread follows the
 reference clock, which is recommended; the fields of the other choice are
 greyed out), how often the reference clock is synchronised (choosing "the
@@ -4051,7 +4056,7 @@ on its evidence: what the computer is, or what came with the late cycles.
 | Kernel | PREEMPT_RT, a virtual machine; isolated CPUs (`isolcpus`): none, one isolated but used by no real-time thread and not sharing its core (`isolcpus=1,2,3` with the threads on 3 and 1 its sibling: `isolcpus=1,3` frees CPU 2 for the rest), the `managed_irq` flag; `irqaffinity`, irqbalance; `nohz_full`, `rcu_nocbs`; memory statistics, timer migration, transparent huge pages; signals between CPUs (RES, CAL, TLB, IWI) that came with late cycles |
 | Processor | hyperthread sibling not isolated, deep idle states, frequency governor, turbo, heat throttling, battery, SMIs (as root) |
 | Devices | interrupts on the real-time CPU (USB, wireless, any other), ACPI GPE storms, Intel graphics power states, sound card and NVMe power saving, PCIe ASPM |
-| Network | the I/O card's interrupt on the real-time CPU (EtherCAT: *Network card's interrupts*; Mesa: moved at run time), coalescing (`rx-usecs`) on a Mesa card, EEE on the I/O card, the I/O card also carrying the LAN, NetworkManager on the Mesa card, Realtek r8169 with Mesa, ethtool missing |
+| Network | the I/O card's interrupt on the real-time CPU (EtherCAT: *Network card's interrupts*; Mesa: moved at run time), EtherCAT's card handling its frames at normal priority (its interrupt without a thread, no isolated CPU), coalescing (`rx-usecs`) on a Mesa card, EEE on the I/O card, the I/O card also carrying the LAN, NetworkManager on the Mesa card, Realtek r8169 with Mesa, ethtool missing |
 | LinuxCNC | too little of the period left, a HAL function taking much of it, a tight base thread, measured without load |
 
 The same from a terminal: `ecatsetup --rt-check <machine>.ini --improve`
@@ -4064,6 +4069,45 @@ undone); on turner, one kernel parameter at a time taken away and found
 again; and by a user alone on a Mesa Ethernet computer with LinuxCNC 2.9.4,
 from the window only. That test gave the stress-ng and ethtool messages and
 the rules for unused isolated CPUs and the Mesa card's interrupt.
+
+### A card whose interrupt has no thread
+
+On a PREEMPT_RT kernel every interrupt gets a thread of its own, at
+real-time priority (`irq/<number>-<card>`, FIFO 50), unless the card's driver
+asks for none. `r8169`, the driver of Realtek's RTL8111/8168 cards (common on
+the board of an AMD computer), does. The card's received frames are then
+handled in `ksoftirqd`, at normal priority, on the CPUs the desktop uses. Now
+and then a frame is handled after the next cycle has begun: the master
+reports *skipped*, *unmatched* and *timed-out* datagrams, the working counter
+is zero, and the drives fall out of "Operation enabled". The servo thread
+itself can be on time: a latency test does not show it, as it sends no frames.
+
+The Timing tab (rule `ethercat-nic-softirq`), the Master page and the event
+log's *What this means* say so. Measured on the plasma cutter's bus (three
+ECT60 and an I/O board, 500 us, raw transport, 60 s at rest and 120 s under
+`stress-ng`, 2026-11-29), with the same bus on the computer's Intel card for
+comparison:
+
+| The Realtek card (r8169) | Bad cycles | Turn-around |
+|---|---|---|
+| Interrupts where the system put them | about 50 a second | often 3 |
+| *Network card's interrupts* on a CPU that is not isolated | about 50 a second | often 3 |
+| Threaded NAPI at FIFO 50, no isolated CPU | 0.3 a second | 3 |
+| *Network card's interrupts* on the CPU isolated for the servo thread | none | 2 |
+| (the Intel card, igc, with `xdp-native`) | none | 2 |
+
+What to do, in that order:
+
+1. Isolate a CPU for the servo thread (the Timing tab's kernel findings:
+   `isolcpus`, `nohz_full`, `rcu_nocbs`) and set *Network card's interrupts*
+   on the Master page to it.
+2. Without an isolated CPU: threaded NAPI at real-time priority,
+   `echo 1 > /sys/class/net/<card>/threaded` and then `chrt -f -p 50` on the
+   kernel thread `napi/<card>-...` (both as root, until the next start). Far
+   fewer bad cycles, but three cycles of turn-around.
+3. A driver whose interrupt is threaded (Realtek's own `r8168`, as Debian's
+   `r8168-dkms` package; not tried here), or a card with an Intel chip (igb,
+   igc), which can also do `xdp-native`.
 
 ## Event log and report
 
@@ -4151,7 +4195,7 @@ usual causes, each judged against this computer:
 | Mark | |
 |---|---|
 | likely | This computer has it (EEE on the EtherCAT card, say). What to do is under it. |
-| possible | A known risk is there (a Realtek card), not proof. |
+| possible | A known risk is there (a Realtek card whose interrupt could not be looked at), not proof. |
 | not checked | Nothing here tells; under it, how to find out (the Timing tab, *Examine all*). |
 | ruled out | Checked, and it is not that. |
 
@@ -4174,7 +4218,8 @@ timing or a second user of the card, seldom the cable. The causes looked
 at: the servo thread late (ecat's *servo thread late* events, a turn-around of 3 cycles),
 no PREEMPT_RT kernel, no isolated CPU, EEE on the card, the card also
 carrying the LAN, the card's interrupt not on the real-time CPU (while
-LinuxCNC runs), a Realtek card (`r8169`), and a cable or a slave's power
+LinuxCNC runs), the card's received frames handled at normal priority (its
+interrupt without a thread, such as a Realtek card's with `r8169`), and a cable or a slave's power
 (link down, slaves offline, port error counters).
 
 With the long-term monitoring (and the userspace master 1.7, which counts

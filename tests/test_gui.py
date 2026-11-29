@@ -1865,6 +1865,38 @@ class TestWindow(WindowBase):
                              (3, None))
             m.show_cpu_advice(d)
             self.assertTrue(m.cpu_use.isHidden())
+            # a card whose interrupt has no thread (r8169 on PREEMPT_RT): a warning,
+            # hidden once the interrupts are on the isolated CPU
+            proc = os.path.join(d, "proc")
+            os.makedirs(proc)
+            with open(os.path.join(proc, "interrupts"), "w") as f:
+                f.write("            CPU0\n 138:          5  IR-PCI-MSI-0000:01:00.0    0-edge      enp1s0\n")
+            with open(os.path.join(proc, "version"), "w") as f:
+                f.write("Linux version 6.12.69 #1 SMP PREEMPT_RT\n")
+            m.interface.setEditText("enp1s0")
+            self.assertIn("without a thread of its own", m.rx_text("enp1s0", proc, d))
+            self.assertIn("Pin the interrupts on CPU 3", m.rx_text("enp1s0", proc, d))
+            m.show_cpu_advice(d, proc)
+            self.assertTrue(m.rx_hint.isHidden())          # irq-cpu is 3 already
+            m.irq_cpu.setValue(1)
+            m.show_cpu_advice(d, proc)
+            self.assertFalse(m.rx_hint.isHidden())
+            os.remove(os.path.join(cpu, "isolated"))
+            self.assertIn("Isolate a CPU", m.rx_text("enp1s0", proc, d))
+            self.assertEqual(m.rx_text("enp2s0", proc, d), "")       # no interrupt line: not known
+            # threaded NAPI, or a thread for the interrupt: nothing to say
+            os.makedirs(os.path.join(d, "class", "net", "enp1s0"))
+            with open(os.path.join(d, "class", "net", "enp1s0", "threaded"), "w") as f:
+                f.write("1\n")
+            self.assertEqual(m.rx_text("enp1s0", proc, d), "")
+            with open(os.path.join(d, "class", "net", "enp1s0", "threaded"), "w") as f:
+                f.write("0\n")
+            os.makedirs(os.path.join(proc, "400"))
+            with open(os.path.join(proc, "400", "comm"), "w") as f:
+                f.write("irq/138-enp1s0\n")
+            with open(os.path.join(proc, "400", "stat"), "w") as f:
+                f.write("400 (irq/138-enp1s0) S %s 0 50 1 0 0\n" % " ".join(["0"] * 35))
+            self.assertEqual(m.rx_text("enp1s0", proc, d), "")
 
     def test_sync0_cycle_and_measured_lines(self):
         w = self.window()

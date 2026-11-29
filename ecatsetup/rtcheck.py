@@ -205,6 +205,55 @@ def task_stat(text):
         return None
 
 
+def kernel_threads(roots, prefixes=("irq/", "napi/")):
+    """[(comm, cpu, rt priority, policy)] of the kernel threads whose name
+    starts with one of prefixes (interrupt threads irq/<n>-<name>, threaded
+    NAPI napi/<name>-<id>; the kernel cuts a name at 15 characters)."""
+    out = []
+    for pid in roots.ls(roots.proc):
+        if not pid.isdigit():
+            continue
+        comm = roots.p(pid, "comm")
+        if comm and comm.startswith(prefixes):
+            st = task_stat(roots.p(pid, "stat"))
+            if st:
+                out.append(st)
+    return out
+
+
+def rx_handling(roots, name, rows=None, threads=None, rt=None):
+    """How a network card's received frames are handled.
+
+    On PREEMPT_RT every interrupt gets a thread of its own (irq/<n>-<name>,
+    SCHED_FIFO 50) unless the driver asks for none (r8169 does): the receive
+    work then runs as a softirq in ksoftirqd, at normal priority, behind the
+    desktop. Threaded NAPI (/sys/class/net/<name>/threaded = 1) moves it into
+    a kernel thread napi/<name>-<id> instead.
+
+    Returns {"irqs": [irq], "threaded": bool or None, "napi": bool or None,
+    "napi_prio": int or None}. threaded is None when it cannot be told: the
+    card has no interrupt line now (it is down) or the kernel is not PREEMPT_RT
+    (interrupts are then not threaded on any card)."""
+    if rows is None:
+        rows = parse_interrupts(roots.p("interrupts"))[1]
+    if threads is None:
+        threads = kernel_threads(roots)
+    if rt is None:
+        rt = roots.s("kernel", "realtime") == "1" or "PREEMPT_RT" in (roots.p("version") or "")
+    word = re.compile(r"(^|[^\w])%s($|[^\w])" % re.escape(name))
+    irqs = [x["irq"] for x in rows if x["irq"].isdigit() and word.search(x["name"])]
+    have = {c.split("-", 1)[0][4:] for c, _, _, _ in threads if c.startswith("irq/")}
+    threaded = None
+    if rt and irqs:
+        threaded = all(i in have for i in irqs)
+    flag = roots.s("class", "net", name, "threaded")
+    napi = None if flag is None else flag == "1"
+    prios = [p for c, _, p, pol in threads
+             if c.startswith(("napi/" + name + "-")[:15]) and pol in (1, 2)]
+    return {"irqs": irqs, "threaded": threaded, "napi": napi,
+            "napi_prio": max(prios) if prios else None}
+
+
 def rt_threads(roots):
     """[(tid, name, cpu, priority)] of rtapi_app's real-time (SCHED_FIFO or RR)
     threads: where LinuxCNC's threads run now."""
@@ -544,6 +593,7 @@ def inventory(roots=None, ini=None):
 
     # network cards
     nics = []
+    kthreads = kernel_threads(r)
     for name in r.ls(S, "class", "net"):
         if name == "lo" or not os.path.exists(os.path.join(S, "class", "net", name, "device")):
             continue
@@ -558,6 +608,8 @@ def inventory(roots=None, ini=None):
                 aspm[k] = v == "1"
         nic["aspm"] = aspm
         nic["irqs"] = [x["irq"] for x in irqs if x["irq"].isdigit() and name in x["name"]]
+        rx = rx_handling(r, name, rows=irqs, threads=kthreads, rt=rt)
+        nic.update(irq_threaded=rx["threaded"], napi_threaded=rx["napi"], napi_prio=rx["napi_prio"])
         # frames the card dropped since the computer started (no ethtool needed)
         drops = {}
         for k in ("rx_dropped", "rx_missed_errors", "rx_fifo_errors", "rx_over_errors"):
@@ -581,6 +633,10 @@ def inventory(roots=None, ini=None):
             bits.append("up %s Mb/s" % n["speed"])
         else:
             bits.append(n["operstate"] or "?")
+        if n.get("irq_threaded") is False and not n.get("napi_threaded"):
+            bits.append("interrupt without a thread (frames received in ksoftirqd)")
+        if n.get("napi_threaded"):
+            bits.append("threaded NAPI" + (" FIFO %d" % n["napi_prio"] if n.get("napi_prio") else ""))
         if n.get("rx_usecs") is not None:
             bits.append("rx-usecs %s" % n["rx_usecs"])
         if n.get("eee"):
@@ -590,7 +646,8 @@ def inventory(roots=None, ini=None):
         return " ".join(bits)
     ethtool = r.has("ethtool")
     inv.add("nics", "Network cards", "; ".join(nic_text(n) for n in nics) or "none",
-            "/sys/class/net, ethtool -c / --show-eee", data=nics)
+            "/sys/class/net, /proc/interrupts and the irq/ and napi/ kernel threads, ethtool -c / --show-eee",
+            data=nics)
     inv.add("ethtool", "ethtool", "installed" if ethtool else
             "not installed: the cards' coalescing and EEE are not known (sudo apt install ethtool)",
             "PATH, /usr/sbin", data=ethtool)

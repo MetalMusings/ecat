@@ -140,7 +140,37 @@ def fake_tree(root, isolated="3", smt=False, vm=False):
         return "%d (%s) S %s %d %d %d 0 0\n" % (tid, comm, rest, cpu_, prio, pol)
     write(P, "200/task/200/stat", stat_line(200, "rtapi_app", 2, 0, 0))
     write(P, "200/task/201/stat", stat_line(201, "rtapi_app:T#0", 3, 98, 1))
+    # the igc card's interrupt threads (PREEMPT_RT threads every interrupt)
+    for pid, irq, name in ((300, 125, "enp2s0"), (301, 126, "enp2s0-rx-0")):
+        comm = ("irq/%d-%s" % (irq, name))[:15]
+        write(P, "%d/comm" % pid, comm + "\n")
+        write(P, "%d/stat" % pid, stat_line(pid, comm, 3, 50, 1))
     return rtcheck.Roots(P, S, run=fake_run)
+
+
+def add_realtek(roots, irq_thread=False, napi=None):
+    """A Realtek card enp1s0 (r8169) on IRQ 138: on PREEMPT_RT r8169's interrupt
+    has no thread; napi: None (no threaded file), False, or a FIFO priority."""
+    P, S = roots.proc, roots.sys
+    with open(os.path.join(P, "interrupts"), "a") as f:
+        f.write(" 138:          0       5000          0          0  IR-PCI-MSI-0000:01:00.0    0-edge      enp1s0\n")
+    write(P, "irq/138/effective_affinity_list", "1\n")
+    os.makedirs(os.path.join(S, "bus/pci/drivers/r8169"), exist_ok=True)
+    os.makedirs(os.path.join(S, "devices/pci0000:00/0000:01:00.0"), exist_ok=True)
+    os.symlink(os.path.join(S, "bus/pci/drivers/r8169"),
+               os.path.join(S, "devices/pci0000:00/0000:01:00.0/driver"))
+    os.makedirs(os.path.join(S, "class/net/enp1s0"), exist_ok=True)
+    os.symlink(os.path.join(S, "devices/pci0000:00/0000:01:00.0"), os.path.join(S, "class/net/enp1s0/device"))
+    write(S, "class/net/enp1s0/operstate", "up\n")
+    rest = " ".join(["0"] * 35)
+    if irq_thread:
+        write(P, "400/comm", "irq/138-enp1s0\n")
+        write(P, "400/stat", "400 (irq/138-enp1s0) S %s 1 50 1 0 0\n" % rest)
+    if napi is not None:
+        write(S, "class/net/enp1s0/threaded", "1\n" if napi else "0\n")
+        if napi:
+            write(P, "401/comm", "napi/enp1s0-819\n")
+            write(P, "401/stat", "401 (napi/enp1s0-819) S %s 2 %d 1 0 0\n" % (rest, napi))
 
 
 def fake_run(argv):
@@ -911,6 +941,52 @@ class TestAttach(unittest.TestCase):
         with self.assertRaises(rtcheck.RtError):
             rtcheck.measure_attach(0.5, inventory=rtcheck.Inventory(), progress=lambda t: None)
 
+
+
+class TestReceiveHandling(unittest.TestCase):
+    """rx_handling: whether a card's received frames get a real-time thread."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.roots = fake_tree(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_a_card_with_interrupt_threads(self):
+        rx = rtcheck.rx_handling(self.roots, "enp2s0")
+        self.assertEqual(rx["irqs"], ["125", "126"])
+        self.assertTrue(rx["threaded"])
+        self.assertIsNone(rx["napi"])
+
+    def test_a_realtek_card_without_one(self):
+        add_realtek(self.roots, napi=0)
+        rx = rtcheck.rx_handling(self.roots, "enp1s0")
+        self.assertEqual(rx["irqs"], ["138"])
+        self.assertIs(rx["threaded"], False)
+        self.assertIs(rx["napi"], False)
+        nic = {n["name"]: n for n in rtcheck.inventory(self.roots).data["nics"]}["enp1s0"]
+        self.assertIs(nic["irq_threaded"], False)
+        self.assertIn("enp1s0 r8169", rtcheck.inventory(self.roots).fact("nics").value)
+        self.assertIn("interrupt without a thread", rtcheck.inventory(self.roots).fact("nics").value)
+
+    def test_threaded_napi(self):
+        add_realtek(self.roots, napi=50)
+        rx = rtcheck.rx_handling(self.roots, "enp1s0")
+        self.assertIs(rx["threaded"], False)
+        self.assertTrue(rx["napi"])
+        self.assertEqual(rx["napi_prio"], 50)
+        self.assertIn("threaded NAPI FIFO 50", rtcheck.inventory(self.roots).fact("nics").value)
+
+    def test_a_threaded_realtek_driver(self):
+        add_realtek(self.roots, irq_thread=True)
+        self.assertTrue(rtcheck.rx_handling(self.roots, "enp1s0")["threaded"])
+
+    def test_not_known(self):
+        # a card that is down has no interrupt line; without PREEMPT_RT no card has threads
+        add_realtek(self.roots)
+        self.assertIsNone(rtcheck.rx_handling(self.roots, "enp9s0")["threaded"])
+        self.assertIsNone(rtcheck.rx_handling(self.roots, "enp1s0", rt=False)["threaded"])
 
 if __name__ == "__main__":
     unittest.main()

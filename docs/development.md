@@ -4561,3 +4561,34 @@ reader (halcheck, report, homing, rtcheck, the HAL page, update) goes
 through `own_files`, so a configuration that has not been written again
 works unchanged.
 
+## A Realtek card's frames at normal priority (2026-11-29)
+
+From a forum user (Ryzen, `eno1`, raw transport, no `isolcpus`; skipped, unmatched
+and timed-out datagrams, working counter 3/6 and 0/6, "jitter below 20 us"). The
+plasma bus was moved to this computer's own Realtek RTL8111 (`enp1s0`, r8169) and
+run in `halrun` at 500 us with the plasma configuration (raw transport, interface
+changed), 60 s at rest and 120 s under `stress-ng --cpu 4 --vm 2 --io 2`:
+
+| Run | Bad cycles (WC) | Frames lost | Turn-around 3 (of the 1 s samples) | Master warnings |
+|---|---|---|---|---|
+| No `irq-cpu` (IRQ on 0-2) | ~9000 (~50/s, at rest too) | 8 | 43 at rest, 125 loaded | hundreds |
+| `irq-cpu: 2` (not isolated) | ~5800 | 14 | 30, 99 | 485 |
+| Threaded NAPI, FIFO 50, IRQ on 0-2 | 57 (0.3/s) | 0 | every sample | 118 |
+| `irq-cpu: 3` (isolated, `isolcpus=3`) | 0 | 0 | 0 | 0 |
+
+The mechanism: r8169 asks for its interrupt not to be threaded, so on PREEMPT_RT the
+card has no `irq/138-enp1s0` thread (igc has five, FIFO 50, on CPU 3) and NAPI's
+receive work runs as a softirq in `ksoftirqd/0-2` (SCHED_OTHER). On the isolated CPU
+`ksoftirqd/3` has nothing to wait behind. The servo thread's own latency is not the
+cause. `rx-usecs` was already 0. Not tried: Realtek's own `r8168` driver (DKMS), which
+probably threads its interrupt like other drivers; Debian 13 from scratch with the
+2.10 packages (planned on a USB disk).
+
+Built from it: `rtcheck.rx_handling` (the card's interrupt lines against the `irq/<n>-`
+kernel threads, `/sys/class/net/<card>/threaded`, threaded NAPI's priority) in the
+inventory's network cards; rule `ethercat-nic-softirq` (no isolated CPU: the three
+ways, measured); `ethercat-nic-irq-cpu` at any period for such a card; the event
+log's cause `nic-softirq` (likely) in place of the forum-hearsay `nic-realtek`; an
+amber line on the Master page. Threaded NAPI as a *Try it* on the Timing tab was
+left out (the user's choice).
+

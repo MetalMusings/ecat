@@ -928,6 +928,10 @@ class MasterView(QWidget):
         # did not wrap and pushed the button out of the window
         self.cpu_hint = label("", "hint", wrap=True)
         form.addRow("", self.cpu_hint)
+        # the card's interrupt without a thread of its own (r8169 on PREEMPT_RT)
+        self.rx_hint = label("", "warnText", wrap=True)
+        self.rx_hint.hide()
+        form.addRow("", self.rx_hint)
         use = QHBoxLayout()
         self.cpu_use = QPushButton("Use the recommendation")
         self.cpu_use.clicked.connect(self.use_cpu_advice)
@@ -1091,8 +1095,35 @@ class MasterView(QWidget):
         self.irq_cpu.fill(cpus, {c: " (isolated for real time: recommended)" for c in isolated})
         self.cpu.fill(cpus, {c: " (isolated: keep it for the servo thread)" for c in isolated})
 
-    def show_cpu_advice(self, sys="/sys"):
+    @classmethod
+    def rx_text(cls, interface, proc="/proc", sys="/sys"):
+        """A warning when the card's interrupt has no thread of its own and
+        NAPI is not threaded (rtcheck.rx_handling), else ""."""
+        from . import rtcheck
+        if not interface:
+            return ""
+        roots = rtcheck.Roots(proc, sys)
+        rx = rtcheck.rx_handling(roots, interface)
+        if rx["threaded"] is not False or rx["napi"]:
+            return ""
+        drv = roots.link(sys, "class", "net", interface, "device", "driver")
+        what = "%s (%s)" % (interface, drv) if drv else interface
+        text = ("%s handles its interrupt without a thread of its own: the frames are received at "
+                "normal priority, behind the desktop, and some come back too late (measured on a "
+                "Realtek card at 500 us: about 50 bad cycles a second). " % what)
+        isolated = cls.isolated_cpus(sys)
+        if isolated:
+            return text + ("Pin the interrupts on CPU %d, the isolated one (above): then none were lost."
+                           % min(isolated))
+        return text + ("Isolate a CPU for the servo thread (the Timing tab) and pin the interrupts there; "
+                       "the Timing tab also tells the other ways.")
+
+    def show_cpu_advice(self, sys="/sys", proc="/proc"):
         self.cpu_hint.setText(self.cpu_text(sys))
+        rx = self.rx_text(self.interface.currentText().strip(), proc, sys)
+        self.rx_hint.setText(rx)
+        pinned = self.irq_cpu.value() in self.isolated_cpus(sys)
+        self.rx_hint.setHidden(not rx or pinned)
         advice = self.cpu_advice(self.isolated_cpus(sys))
         self.cpu_use.setVisible((self.irq_cpu.value(), self.cpu.value()) != advice)
 

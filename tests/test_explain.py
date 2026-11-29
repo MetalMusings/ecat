@@ -204,7 +204,7 @@ class TestJudged(unittest.TestCase):
         self.assertEqual(states, {
             "kernel-master": "likely", "late-thread": "not checked",
             "not-preempt-rt": "ruled out", "no-isolated-cpu": "ruled out", "nic-eee": "likely",
-            "nic-carries-lan": "ruled out", "nic-irq-cpu": "not checked", "nic-realtek": "possible",
+            "nic-carries-lan": "ruled out", "nic-irq-cpu": "not checked", "nic-softirq": "possible",
             "cable": "ruled out", "late-not-lost": "not checked", "dropped-in-computer": "not checked"})
         kernel = next(c for c in f.causes if c["id"] == "kernel-master")
         self.assertIn("uses enp1s0 (MASTER0_DEVICE=enp1s0", kernel["evidence"])

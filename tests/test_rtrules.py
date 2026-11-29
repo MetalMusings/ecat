@@ -337,6 +337,44 @@ class TestEndToEnd(unittest.TestCase):
         self.assertNotIn("ethercat-nic-irq-cpu", ids)
         self.assertNotIn("irq-on-rt-cpu", ids)
 
+    def test_a_realtek_card_on_ethercat(self):
+        """The 2026-11-29 case: an r8169 card (its interrupt without a thread) as
+        EtherCAT's, at 1 ms. Without an isolated CPU: ethercat-nic-softirq; with one
+        and the interrupt elsewhere: ethercat-nic-irq-cpu, at any period; with
+        irq-cpu on the isolated CPU, or threaded NAPI: neither."""
+        from test_rtcheck import add_realtek
+        roots = fake_tree(self.root, isolated="")
+        add_realtek(roots, napi=0)
+        cfg = os.path.join(self.root, "cfg")
+        write(cfg, "m.ini", "[EMCMOT]\nSERVO_PERIOD = 1000000\n[HAL]\nHALFILE = m.hal\n")
+        write(cfg, "m.hal", "loadrt ecat config=ethercat.yaml\n")
+        write(cfg, "ethercat.yaml", "master:\n  interface: enp1s0\nslaves: []\n")
+        ini = os.path.join(cfg, "m.ini")
+
+        def ids():
+            inv = rtcheck.inventory(roots, ini=ini)
+            return [f.id for f in rtrules.analyse(rtrules.evidence(inv, None), self.rules)]
+        found = ids()
+        self.assertIn("ethercat-nic-softirq", found)
+        self.assertNotIn("ethercat-nic-irq-cpu", found)
+        write(roots.sys, "devices/system/cpu/isolated", "3\n")
+        found = ids()
+        self.assertNotIn("ethercat-nic-softirq", found)
+        self.assertIn("ethercat-nic-irq-cpu", found)
+        write(roots.proc, "irq/138/effective_affinity_list", "3\n")
+        found = ids()
+        self.assertNotIn("ethercat-nic-irq-cpu", found)
+        self.assertNotIn("ethercat-nic-softirq", found)
+        # threaded NAPI, no isolated CPU: the softirq rule is quiet
+        write(roots.sys, "devices/system/cpu/isolated", "\n")
+        write(roots.sys, "class/net/enp1s0/threaded", "1\n")
+        self.assertNotIn("ethercat-nic-softirq", ids())
+        # an Intel card with interrupt threads at 1 ms: neither rule
+        write(cfg, "ethercat.yaml", "master:\n  interface: enp2s0\nslaves: []\n")
+        found = ids()
+        self.assertNotIn("ethercat-nic-softirq", found)
+        self.assertNotIn("ethercat-nic-irq-cpu", found)
+
     def test_ini_references_in_loadrt(self):
         """As EtherCAT Setup writes it: config=[ETHERCAT]CONFIG (and hm2_eth's
         board_ip from the INI): halcmd -i substitutes them, so must the check."""

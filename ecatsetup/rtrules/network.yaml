@@ -3,7 +3,7 @@
 - id: ethercat-nic-irq-cpu
   title: "EtherCAT's network card interrupts are not handled on the real-time CPU"
   each: irqs
-  when: "ethercat and item.io_nic and not item.on_rt and rt_isolated and (period_us is None or period_us <= 500 or (measured and late_max_us > 20))"
+  when: "ethercat and item.io_nic and not item.on_rt and rt_isolated and (item.nic_unthreaded or period_us is None or period_us <= 500 or (measured and late_max_us > 20))"
   evidence: "IRQ {item.irq} ({item.name}) on CPU {item.affinity_text}; servo thread on CPU {rt_cpus_text}"
   keys: ["irq:{item.irq}"]
   gain: high
@@ -25,7 +25,10 @@
   source:
     - text: ecat's documentation, master irq-cpu
       url: https://github.com/MetalMusings/ecat/blob/main/docs/ecatsetup.md#servo-period-and-performance
-  seen-here: "here 2026-11-16: lost cycles at 250 and 200 us until irq-cpu was set"
+  seen-here: >
+    here 2026-11-16: lost cycles at 250 and 200 us until irq-cpu was set; 2026-11-29 on
+    a Realtek card (r8169, its interrupt without a thread) at 500 us: about 50 bad cycles
+    a second, none with irq-cpu on the isolated CPU
   tests:
     present:
       ethercat: true
@@ -35,6 +38,58 @@
       ethercat: true
       period_us: 250
       irqs: [{irq: "133", name: "enp2s0", on_rt: true, io_nic: true, affinity_text: "3", rate_rt: 500}]
+
+- id: ethercat-nic-softirq
+  title: "{item.name}'s received frames are handled at normal priority ({item.driver})"
+  each: nics
+  when: "ethercat and rt and item.io and item.irq_threaded == False and not item.napi_threaded and not rt_isolated"
+  evidence: >
+    {item.name}'s interrupt ({item.irqs_text}) has no thread of its own and NAPI is not
+    threaded (/sys/class/net/{item.name}/threaded); no CPU is isolated for real time
+  keys: ["nic:{item.name}"]
+  gain: high
+  cause: >
+    On a PREEMPT_RT kernel each interrupt gets a thread of its own, at real-time
+    priority, unless the card's driver asks for none (r8169, Realtek's RTL8111/8168
+    cards, does). The card's received frames are then handled in ksoftirqd, at
+    normal priority, on the CPUs the desktop uses: now and then a frame is handled
+    after the next cycle has begun, and the master reports it as skipped, unmatched or
+    timed out (working counter zero). The servo thread itself can be on time: latency
+    tests do not show it, as they send no frames.
+  action:
+    kind: advice
+    text: >
+      Measured on a Realtek card at 500 us (2026-11-29): (1) isolate a CPU for the
+      servo thread (isolcpus, nohz_full, rcu_nocbs: the kernel findings here) and set
+      master irq-cpu to it (EtherCAT Setup's Master page): no bad cycles at all;
+      irq-cpu on a CPU that is not isolated did not help. (2) Without an isolated CPU:
+      threaded NAPI at real-time priority (echo 1 > /sys/class/net/{item.name}/threaded,
+      then chrt -f -p 50 on the thread napi/{item.name}-...): 150 times fewer bad cycles,
+      but the turn-around became three cycles. (3) A driver whose interrupt is threaded
+      (for RTL8111/8168 Realtek's own r8168, as the r8168-dkms package; not tried here),
+      or a card with an Intel chip (igb, igc), which also does xdp-native.
+    risk: Low.
+    cost: A CPU kept for the servo thread (1); nothing (2).
+  effect: No lost cycles from frames waiting behind the desktop.
+  check: The event log (working counter zero, skipped and unmatched datagrams) and the frames-lost count, in use.
+  source:
+    - text: "Linux kernel documentation: threaded NAPI (/sys/class/net/<dev>/threaded)"
+      url: https://docs.kernel.org/networking/napi.html
+  seen-here: >
+    here 2026-11-29: a Realtek RTL8111 (r8169) on the plasma bus, 500 us, raw: about
+    50 bad cycles a second with the interrupt on a CPU that is not isolated, 0.3 with
+    threaded NAPI, none with irq-cpu on the isolated CPU
+  tests:
+    present:
+      ethercat: true
+      rt: true
+      rt_isolated: false
+      nics: [{name: eno1, io: true, driver: r8169, irq_threaded: false, napi_threaded: false, irqs_text: "138"}]
+    absent:
+      ethercat: true
+      rt: true
+      rt_isolated: false
+      nics: [{name: eno1, io: true, driver: igc, irq_threaded: true, napi_threaded: false, irqs_text: "133"}]
 
 - id: mesa-nic-irq-cpu
   title: "The Mesa board's network card interrupt (IRQ {item.irq}) is not handled on the real-time CPU"
