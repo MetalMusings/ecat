@@ -4449,8 +4449,8 @@ without homing.
 
 On 2026-11-28 the test card at position 4 gave "working counter zero" every few
 seconds and then dropped the whole bus, and was unplugged. On 2026-11-29 the user put
-it back. It now answers as 0xD0BED1D0/0x00003402 "EaserCAT 3000 CiA402": its own
-four-axis firmware, not the a6-sim-2 simulation. The plasma bus was run in halrun
+it back. It now answers as 0xD0BED1D0/0x00003402 "EaserCAT 3000 CiA402": a four-axis
+firmware the user had flashed in another session, not the a6-sim-2 simulation. The plasma bus was run in halrun
 at 500 us with no drive enabled, for 5 minutes each time. The ESC error counters
 (0x300-0x313) were cleared after OP and read at the end.
 
