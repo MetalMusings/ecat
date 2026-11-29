@@ -4524,6 +4524,29 @@ wherever the interrupt is; `rtcheck.rx_handling` sees the thread and the rule
 measured: r8168 without an isolated CPU (needs a restart), and with LinuxCNC's GUI.
 Test files: the session scratchpad rtl/.
 
+Then the margin: each frame's round trip, send to receive, from `tcpdump` on the card
+(kernel time stamps, 64-byte snap, the first datagram's index pairs a frame with its
+return, the slaves set bit 0x02 of the source MAC), the same four cases, 60 s at rest
+and 120 s under load (`rtt.py`, `dist.py` in the scratchpad):
+
+| Driver | Interrupt on | Median | 99.99 % rest / load | Max rest / load | Over 500 us rest / load |
+|---|---|---|---|---|---|
+| r8169 | CPUs 0-2 | 69-70 us | 2921 / 3004 us | 3915 / 4025 us | 496 / 194 |
+| r8169 | CPU 3 | 68-70 us | 90 / 135 us | 91 / 143 us | 0 / 0 |
+| r8168 | CPUs 0-2 | 93-94 us | 126 / 173 us | 141 / 278 us | 0 / 0 |
+| r8168 | CPU 3 | 93 us | (217) / 121 us | (218) / 127 us | 0 / 0 |
+
+r8169's tail on CPUs 0-2 is flat out to milliseconds (ksoftirqd waits behind other
+work); on the isolated CPU it is the tightest of all. r8168 is about 24 us slower at
+the median (its own interrupt moderation or the thread hand-off) but keeps its tail
+under 300 us wherever the interrupt is: at 500 us more than 200 us to spare. The
+distributions are not normal: a narrow peak and a long right tail (log scale). In
+both CPU-3 runs the link to the first slave went down for about 3 s once in the rest
+phase (kernel: "link down", 4-8 s and 51 s after tcpdump turned on promiscuous mode;
+not seen in the runs without tcpdump, and with both drivers); the bracketed r8168
+values and the bad cycles of those runs come from it. Cause not found: the capture's
+promiscuous mode, or the cable to the first slave.
+
 ## lcec's translations apart from the device files (2026-11-28)
 
 The quirk files' `lcec` key (lcec's per-product drivers: type names, modParams,
