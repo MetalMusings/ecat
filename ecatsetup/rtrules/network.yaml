@@ -61,8 +61,9 @@
     text: >
       Handle the card's received frames in a kernel thread of their own at real-time
       priority (threaded NAPI, FIFO 50), for this boot. Measured on a Realtek card at
-      500 us (2026-11-29): about 50 bad cycles a second -> 0.3, but the turn-around became
-      three cycles. Better still, and with none at all: a CPU isolated for the servo
+      500 us without an isolated CPU (2026-11-29): in the Workbench's I/O test under
+      stress-ng 10.8 bad cycles a second -> none, turn-around 2; in a bare halrun about 50
+      -> 0.3, turn-around 3. Also with none at all: a CPU isolated for the servo
       thread (the kernel findings: isolcpus, nohz_full, rcu_nocbs) with the master's
       irq-cpu on it (EtherCAT Setup's Master page); irq-cpu on a CPU that is not isolated
       did not help. Or a driver whose interrupt is threaded (Realtek's own r8168, as the
@@ -91,7 +92,9 @@
   seen-here: >
     here 2026-11-29: a Realtek RTL8111 (r8169) on the plasma bus, 500 us, raw: about
     50 bad cycles a second with the interrupt on a CPU that is not isolated, 0.3 with
-    threaded NAPI, none with irq-cpu on the isolated CPU
+    threaded NAPI, none with irq-cpu on the isolated CPU; then without isolcpus, the user
+    on the Timing tab beside the Workbench's I/O test under stress-ng: 10.8 a second, none
+    after Try it (threaded NAPI), turn-around 2 both times
   tests:
     present:
       ethercat: true

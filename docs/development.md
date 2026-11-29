@@ -4598,3 +4598,8 @@ second; `Run.bus`, the latest run's text and the summary under Measure) and
 `rtflow.compare_runs` judges a change by the bad cycles a second too; a threads-only
 run says the frames were not measured.
 
+Then on a real screen, without `isolcpus` (the boot line changed to the forum user's
+case), the Timing tab beside the Workbench's I/O test, 60 s under `stress-ng` each:
+651 bad cycles (10.8 a second), turn-around 2; *Try it* (threaded NAPI at FIFO 50);
+measured again: none, turn-around 2. The user: "convinced".
+

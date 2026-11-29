@@ -4097,7 +4097,8 @@ comparison:
 |---|---|---|
 | Interrupts where the system put them | about 50 a second | often 3 |
 | *Network card's interrupts* on a CPU that is not isolated | about 50 a second | often 3 |
-| Threaded NAPI at FIFO 50, no isolated CPU | 0.3 a second | 3 |
+| Threaded NAPI at FIFO 50, no isolated CPU (bare `halrun`) | 0.3 a second | 3 |
+| The same, from the Timing tab's *Try it* beside the Workbench's I/O test (before: 10.8 a second) | none | 2 |
 | *Network card's interrupts* on the CPU isolated for the servo thread | none | 2 |
 | (the Intel card, igc, with `xdp-native`) | none | 2 |
 
@@ -4111,7 +4112,7 @@ What to do, in that order:
    kernel thread `napi/<card>-...` (both as root, until the next start): the
    finding's *Try it* on the Timing tab does it, and *Undo it* takes it back.
    Measure beside the running HAL to see the frames before and after. Far
-   fewer bad cycles, but three cycles of turn-around.
+   fewer bad cycles or none; once the turn-around became three cycles.
 3. A driver whose interrupt is threaded (Realtek's own `r8168`, as Debian's
    `r8168-dkms` package; not tried here), or a card with an Intel chip (igb,
    igc), which can also do `xdp-native`.
