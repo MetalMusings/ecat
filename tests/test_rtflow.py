@@ -236,5 +236,26 @@ class TestFlow(Base):
         self.assertIn("no more changes are needed", flow.step()[1])
 
 
+
+class TestBusCompared(unittest.TestCase):
+    """A tried change judged by the EtherCAT frames as well (runs beside a HAL with ecat)."""
+
+    def run_with(self, per_s):
+        r = rtcheck.Run("attach", "rest", 60)
+        r.bus = {"wc_bad": int(per_s * 60), "frames_lost": 0, "turnaround": {}, "seconds": 60.0,
+                 "wc_bad_per_s": per_s}
+        return r
+
+    def test_verdicts(self):
+        self.assertEqual(rtflow.bus_change(self.run_with(50).bus, self.run_with(0.3).bus)[2], "better")
+        self.assertEqual(rtflow.bus_change(self.run_with(0.3).bus, self.run_with(50).bus)[2], "worse")
+        self.assertEqual(rtflow.bus_change(self.run_with(50).bus, self.run_with(40).bus)[2], "no change")
+        self.assertEqual(rtflow.bus_change(self.run_with(0).bus, self.run_with(0.05).bus)[2], "no change")
+        self.assertIsNone(rtflow.bus_change(None, self.run_with(1).bus))
+        rows, word = rtflow.compare_runs(self.run_with(50), self.run_with(0.3))
+        self.assertEqual(word, "better")
+        self.assertIn("bad cycles", rtflow.comparison_text(rows, word))
+        self.assertIn("50.00 ->    0.30 a second  better", rtflow.comparison_text(rows, word))
+
 if __name__ == "__main__":
     unittest.main()

@@ -250,6 +250,10 @@ def compare_runs(before, after, noise_=None):
             "mixed" if late and "better" in late else "no change"
         words.add(v)
         out.append((a.thread, c, v))
+    bus = bus_change(before.bus, after.bus)
+    if bus is not None:
+        words.add(bus[2])
+        out.append(("EtherCAT frames", {"wc_bad_per_s": bus}, bus[2]))
     if not words:
         return out, "not comparable"
     if words == {"no change"}:
@@ -259,6 +263,24 @@ def compare_runs(before, after, noise_=None):
     if "better" in words and "worse" not in words:
         return out, "better"
     return out, "mixed"
+
+
+def bus_change(a, b):
+    """(before, after, verdict) of the bad cycles a second of two runs beside
+    a HAL with ecat, or None. Halved (and more than one cycle in ten
+    seconds) is better, doubled is worse."""
+    if not a or not b:
+        return None
+    x, y = a.get("wc_bad_per_s", 0.0), b.get("wc_bad_per_s", 0.0)
+    if max(x, y) < 0.1 or abs(x - y) < 0.1:
+        v = "no change"
+    elif y <= x / 2:
+        v = "better"
+    elif y >= 2 * x:
+        v = "worse"
+    else:
+        v = "no change"
+    return (x, y, v)
 
 
 def comparison_text(rows, word):
@@ -271,6 +293,9 @@ def comparison_text(rows, word):
             if m in c:
                 a, b, vv = c[m]
                 lines.append("    %-16s %7.1f -> %7.1f us  %s" % (names[m], a, b, vv))
+        if "wc_bad_per_s" in c:
+            a, b, vv = c["wc_bad_per_s"]
+            lines.append("    %-16s %7.2f -> %7.2f a second  %s" % ("bad cycles", a, b, vv))
     return "\n".join(lines)
 
 

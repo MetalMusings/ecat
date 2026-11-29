@@ -516,6 +516,8 @@ def evidence(inv, run=None):
                      "irq_threaded": x.get("irq_threaded"), "napi_threaded": x.get("napi_threaded"),
                      "napi_prio": x.get("napi_prio"),
                      "irqs_text": ", ".join(x.get("irqs") or []) or "?",
+                     # threaded NAPI's kernel thread, as pgrep sees its name (cut at 15)
+                     "napi_prefix": ("napi/%s-" % x["name"])[:15],
                      "irq_on_rt": any(i["on_rt"] for i in irqs if i["nic"] == x["name"])})
     ctx["nics"] = nics
     return ctx

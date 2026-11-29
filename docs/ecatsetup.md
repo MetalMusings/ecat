@@ -3989,7 +3989,12 @@ shows which.
    the line under it says what a run of that length can show ("no spike in
    15 min means fewer than 12 per hour"). *As root* counts SMIs and runs
    `rtla timerlat` (only when sudo needs no password; otherwise use the
-   command line). The two runs show how much the numbers move by chance: a
+   command line). Beside a running HAL with ecat (LinuxCNC, or the Workbench's
+   I/O test) the run also counts the **EtherCAT frames**: the cycles with a
+   wrong working counter (a frame late or lost), the frames lost, and the
+   turn-around once a second; a tried change is judged by them too (halved is
+   better). The threads alone in halrun send no frames: the run says so. The
+   two runs show how much the numbers move by chance: a
    later change counts as better or worse only by more than that. From then
    on the way, load and length stay the baseline's (*Start again* to change
    them).
@@ -4103,7 +4108,9 @@ What to do, in that order:
    on the Master page to it.
 2. Without an isolated CPU: threaded NAPI at real-time priority,
    `echo 1 > /sys/class/net/<card>/threaded` and then `chrt -f -p 50` on the
-   kernel thread `napi/<card>-...` (both as root, until the next start). Far
+   kernel thread `napi/<card>-...` (both as root, until the next start): the
+   finding's *Try it* on the Timing tab does it, and *Undo it* takes it back.
+   Measure beside the running HAL to see the frames before and after. Far
    fewer bad cycles, but three cycles of turn-around.
 3. A driver whose interrupt is threaded (Realtek's own `r8168`, as Debian's
    `r8168-dkms` package; not tried here), or a card with an Intel chip (igb,

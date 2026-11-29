@@ -1137,6 +1137,55 @@ def halcmd(*args, check=True, run=None):
     return p.stdout
 
 
+BUS_PINS = ("wc-bad-cycles", "frames-lost", "turnaround-cycles")
+
+
+def bus_counters(text):
+    """halcmd show pin ecat. -> {master: {pin: int}} for ecat's master pins
+    wc-bad-cycles, frames-lost and turnaround-cycles; {} when ecat is not loaded."""
+    out = {}
+    for line in (text or "").splitlines():
+        f = line.split()
+        if len(f) < 5:
+            continue
+        m = re.match(r"^ecat\.(\d+)\.(%s)$" % "|".join(BUS_PINS), f[-1])
+        if not m:
+            continue
+        try:
+            out.setdefault(m.group(1), {})[m.group(2)] = int(f[-2], 0)
+        except ValueError:
+            pass
+    return out
+
+
+def bus_summary(before, after, turnarounds, seconds):
+    """The EtherCAT bus during a run beside the running HAL, all masters
+    added: bad cycles (working counter wrong) and frames lost since the
+    start, and how often the turn-around was each number of cycles (one
+    sample a second). None when ecat was not loaded."""
+    if not before or not after:
+        return None
+    bad = lost = 0
+    for k, a in after.items():
+        b = before.get(k) or {}
+        bad += max(0, a.get("wc-bad-cycles", 0) - b.get("wc-bad-cycles", 0))
+        lost += max(0, a.get("frames-lost", 0) - b.get("frames-lost", 0))
+    turn = {}
+    for t in turnarounds:
+        turn[str(t)] = turn.get(str(t), 0) + 1
+    return {"wc_bad": bad, "frames_lost": lost, "turnaround": turn, "seconds": seconds,
+            "wc_bad_per_s": bad / seconds if seconds else 0.0}
+
+
+def bus_text(bus):
+    turn = bus.get("turnaround") or {}
+    n = sum(turn.values())
+    tt = ", ".join("%s cycles in %d" % (k, v) for k, v in sorted(turn.items()))
+    return ("EtherCAT frames: %d cycles with a wrong working counter (%s a second), %d frames lost%s"
+            % (bus["wc_bad"], number_text(bus["wc_bad_per_s"]), bus["frames_lost"],
+               "; turn-around %s of %d samples" % (tt, n) if n else ""))
+
+
 def parse_threads(text):
     """halcmd show thread -> {thread: {"period": ns, "funcs": [names]}}."""
     out, cur = {}, None
@@ -1643,6 +1692,7 @@ class Run:
         self.smi_measured = False
         self.gpe_rates = {}         # gpeXX -> per second during the run
         self.poll_path = None
+        self.bus = None             # bus_summary(), beside a HAL with ecat
 
     def budgets(self):
         return [b for b in (budget(s, self.times) for s in self.stats) if b]
@@ -1687,6 +1737,12 @@ class Run:
                 out.append("SMIs during the run: %d" % ((self.poll["counters"].get("smi") or {}).get("total", 0)))
             elif not self.root:
                 out.append("SMIs and rtla: not measured without sudo (--rt-root)")
+        if self.bus is not None:
+            out.append(bus_text(self.bus))
+        elif self.way == "threads" and self.inventory is not None and \
+                any("EtherCAT" in x for x in self.inventory.data.get("io") or []):
+            out.append("EtherCAT frames: not measured (threads only, no I/O); measure beside the running "
+                       "HAL (LinuxCNC, or the Workbench's I/O test) to count late and lost frames")
         for g, r in sorted(self.gpe_rates.items(), key=lambda x: -x[1]):
             out.append("ACPI %s fired %s times a second" % (g, number_text(r)))
         for n in self.notes:
@@ -1700,7 +1756,7 @@ class Run:
                 "stats": [s.to_json() for s in self.stats], "times": self.times,
                 "times_before": self.times_before, "rt_cpus": self.rt_cpus, "poll": self.poll,
                 "correlations": self.correlations, "rtla": self.rtla, "smi_measured": self.smi_measured,
-                "gpe_rates": self.gpe_rates,
+                "gpe_rates": self.gpe_rates, "bus": self.bus,
                 "summary": [s.summary() for s in self.stats],
                 "budgets": [b.to_json() for b in self.budgets()]}
 
@@ -1713,6 +1769,7 @@ class Run:
         r.times, r.times_before = d.get("times", {}), d.get("times_before", {})
         r.rt_cpus, r.poll, r.correlations = d.get("rt_cpus", []), d.get("poll"), d.get("correlations", {})
         r.rtla, r.smi_measured, r.gpe_rates = d.get("rtla"), d.get("smi_measured", False), d.get("gpe_rates", {})
+        r.bus = d.get("bus")
         return r
 
     def save(self, path=None):
@@ -1884,6 +1941,11 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None):
             for name in [th] + list(d["funcs"]):
                 halcmd("setp", name + ".tmax", 0, check=False)
     gpe0 = gpe_counts()
+
+    def bus_now():
+        return bus_counters(halcmd("show", "pin", "ecat.", check=False)) if run.way == "attach" else {}
+    bus0 = bus_now()
+    turns = []
     stress = start_load(seconds) if load == "stress" else None
     if load == "stress" and stress is None:
         run.notes.append("stress-ng is not installed: measured without load (sudo apt install stress-ng)")
@@ -1903,6 +1965,8 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None):
             if cancel is None:
                 time.sleep(max(0.0, min(1.0, seconds - (time.monotonic() - t0))))
             done = time.monotonic() - t0
+            if bus0:
+                turns.extend(v["turnaround-cycles"] for v in bus_now().values() if "turnaround-cycles" in v)
             s = rec.stats[-1].summary()
             progress("%3.0f %%  %s: %d cycles, late at most %.1f us" % (
                 100 * min(done, seconds) / seconds, rec.stats[-1].thread, s.get("cycles", 0),
@@ -1919,6 +1983,8 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None):
         gpe1 = gpe_counts()
         run.gpe_rates = {g: (n - gpe0.get(g, 0)) / secs for g, n in gpe1.items()
                          if n > gpe0.get(g, 0) and secs > 0}
+        if bus0:
+            run.bus = bus_summary(bus0, bus_now(), turns, secs)
 
 
 def measure_attach(seconds, load="as-used", inventory=None, progress=print, root=False, cancel=None):

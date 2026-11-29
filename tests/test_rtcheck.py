@@ -988,5 +988,47 @@ class TestReceiveHandling(unittest.TestCase):
         self.assertIsNone(rtcheck.rx_handling(self.roots, "enp9s0")["threaded"])
         self.assertIsNone(rtcheck.rx_handling(self.roots, "enp1s0", rt=False)["threaded"])
 
+
+class TestBusCounters(unittest.TestCase):
+    """The EtherCAT frames counted during a run beside a HAL with ecat."""
+
+    PINS = """Component Pins:
+Owner   Type  Dir                 Value  Name
+    10  uint  OUT    0x0000000000000004  ecat.0.frames-lost
+    10  sint  OUT                     2  ecat.0.turnaround-cycles
+    10  uint  OUT    0x000000000000021B  ecat.0.wc-bad-cycles
+    10  uint  OUT    0x0000000000000004  ecat.0.slaves-responding
+"""
+
+    def test_parsed(self):
+        self.assertEqual(rtcheck.bus_counters(self.PINS),
+                         {"0": {"frames-lost": 4, "turnaround-cycles": 2, "wc-bad-cycles": 539}})
+        self.assertEqual(rtcheck.bus_counters("Component Pins:\nOwner Type Dir Value Name\n"), {})
+
+    def test_summary_and_text(self):
+        before = rtcheck.bus_counters(self.PINS)
+        after = {"0": {"frames-lost": 6, "turnaround-cycles": 3, "wc-bad-cycles": 539 + 120}}
+        bus = rtcheck.bus_summary(before, after, [2, 3, 3, 3], 60.0)
+        self.assertEqual((bus["wc_bad"], bus["frames_lost"]), (120, 2))
+        self.assertAlmostEqual(bus["wc_bad_per_s"], 2.0)
+        self.assertEqual(bus["turnaround"], {"2": 1, "3": 3})
+        text = rtcheck.bus_text(bus)
+        self.assertIn("120 cycles with a wrong working counter (2.0 a second), 2 frames lost", text)
+        self.assertIn("3 cycles in 3 of 4 samples", text)
+        self.assertIsNone(rtcheck.bus_summary({}, after, [], 60.0))
+        # kept in the saved run
+        run = rtcheck.Run("attach", "rest", 60)
+        run.bus = bus
+        self.assertEqual(rtcheck.Run.from_json(run.to_json()).bus, bus)
+        self.assertIn("EtherCAT frames: 120 cycles", run.text())
+
+    def test_threads_only_says_not_measured(self):
+        inv = rtcheck.Inventory()
+        inv.data["io"] = ["EtherCAT (ecat)"]
+        run = rtcheck.Run("threads", "rest", 60, inv)
+        self.assertIn("EtherCAT frames: not measured", run.text())
+        inv.data["io"] = ["Mesa Ethernet (hm2_eth)"]
+        self.assertNotIn("EtherCAT frames", run.text())
+
 if __name__ == "__main__":
     unittest.main()

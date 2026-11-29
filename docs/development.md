@@ -4589,6 +4589,12 @@ kernel threads, `/sys/class/net/<card>/threaded`, threaded NAPI's priority) in t
 inventory's network cards; rule `ethercat-nic-softirq` (no isolated CPU: the three
 ways, measured); `ethercat-nic-irq-cpu` at any period for such a card; the event
 log's cause `nic-softirq` (likely) in place of the forum-hearsay `nic-realtek`; an
-amber line on the Master page. Threaded NAPI as a *Try it* on the Timing tab was
-left out (the user's choice).
+amber line on the Master page. Then, from the user's first try on a real screen: the
+rule's action is the run-time change (threaded NAPI at FIFO 50, *Try it* / *Undo it*),
+so it is ranked by its gain (an `advice` finding goes last whatever its gain); a run
+beside a HAL with ecat counts the frames (`rtcheck.bus_counters`/`bus_summary`: the
+master pins wc-bad-cycles and frames-lost before and after, turnaround-cycles once a
+second; `Run.bus`, the latest run's text and the summary under Measure) and
+`rtflow.compare_runs` judges a change by the bad cycles a second too; a threads-only
+run says the frames were not measured.
 

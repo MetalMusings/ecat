@@ -8455,6 +8455,7 @@ class TimingPage(QWidget):
         with the run before, and how many findings there are, with the most
         to gain named."""
         from html import escape
+        from . import rtcheck
         from .rtcheck import period_text
         if latest is None:
             self.summary.hide()
@@ -8468,6 +8469,11 @@ class TimingPage(QWidget):
                              escape(period_text(b.period)), 100 * b.share_left, b.late_us))
         if not lines:
             lines.append("No cycles were recorded.")
+        if latest.bus is not None:
+            bad = latest.bus["wc_bad_per_s"]
+            colour = RED if bad >= 1 else AMBER if latest.bus["wc_bad"] else GREEN
+            lines.append("<b>EtherCAT frames</b>: <span style='color:%s'>%s</span>" % (
+                colour.name(), escape(rtcheck.bus_text(latest.bus).split(": ", 1)[1])))
         if self.last_result:
             lines.append("Compared with the run before: <b>%s</b>" % escape(self.last_result[1]))
         found, _ = self.flow.findings()

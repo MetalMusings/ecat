@@ -3388,6 +3388,13 @@ class TestTimingPage(WindowBase):
         self.assertIn("Most to gain: %s" % found[0].title, summary)
         self.assertIn("Compared with the run before", summary)
         self.assertTrue(tp.goto_findings.isVisibleTo(tp))
+        self.assertNotIn("EtherCAT frames", summary)       # threads only: no frames counted
+        latest = tp.flow.run(tp.flow.latest)
+        latest.bus = {"wc_bad": 120, "frames_lost": 2, "turnaround": {"3": 4}, "seconds": 60.0,
+                      "wc_bad_per_s": 2.0}
+        tp.show_summary(latest)
+        self.assertIn("<b>EtherCAT frames</b>", tp.summary_text.text())
+        self.assertIn("120 cycles with a wrong working counter", tp.summary_text.text())
         # the button takes the findings' top to the top of the page
         w.show_tab(tp)
         w.resize(1300, 700)

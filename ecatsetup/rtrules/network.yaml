@@ -57,21 +57,34 @@
     timed out (working counter zero). The servo thread itself can be on time: latency
     tests do not show it, as they send no frames.
   action:
-    kind: advice
+    kind: runtime
     text: >
-      Measured on a Realtek card at 500 us (2026-11-29): (1) isolate a CPU for the
-      servo thread (isolcpus, nohz_full, rcu_nocbs: the kernel findings here) and set
-      master irq-cpu to it (EtherCAT Setup's Master page): no bad cycles at all;
-      irq-cpu on a CPU that is not isolated did not help. (2) Without an isolated CPU:
-      threaded NAPI at real-time priority (echo 1 > /sys/class/net/{item.name}/threaded,
-      then chrt -f -p 50 on the thread napi/{item.name}-...): 150 times fewer bad cycles,
-      but the turn-around became three cycles. (3) A driver whose interrupt is threaded
-      (for RTL8111/8168 Realtek's own r8168, as the r8168-dkms package; not tried here),
-      or a card with an Intel chip (igb, igc), which also does xdp-native.
-    risk: Low.
-    cost: A CPU kept for the servo thread (1); nothing (2).
-  effect: No lost cycles from frames waiting behind the desktop.
-  check: The event log (working counter zero, skipped and unmatched datagrams) and the frames-lost count, in use.
+      Handle the card's received frames in a kernel thread of their own at real-time
+      priority (threaded NAPI, FIFO 50), for this boot. Measured on a Realtek card at
+      500 us (2026-11-29): about 50 bad cycles a second -> 0.3, but the turn-around became
+      three cycles. Better still, and with none at all: a CPU isolated for the servo
+      thread (the kernel findings: isolcpus, nohz_full, rcu_nocbs) with the master's
+      irq-cpu on it (EtherCAT Setup's Master page); irq-cpu on a CPU that is not isolated
+      did not help. Or a driver whose interrupt is threaded (Realtek's own r8168, as the
+      r8168-dkms package; not tried here), or a card with an Intel chip (igb, igc).
+      Measure beside the running HAL (LinuxCNC, or the Workbench's I/O test): only then
+      are the frames counted.
+    commands:
+      - "echo 1 > /sys/class/net/{item.name}/threaded"
+      - "ps=$(pgrep '^{item.napi_prefix}') && for p in $ps; do chrt -f -p 50 $p; done"
+    keep:
+      boot: true
+      note: >
+        The card must be up when the commands run (the thread exists only then): after the
+        master or LinuxCNC has started, not early at boot.
+    risk: Low; the card's received packets are handled by another thread.
+    cost: None.
+  effect: Far fewer cycles with a late frame (working counter wrong).
+  check: >
+    Measured beside the running HAL (LinuxCNC, or the Workbench's I/O test): the bad cycles
+    a second before and after, and the turn-around; the event log.
+  undo:
+    commands: ["echo 0 > /sys/class/net/{item.name}/threaded"]
   source:
     - text: "Linux kernel documentation: threaded NAPI (/sys/class/net/<dev>/threaded)"
       url: https://docs.kernel.org/networking/napi.html
@@ -84,7 +97,8 @@
       ethercat: true
       rt: true
       rt_isolated: false
-      nics: [{name: eno1, io: true, driver: r8169, irq_threaded: false, napi_threaded: false, irqs_text: "138"}]
+      nics: [{name: eno1, io: true, driver: r8169, irq_threaded: false, napi_threaded: false, irqs_text: "138",
+              napi_prefix: "napi/eno1-"}]
     absent:
       ethercat: true
       rt: true
