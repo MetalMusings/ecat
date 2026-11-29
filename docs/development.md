@@ -4487,6 +4487,15 @@ again afterwards. Both cables show errors on the same link, and the second cable
 more, so the fault is in that link's physical layer: the cable, its seating, or one of
 the two connectors (the 7000's port 1, the 3000's port 0). It is not the firmware.
 This matches 2026-11-28, when the bus also fell.
+
+Then the card was connected alone, straight to this computer's igc card (enp2s0) with
+a known-good cable, and run the same 20 minutes (500 us, OP, `stress-ng`, an SDO read
+every second): no bad cycle, no frame lost, every ESC error counter 0, turn-around 2.
+Two of 1165 SDO reads failed, at the start, while the master fetched the card's
+dictionary (it answers "Subindex does not exist" for the unused 0x1C33 entries), so not
+the link. The card's port 0 and PHY are sound; the fault is the 7000's port 1 or the
+cables between them. The card has only one port and must be last on a bus, so the next
+check is the 7000's port 1 with another slave after it.
 The counters on slaves 0-3 were saturated (0xff) from older tests before they were
 cleared. Saturated counters say nothing about the present, so clear them before
 reading.
