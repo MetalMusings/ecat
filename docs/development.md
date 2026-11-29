@@ -4470,6 +4470,23 @@ lost frame was the cyclic datagram ("SKIPPED 1 time"). At about the same time on
 error comes every 5 to 20 minutes, always at slave 4's port 0. The next step is with the
 user: swap the cable between slaves 3 and 4. If the errors stay at slave 4's port 0 after
 that, the card is the cause; if they move away from it, the old cable was.
+
+The cable was then swapped, and the same 20-minute run was made again. It was far
+worse. The link between slaves 3 and 4 went down 486 times: the master saw 4 slaves,
+then none, then all again. 831584 frames were lost, 220 cycles were bad, and
+`all-op` was false at the end. All 1183 SDO reads failed. The counters, read after
+the run, show where:
+
+| Slave | Port | Invalid frames | RX errors | Lost links |
+|---|---|---|---|---|
+| 3 (EaserCAT 7000) | 1, toward slave 4 | 0 | 255 (saturated) | 255 (saturated) |
+| 4 (EaserCAT 3000) | 0, toward slave 3 | 23 | 178 | 1 |
+
+Slaves 0-3 each counted 23 forwarded errors. The idle master saw all five slaves
+again afterwards. Both cables show errors on the same link, and the second cable many
+more, so the fault is in that link's physical layer: the cable, its seating, or one of
+the two connectors (the 7000's port 1, the 3000's port 0). It is not the firmware.
+This matches 2026-11-28, when the bus also fell.
 The counters on slaves 0-3 were saturated (0xff) from older tests before they were
 cleared. Saturated counters say nothing about the present, so clear them before
 reading.
