@@ -67,7 +67,8 @@
       thread (the kernel findings: isolcpus, nohz_full, rcu_nocbs) with the master's
       irq-cpu on it (EtherCAT Setup's Master page); irq-cpu on a CPU that is not isolated
       did not help. Or a driver whose interrupt is threaded (Realtek's own r8168, as the
-      r8168-dkms package; not tried here), or a card with an Intel chip (igb, igc).
+      r8168-dkms package: its interrupt thread runs at FIFO 50, and the plasma bus at
+      500 us under stress-ng had no bad cycle with it, interrupts on any CPU), or a card with an Intel chip (igb, igc).
       Measure beside the running HAL (LinuxCNC, or the Workbench's I/O test): only then
       are the frames counted.
     commands:

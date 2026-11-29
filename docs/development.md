@@ -4500,6 +4500,30 @@ The counters on slaves 0-3 were saturated (0xff) from older tests before they we
 cleared. Saturated counters say nothing about the present, so clear them before
 reading.
 
+## Realtek's r8168 against r8169 (2026-11-29)
+
+The same Realtek RTL8111 (`enp1s0`), the plasma bus without the EaserCAT 3000 (four
+slaves), raw transport, 500 us, `isolcpus=3`, in halrun without enable; 60 s at rest,
+then 120 s under `stress-ng --cpu 4 --vm 2 --io 2`. Driver changed at run time:
+`apt install r8168-dkms` (non-free, 8.055.00; it adds PCI aliases in
+`/etc/modprobe.d/r8168-dkms.conf` instead of blacklisting r8169), `modprobe -r r8169;
+modprobe r8168`. The interface keeps its name.
+
+| Driver | Interrupt on | Interrupt thread | Bad cycles rest / load | Frames lost | Master warnings |
+|---|---|---|---|---|---|
+| r8169 | CPUs 0-2 | none | 50 / 603 | 0 / 3 | 30 / 76 |
+| r8169 | CPU 3 (`irq-cpu: 3`) | none | 0 / 0 | 0 | 0 |
+| r8168 | CPUs 0-2 | `irq/138-enp1s0-0`, FIFO 50 | 0 / 0 | 0 | 0 |
+| r8168 | CPU 3 (`irq-cpu: 3`) | the same, on CPU 3 | 0 / 0 | 0 | 0 |
+
+Turn-around 2 in every sample. r8168 does not ask for an unthreaded interrupt, so
+PREEMPT_RT gives it a thread at FIFO 50 and the frames are received above the load
+wherever the interrupt is; `rtcheck.rx_handling` sees the thread and the rule
+`ethercat-nic-softirq` stays quiet. r8169's first row is lower than the morning's
+(~50 a second then, ~1 at rest and 5 under load now); the pattern is the same. Not
+measured: r8168 without an isolated CPU (needs a restart), and with LinuxCNC's GUI.
+Test files: the session scratchpad rtl/.
+
 ## lcec's translations apart from the device files (2026-11-28)
 
 The quirk files' `lcec` key (lcec's per-product drivers: type names, modParams,
@@ -4635,9 +4659,8 @@ The mechanism: r8169 asks for its interrupt not to be threaded, so on PREEMPT_RT
 card has no `irq/138-enp1s0` thread (igc has five, FIFO 50, on CPU 3) and NAPI's
 receive work runs as a softirq in `ksoftirqd/0-2` (SCHED_OTHER). On the isolated CPU
 `ksoftirqd/3` has nothing to wait behind. The servo thread's own latency is not the
-cause. `rx-usecs` was already 0. Not tried: Realtek's own `r8168` driver (DKMS), which
-probably threads its interrupt like other drivers; Debian 13 from scratch with the
-2.10 packages (planned on a USB disk).
+cause. `rx-usecs` was already 0. Realtek's own `r8168` driver (DKMS) was tried later the
+same day, below.
 
 Built from it: `rtcheck.rx_handling` (the card's interrupt lines against the `irq/<n>-`
 kernel threads, `/sys/class/net/<card>/threaded`, threaded NAPI's priority) in the

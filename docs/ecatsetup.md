@@ -4113,9 +4113,22 @@ What to do, in that order:
    finding's *Try it* on the Timing tab does it, and *Undo it* takes it back.
    Measure beside the running HAL to see the frames before and after. Far
    fewer bad cycles or none; once the turn-around became three cycles.
-3. A driver whose interrupt is threaded (Realtek's own `r8168`, as Debian's
-   `r8168-dkms` package; not tried here), or a card with an Intel chip (igb,
-   igc), which can also do `xdp-native`.
+3. A driver whose interrupt is threaded: Realtek's own `r8168`, as Debian's
+   `r8168-dkms` package (non-free). Its interrupt has a thread of its own at
+   FIFO 50, so the frames are received in time wherever the interrupt is; it
+   gave no bad cycle on the plasma bus with or without *Network card's
+   interrupts* set (table below). It has no XDP: use the raw transport. Or a
+   card with an Intel chip (igb, igc), which can also do `xdp-native`.
+
+   Measured 2026-11-29 on the same card, `isolcpus=3`, 500 us, 60 s at rest
+   and 120 s under `stress-ng`:
+
+   | Driver | Interrupts | Bad cycles at rest / under load |
+   |---|---|---|
+   | r8169 | CPUs 0-2 | 50 / 603 |
+   | r8169 | CPU 3 (isolated) | 0 / 0 |
+   | r8168 | CPUs 0-2 | 0 / 0 |
+   | r8168 | CPU 3 (isolated) | 0 / 0 |
 
 ## Event log and report
 
