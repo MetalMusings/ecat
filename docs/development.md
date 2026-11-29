@@ -4546,6 +4546,12 @@ phase (kernel: "link down", 4-8 s and 51 s after tcpdump turned on promiscuous m
 not seen in the runs without tcpdump, and with both drivers); the bracketed r8168
 values and the bad cycles of those runs come from it. Cause not found: the capture's
 promiscuous mode, or the cable to the first slave.
+The figures (docs/images/realtek-drivers.png, realtek-roundtrip.png, made with
+matplotlib from the scratchpad's `table.py` and `dist.py`) and the explanation of
+why the reception can share the servo thread's CPU are in ecatsetup.md "r8169 and
+r8168 measured". CPU 3 during such a run (30 s under load, r8169): busy 2 % with the
+interrupt elsewhere, 4 % with it there (about 4000 NET_RX softirqs a second); servo
+thread 5.1 / 6.5 us average, max 359 / 52 us.
 
 ## lcec's translations apart from the device files (2026-11-28)
 

@@ -4115,20 +4115,67 @@ What to do, in that order:
    fewer bad cycles or none; once the turn-around became three cycles.
 3. A driver whose interrupt is threaded: Realtek's own `r8168`, as Debian's
    `r8168-dkms` package (non-free). Its interrupt has a thread of its own at
-   FIFO 50, so the frames are received in time wherever the interrupt is; it
-   gave no bad cycle on the plasma bus with or without *Network card's
-   interrupts* set (table below). It has no XDP: use the raw transport. Or a
-   card with an Intel chip (igb, igc), which can also do `xdp-native`.
+   FIFO 50, so the frames are received in time wherever the interrupt is. It
+   has no XDP: use the raw transport. Or a card with an Intel chip (igb,
+   igc), which can also do `xdp-native`.
 
-   Measured 2026-11-29 on the same card, `isolcpus=3`, 500 us, 60 s at rest
-   and 120 s under `stress-ng`:
+#### r8169 and r8168 measured
 
-   | Driver | Interrupts | Bad cycles at rest / under load |
-   |---|---|---|
-   | r8169 | CPUs 0-2 | 50 / 603 |
-   | r8169 | CPU 3 (isolated) | 0 / 0 |
-   | r8168 | CPUs 0-2 | 0 / 0 |
-   | r8168 | CPU 3 (isolated) | 0 / 0 |
+The same Realtek card, the plasma cutter's bus without the test board (three
+ECT60 and an I/O board), raw transport, 500 us, `isolcpus=3`, 60 s at rest and
+120 s under `stress-ng --cpu 4 --vm 2 --io 2`, no drive enabled (2026-11-29).
+The driver was changed at run time (`modprobe -r r8169; modprobe r8168`):
+
+![r8169 and r8168: bad cycles](images/realtek-drivers.png)
+
+The count of bad cycles shows only the frames that came too late. How close
+the others came shows in each frame's round trip, from the moment it is sent
+to the moment the kernel has received it back, taken with `tcpdump` on the
+card in the same runs:
+
+![Frame round trip with r8169 and r8168](images/realtek-roundtrip.png)
+
+- None of them is a normal distribution: a narrow peak and a long tail to the
+  right. The scale is logarithmic so that the tail shows; the dashed curve is
+  the normal distribution with the same mean and spread, for comparison.
+- r8169 with its interrupt on the desktop's CPUs: the tail runs flat out to
+  4 ms. Every frame past the period's line is a bad cycle.
+- r8169 with its interrupt on the isolated CPU: the tightest of the four,
+  70 us typical and 143 us at most under load.
+- r8168: about 24 us slower at the median (93 us), but the tail stays under
+  300 us wherever its interrupt is: at 500 us more than 200 us to spare.
+- In both runs with the interrupt on CPU 3 the link to the first slave went
+  down once for about 3 s (both drivers, only at rest). It was not seen
+  without `tcpdump`, and its cause was not found; the starred values come from
+  it.
+
+#### Why the frames and the servo thread can share a CPU
+
+With *Network card's interrupts* on the CPU isolated for the servo thread, the
+two share that CPU. The servo thread runs at FIFO 98, above the reception
+(r8169: `ksoftirqd`, normal priority; r8168: its interrupt thread, FIFO 50),
+so a frame that comes back while the servo thread still runs waits until the
+thread has finished. That does no harm because of the order within a cycle:
+
+1. The servo thread wakes; ecat reads the previous cycle's answer and sends
+   the next frame.
+2. The frame comes back about 70-90 us later.
+3. If the servo thread still runs (motion, kinematics), the reception waits
+   for it, then runs at once: nothing else on that CPU competes.
+4. The answer is needed only when the servo thread wakes again, a period
+   after the start.
+
+As long as the servo thread's work and the reception fit in the period, no
+frame is late; when the thread alone does not fit, the period is too short
+whatever the card. What the servo thread does feel is r8169's interrupt
+itself, which has no thread and interrupts it for a few microseconds per
+frame: a little more jitter in the thread (measured: 6.5 us a cycle on
+average with the interrupt there, 5.1 us without; the CPU busy 4 % and 2 %).
+
+On a CPU that is not isolated the reception competes with every ordinary
+program at the same priority (the desktop, a compiler, `stress-ng`) and can
+wait for milliseconds. On the isolated CPU it waits only for the servo
+thread: briefly, and at a known moment.
 
 ## Event log and report
 
