@@ -507,7 +507,9 @@ def evidence(inv, run=None):
         rx = x.get("rx_usecs")
         nics.append({"name": x["name"], "driver": x.get("driver"), "io": x["name"] in io_nics,
                      "rx_usecs": int(rx) if rx and str(rx).isdigit() else None,
-                     "eee_on": bool(x.get("eee")) and str(x.get("eee")).startswith("enabled"),
+                     # "enabled - inactive": allowed, but the link partner does not do it
+                     "eee_on": bool(x.get("eee")) and str(x.get("eee")).startswith("enabled")
+                     and "inactive" not in str(x.get("eee")),
                      "aspm_on": any((x.get("aspm") or {}).values()),
                      "default_route": x["name"] == d.get("default_route"),
                      "up": x.get("operstate") == "up",

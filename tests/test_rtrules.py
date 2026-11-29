@@ -375,6 +375,17 @@ class TestEndToEnd(unittest.TestCase):
         self.assertNotIn("ethercat-nic-softirq", found)
         self.assertNotIn("ethercat-nic-irq-cpu", found)
 
+    def test_eee_enabled_but_inactive(self):
+        """ethtool's "enabled - inactive": the link partner does not do EEE, so no
+        power saving happens (seen on a Realtek card against the plasma bus)."""
+        roots = fake_tree(self.root)
+        inv = rtcheck.inventory(roots)
+        self.assertTrue(rtrules.evidence(inv, None)["nics"][0]["eee_on"])     # "enabled - active"
+        inv.data["nics"][0]["eee"] = "enabled - inactive"
+        self.assertFalse(rtrules.evidence(inv, None)["nics"][0]["eee_on"])
+        inv.data["nics"][0]["eee"] = "disabled"
+        self.assertFalse(rtrules.evidence(inv, None)["nics"][0]["eee_on"])
+
     def test_ini_references_in_loadrt(self):
         """As EtherCAT Setup writes it: config=[ETHERCAT]CONFIG (and hm2_eth's
         board_ip from the INI): halcmd -i substitutes them, so must the check."""
