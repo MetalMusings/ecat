@@ -1042,7 +1042,11 @@ stays in SAFEOP with "Synchronization error" (0x001A) or "Sync manager
 watchdog" (0x001B). ecat leaves the mailbox's sync managers without PDOs for
 such a device; the proposal's notes say "the SII assigns PDOs ... to SM0,
 the mailbox (not standard ...)", and the event log has an INFO line for it
-at every start. A device that keeps to the standard is not touched.
+at every start. *Examine* on the Diagnose tab, `--diagnose` and Save report
+say it too, from the SII alone (no run of ecat needed): a line under the
+slave's steps. A device that keeps to the standard is not touched. Its ESI
+file can be right all the same (the LC10E's has no `Sm` on those PDOs, as
+it should): the fault is only in the EEPROM image made from it.
 
 ### Step 1: the slave on the bus
 

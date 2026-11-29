@@ -4535,3 +4535,12 @@ plasma bus's ECT60s and EaserCAT 7000 have no PDOs on SM0/SM1).
 `sii.parse` takes a PDO on a mailbox SM (by the SII's own SyncM types) as
 not assigned and keeps it in `Sii.mailbox_pdos`; the proposal notes it. Not
 tried on such a device (we have none).
+
+The LC10E's ESI file (`LC10E_V1.04.xml`, revision 0x204) is standard: 0x1600
+has `Sm="2"`, 0x1A00 `Sm="3"`, the fixed 0x1701-0x1705 / 0x1B01-0x1B04 no `Sm`.
+TwinCAT reads the ESI, which is why the fault shows only with a master that
+takes the SII's default. Seeing it in a user's files (2026-11-29): a capture
+holds the SII image (`--from-capture --propose` gives the note); `diagnose`
+(`--diagnose`, the report, Examine) reads the master's SII copy and says it as
+a note (`diagnose.mailbox_note`), not a problem, so a report shows it also
+from a user who never ran ecat 0.27.1.

@@ -4356,10 +4356,11 @@ class TroubleshootPage(QWidget):
                      "red" if r.error or r.last_code else "amber")
         for card, (value, step, desc) in zip(self.steps, STEPS):
             card.show_step(step, desc, step_status(r, value))
-        self.step_note.setText(
+        self.step_note.setText("\n".join(x for x in (
             "The slave waits in PREOP: normal while only the free-running master runs "
             "(ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP."
-            if r.state == 2 and not r.error and not r.last_code else "")
+            if r.state == 2 and not r.error and not r.last_code else "",
+            diagnose.mailbox_note(r) + "." if r.mailbox_pdos else "") if x))
         self.step_note.setVisible(bool(self.step_note.text()))
 
         # what it says

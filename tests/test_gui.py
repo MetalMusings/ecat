@@ -2032,6 +2032,14 @@ class TestWindow(WindowBase):
         self.assertIn("grew on port 0", page.cable_verdict.text())
         self.assertIn("no diagnosis history", page.history_none.text())
         self.assertTrue(page.cpu.isHidden())        # nothing read about the processor
+        self.assertTrue(page.step_note.isHidden())
+        # a non-standard SII (PDOs on the mailbox) is said under the steps
+        w.reports[0].mailbox_pdos = [(0x1701, 0)]
+        w.show_current()
+        self.assertFalse(page.step_note.isHidden())
+        self.assertIn("PDO 0x1701 to SM0, the mailbox: not standard", page.step_note.text())
+        w.reports[0].mailbox_pdos = []
+        w.show_current()
         # the processor stopped, and the slave's cycle does not fit
         r = w.reports[0]
         r.processor = diagnose.Processor(operational=True, watchdog_ok=False, pdi_ms=100.0, pdi_expired=3)

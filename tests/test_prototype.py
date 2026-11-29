@@ -106,25 +106,7 @@ class TestPropose(unittest.TestCase):
     def test_a_pdo_on_a_mailbox_sync_manager_is_not_assigned(self):
         # a Lichuan LC10E's SII (forum, 2026-11-28): optional PDOs on SM0, the
         # mailbox, where 0xFF ("not assigned") belongs
-        import struct
-
-        def cat(ctype, body):
-            if len(body) % 2:
-                body += b"\0"
-            return struct.pack("<HH", ctype, len(body) // 2) + body
-
-        def pdo(index, sm, entries):
-            return struct.pack("<HBBBBH", index, len(entries), sm, 0, 0, 0) + b"".join(
-                struct.pack("<HBBBBH", i, sub, 0, 0x07, bits, 0) for i, sub, bits in entries)
-        header = bytearray(128)
-        struct.pack_into("<IIII", header, 0x10, 0x766, 0x402, 1, 0)
-        syncm = b"".join(struct.pack("<HHBBBB", a, n, c, 0, 1, t) for a, n, c, t in (
-            (0x1000, 128, 0x26, 1), (0x1100, 128, 0x22, 2), (0x1200, 7, 0x64, 3), (0x1300, 11, 0x20, 4)))
-        data = bytes(header) + cat(sii.CAT_SYNCM, syncm) \
-            + cat(sii.CAT_RXPDO, pdo(0x1600, 2, [(0x6040, 0, 16)]) + pdo(0x1701, 0, [(0x6040, 0, 16)])) \
-            + cat(sii.CAT_TXPDO, pdo(0x1A00, 3, [(0x6041, 0, 16)]) + pdo(0x1B01, 0, [(0x6041, 0, 16)])) \
-            + struct.pack("<H", sii.CAT_END)
-        s = sii.parse(data)
+        s = sii.parse(lc10e_like_sii())
         self.assertEqual({p.index: p.sm for p in s.pdos},
                          {0x1600: 2, 0x1701: None, 0x1A00: 3, 0x1B01: None})
         # said in the proposal, with the other notes on the device
@@ -1436,6 +1418,32 @@ class TestUpdate(unittest.TestCase):
 
 
 
+def lc10e_like_sii(optional_sm=0):
+    """A binary SII as a Lichuan LC10E's (forum, 2026-11-28): the optional PDOs
+    0x1701 and 0x1B01 on SM `optional_sm` (0 there; 0xFF is the standard's
+    "not assigned")."""
+    import struct
+
+    def cat(ctype, body):
+        if len(body) % 2:
+            body += b"\0"
+        return struct.pack("<HH", ctype, len(body) // 2) + body
+
+    def pdo(index, sm, entries):
+        return struct.pack("<HBBBBH", index, len(entries), sm, 0, 0, 0) + b"".join(
+            struct.pack("<HBBBBH", i, sub, 0, 0x07, bits, 0) for i, sub, bits in entries)
+    header = bytearray(128)
+    struct.pack_into("<IIII", header, 0x10, 0x766, 0x402, 1, 0)
+    syncm = b"".join(struct.pack("<HHBBBB", a, n, c, 0, 1, t) for a, n, c, t in (
+        (0x1000, 128, 0x26, 1), (0x1100, 128, 0x22, 2), (0x1200, 7, 0x64, 3), (0x1300, 11, 0x20, 4)))
+    return bytes(header) + cat(sii.CAT_SYNCM, syncm) \
+        + cat(sii.CAT_RXPDO, pdo(0x1600, 2, [(0x6040, 0, 16)])
+              + pdo(0x1701, optional_sm, [(0x6040, 0, 16)])) \
+        + cat(sii.CAT_TXPDO, pdo(0x1A00, 3, [(0x6041, 0, 16)])
+              + pdo(0x1B01, optional_sm, [(0x6041, 0, 16)])) \
+        + struct.pack("<H", sii.CAT_END)
+
+
 class FakeBus:
     """Registers and SDOs of one slave, as the ethercat tool would give them."""
 
@@ -1449,6 +1457,7 @@ class FakeBus:
         self.verbose = "State: PREOP\nFlag: E\nMailboxes:\n  Supported protocols: CoE, FoE\n"
         self.listing = ""       # the slave's `ethercat sdos` output
         self.asked = []         # (index, "upload" or "diag"): what was asked of the slave
+        self.sii = None         # the SII image (bytes); None: the tool cannot read it
 
     def run(self, *args, binary=False):
         if args[0] == "slaves" and "-v" in args:
@@ -1457,6 +1466,10 @@ class FakeBus:
             return self.slave_line + "\n"
         if args[0] == "sdos":
             return self.listing
+        if args[0] == "sii_read":
+            if self.sii is None:
+                raise diagnose.tool.ToolError("no SII")
+            return self.sii
         if args[0] == "diag":
             self.asked.append((0x10F3, "diag"))
             return "Slave does not provide a diagnosis history (0x10F3).\n"
@@ -1522,6 +1535,21 @@ class TestDiagnose(unittest.TestCase):
         self.assertIn("CiA 402: Fault (status word 0x0218), mode CSP", text)
         self.assertIn("0x7305 incremental sensor 1 fault", text)
         self.assertEqual(found, 4)  # state, cable, error code, fault
+
+    def test_an_sii_with_pdos_on_the_mailbox(self):
+        # seen without the component having run: in --diagnose, the report and Diagnose
+        bus = FakeBus({0x0130: 0x08, 0x0110: 0x13}, {})
+        bus.sii = lc10e_like_sii(0)
+        found, text = self.run_diagnose(bus)
+        self.assertIn("Note: The SII assigns PDOs 0x1701, 0x1B01 to SM0, the mailbox: not standard", text)
+        self.assertEqual(found, 0)          # a note, not a problem
+        bus.sii = lc10e_like_sii(0xFF)      # as the standard has it
+        _, text = self.run_diagnose(bus)
+        self.assertNotIn("mailbox", text)
+        bus.sii = None                      # the SII cannot be read: nothing said, nothing stops
+        _, text = self.run_diagnose(bus)
+        self.assertNotIn("mailbox", text)
+        self.assertIn("State: OP", text)
 
     def test_healthy_slave(self):
         regs = {0x0130: 0x08, 0x0110: 0x13, 0x0301: 255}   # OP; old saturated phy count

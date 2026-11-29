@@ -10,7 +10,7 @@ LinuxCNC.
 import time
 from dataclasses import dataclass, field
 
-from . import coe, tool
+from . import coe, sii as sii_mod, tool
 
 AL_STATES = {1: "INIT", 2: "PREOP", 3: "BOOT", 4: "SAFEOP", 8: "OP"}
 
@@ -273,6 +273,7 @@ class Report:
     processor: Processor = None
     sync: list = field(default_factory=list)    # [SyncInfo]
     identity: tuple = None          # (vendor, product)
+    mailbox_pdos: list = field(default_factory=list)  # [(PDO index, SM)] the SII puts on a mailbox SM
 
     @property
     def state_name(self):
@@ -306,6 +307,7 @@ def examine(positions, seconds=2.0):
             r.ports.append(Port(p, dl[p]["link"], now[p],
                                 {k: (now[p][k] - then[p][k]) % 256 for k in now[p]}))
         r.processor = _processor(pos, *first_chip[pos])
+        r.mailbox_pdos = mailbox_pdos(pos)
         for index in SYNC_OBJECTS:
             was = first_sync[pos][index]
             if not was:
@@ -480,6 +482,32 @@ def cia402_findings(c, key=None):
     return problems, lines
 
 
+def mailbox_pdos(pos):
+    """PDOs the slave's SII assigns to a mailbox sync manager: [(index, SM)].
+    Not standard (0xFF means not assigned; a Lichuan LC10E's SII has 0). The
+    master copies the SII's assignment as the default of every sync manager,
+    so ecat before 0.27.1 put them in the process data; the SII image is the
+    master's copy, read without the bus."""
+    try:
+        return list(sii_mod.parse(tool.sii(pos)).mailbox_pdos)
+    except Exception:   # noqa: BLE001 - an odd SII says nothing here
+        return []
+
+
+def mailbox_note(r):
+    """What a Report's mailbox PDOs mean, or ""."""
+    if not r.mailbox_pdos:
+        return ""
+    parts = []
+    for sm in sorted({x for _, x in r.mailbox_pdos}):
+        on = ["0x%04X" % i for i, x in r.mailbox_pdos if x == sm]
+        parts.append("PDO%s %s to SM%d" % ("" if len(on) == 1 else "s", ", ".join(on), sm))
+    return ("The SII assigns %s, the mailbox: not standard (0xFF means not assigned). ecat 0.27.1 "
+            "and later leave them out (an INFO line in the event log); an older ecat or another "
+            "master that takes the SII's assignment puts them in the process data, and the slave "
+            "may refuse SAFEOP or OP" % "; ".join(parts))
+
+
 def diagnose(positions, seconds=2.0, out=print):
     """Report on the slaves; return the number of problems found."""
     problems = 0
@@ -529,6 +557,11 @@ def diagnose(positions, seconds=2.0, out=print):
                     "there. Write to the counter's register (0x0300 for rx and phy errors, "
                     "0x0310 for lost links) or power the slave off, then run this again"
                     % " and ".join(port.saturated))
+
+        # a non-standard SII
+        note = mailbox_note(r)
+        if note:
+            out("  Note: " + note)
 
         # the slave's processor and its synchronisation
         n, lines = processor_findings(r.processor, r.state, seconds)
