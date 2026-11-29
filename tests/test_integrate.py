@@ -117,11 +117,11 @@ class TestIni(Folder):
     def test_ini_text(self):
         text = integrate.ini_text(self.ini, "ethercat.yaml")
         hal = text[text.index("[HAL]"):text.index("[JOINT_0]")].split("\n")
-        # ethercat-load.hal first, ethercat.hal after the last HALFILE,
+        # ecatsetup-load.hal first, ecatsetup.hal after the last HALFILE,
         # before POSTGUI_HALFILE
         self.assertEqual([x for x in hal if x.startswith("HALFILE") or x.startswith("POSTGUI")], [
-            "HALFILE = ethercat-load.hal", "HALFILE = machine.hal", "HALFILE = LIB:basic.hal",
-            "HALFILE = ethercat.hal", "POSTGUI_HALFILE = postgui.hal"])
+            "HALFILE = ecatsetup-load.hal", "HALFILE = machine.hal", "HALFILE = LIB:basic.hal",
+            "HALFILE = ecatsetup.hal", "POSTGUI_HALFILE = postgui.hal"])
         self.assertIn("[ETHERCAT]\nCONFIG = ethercat.yaml\n\n[HAL]", text)
         # once is enough
         self.write("machine.ini", text)
@@ -177,8 +177,8 @@ class TestIniInclude(Folder):
         text = texts[inc]
         hal = text[text.index("[HAL]"):text.index("[JOINT_0]")].split("\n")
         self.assertEqual([x for x in hal if x.startswith("HALFILE") or x.startswith("POSTGUI")], [
-            "HALFILE = ethercat-load.hal", "HALFILE = machine.hal", "HALFILE = LIB:basic.hal",
-            "HALFILE = ethercat.hal", "POSTGUI_HALFILE = postgui.hal"])
+            "HALFILE = ecatsetup-load.hal", "HALFILE = machine.hal", "HALFILE = LIB:basic.hal",
+            "HALFILE = ecatsetup.hal", "POSTGUI_HALFILE = postgui.hal"])
         self.assertIn("[ETHERCAT]\nCONFIG = ethercat.yaml\n\n[HAL]", text)
         # once is enough
         self.write("machine.inc", text)
@@ -197,7 +197,7 @@ class TestIniInclude(Folder):
         self.assertIn(inc, [c.path for c in p.changes])
         self.assertNotIn(self.ini, [c.path for c in p.changes])
         integrate.apply(p)
-        self.assertIn("HALFILE = ethercat-load.hal", self.read("machine.inc"))
+        self.assertIn("HALFILE = ecatsetup-load.hal", self.read("machine.inc"))
         self.assertEqual(self.read("machine.ini"), self.main)
 
     def test_the_expanded_file_is_refused(self):
@@ -228,7 +228,7 @@ class TestPlan(Folder):
         p = integrate.plan(self.ini, c)
         self.assertEqual(p.errors, [])
         integrate.apply(p)
-        main = self.read("ethercat.hal")
+        main = self.read("ecatsetup.hal")
         self.assertIn("setp x.pos-scale 100.0\nsetp x.velo-scale 100.0\n", main)
         self.assertNotIn("y.velo-scale", main)       # y has no feedforward
         self.assertIn(integrate.COMMENT + "setp x.velo-scale 1", self.read("machine.hal"))
@@ -241,7 +241,7 @@ class TestPlan(Folder):
         p = integrate.plan(self.ini, c)
         self.assertEqual(p.errors, [])
         self.assertEqual([(ch.name, ch.kind) for ch in p.changes], [
-            ("machine.hal", "change"), ("ethercat-load.hal", "new"), ("ethercat.hal", "new"),
+            ("machine.hal", "change"), ("ecatsetup-load.hal", "new"), ("ecatsetup.hal", "new"),
             ("machine.ini", "change")])
         integrate.apply(p)
         machine = self.read("machine.hal").splitlines()
@@ -259,7 +259,7 @@ class TestPlan(Folder):
             "net x-fault      x.drv-fault => joint.0.amp-fault-in",
             "addf lcec.write-all servo-thread"])
         self.assertIn("net io-out       io.out-1 <= motion.digital-out-00", machine)
-        main = self.read("ethercat.hal")
+        main = self.read("ecatsetup.hal")
         # the user's signal names are kept, so that postgui.hal's x-enable
         # and ddt.0.in still work
         for line in ("addf ecat.read-all  servo-thread 1", "addf ecat.write-all servo-thread",
@@ -273,7 +273,7 @@ class TestPlan(Folder):
                      "net y-pos-cmd joint.1.motor-pos-cmd => y.pos-cmd",
                      "net y-amp-fault y.drv-fault => joint.1.amp-fault-in"):
             self.assertIn(line + "\n", main)
-        self.assertIn("loadrt ecat config=[ETHERCAT]CONFIG", self.read("ethercat-load.hal"))
+        self.assertIn("loadrt ecat config=[ETHERCAT]CONFIG", self.read("ecatsetup-load.hal"))
         self.assertEqual(self.read("machine.hal.bak"), MACHINE)
         self.assertEqual(self.read("postgui.hal"), POSTGUI)
         # done once: nothing more to change, the signal names stay
@@ -294,13 +294,13 @@ class TestPlan(Folder):
         self.assertIn("\nnet x-pos-cmd    <= joint.0.motor-pos-cmd\n", machine)
         self.assertIn("\nsetp x.pos-scale [JOINT_0]SCALE\n", machine)
         self.assertIn(integrate.COMMENT + "loadrt lcec\n", machine)
-        self.assertNotIn("joint.0", self.read("ethercat.hal"))
+        self.assertNotIn("joint.0", self.read("ecatsetup.hal"))
 
     def test_without_joints(self):
         p = integrate.plan(self.ini, cfg())
         self.assertEqual(p.errors, [])
         integrate.apply(p)
-        self.assertNotIn("net ", self.read("ethercat.hal"))
+        self.assertNotIn("net ", self.read("ecatsetup.hal"))
         # the joints' connections in the user's file stay as they were
         self.assertIn("\nnet x-pos-cmd    <= joint.0.motor-pos-cmd\n", self.read("machine.hal"))
 
@@ -404,8 +404,8 @@ class TestHalPage(Folder):
         with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
             page.write()
         self.assertEqual(config.load(s.path)["linuxcnc"]["joints"][1]["slave"], "y")
-        self.assertTrue(os.path.exists(os.path.join(self.dir.name, "ethercat.hal")))
-        self.assertIn("HALFILE = ethercat-load.hal", self.read("machine.ini"))
+        self.assertTrue(os.path.exists(os.path.join(self.dir.name, "ecatsetup.hal")))
+        self.assertIn("HALFILE = ecatsetup-load.hal", self.read("machine.ini"))
         self.assertFalse(s.dirty)
         # written: nothing more to change
         self.assertEqual(page.plan.changes, [])
@@ -526,7 +526,7 @@ class TestNets(Folder):
         self.assertIn("signal my-name is called io-out in your HAL files; that name is kept",
                       p.notes)
         integrate.apply(p)
-        self.assertIn("net io-out motion.digital-out-00 => io.out-1\n", self.read("ethercat.hal"))
+        self.assertIn("net io-out motion.digital-out-00 => io.out-1\n", self.read("ecatsetup.hal"))
         self.assertIn(integrate.COMMENT + "net io-out       io.out-1 <= motion.digital-out-00",
                       self.read("machine.hal"))
         again = integrate.plan(self.ini, c)
@@ -536,11 +536,11 @@ class TestNets(Folder):
         integrate.apply(integrate.plan(self.ini, c))
         self.assertIn("\nnet io-out       io.out-1 <= motion.digital-out-00\n",
                       self.read("machine.hal"))
-        self.assertNotIn("io.out-1", self.read("ethercat.hal"))
+        self.assertNotIn("io.out-1", self.read("ecatsetup.hal"))
 
     def test_tidied_files_keep_their_signals(self):
         # the user deleted the lines Apply had commented out: the joint's
-        # connections are only in ethercat.hal, postgui.hal still reads
+        # connections are only in ecatsetup.hal, postgui.hal still reads
         # x-enable; a new Apply keeps the signal names (only ddt.0.in, which was
         # only in a deleted line, is no longer on x-pos-fb)
         c = cfg()
@@ -580,7 +580,7 @@ class TestNets(Folder):
                       "or connect it there", p.errors)
 
     def test_a_postgui_reader_stays_on_the_signal(self):
-        # the slave's pin exists before the GUI: ethercat.hal connects it, and
+        # the slave's pin exists before the GUI: ecatsetup.hal connects it, and
         # the GUI's LED goes on reading the signal after the GUI is up
         self.write("machine.hal", MACHINE.replace("net io-out       io.out-1 <= motion.digital-out-00\n", ""))
         self.write("postgui.hal", "net led io.out-1 => pyvcp.led\n")
@@ -657,7 +657,7 @@ class TestAxes(Folder):
         self.assertEqual(config.check(c), [])
         p = integrate.plan(self.ini, c)
         self.assertEqual(p.errors, [])
-        main = next(ch.new for ch in p.changes if ch.name == "ethercat.hal")
+        main = next(ch.new for ch in p.changes if ch.name == "ecatsetup.hal")
         self.assertIn("net y-pos-cmd joint.1.motor-pos-cmd => x-2.pos-cmd", main)
         self.assertIn("setp x-1.pos-scale 100.0", main)
         # the slave renamed: its axes and their joints follow
@@ -709,7 +709,7 @@ class TestFromSimulation(Folder):
         p = integrate.plan(self.ini, self.cfg())
         self.assertEqual(p.errors, [])
         integrate.apply(p)
-        main = self.read("ethercat.hal")
+        main = self.read("ecatsetup.hal")
         # the loop-back's command signal keeps ddt; the feedback is the drive's
         self.assertIn("net Xpos joint.0.motor-pos-cmd => x.pos-cmd\n", main)
         self.assertIn("net x-pos-fb x.pos-fb => joint.0.motor-pos-fb\n", main)
@@ -745,7 +745,7 @@ class TestFromSimulation(Folder):
         self.assertEqual(p.errors, [])
         integrate.apply(p)
         self.assertIn("HALFILE = machine_cmds.hal\n", self.read("machine.ini"))
-        main = self.read("ethercat.hal")
+        main = self.read("ecatsetup.hal")
         self.assertIn("net J0:pos-fb joint.0.motor-pos-cmd => x.pos-cmd\n", main)
         self.assertIn("net J0:homesw io.in-1 => joint.0.home-sw-in\n", main)
         self.assertNotIn("J0_switch.home-sw", main)
@@ -755,8 +755,9 @@ class TestFromSimulation(Folder):
 @unittest.skipIf(shutil.which(haltcl.TCLSH) is None, "tclsh is not installed")
 class TestOwnFileNamedAsOurs(Folder):
     """An lcec configuration's own ethercat.hal (motmod, kinematics, lcec) is
-    the user's file, not ecat's: it is kept under another name (a forum
-    user's, 2026-11-28: Apply replaced it, and LinuxCNC lost motmod)."""
+    the user's file, not ecat's (a forum user's, 2026-11-28: Apply replaced
+    it, and LinuxCNC lost motmod). Since 0.28 ecat's files are ecatsetup*.hal:
+    the user's file keeps its name and is changed only where it clashes."""
 
     def setUp(self):
         super().setUp()
@@ -773,37 +774,112 @@ class TestOwnFileNamedAsOurs(Folder):
         self.assertEqual(p.errors, [])
         return c, p
 
-    def test_kept_as_machine_hal(self):
+    def halfiles(self):
+        return [x.split("=", 1)[1].strip() for x in self.read("machine.ini").splitlines()
+                if x.startswith("HALFILE")]
+
+    def test_the_users_file_keeps_its_name(self):
         self.assertFalse(integrate.is_ours(self.dir.name, "ethercat.hal"))
         self.assertIn(os.path.join(self.dir.name, "ethercat.hal"), integrate.user_hal_files(self.ini))
         c, p = self.plan()
         self.assertEqual([(ch.name, ch.kind) for ch in p.changes], [
-            ("machine.hal", "new"), ("ethercat-load.hal", "new"), ("ethercat.hal", "change"),
+            ("ethercat.hal", "change"), ("ecatsetup-load.hal", "new"), ("ecatsetup.hal", "new"),
             ("machine.ini", "change")])
         integrate.apply(p)
-        mine = self.read("machine.hal")
+        mine = self.read("ethercat.hal")
         # motion's lines stay, lcec's go (initf too: LinuxCNC 2.10's)
         self.assertIn("\nloadrt [EMCMOT]EMCMOT servo_period_nsec", mine)
         self.assertIn("\naddf motion-command-handler servo-thread", mine)
         self.assertIn(integrate.COMMENT + "loadrt lcec\n", mine)
         self.assertIn(integrate.COMMENT + "initf lcec.activate servo-thread\n", mine)
-        self.assertTrue(self.read("ethercat.hal").startswith(integrate.HEADER))
-        self.assertTrue(integrate.is_ours(self.dir.name, "ethercat.hal"))
-        hal = [x.split("=", 1)[1].strip() for x in self.read("machine.ini").splitlines()
-               if x.startswith("HALFILE")]
-        self.assertEqual(hal, ["ethercat-load.hal", "machine.hal", "ethercat.hal"])
-        # written again: nothing more to rename, nothing changes
+        self.assertTrue(self.read("ecatsetup.hal").startswith(integrate.HEADER))
+        self.assertEqual(self.halfiles(), ["ecatsetup-load.hal", "ethercat.hal", "ecatsetup.hal"])
+        # written again: nothing changes
         _, p = self.plan()
         self.assertEqual(p.changes, [])
 
-    def test_a_taken_name_is_not_overwritten(self):
-        self.write("machine.hal", "# something else\n")
-        _, p = self.plan()
-        self.assertIn("machine-2.hal", [ch.name for ch in p.changes])
+
+class TestOldNames(Folder):
+    """A configuration written by 0.27.1 or before has ecat's files as
+    ethercat-load.hal and ethercat.hal: Apply moves them to the new names,
+    keeps the old ones as .bak, and the INI follows."""
+
+    def setUp(self):
+        super().setUp()
+        self.c = cfg()
+        integrate.set_joint(self.c, 0, "x", 100.0)
+        p = integrate.plan(self.ini, self.c)
+        integrate.apply(p)
+        # as 0.27.1 left it: the same files under the old names
+        for new, old in (("ecatsetup-load.hal", "ethercat-load.hal"), ("ecatsetup.hal", "ethercat.hal")):
+            os.rename(os.path.join(self.dir.name, new), os.path.join(self.dir.name, old))
+        self.write("machine.ini", self.read("machine.ini").replace("ecatsetup", "ethercat"))
+        self.old_main = self.read("ethercat.hal")
+
+    def halfiles(self):
+        return [x.split("=", 1)[1].strip() for x in self.read("machine.ini").splitlines()
+                if x.startswith("HALFILE")]
+
+    def test_found_under_the_old_names(self):
+        own = integrate.own_files(self.ini)
+        self.assertEqual({k: os.path.basename(v) for k, v in own.items()},
+                         {"load": "ethercat-load.hal", "main": "ethercat.hal"})
+        self.assertNotIn(os.path.join(self.dir.name, "ethercat.hal"), integrate.user_hal_files(self.ini))
+        self.assertEqual(integrate.target_names(self.ini),
+                         {"load": "ecatsetup-load.hal", "main": "ecatsetup.hal"})
+
+    def test_moved_to_the_new_names(self):
+        p = integrate.plan(self.ini, self.c)
+        self.assertEqual(p.errors, [])
+        kinds = {ch.name: ch.kind for ch in p.changes}
+        self.assertEqual(kinds["ethercat-load.hal"], "remove")
+        self.assertEqual(kinds["ethercat.hal"], "remove")
+        self.assertEqual(kinds["ecatsetup-load.hal"], "new")
+        self.assertEqual(kinds["ecatsetup.hal"], "new")
+        self.assertNotIn("machine.hal", kinds)          # the user's files are as they were
+        integrate.apply(p)
+        self.assertFalse(os.path.exists(os.path.join(self.dir.name, "ethercat.hal")))
+        self.assertEqual(self.read("ethercat.hal.bak"), self.old_main)
+        self.assertEqual(self.read("ecatsetup.hal"), self.old_main)
+        self.assertEqual(self.halfiles(), ["ecatsetup-load.hal", "machine.hal", "LIB:basic.hal",
+                                           "ecatsetup.hal"])
+        # written again: nothing changes
+        self.assertEqual(integrate.plan(self.ini, self.c).changes, [])
+
+    def test_a_hand_edit_of_an_old_file_is_said(self):
+        self.write("ethercat.hal", self.old_main + "setp x.something 1\n")
+        p = integrate.plan(self.ini, self.c)
+        self.assertEqual(p.edited, ["ethercat.hal"])
+        with self.assertRaises(ValueError):
+            integrate.apply(p)
+
+
+class TestNewNameTaken(Folder):
+    """A file of the user's already named ecatsetup.hal (no header) is left
+    alone: ecat's own file takes the next free name."""
+
+    def setUp(self):
+        super().setUp()
+        self.write("ecatsetup.hal", "# mine\n")
+        self.c = cfg()
+        integrate.set_joint(self.c, 0, "x", 100.0)
+
+    def test_next_free_name(self):
+        self.assertEqual(integrate.target_names(self.ini)["main"], "ecatsetup-2.hal")
+        p = integrate.plan(self.ini, self.c)
+        self.assertIn(("ecatsetup-2.hal", "new"), [(ch.name, ch.kind) for ch in p.changes])
+        self.assertTrue(any("ecatsetup.hal is a file of yours" in n for n in p.notes), p.notes)
+        integrate.apply(p)
+        self.assertEqual(self.read("ecatsetup.hal"), "# mine\n")
+        self.assertIn("HALFILE = ecatsetup-2.hal", self.read("machine.ini"))
+        self.assertTrue(integrate.is_ours(self.dir.name, "ecatsetup-2.hal"))
+        self.assertEqual(os.path.basename(integrate.own_files(self.ini)["main"]), "ecatsetup-2.hal")
+        # written again: the name stays, nothing changes
+        self.assertEqual(integrate.plan(self.ini, self.c).changes, [])
 
 
 class TestTclConverted(Folder):
-    """A .tcl HALFILE that connects pins ethercat.hal connects now is turned into a
+    """A .tcl HALFILE that connects pins ecatsetup.hal connects now is turned into a
     .hal file (the Tcl run once), and the lines are commented out there."""
 
     SIM = ("loadrt trivkins\n"
@@ -965,7 +1041,7 @@ class TestHomecomp(Folder):
         self.assertEqual(p.errors, [])
         self.assertEqual(p.warnings, [])
         integrate.apply(p)
-        main = self.read("ethercat.hal")
+        main = self.read("ecatsetup.hal")
         # the user's signal names are kept where the pins stay together
         for line in ("net x-pos-cmd joint.0.motor-pos-cmd => x.pos-cmd",
                      "net x-pos-cmd joint.0.cia-pos-cmd",
@@ -997,8 +1073,8 @@ class TestHomecomp(Folder):
         # back to index-enable: the module's lines and HOMEMOD go
         integrate.set_joint_homing(c, 0, "index")
         integrate.apply(integrate.plan(self.ini, c))
-        self.assertNotIn("cia-", self.read("ethercat.hal"))
-        self.assertIn("index-enable", self.read("ethercat.hal"))
+        self.assertNotIn("cia-", self.read("ecatsetup.hal"))
+        self.assertIn("index-enable", self.read("ecatsetup.hal"))
         self.assertNotIn("HOMEMOD", self.read("machine.ini"))
 
     def test_missing_module_is_a_warning(self):
@@ -1046,7 +1122,7 @@ class TestKnownPins(unittest.TestCase):
 
 
 class TestParams(Folder):
-    """linuxcnc.params: slave parameters given a value in ethercat.hal."""
+    """linuxcnc.params: slave parameters given a value in ecatsetup.hal."""
 
     def cfg(self):
         c = cfg()
@@ -1080,7 +1156,7 @@ class TestParams(Folder):
         # (the made-up encoder has no counter mapped: that error is not ours)
         self.assertEqual([e for e in config.check(c) if "linuxcnc.params" in e], [])
 
-    def test_written_into_ethercat_hal_and_a_clash_is_said(self):
+    def test_written_into_ecatsetup_hal_and_a_clash_is_said(self):
         c = self.cfg()
         integrate.set_param(c, "y.enc.pos-scale", 4096.0)
         integrate.set_param(c, "x.auto-fault-reset", False)
@@ -1088,7 +1164,7 @@ class TestParams(Folder):
         self.write("machine.hal", MACHINE + "setp y.enc.pos-scale 1000\n")
         p = integrate.plan(self.ini, c)
         self.assertEqual(p.errors, [])
-        main = next(ch.new for ch in p.changes if ch.name == "ethercat.hal")
+        main = next(ch.new for ch in p.changes if ch.name == "ecatsetup.hal")
         for line in ("setp y.enc.pos-scale 4096.0", "setp x.auto-fault-reset FALSE",
                      "setp y.enc.velocity-window-ms 20"):
             self.assertIn("\n" + line + "\n", main)
@@ -1104,5 +1180,5 @@ class TestParams(Folder):
         self.assertEqual(integrate.params(c), [])
         self.assertEqual([j["joint"] for j in c["linuxcnc"]["joints"]], [0])
         p = integrate.plan(self.ini, c)
-        main = next(ch.new for ch in p.changes if ch.name == "ethercat.hal")
+        main = next(ch.new for ch in p.changes if ch.name == "ecatsetup.hal")
         self.assertNotIn("# parameters", main)

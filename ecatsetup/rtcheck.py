@@ -307,9 +307,11 @@ def hal_loads(ini):
         files = integrate.user_hal_files(ini)
     except OSError:
         files = []
-    d = os.path.dirname(os.path.abspath(ini))
-    p = os.path.join(d, "ethercat-load.hal")
-    if os.path.exists(p):
+    try:
+        p = integrate.own_files(ini)["load"]
+    except OSError:
+        p = None
+    if p and os.path.exists(p):
         files.append(p)
     try:
         entries = integrate.read_ini(ini)

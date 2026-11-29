@@ -389,8 +389,8 @@ class TestPlan(Folder):
                      # a pin taken out: the others stay on the signal
                      "net raw => sampler.0.pin.0"):
             self.assertIn(line + integrate.ADDED + "\n", hal)
-        # the joint's lines are in ethercat.hal, with the user's signal names
-        main = self.read("ethercat.hal")
+        # the joint's lines are in ecatsetup.hal, with the user's signal names
+        main = self.read("ecatsetup.hal")
         for line in ("setp X.pos-scale 100.0", "net x-pos-cmd joint.0.motor-pos-cmd => X.pos-cmd",
                      "net x-pos-fb X.pos-fb => joint.0.motor-pos-fb",
                      "net x-enable joint.0.amp-enable-out => X.enable",

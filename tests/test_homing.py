@@ -20,7 +20,7 @@ if "ECATSETUP_TEST_STATE" not in os.environ:
         __import__("tempfile").tempdir = __import__("tempfile").mkdtemp(prefix="ecatsetup-test-state-")
     __import__("atexit").register(__import__("shutil").rmtree, os.environ["ECATSETUP_TEST_STATE"], True)
 
-from ecatsetup import homing  # noqa: E402
+from ecatsetup import homing, integrate  # noqa: E402
 
 ECT = {"position": 0, "identity": {"vendor": "0x00000A88", "product": "0x0A880002"}}
 OTHER = {"position": 1, "identity": {"vendor": "0x00000001", "product": "0x00000001"}}
@@ -99,8 +99,8 @@ class TestHoming(unittest.TestCase):
             self.assertIn("setp X-drive.home-timeout-ms 280000",
                           [t for t, _ in homing.hal_help(cfg, x, 0, ini)])
             # the net's name as Apply wrote it
-            with open(os.path.join(d, "ethercat.hal"), "w") as f:
-                f.write("net xx-home joint.0.index-enable <=> X-drive.index-enable\n")
+            with open(os.path.join(d, "ecatsetup.hal"), "w") as f:
+                f.write(integrate.HEADER + "net xx-home joint.0.index-enable <=> X-drive.index-enable\n")
             self.assertIn("#   net xx-home joint.0.index-enable <=> X-drive.index-enable",
                           [t for t, _ in homing.hal_help(cfg, x, 0, ini)])
         # without an INI file: what to put, not a value

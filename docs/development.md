@@ -4544,3 +4544,20 @@ holds the SII image (`--from-capture --propose` gives the note); `diagnose`
 (`--diagnose`, the report, Examine) reads the master's SII copy and says it as
 a note (`diagnose.mailbox_note`), not a problem, so a report shows it also
 from a user who never ran ecat 0.27.1.
+
+## ecat's HAL files renamed (2026-11-29)
+
+From the forum case of 2026-11-28: lcec configurations often have a file of
+their own named `ethercat.hal`, the name of ecat's main file. 0.27.1 renamed
+the user's file to `machine.hal`; the user chose (2026-11-29) that ecat gives
+way instead, with a fixed name (not a random one: docs, reports and forum
+help must be able to name the file): `ecatsetup-load.hal` and
+`ecatsetup.hal`. Ownership is HEADER's first line, not the name
+(`integrate.is_ours`, `own_files`, `target_names`); a name the user has
+taken gives `ecatsetup-2.hal`. Migration: Apply lists the old files as
+`FileChange` kind "remove" (copied to .bak, then deleted) and writes the new
+ones; a hand-edited old file blocks the write as before (`p.edited`). Every
+reader (halcheck, report, homing, rtcheck, the HAL page, update) goes
+through `own_files`, so a configuration that has not been written again
+works unchanged.
+

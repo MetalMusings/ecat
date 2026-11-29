@@ -282,11 +282,10 @@ def build(cfg_path=None, ini_path=None, bus=True, seconds=2.0):
             out.append("```")
         except OSError as e:
             out.append("(cannot read it: %s)" % e.strerror)
-        d = os.path.dirname(os.path.abspath(ini_path))
-        for name in (integrate.LOAD_FILE, integrate.MAIN_FILE):
-            path = os.path.join(d, name)
-            if os.path.exists(path):
-                _section(out, name)
+        own = integrate.own_files(ini_path)
+        for path in (own["load"], own["main"]):
+            if path and os.path.exists(path):
+                _section(out, os.path.basename(path))
                 _file(out, path)
 
     facts = master_facts(interface=((cfg or {}).get("master") or {}).get("interface"))

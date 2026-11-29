@@ -217,11 +217,11 @@ def main(argv=None):
                     help="import an lcec XML file; with --write, write it as an ecat configuration")
     ap.add_argument("--apply", metavar="FILE",
                     help="write an ecat configuration into the LinuxCNC configuration of --ini: "
-                         "the file, ethercat-load.hal, ethercat.hal and the INI changes, after "
+                         "the file, ecatsetup-load.hal, ecatsetup.hal and the INI changes, after "
                          "showing them; joints connected to drives in your HAL files are taken over")
     ap.add_argument("--yes", action="store_true", help="for --apply, write without asking")
     ap.add_argument("--overwrite-edited", action="store_true",
-                    help="for --apply, replace ethercat.hal or ethercat-load.hal even though "
+                    help="for --apply, replace ecatsetup.hal or ecatsetup-load.hal even though "
                          "they were changed by hand")
     ap.add_argument("--net", action="append", default=[], metavar="PIN=PIN[,PIN...]",
                     help="for --apply, connect a slave's pin to LinuxCNC pins (repeatable); "

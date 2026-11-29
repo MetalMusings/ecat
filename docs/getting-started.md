@@ -157,7 +157,7 @@ ecatsetup --gui ~/linuxcnc/configs/mymachine-ecat/ethercat.yaml \
 ```
 
 *HAL & LinuxCNC* then shows what would be written (`ethercat.yaml`,
-`ethercat-load.hal`, `ethercat.hal`, the INI changes and the HAL lines
+`ecatsetup-load.hal`, `ecatsetup.hal`, the INI changes and the HAL lines
 that would be commented out) before it writes, and keeps each changed
 file as `.bak`. [writing into LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc) says what is written and how
 the check of your HAL files works.

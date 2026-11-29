@@ -530,8 +530,8 @@ One column, top to bottom in the order of the work:
   only the simulation's pins give way, never your own logic;
 - **HAL check** and **File contents**, side by side: your HAL files
   against the configuration, and `ethercat.yaml` as it will be written;
-- **Apply to LinuxCNC**, last: what will be written (`ethercat-load.hal`,
-  `ethercat.hal`, the INI changes, the HAL lines that will be commented
+- **Apply to LinuxCNC**, last: what will be written (`ecatsetup-load.hal`,
+  `ecatsetup.hal`, the INI changes, the HAL lines that will be commented
   out with `#ecatsetup: `), *Show all changes...* and *Write* on the left,
   the selected file's new text on the right. Work on a copy of the
   configuration first. A checkbox runs the HAL check each time LinuxCNC
@@ -701,7 +701,7 @@ has not been tried at a machine yet.
    that one turn of the spindle is 1.0. On *HAL & LinuxCNC*, the
    [*Parameters*](#parameters) card has `<slave>.enc.pos-scale`: type the
    counts per revolution (a quadrature encoder gives four counts per
-   line: 4096 for a 1024-line encoder). It is written into `ethercat.hal`.
+   line: 4096 for a 1024-line encoder). It is written into `ecatsetup.hal`.
 4. **Connect the two pins.** On *HAL & LinuxCNC*, *Still to connect* lists
    `spindle.0.revs` and `spindle.0.index-enable`, simulated while the
    configuration still has LinuxCNC's spindle simulation
@@ -794,7 +794,7 @@ command and what you want to read back.
 
    (The register numbers are an example; take yours from the VFD's
    manual.) Start it from a HAL file of your own (`ecat`, which makes the
-   port, is loaded first, by `ethercat-load.hal`):
+   port, is loaded first, by `ecatsetup-load.hal`):
    `loadusr -W mb2hal config=mb2hal.ini`, and connect
    its pins (`mb2hal.vfd-cmd...`) to the spindle as for a USB adapter. The
    [HAL check](#checking-the-hal-files) warns if `SERIAL_BITS` or
@@ -1868,13 +1868,13 @@ In the folder of the INI file:
 | File | |
 |---|---|
 | `ethercat.yaml` | The configuration (the name of the file being edited). |
-| `ethercat-load.hal` | New. Loads the component: `loadrt ecat config=[ETHERCAT]CONFIG`. |
-| `ethercat.hal` | New. Adds `ecat.read-all` first and `ecat.write-all` last to the servo thread, and connects the joints to the drives. |
-| `<machine>.ini` (or the file it `#INCLUDE`s that holds `[HAL]`) | `[ETHERCAT]CONFIG = ethercat.yaml`; `HALFILE = ethercat-load.hal` before the other HAL files, `HALFILE = ethercat.hal` after them. |
+| `ecatsetup-load.hal` | New. Loads the component: `loadrt ecat config=[ETHERCAT]CONFIG`. |
+| `ecatsetup.hal` | New. Adds `ecat.read-all` first and `ecat.write-all` last to the servo thread, and connects the joints to the drives. |
+| `<machine>.ini` (or the file it `#INCLUDE`s that holds `[HAL]`) | `[ETHERCAT]CONFIG = ethercat.yaml`; `HALFILE = ecatsetup-load.hal` before the other HAL files, `HALFILE = ecatsetup.hal` after them. |
 | your HAL files | Only lines that would clash are commented out (below). |
 
-Every file that existed is kept as `.bak` first. `ethercat-load.hal` and
-`ethercat.hal` are rewritten each time; change the joints in the program,
+Every file that existed is kept as `.bak` first. `ecatsetup-load.hal` and
+`ecatsetup.hal` are rewritten each time; change the joints in the program,
 not in these files.
 
 An INI file that `#INCLUDE`s the rest, as QtPlasmaC's do, is read the way
@@ -1893,9 +1893,25 @@ HAL files, so that the slaves' pins exist for them, but its functions can
 only be added once the servo thread exists, which `motmod` creates in
 your first HAL file.
 
+### Names of the two files
+
+A file is EtherCAT Setup's when its first line is "# Written by EtherCAT
+Setup", whatever its name; any other file is yours and is never renamed or
+replaced. If `ecatsetup.hal` (or `ecatsetup-load.hal`) is already a file of
+yours, EtherCAT Setup writes `ecatsetup-2.hal` instead (the next free
+name), the INI file names it, and the list before writing says so.
+
+Up to 0.27.1 the files were `ethercat-load.hal` and `ethercat.hal`. The next
+write moves them: they are listed as *remove*, kept as `ethercat-load.hal.bak`
+and `ethercat.hal.bak`, the same lines go into `ecatsetup-load.hal` and
+`ecatsetup.hal`, and the INI file names the new ones. Until then everything
+reads the old ones as before (the HAL check, the report, the homing card).
+A HAL file of yours that names them (`source ethercat.hal`) must be changed
+by hand.
+
 ### Joints
 
-A joint is connected to a CiA 402 drive in CSP. `ethercat.hal` then
+A joint is connected to a CiA 402 drive in CSP. `ecatsetup.hal` then
 holds, for joint 0 and a drive `x`:
 
 ```
@@ -1956,7 +1972,7 @@ EtherCAT Setup and replace the simulation with the bus:
   give, so nothing is loaded. Joints, pins, the take-over and the HAL
   check see their connections, with the Tcl file's line numbers. A query
   (`getp`, `show` ...) cannot be answered this way and is noted. A `.tcl`
-  file is never changed. When it connects a pin `ethercat.hal` connects
+  file is never changed. When it connects a pin `ecatsetup.hal` connects
   (the simulated joints and E-stop of `sim_no_stepgen.tcl`, once a joint
   or the E-stop is connected to a drive or an input), *Apply* turns it
   into a plain HAL file next to it, `sim_no_stepgen.hal`: the Tcl run once
@@ -1979,7 +1995,7 @@ EtherCAT Setup and replace the simulation with the bus:
   (`sim-torch`, `qtplasmac_sim`, `sim-joint.0...`) or comes from
   LinuxCNC's simulation files. Home switches are listed for joints that
   home to a switch (`HOME_SEARCH_VEL` not 0).
-- **POSTGUI files.** A line there that connects a pin `ethercat.hal` now
+- **POSTGUI files.** A line there that connects a pin `ecatsetup.hal` now
   connects is commented out when that pin exists before the GUI (a
   slave's, or a component a HALFILE loads). The simulation's writer on it
   gives way like any other simulated writer. The simulation panel itself,
@@ -1990,7 +2006,7 @@ EtherCAT Setup and replace the simulation with the bus:
   `#ecatsetup: added`. The simulated E-stop chain has no special treatment:
   connect `iocontrol.0.emc-enable-in` to an input like any pin, and the
   simulated writer on its signal gives way; the chain's other lines stay.
-  A pin only the GUI has cannot be connected in `ethercat.hal`, which
+  A pin only the GUI has cannot be connected in `ecatsetup.hal`, which
   runs before the GUI: that is refused.
 - **What is still simulated** is noted when writing: `simulated_home.hal`
   for switches not connected yet, `sim_spindle_encoder.hal` for the
@@ -2058,12 +2074,10 @@ than one master is refused: ecat drives one.
   lcec`, `addf lcec.*`, `initf lcec.activate`) are commented out as always. A `.tcl` HAL file with
   old pins is turned into a `.hal` file, as for a simulation.
 - **Your own `ethercat.hal`.** Many lcec configurations have a HAL file of
-  their own named `ethercat.hal` (or `ethercat-load.hal`), the names of the
-  files EtherCAT Setup writes. Such a file (one without EtherCAT Setup's
-  first line, "Written by EtherCAT Setup") is yours: it is kept as
-  `machine.hal` (`machine-2.hal` ... when that name is taken), changed there
-  as above, and the INI file points to it, between ecat's two files. The
-  old one stays as `ethercat.hal.bak`.
+  their own named `ethercat.hal`. It stays yours, under its own name, and is
+  changed as above; EtherCAT Setup's files are `ecatsetup-load.hal` and
+  `ecatsetup.hal`. (Up to 0.27.1 they were `ethercat-load.hal` and
+  `ethercat.hal`: see [Names of the two files](#names-of-the-two-files).)
 - **lcec's settings.** lcec wrote its `sdoConfig` values (and modParams,
   through its drivers: [lcec translations](reference.md#lcec-translations))
   at every start. Those the configuration does not have, or has with
@@ -2096,7 +2110,7 @@ component's default and a *Value* you can type: `pos-scale` and
 `auto-fault-reset` and the PV and PP timeouts of a drive, and so on (the
 [component's](#what-the-slaves-give-in-linuxcnc) tables say what each does). Empty keeps the
 default. The value is kept in the configuration and
-written as a `setp` line in `ethercat.hal` under `# parameters`:
+written as a `setp` line in `ecatsetup.hal` under `# parameters`:
 
 ```
 # parameters
@@ -2106,7 +2120,7 @@ setp Encoder.enc.pos-scale 4096.0
 Not listed: the master's parameters (`ecat.0.*`), and a drive's
 `pos-scale` that a joint sets (the *Joints* card). A parameter that your
 own HAL files set too gets a note when the files are written:
-`ethercat.hal` is read last and wins, so take it out of your file.
+`ecatsetup.hal` is read last and wins, so take it out of your file.
 
 An encoder's `pos-scale` is its counts per revolution: four counts per
 line for a quadrature encoder, so 1024 lines give 4096. A minus sign in
@@ -2134,7 +2148,7 @@ put the pin on a second signal. A pin chosen on the *From lcec* card is shown
 the same way before *Apply* writes it into the HAL files.
 Pins of other components, such as `not.0.in` or
 `plasmac.arc-voltage-in`, can be typed too; the component must be loaded
-by a HALFILE, since `ethercat.hal` comes after them. `ethercat.hal` then
+by a HALFILE, since `ecatsetup.hal` comes after them. `ecatsetup.hal` then
 holds, for example:
 
 ```
@@ -2157,7 +2171,7 @@ ecatsetup --apply ethercat.yaml --ini <machine>.ini --net io.din-0=      # remov
 
 **Taking over from the HAL files.** *Take over from the HAL files* (or
 `--take-over-io`) moves the signals that carry a slave's pin into
-`ethercat.hal`, with their names and with the pins your HAL files in the
+`ecatsetup.hal`, with their names and with the pins your HAL files in the
 configuration folder put on them. Lines in LinuxCNC's `hallib` and in
 POSTGUI files that use the same signal keep working, since the signal
 keeps its name. A signal with only the slave's pin in the folder (the
@@ -2166,7 +2180,7 @@ rest in `hallib`) is left where it is.
 Unlike the joints, the I/O is not taken over by `--apply` by itself:
 moving every connection is a larger change than most need.
 
-**POSTGUI files.** They are read after `ethercat.hal`, when a GUI's pins
+**POSTGUI files.** They are read after `ecatsetup.hal`, when a GUI's pins
 (PyVCP, QtVCP) exist. A pin connected here must not be connected in a
 POSTGUI file; the program refuses to write then. Connect the signal there
 instead (`net home-x => pyvcp.home-x-led`).
@@ -2183,7 +2197,7 @@ lcec keeps lcec's names, such as `lcec.0.X`, so that its HAL files work
 unchanged; any other name works too, such as `x-drive` (`x-drive.pos-cmd`).
 
 Rename a slave on the Bus page (*Name (pin prefix)*). A joint connected
-to it, and its pins connected in the program, follow, and `ethercat.hal`
+to it, and its pins connected in the program, follow, and `ecatsetup.hal`
 gets the new name at the next write.
 Your own HAL files are not changed: lines there that use the old name,
 such as an I/O slave's pins, must be changed by hand.
@@ -2195,14 +2209,14 @@ commented out with `#ecatsetup: ` in front:
 
 - loading `lcec_conf`, `lcec`, `lcec_uspace` or `ecat`, and adding their
   functions;
-- `net` lines with a pin that `ethercat.hal` connects (joints and
+- `net` lines with a pin that `ecatsetup.hal` connects (joints and
   inputs and outputs);
 - `setp` of a connected drive's `pos-scale`.
 
-The signal names of those lines are kept in `ethercat.hal`. Other lines
+The signal names of those lines are kept in `ecatsetup.hal`. Other lines
 using the signals, such as `net x-enable => pyvcp.x-led` in a
 POSTGUI file, keep working. Other pins of a commented `net` line are put
-on the same signal in `ethercat.hal`.
+on the same signal in `ecatsetup.hal`.
 
 Each write starts from your files as you wrote them: lines with
 `#ecatsetup: ` are taken as uncommented. A joint taken back out of the
@@ -2221,7 +2235,7 @@ Not written:
 HAL files are edited by hand, and drift from `ethercat.yaml`: a slave
 renamed in the program but not in a HAL file, a PDO entry removed, a pin
 connected twice. The HAL check reads every HAL file of the INI file,
-with `ethercat-load.hal` and `ethercat.hal`, as LinuxCNC would, and
+with `ecatsetup-load.hal` and `ecatsetup.hal`, as LinuxCNC would, and
 reports:
 
 | | |
@@ -2230,21 +2244,21 @@ reports:
 | error | a pin on two signals, a `setp` of a connected pin, a `setp` of an output of a slave: HAL refuses these |
 | error | a signal with two writers |
 | warning | a signal on a slave's input with other pins but nothing that writes it (a signal with only the slave's pin may be written by a GUI's Python code, as in QtPlasmaC, and is not reported) |
-| warning | `ethercat-load.hal` or `ethercat.hal` changed by hand (below) |
+| warning | `ecatsetup-load.hal` or `ecatsetup.hal` changed by hand (below) |
 | warning | an mb2hal transaction (in the file a HAL file gives mb2hal with `loadusr ... mb2hal config=FILE`) on a serial channel's port whose `SERIAL_BITS` or `SERIAL_PARITY` differ from the channel's `frame` (the terminal uses the file's: a pty does not pass them on), or whose `SERIAL_BAUD` the serial terminals do not have; a transaction without these takes the one before it, as in mb2hal |
 
 It is on the *HAL & LinuxCNC* page (*HAL check*), and on the command
 line: `ecatsetup --check-hal <machine>.ini`. With *Check the HAL files
 when LinuxCNC starts* (`linuxcnc: {check-hal-at-start: true}`),
-`ethercat-load.hal` runs `ecatsetup --check-hal` before it loads `ecat`:
+`ecatsetup-load.hal` runs `ecatsetup --check-hal` before it loads `ecat`:
 LinuxCNC then stops with the check's lines instead of halcmd's "pin not
 found". It takes about a second.
 
 The tooltip of a pin on the *Inputs and outputs* card shows every line
 where your HAL files use it.
 
-**Hand edits of `ethercat.hal`.** The program writes a checksum into
-`ethercat-load.hal` and `ethercat.hal`. When one was changed since, the
+**Hand edits of `ecatsetup.hal`.** The program writes a checksum into
+`ecatsetup-load.hal` and `ecatsetup.hal`. When one was changed since, the
 check says so, and writing asks first (`--apply` needs
 `--overwrite-edited`): the change would be lost. Move it into a HAL file
 of your own.
@@ -2389,7 +2403,7 @@ The `ecat` HAL component runs the EtherCAT master inside LinuxCNC. It
 reads the configuration EtherCAT Setup saves, and gives each slave HAL
 pins. *Apply* writes the lines that load it
 ([Writing the configuration into LinuxCNC](#writing-the-configuration-into-linuxcnc)):
-`ethercat-load.hal` loads it, and its two functions run first and last in
+`ecatsetup-load.hal` loads it, and its two functions run first and last in
 the servo thread. What that means:
 
 - Slave pins are `<slave name>.<pin>`, with the name from the slave's
@@ -3294,7 +3308,7 @@ cia402_homecomp (test)*. With the module chosen, Apply:
 
 - sets `[EMCMOT]HOMEMOD = cia402_homecomp` in the INI file (and takes it
   out again when no joint uses the module);
-- puts the module between the joint and the drive in `ethercat.hal`: the
+- puts the module between the joint and the drive in `ecatsetup.hal`: the
   joint's command goes to the drive and to the module, the drive's
   position to the module, and the module's feedback to the joint (it
   shows the command while the drive homes, as `index-enable` homing
@@ -3317,7 +3331,7 @@ the module gives up by itself (its own time limit, or homing aborted in
 LinuxCNC), it drops `home` and the drive stops homing the same way.
 
 Switching between the two, on the homing card and then Apply, changes
-`ethercat.hal` and `HOMEMOD` both ways. What Apply leaves to you:
+`ecatsetup.hal` and `HOMEMOD` both ways. What Apply leaves to you:
 
 - the joint's INI lines (the card shows them): `HOME_USE_INDEX = NO` and
   `HOME_LATCH_VEL = 0` for the module, `YES` and a small latch velocity
@@ -3373,7 +3387,7 @@ configuration):
    can be checked before, in the workbench (for the ECT60, `0x60FD` bit 2
    is HOME).
 4. **Write it into LinuxCNC** (*HAL & LinuxCNC* page, *Apply*). It adds
-   one line to `ethercat.hal`, the `index-enable` handshake between the
+   one line to `ecatsetup.hal`, the `index-enable` handshake between the
    joint and the drive (`net x-index-enable joint.0.index-enable <=>
    X-drive.index-enable`). Nothing else should change: read the list of
    changes before writing.
@@ -3827,7 +3841,7 @@ HAL files must be changed.
 
 lcec's EL7041 driver pulsed `reset` when `enable` came on again after an
 error. The quirk file does the same in HAL: when the configuration is
-written into LinuxCNC, `ethercat.hal` gets, for a terminal `x-stm`,
+written into LinuxCNC, `ecatsetup.hal` gets, for a terminal `x-stm`,
 
 ```
 loadrt and2 names=x-stm-auto-reset
@@ -4210,7 +4224,7 @@ writes one Markdown file (`ethercat-report-<date>-<time>.md`) with:
 - the INI lines that matter: `SERVO_PERIOD`, `[ETHERCAT]`, `[HAL]` files,
   `[KINS]`, `[TRAJ]` units and velocity, each joint's limits, following
   error, scale and homing;
-- `ethercat-load.hal` and `ethercat.hal`;
+- `ecatsetup-load.hal` and `ecatsetup.hal`;
 - the EtherCAT masters on the computer: free userspace masters with their
   command lines, and
   whether LinuxCNC and `rtapi_app` run; and the running master's own
@@ -4347,7 +4361,7 @@ file of yours is read without them (put such lines in your own HAL file:
 files ([lcec translations](reference.md#lcec-translations)).
 
 Quirks act only through what EtherCAT Setup writes (`ethercat.yaml`,
-`ethercat.hal`) or does in its workbench. The `ecat` component never reads
+`ecatsetup.hal`) or does in its workbench. The `ecat` component never reads
 them, so the written files say everything that happens.
 
 ### Notes on a device

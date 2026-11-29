@@ -1,5 +1,5 @@
 """Tests of the HAL check (halcheck.py), the component's pin list
-(halpins.py), hand edits of ethercat.hal and renames into the user's HAL
+(halpins.py), hand edits of ecatsetup.hal and renames into the user's HAL
 files.
 
 Run with: python3 -m unittest discover -s tests
@@ -205,20 +205,20 @@ class TestHandEdits(Folder):
         c = cfg()
         integrate.set_joint(c, 0, "x", 100.0)
         integrate.apply(integrate.plan(self.ini, c))
-        main = self.read("ethercat.hal")
+        main = self.read("ecatsetup.hal")
         self.assertIn(halcheck.CHECKSUM, main)
         self.assertFalse(halcheck.edited(main))
         self.assertEqual(halcheck.check(self.ini, c), [])
-        self.write("ethercat.hal", main + "net mine x.stat-fault => halui.machine.off\n")
+        self.write("ecatsetup.hal", main + "net mine x.stat-fault => halui.machine.off\n")
         found = halcheck.check(self.ini, c)
-        self.assertEqual([(f.severity, f.file) for f in found], [("warn", "ethercat.hal")])
+        self.assertEqual([(f.severity, f.file) for f in found], [("warn", "ecatsetup.hal")])
         integrate.set_joint(c, 0, "x", 50.0)
         p = integrate.plan(self.ini, c)
-        self.assertEqual(p.edited, ["ethercat.hal"])
+        self.assertEqual(p.edited, ["ecatsetup.hal"])
         with self.assertRaisesRegex(ValueError, "changed by hand"):
             integrate.apply(p)
         integrate.apply(p, overwrite_edited=True)
-        self.assertNotIn("net mine", self.read("ethercat.hal"))
+        self.assertNotIn("net mine", self.read("ecatsetup.hal"))
         self.assertEqual(integrate.plan(self.ini, c).edited, [])
 
     def test_check_at_start(self):
@@ -226,7 +226,7 @@ class TestHandEdits(Folder):
         c["linuxcnc"] = {"check-hal-at-start": True}
         self.assertEqual(config.check(c), [])
         integrate.apply(integrate.plan(self.ini, c))
-        load = self.read("ethercat-load.hal")
+        load = self.read("ecatsetup-load.hal")
         self.assertLess(load.index("loadusr -w ecatsetup --check-hal"), load.index("loadrt ecat"))
         c["linuxcnc"] = {"check-hal-at-start": "yes"}
         self.assertIn("linuxcnc.check-hal-at-start: must be true or false", config.check(c))

@@ -319,7 +319,7 @@ def hal_help(cfg, slave, axis=0, ini_path=None):
             letter = next((x for j, x, _ in integrate.ini_joints(ini_path) if j == n), None)
         except (OSError, ValueError):
             letter = None
-        main = os.path.join(os.path.dirname(os.path.abspath(ini_path)), integrate.MAIN_FILE)
+        main = integrate.own_files(ini_path)["main"] or ""
         try:
             with open(main) as f:
                 text = f.read()
@@ -332,12 +332,12 @@ def hal_help(cfg, slave, axis=0, ini_path=None):
     sig = sig or "%s-index-enable" % ((letter or "j%s" % n).lower())
     comp = _homecomp(cfg, n if joint else None)
     if comp:
-        out = [("# Written by Apply into ethercat.hal (nothing to do here): the nets between", False),
+        out = [("# Written by Apply into ecatsetup.hal (nothing to do here): the nets between", False),
                ("# joint.%s, cia402_homecomp's joint.%s.cia-* pins and %s, and" % (n, n, drive), False),
                ("#   setp joint.%s.request-custom-homing 1" % n, False),
                ("#   setp %s.home-hold 1" % drive, False)]
     else:
-        out = [("# Written by Apply into ethercat.hal (nothing to do here):", False),
+        out = [("# Written by Apply into ecatsetup.hal (nothing to do here):", False),
                ("#   net %s joint.%s.index-enable <=> %s.index-enable" % (sig, n, drive), False)]
     m = method(chosen["method"], slave)
     if not m.moves:

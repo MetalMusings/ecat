@@ -20,7 +20,7 @@ pins:
   '0x7010:21': {pin: velocity, hal-type: real, scale: 32767}
   '0x6010:04': {pin: error}
 
-# HAL lines written into ethercat.hal for each slave this file matches,
+# HAL lines written into ecatsetup.hal for each slave this file matches,
 # as lcec's el7041 driver did in C: an error is reset when enable comes on
 # again. {name} is the slave's name, {pin:OBJ} the pin of an object,
 # {signal:OBJ} the signal that pin is on (made for an output of the slave;

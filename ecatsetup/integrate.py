@@ -3,17 +3,24 @@ files, the INI changes, and the joints connected to drives.
 
 Two HAL files are written next to the INI file:
 
-- ethercat-load.hal, the first HALFILE, loads the component, so that the
+- ecatsetup-load.hal, the first HALFILE, loads the component, so that the
   slaves' pins exist for the user's own HAL files;
-- ethercat.hal, the last HALFILE, adds the component's functions to the
+- ecatsetup.hal, the last HALFILE, adds the component's functions to the
   servo thread (which exists only once motmod is loaded, in the user's
   files) and connects the joints to their drives.
 
+A file is ecat's own when it carries HEADER, whatever its name (own_files).
+Up to 0.27.1 the files were ethercat-load.hal and ethercat.hal (OLD_NAMES),
+a name lcec configurations use for files of their own: Apply moves ecat's
+own old files to the new names (the old ones kept as .bak), and a file of
+the user's is never renamed. When a new name is taken by a file of the
+user's, ecat's takes the next free one (ecatsetup-2.hal); the INI names it.
+
 The user's own HAL files are changed only where they would clash: lines
 that load lcec or ecat, add their functions, connect a pin that
-ethercat.hal now connects, or set a connected drive's pos-scale are
+ecatsetup.hal now connects, or set a connected drive's pos-scale are
 commented out with COMMENT in front. The signal names of those lines are
-kept in ethercat.hal, so that other lines using them still work. Every
+kept in ecatsetup.hal, so that other lines using them still work. Every
 changed file is kept as .bak.
 
 Nothing here uses Qt; plan() shows what apply() would write.
@@ -27,8 +34,9 @@ from dataclasses import dataclass, field
 
 from . import config, lcnc_env
 
-LOAD_FILE = "ethercat-load.hal"
-MAIN_FILE = "ethercat.hal"
+LOAD_FILE = "ecatsetup-load.hal"
+MAIN_FILE = "ecatsetup.hal"
+OLD_NAMES = {"load": "ethercat-load.hal", "main": "ethercat.hal"}   # up to 0.27.1
 COMMENT = "#ecatsetup: "
 HEADER = ("# Written by EtherCAT Setup; it is rewritten when the program writes the\n"
           "# configuration again. Change the joints and drives in the program.\n")
@@ -217,31 +225,82 @@ def user_hal_files(ini_path, postgui=None):
     return files
 
 
+_ROLE = [("load", re.compile(r"(ecatsetup-load(-\d+)?|ethercat-load)\.hal")),
+         ("main", re.compile(r"(ecatsetup(-\d+)?|ethercat)\.hal"))]
+
+
+def role_of(name):
+    """"load" or "main" for a name ecat's own files have or had, else None."""
+    return next((r for r, pat in _ROLE if pat.fullmatch(name or "")), None)
+
+
+def written_by_us(path):
+    """Whether the file at path carries HEADER (False when it cannot be read)."""
+    try:
+        return HEADER.splitlines()[0] in read_text(path)[:400]
+    except OSError:
+        return False
+
+
 def is_ours(d, name):
     """Whether the INI's HAL file `name` (in folder d) is one of ecat's own:
-    named as one and written by EtherCAT Setup, or not written yet. An lcec
-    configuration often has a file of the user's named ethercat.hal: that one
-    is the user's, and Apply gives it another name (OWN_RENAME)."""
-    if name not in (LOAD_FILE, MAIN_FILE):
+    a name ecat's files have or had, and written by EtherCAT Setup or not
+    written yet. A file of the user's with such a name (lcec configurations
+    often have an ethercat.hal) is the user's."""
+    if role_of(name) is None:
         return False
+    path = os.path.join(d, name)
+    return not os.path.exists(path) or written_by_us(path)
+
+
+def own_files(ini_path):
+    """{"load": path, "main": path}: ecat's own files of this configuration
+    as they are now: those the INI names (an old name too), else the default
+    names when such a file exists and is ecat's, else None."""
+    d = os.path.dirname(os.path.abspath(ini_path))
+    out = {"load": None, "main": None}
     try:
-        head = read_text(os.path.join(d, name))[:400]
+        values = [v.split()[0] for v in ini_all(read_ini(ini_path), "HAL", "HALFILE") if v.split()]
     except OSError:
-        return True
-    return HEADER.splitlines()[0] in head
+        values = []
+    for name in values:
+        role = role_of(name)
+        if role and out[role] is None and is_ours(d, name):
+            out[role] = os.path.join(d, name)
+    for role, name in (("load", LOAD_FILE), ("main", MAIN_FILE)):
+        path = os.path.join(d, name)
+        if out[role] is None and os.path.exists(path) and written_by_us(path):
+            out[role] = path
+    return out
 
 
-# what a file of the user's named as one of ecat's becomes
-OWN_RENAME = {MAIN_FILE: "machine.hal", LOAD_FILE: "machine-load.hal"}
+def own_names(ini_path):
+    """The file names (basenames) of ecat's own files, now and as Apply writes
+    them: for telling them from the user's."""
+    names = {LOAD_FILE, MAIN_FILE}
+    names |= {os.path.basename(x) for x in own_files(ini_path).values() if x}
+    names |= set(target_names(ini_path).values())
+    return names
 
 
-def own_rename(d, name):
-    """The free name in d for a file of the user's named `name` (ecat's)."""
-    stem, ext = os.path.splitext(OWN_RENAME[name])
-    new, n = stem + ext, 2
-    while os.path.exists(os.path.join(d, new)):
-        new, n = "%s-%d%s" % (stem, n, ext), n + 1
-    return new
+def target_names(ini_path):
+    """{"load": name, "main": name}: the names Apply writes ecat's files under:
+    a new-style name the INI already gives one, else the default, else the
+    next free one when a file of the user's has it (ecatsetup-2.hal)."""
+    d = os.path.dirname(os.path.abspath(ini_path))
+    now = own_files(ini_path)
+    out = {}
+    for role, default in (("load", LOAD_FILE), ("main", MAIN_FILE)):
+        cur = now[role] and os.path.basename(now[role])
+        if cur and cur != OLD_NAMES[role]:
+            out[role] = cur
+            continue
+        stem, ext = os.path.splitext(default)
+        name, n = default, 2
+        while os.path.exists(os.path.join(d, name)) and not written_by_us(os.path.join(d, name)):
+            name, n = "%s-%d%s" % (stem, n, ext), n + 1
+        out[role] = name
+    return out
 
 
 def hal_entries(ini_path):
@@ -279,15 +338,18 @@ def basic_sim_file(ini_path):
     return path if os.path.exists(path) else None
 
 
-def ini_texts(ini_path, yaml_name, replace=None, homemod=None):
+def ini_texts(ini_path, yaml_name, replace=None, homemod=None, names=None):
     """{file: new text} of the INI file and the files it includes, with
     [ETHERCAT]CONFIG and the two HALFILEs; replace: {HALFILE value: new
     value} (a file copied into the folder). The HALFILEs go into the first
     [HAL] section, in the file that holds it (an #INCLUDEd one too), since
     LinuxCNC reads only that one; a new [ETHERCAT] goes just before it.
     homemod: [EMCMOT]HOMEMOD is set to it; without it a HOMEMOD of
-    cia402_homecomp (which only ecatsetup puts there) is taken out."""
+    cia402_homecomp (which only ecatsetup puts there) is taken out. names:
+    target_names()'s, the HAL files ecat's own are written under."""
     nl = "\n"
+    names = names or target_names(ini_path)
+    d = os.path.dirname(os.path.abspath(ini_path))
     tagged = [list(x) for x in ini_lines(ini_path)]   # [file, line]
     for x in tagged:
         t = x[1].strip()
@@ -310,7 +372,7 @@ def ini_texts(ini_path, yaml_name, replace=None, homemod=None):
     secs = _sections([x[1] for x in tagged])
     tagged = [x for x, (s, _) in zip(tagged, secs)
               if not (s == "HAL" and key_of(x[1]) == "HALFILE"
-                      and x[1].split("=", 1)[1].split("#")[0].strip() in (LOAD_FILE, MAIN_FILE))]
+                      and is_ours(d, (x[1].split("=", 1)[1].split("#")[0].split() or [""])[0]))]
     hal = in_first("HAL")
     if not hal:
         mine = [x for x in tagged if x[0] == ini_path]
@@ -322,8 +384,8 @@ def ini_texts(ini_path, yaml_name, replace=None, homemod=None):
     halfiles = [i for i in hal if key_of(tagged[i][1]) == "HALFILE"]
     first = halfiles[0] if halfiles else hal[0] + 1
     last = (halfiles[-1] + 1) if halfiles else hal[0] + 1
-    tagged.insert(last, [hal_file, "HALFILE = %s%s" % (MAIN_FILE, nl)])
-    tagged.insert(first, [hal_file, "HALFILE = %s%s" % (LOAD_FILE, nl)])
+    tagged.insert(last, [hal_file, "HALFILE = %s%s" % (names["main"], nl)])
+    tagged.insert(first, [hal_file, "HALFILE = %s%s" % (names["load"], nl)])
 
     # [EMCMOT]HOMEMOD: the homing module, cia402_homecomp's only
     secs = _sections([x[1] for x in tagged])
@@ -1038,7 +1100,7 @@ def quirk_hal(cfg, pin_sig, user_loaded, p):
 @dataclass
 class FileChange:
     path: str
-    kind: str           # "new" or "change"
+    kind: str           # "new", "change" or "remove" (kept as .bak)
     old: str
     new: str
     what: str = ""      # a short description
@@ -1077,7 +1139,7 @@ class Plan:
 def feedforward_velo(cfg, name):
     """Whether drive `name` feeds velocity forward (cia402.feedforward), so
     that its velo-scale must turn machine units/s into the drive's velocity
-    unit (counts/s, the same as pos-scale): ethercat.hal sets it with the
+    unit (counts/s, the same as pos-scale): ecatsetup.hal sets it with the
     pos-scale. Without it 0x60B1 gets machine units/s, pos-scale times too
     little."""
     s = drives(cfg).get(name) or {}
@@ -1278,20 +1340,6 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
     # lines are commented out there
     virtual = {}             # new .hal path -> its text, for a converted .tcl file
     virtual_from = {}        # new .hal path -> (the .tcl path, its line of each text line)
-    renamed_from = {}        # new .hal path -> the user's file named as one of ecat's
-    for value, path, _ in hal_entries(ini_path):
-        name = os.path.basename(path)
-        if path in hal_files and os.path.dirname(os.path.abspath(path)) == d \
-                and name in (LOAD_FILE, MAIN_FILE):
-            target = os.path.join(d, own_rename(d, name))
-            virtual[target] = read_text(path)
-            renamed_from[target] = path
-            if path in postgui:
-                postgui.add(target)
-            ini_replace[value] = os.path.basename(target)
-            p.notes.append("your %s has the name of a file EtherCAT Setup writes: it is kept as "
-                           "%s (the INI file points to it), and %s becomes ecat's" % (
-                               name, os.path.basename(target), name))
     for path in tcl_files:
         from . import haltcl
         try:
@@ -1318,7 +1366,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
             target = os.path.join(d, os.path.splitext(os.path.basename(path))[0] + ".hal")
             entry = next((v for v, pth, _ in hal_entries(ini_path) if pth == path), None)
             if x.problems or entry is None:
-                p.errors.append("%s (line%s %s) connects %s, which ethercat.hal connects now. "
+                p.errors.append("%s (line%s %s) connects %s, which ecatsetup.hal connects now. "
                                 "EtherCAT Setup does not change .tcl files and cannot turn this "
                                 "one into HAL (%s): take those lines out there, or the file out "
                                 "of the INI file" % (
@@ -1327,13 +1375,13 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
                                     "; ".join(x.problems) or "it is not a HALFILE"))
                 continue
             if os.path.exists(target):
-                p.errors.append("%s has lines that ethercat.hal replaces, and would be turned into "
+                p.errors.append("%s has lines that ecatsetup.hal replaces, and would be turned into "
                                 "%s, which exists: rename one" % (
                                     os.path.basename(path), os.path.basename(target)))
                 continue
             header = ("# Made by EtherCAT Setup from %s: the Tcl file run once with the INI "
                       "file's values\n# (%d joint%s), as plain HAL. The INI file reads this file "
-                      "now, not the .tcl one.\n# Lines that ethercat.hal replaces are commented "
+                      "now, not the .tcl one.\n# Lines that ecatsetup.hal replaces are commented "
                       "out with %s\n\n" % (
                           os.path.basename(path), njoints, "" if njoints == 1 else "s",
                           COMMENT.strip()))
@@ -1350,7 +1398,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
 
     # what the user's files connect, before any change (a converted .tcl file by its .tcl)
     old_sig = signals(hal_files + tcl_files, ini_path)
-    hal_files = [f for f in hal_files if f not in renamed_from.values()] + list(virtual)
+    hal_files = hal_files + list(virtual)
 
     def text_of(path):
         return virtual[path] if path in virtual else read_text(path)
@@ -1364,7 +1412,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
         if path in postgui:
             continue
         try:
-            text = read_hal(renamed_from.get(path, path), ini_path)
+            text = read_hal(path, ini_path)
         except OSError:
             continue
         for _, _, t in statements(original(text)):
@@ -1431,7 +1479,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
                         dropped += [x for x in wrote if x not in managed_pins
                                     and not _panel_pin(x)]
                         if rest:
-                            # the signal ethercat.hal connects the pin to
+                            # the signal ecatsetup.hal connects the pin to
                             ours = [x for x in pins if x in managed_pins]
                             sig = sig_of_pin.get(ours[0], name) if ours else name
                             after[b] = "net %s => %s%s\n" % (sig, " ".join(rest), ADDED)
@@ -1446,7 +1494,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
                             for pin in net_pins(t)[1] if pin in managed_pins})
             late = [x for x in moved if not exists_early(x)]
             if late:
-                p.errors.append("%s (a POSTGUI file, read after ethercat.hal) connects %s: "
+                p.errors.append("%s (a POSTGUI file, read after ecatsetup.hal) connects %s: "
                                 "connect the signal there, not the pin, or connect it by hand"
                                 % (os.path.basename(path), ", ".join(late)))
                 continue
@@ -1485,12 +1533,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
             p.notes.append("%s is copied into the configuration folder and changed there; "
                            "LinuxCNC's own file is not" % os.path.basename(path))
             continue
-        if path in renamed_from:
-            n = len(hit)
-            p.changes.append(FileChange(path, "new", "", new, "your %s under a new name, %d line%s "
-                                        "commented out" % (os.path.basename(renamed_from[path]), n,
-                                                           "" if n == 1 else "s")))
-        elif path in virtual:
+        if path in virtual:
             tcl, tcl_lines = virtual_from[path]
             n = len(hit)
             p.changes.append(FileChange(path, "new", "", new, "%s as HAL, %d line%s commented out" % (
@@ -1510,12 +1553,15 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
                        "with %s, what else was on its signals stays" % (
                            ", ".join(SIM_PANELS), COMMENT.strip()))
 
-    # signal names: the user's where there was one, else the one ethercat.hal
+    # signal names: the user's where there was one, else the one ecatsetup.hal
     # gave the pin before (other files may read that signal: custom_postgui.hal's
     # "net x-enable delay-x-ferror.in" must stay on the joint's enable)
     before = {}
-    for _, _, t in statements(original(read_text(os.path.join(d, MAIN_FILE)))
-                              if os.path.exists(os.path.join(d, MAIN_FILE)) else ""):
+    own_now = own_files(ini_path)
+    names = target_names(ini_path)
+    main_now = own_now["main"]
+    for _, _, t in statements(original(read_text(main_now))
+                              if main_now and os.path.exists(main_now) else ""):
         if t[0] == "net" and len(t) > 1:
             name, pins = net_pins(t)
             for pin in pins:
@@ -1525,8 +1571,8 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
     for letter in letters.values():
         count[letter] = count.get(letter, 0) + 1
     used = set(old_sig)
-    driven = set()           # signals ethercat.hal gives a writer
-    io_signals = set()       # signals ethercat.hal gives a handshake pin (index-enable)
+    driven = set()           # signals ecatsetup.hal gives a writer
+    io_signals = set()       # signals ecatsetup.hal gives a handshake pin (index-enable)
     body = ["addf ecat.read-all  servo-thread 1", "addf ecat.write-all servo-thread", ""]
     for n, name, scale, conns in managed:
         letter = letters.get(n, "")
@@ -1587,7 +1633,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
         for e in prm:
             body.append("setp %s %s" % (e["pin"], param_text(e["value"])))
             if e["pin"] in user_setp:
-                p.notes.append("%s is set in your HAL files too (to %s); ethercat.hal is read "
+                p.notes.append("%s is set in your HAL files too (to %s); ecatsetup.hal is read "
                                "last and wins: take it out there" % (e["pin"], user_setp[e["pin"]]))
         body.append("")
     if io:
@@ -1627,7 +1673,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
             body.append("net %s %s" % (sig, " ".join(pins)))
     if io:
         body.append("")
-    # a signal ethercat.hal drives now loses the writers of the lines commented
+    # a signal ecatsetup.hal drives now loses the writers of the lines commented
     # out: a simulated home switch, the simulation's E-stop loop-back
     for s_name in list(kept):
         if s_name in driven:
@@ -1698,17 +1744,30 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
     main = HEADER + "\n# The last HALFILE: the servo thread exists now. ecat.read-all goes first\n" \
         "# in the thread, ecat.write-all last.\n" + "\n".join(body).rstrip() + "\n"
     from . import halcheck
-    for fname, text, what in ((LOAD_FILE, load, "loads ecat"),
-                              (MAIN_FILE, main, "functions and joints")):
+    for role, text, what in (("load", load, "loads ecat"), ("main", main, "functions and joints")):
         text = halcheck.with_checksum(text)
-        path = os.path.join(d, fname)
+        path = os.path.join(d, names[role])
         old = read_text(path) if os.path.exists(path) else ""
-        if old and halcheck.edited(old):
-            p.edited.append(fname)
+        was = own_now[role]
+        if was and os.path.exists(was) and os.path.abspath(was) != os.path.abspath(path):
+            # moved from its old name (ethercat.hal up to 0.27.1): the old file goes
+            gone = read_text(was)
+            if halcheck.edited(gone):
+                p.edited.append(os.path.basename(was))
+            p.changes.append(FileChange(was, "remove", gone, "", "now %s (kept as %s.bak)"
+                                        % (names[role], os.path.basename(was))))
+            if not old:
+                what += ", was %s" % os.path.basename(was)
+        elif old and halcheck.edited(old):
+            p.edited.append(names[role])
         if old != text:
             p.changes.append(FileChange(path, "change" if old else "new", old, text, what))
+        if names[role] != {"load": LOAD_FILE, "main": MAIN_FILE}[role]:
+            p.notes.append("%s is a file of yours, so EtherCAT Setup writes %s instead (the INI "
+                           "file names it)" % ({"load": LOAD_FILE, "main": MAIN_FILE}[role],
+                                               names[role]))
     homemod = HOMECOMP if uses_homecomp(cfg) else None
-    for path, new_ini in ini_texts(ini_path, yaml_name, ini_replace, homemod).items():
+    for path, new_ini in ini_texts(ini_path, yaml_name, ini_replace, homemod, names).items():
         old_ini = read_text(path)
         if new_ini != old_ini:
             p.changes.append(FileChange(path, "change", old_ini, new_ini,
@@ -1723,7 +1782,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
                            "outputs), then take it out of the INI file" % (
                                os.path.basename(path), what))
     if not managed and not io and not prm:
-        p.notes.append("no joint or pin is connected here: ethercat.hal only adds the "
+        p.notes.append("no joint or pin is connected here: ecatsetup.hal only adds the "
                        "component's functions; your HAL files keep their connections")
     for j, _, _ in ini_joints(ini_path) if managed else []:
         if j not in {m[0] for m in managed}:
@@ -1755,6 +1814,12 @@ def apply(p, overwrite_edited=False):
                          % ", ".join(p.edited))
     written = []
     for c in p.changes:
+        if c.kind == "remove":
+            if os.path.exists(c.path):
+                shutil.copyfile(c.path, c.path + ".bak")
+                os.remove(c.path)
+            written.append(c.path)
+            continue
         if os.path.exists(c.path):
             shutil.copyfile(c.path, c.path + ".bak")
         tmp = c.path + ".tmp"
@@ -1770,9 +1835,13 @@ def describe(p, out=print):
     """A plan as text: the files, then each change as a diff."""
     import difflib
     for c in p.changes:
-        out("%s %s (%s)" % ("new   " if c.kind == "new" else "change", c.path, c.what))
+        out("%s %s (%s)" % ({"new": "new   ", "remove": "remove"}.get(c.kind, "change"),
+                              c.path, c.what))
     for c in p.changes:
         out("")
+        if c.kind == "remove":
+            out("--- %s (removed, kept as %s.bak)" % (c.name, c.name))
+            continue
         if c.kind == "new":
             out("--- %s (new)" % c.name)
             out(c.new.rstrip())

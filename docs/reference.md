@@ -383,8 +383,8 @@ linuxcnc:
 | Key | Meaning |
 |---|---|
 | `joints` | A list of `joint` (the joint's number), `slave` (the name of a `cia402` slave in mode `csp`) and `scale` (its `pos-scale`, counts per machine unit, not 0); optionally `homing: homecomp` for a drive with `hm` in its modes: the joint homes through the homing module cia402_homecomp, a test ([Homing with cia402_homecomp](ecatsetup.md#homing-with-cia402_homecomp-test)); left out, through `index-enable`. Each joint and each slave once. |
-| `check-hal-at-start` | `true`: `ethercat-load.hal` runs the HAL check (`ecatsetup --check-hal`) when LinuxCNC starts ([writing into LinuxCNC](ecatsetup.md#checking-the-hal-files)). |
-| `params` | A list of `pin` (a parameter of a slave, of one of its axes or encoder channels, such as `Encoder.enc.pos-scale`) and `value` (a number; `true` or `false` for a bool parameter; a whole number, not negative for a `uint`), each parameter once. Written as `setp` lines in `ethercat.hal`. Not the master's parameters, and not the `pos-scale` of a drive a joint sets. |
+| `check-hal-at-start` | `true`: `ecatsetup-load.hal` runs the HAL check (`ecatsetup --check-hal`) when LinuxCNC starts ([writing into LinuxCNC](ecatsetup.md#checking-the-hal-files)). |
+| `params` | A list of `pin` (a parameter of a slave, of one of its axes or encoder channels, such as `Encoder.enc.pos-scale`) and `value` (a number; `true` or `false` for a bool parameter; a whole number, not negative for a `uint`), each parameter once. Written as `setp` lines in `ecatsetup.hal`. Not the master's parameters, and not the `pos-scale` of a drive a joint sets. |
 | `old-pins` | For a configuration moved from lcec ([from an lcec configuration](ecatsetup.md#from-an-lcec-configuration)): a list of `old` (a pin the HAL files use, of lcec or of the cia402 component) and `new` (the pin or parameter of this configuration that takes its place; left out: the pin is taken out of its lines), each old pin once. |
 | `nets` | A list of `signal` (a HAL signal name: no blanks or `#`, at most 47 characters, each once) and `pins` (at least two; at least one of them a slave's pin; each pin in one net only, and not a pin a joint's connection takes). |
 
@@ -432,7 +432,7 @@ supports the profiles `cia402` ([cia402](ecatsetup.md#cia-402-drives)), `mdp` an
 One master and one bus per configuration, by decision (see the design
 draft, *Decided questions*). Scaling for `cia402` (counts per unit) is
 the HAL parameter `pos-scale`, set from `linuxcnc.joints` by the
-`ethercat.hal` EtherCAT Setup writes; drives that are not joints set it
+`ecatsetup.hal` EtherCAT Setup writes; drives that are not joints set it
 in HAL.
 
 ## The profiles in the file
@@ -869,9 +869,9 @@ In `hal`, these are filled in for each slave:
 |---|---|
 | `{name}` | The slave's name (its pin prefix). |
 | `{pin:0x7010:02}` | The pin of that object. It must be free: if your HAL files connect it, the lines are left out. |
-| `{signal:0x7010:01}` | The signal that object's pin is on, in your HAL files or `ethercat.hal`. For an output of the slave (an input pin in HAL, such as `enable`), something must drive it, or the lines are left out. For an input of the slave, a signal is made if there is none. |
+| `{signal:0x7010:01}` | The signal that object's pin is on, in your HAL files or `ecatsetup.hal`. For an output of the slave (an input pin in HAL, such as `enable`), something must drive it, or the lines are left out. For an input of the slave, a signal is made if there is none. |
 
-The lines are written into `ethercat.hal` under a comment naming the
+The lines are written into `ecatsetup.hal` under a comment naming the
 quirk file. They are left out, with a note in the plan, when an object
 has no pin in the configuration, when a placeholder cannot be filled, or
 when your HAL files load the same component (HAL loads a component only

@@ -7156,10 +7156,10 @@ class HalPage(QWidget):
         self.hal_uses = {}
         lay.addWidget(pins)
 
-        # values for the parameters of the slaves (setp lines in ethercat.hal)
+        # values for the parameters of the slaves (setp lines in ecatsetup.hal)
         self.params_card = Card("Parameters",
                                 "Values for the slaves' parameters, written as setp lines in "
-                                "ethercat.hal. Leave the value empty to keep the default.")
+                                "ecatsetup.hal. Leave the value empty to keep the default.")
         self.params = table(["Parameter", "Type", "Default", "Value"])
         self.params.itemChanged.connect(self.param_edited)
         self.params_card.add(self.params)
@@ -7167,7 +7167,7 @@ class HalPage(QWidget):
         lay.addWidget(self.params_card)
 
         # the HAL files against the configuration
-        self.check_card = Card("HAL check", "Your HAL files, ethercat-load.hal and ethercat.hal "
+        self.check_card = Card("HAL check", "Your HAL files, ecatsetup-load.hal and ecatsetup.hal "
                                             "against this configuration, as LinuxCNC would read "
                                             "them: pins that do not exist (a slave renamed, an "
                                             "entry removed), pins on two signals, two writers.")
@@ -7214,7 +7214,7 @@ class HalPage(QWidget):
         self.notes = label("", "hint", wrap=True)
         side.addWidget(self.notes)
         self.check_at_start = QCheckBox("Check the HAL files when LinuxCNC starts")
-        self.check_at_start.setToolTip("ethercat-load.hal runs ecatsetup --check-hal first: "
+        self.check_at_start.setToolTip("ecatsetup-load.hal runs ecatsetup --check-hal first: "
                                        "LinuxCNC stops with a clear message when a HAL file uses "
                                        "a pin the configuration does not have. Takes a second.")
         self.check_at_start.toggled.connect(self.check_at_start_edited)
@@ -7392,6 +7392,10 @@ class HalPage(QWidget):
                 self.hal_uses, self.hal_sigs = halcheck.uses(ini)
             except OSError:
                 pass
+        try:
+            own_files = integrate.own_names(ini) if ini else {integrate.LOAD_FILE, integrate.MAIN_FILE}
+        except OSError:
+            own_files = {integrate.LOAD_FILE, integrate.MAIN_FILE}
         own = integrate.slave_pins(s.cfg)
         chosen = fromlcec.choices(s.cfg)
         offered = integrate.suggestions(ini)
@@ -7410,7 +7414,7 @@ class HalPage(QWidget):
             htype, way = own[pin]
             net = integrate.net_of(s.cfg, pin)
             elsewhere = [u for u in self.hal_uses.get(pin, []) if u.signal and
-                         u.file not in (integrate.LOAD_FILE, integrate.MAIN_FILE)]
+                         u.file not in own_files]
             if net is None and elsewhere:
                 # connected by the HAL files as they are now (by hand, or by the From lcec
                 # card): shown, not edited here, since a net here would be a second signal
@@ -7852,7 +7856,7 @@ class HalPage(QWidget):
                     self.known_scales.setdefault(name, scale)
             except OSError:
                 pass
-        self.axes.hint.setText("Joints from %s. Choose the drive for each; ethercat.hal "
+        self.axes.hint.setText("Joints from %s. Choose the drive for each; ecatsetup.hal "
                                "connects them." % os.path.basename(ini) if ini else "")
         tested = set(self.win.tested_drives)
         for r in self.rows:
@@ -7902,7 +7906,7 @@ class HalPage(QWidget):
             return
         self.apply_text.setText(
             "Written in the configuration folder %s. Your own HAL files are changed only where "
-            "they would clash with ethercat.hal: those lines are commented out. Every changed "
+            "they would clash with ecatsetup.hal: those lines are commented out. Every changed "
             "file is kept as .bak." % d)
         dest = os.path.join(d, self.yaml_name())
         rows = [("change" if os.path.exists(dest) else "new", self.yaml_name(), "the bus")]
@@ -7911,16 +7915,17 @@ class HalPage(QWidget):
             r = QWidget()
             rl = QHBoxLayout(r)
             rl.setContentsMargins(0, 0, 0, 0)
-            rl.addWidget(pill(kind, "blue" if kind == "new" else "amber"))
+            rl.addWidget(pill(kind, {"new": "blue", "remove": "grey"}.get(kind, "amber")))
             n = label(name)
             n.setFont(mono())
             rl.addWidget(n)
             rl.addWidget(label(what, "hint"))
             rl.addStretch(1)
             self.files.addWidget(r)
-        main = next((c for c in p.changes if c.name == integrate.MAIN_FILE), None)
+        main_name = integrate.target_names(ini)["main"]
+        main = next((c for c in p.changes if c.name == main_name and c.kind != "remove"), None)
         if main is None:
-            path = os.path.join(d, integrate.MAIN_FILE)
+            path = os.path.join(d, main_name)
             text = open(path, errors="replace").read() if os.path.exists(path) else ""
         else:
             text = main.new

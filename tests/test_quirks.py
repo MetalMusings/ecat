@@ -285,7 +285,7 @@ class TestHal(Folder):
         return c
 
     def main(self, p):
-        return next(ch.new for ch in p.changes if ch.name == "ethercat.hal")
+        return next(ch.new for ch in p.changes if ch.name == "ecatsetup.hal")
 
     def test_auto_reset_lines(self):
         p = integrate.plan(self.ini, self.cfg())

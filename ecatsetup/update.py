@@ -143,10 +143,11 @@ def consequences(cfg, changes, ini_path=None):
             uses = halcheck.uses(ini_path)[0]
         except OSError:
             uses = {}
+        own = integrate.own_names(ini_path)
         for pin, us in sorted(uses.items()):
             if pin.startswith(tuple(prefixes)):
                 for u in us:
-                    if u.file not in (integrate.LOAD_FILE, integrate.MAIN_FILE):
+                    if u.file not in own:
                         out.append("%s:%d uses %s, which will not exist" % (u.file, u.line, pin))
     return out
 

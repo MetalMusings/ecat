@@ -1189,7 +1189,7 @@ class TestWindow(WindowBase):
         open(ini, "w").write("[EMC]\n")
         w.session.ini_path = ini
         long_text = "pin io-0.some-pin-that-does-not-exist is used by a net " + "and so on " * 40
-        found = [halcheck.Finding("error", "ethercat.hal", 12, long_text)]
+        found = [halcheck.Finding("error", "ecatsetup.hal", 12, long_text)]
         w.show()
         self.addCleanup(w.hide)
         w.tabs.setCurrentWidget(w.hal_page)

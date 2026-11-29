@@ -3,7 +3,7 @@
 Users edit their HAL files by hand, and those drift from the
 configuration: a slave renamed, a PDO entry removed, a pin connected in
 two places. This reads every HAL file of the INI file (with
-ethercat-load.hal and ethercat.hal, as LinuxCNC would) and finds what HAL
+ecatsetup-load.hal and ecatsetup.hal, as LinuxCNC would) and finds what HAL
 would refuse, or what does not do what it seems to, before LinuxCNC
 starts. It reads only.
 """
@@ -150,9 +150,8 @@ def check(ini_path, cfg):
                                "is in the INI file but does not exist"))
 
     # ecatsetup's own files changed by hand
-    d = os.path.dirname(os.path.abspath(ini_path))
-    for name in (integrate.LOAD_FILE, integrate.MAIN_FILE):
-        path = os.path.join(d, name)
+    for path in filter(None, integrate.own_files(ini_path).values()):
+        name = os.path.basename(path)
         if os.path.exists(path) and edited(integrate.read_text(path)):
             out.append(Finding("warn", name, 0, "was changed by hand since EtherCAT Setup wrote "
                                "it; writing again replaces it: move the change into a HAL file "
