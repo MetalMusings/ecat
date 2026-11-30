@@ -4098,7 +4098,11 @@ shows a figure: for each frame the time from when the master sent it until
 its answer was back, as the share of frames per microsecond on a
 logarithmic scale, with the cycle as a dashed line, and which run it is (when,
 the load, how long) above it. The scale is two cycles wide unless a frame came
-later, so that runs at one period compare at a glance. Two times:
+later, so that runs at one period compare at a glance.
+
+![The round trip of a Realtek card with r8169, its interrupt not on the isolated CPU: a long tail past the cycle](images/gui-roundtrip.png)
+
+Two times:
 
 - **to the computer**: from the master's send until the answer reached the
   computer's receive path. It holds the bus and the time the answer waited
