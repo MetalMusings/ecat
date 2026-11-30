@@ -304,6 +304,41 @@ static void test_repeated_entries(void) {
   CHECK(PIN_U32("g.s2") == 333);
 }
 
+// Output samples (MO2008): each sample's pin writes its own place, not the first one's.
+static const fake_entry_t out_sample_entries[] = {
+    {0x7000, 0x11, 16}, {0x7000, 2, 8}, {0x7000, 0x11, 16}, {0x7000, 0x11, 16}, FAKE_END,
+};
+
+static void test_repeated_output_entries(void) {
+  lcec_slave_t *s = fake_slave("g", out_sample_entries, NULL);
+  int i;
+  memset(gp, 0, sizeof(gp));
+  for (i = 0; i < 3; i++) {
+    snprintf(gp[i].name, sizeof(gp[i].name), "o%d", i);
+    gp[i].type = HAL_UINT;
+    gp[i].dir = HAL_IN;
+    gp[i].bitLength = 16;
+    gp[i].pdo_idx = 0x7000;
+    gp[i].pdo_sidx = 0x11;
+  }
+  gp[1].pdo_delta = 24;  // after 0x7000:11 (16) and 0x7000:02 (8)
+  gp[2].pdo_delta = 40;
+  s->hal_data = gp;
+  s->generic_pdo_entry_count = 3;
+  CHECK_EQ(lcec_generic_init(0, s), 0);
+  lcec_generic_shift(s);
+  uint8_t *pd = s->master->process_data;
+  memset(pd, 0, 7);
+  PIN_U32("g.o0") = 111;
+  PIN_U32("g.o1") = 222;
+  PIN_U32("g.o2") = 333;
+  lcec_generic_write(s, 1000000);
+  CHECK_EQ(EC_READ_U16(pd + 0), 111);
+  CHECK_EQ(EC_READ_U8(pd + 2), 0);  // 0x7000:02 between them is left alone
+  CHECK_EQ(EC_READ_U16(pd + 3), 222);
+  CHECK_EQ(EC_READ_U16(pd + 5), 333);
+}
+
 // An input's word and its bits from one entry (a drive's digital inputs).
 static void test_word_and_bits_of_one_input(void) {
   lcec_slave_t *s = fake_slave("g", entries, NULL);
@@ -340,5 +375,5 @@ static void test_word_and_bits_of_one_input(void) {
   CHECK(PIN_BIT("g.DI2"));
 }
 
-RUN_TESTS("generic", test_repeated_entries, test_word_and_bits_of_one_input, test_read_signed, test_read_unsigned, test_raw_bit_pattern_is_cut, test_write_is_held_within_the_entry,
+RUN_TESTS("generic", test_repeated_entries, test_repeated_output_entries, test_word_and_bits_of_one_input, test_read_signed, test_read_unsigned, test_raw_bit_pattern_is_cut, test_write_is_held_within_the_entry,
     test_unsigned_write_is_held_within_the_entry, test_odd_width_signed, test_odd_width_write, test_misaligned_32_bits, test_extended_counter, test_counter_without_extend_wraps, test_64_bit_entries)
