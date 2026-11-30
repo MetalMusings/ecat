@@ -2513,13 +2513,19 @@ What to expect from it:
   device on its slave page (*Measured on the bus*) and warns when the servo
   period is at or below a period the device refused. Find yours by trying, and
   keep it with *Remember this period* ([Measured SYNC0 cycles](#measured-sync0-cycles)).
-- **Pin the network card's interrupts** on the CPU of the servo thread:
-  *Network card's interrupts* CPU 3 on the *Master* page for `isolcpus=3`. By default they are
-  handled on the CPUs that also run the GUI, the mouse and the graphics, and a
-  frame's arrival can wait behind them: a cycle is then lost now and then at
-  250 us and shorter. The *Synchronisation* card says where they are. The
-  kernel needs an isolated CPU for the servo thread (here
-  `isolcpus=3 nohz_full=3 rcu_nocbs=3 irqaffinity=0-2`).
+- **An isolated CPU for the servo thread, and the network card's interrupts on
+  it.** This is the general advice, for every card and every period: the two go
+  together. The kernel isolates a CPU for the servo thread (here
+  `isolcpus=3 nohz_full=3 rcu_nocbs=3 irqaffinity=0-2`; the *Timing* tab's kernel
+  findings), and *Network card's interrupts* on the *Master* page puts the card's
+  interrupts on that CPU (CPU 3 for `isolcpus=3`). By default they are handled on
+  the CPUs that also run the GUI, the mouse and the graphics, and a frame's
+  arrival can wait behind them. A card whose interrupt has a thread of its own
+  (Intel's igb and igc) then mostly copes at 500 us but not at short periods; one
+  without (Realtek's r8169) loses cycles even at 500 us. On the isolated CPU the
+  frames compete only with the servo thread, which is done by the time they come.
+  The *Synchronisation* card says where the interrupts are, and the *Timing* tab's
+  frames' round trip shows how long the frames take to come back.
 - **A lost cycle stops the drives.** One cycle in which the working counter is
   not complete shuts the drives down (CiA 402 profile, by design: they stay
   shut down until `enable` drops). At 1 ms it was not seen in the tests; at
