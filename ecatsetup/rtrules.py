@@ -399,6 +399,12 @@ def evidence(inv, run=None):
         period = servo.period
     ctx["period_us"] = period / 1000.0 if period else None
 
+    # network cards that lost their link during the run
+    links = dict(getattr(run, "links", None) or {}) if run is not None else {}
+    io_lost = sorted(k for k in links if k in io_nics)
+    ctx.update(io_link_lost=bool(io_lost), io_link_lost_text=", ".join(
+        "%s %d time%s" % (k, links[k], "" if links[k] == 1 else "s") for k in io_lost))
+
     # the frames' round trip (Timing: Measure the frames' round trip)
     rt = getattr(run, "roundtrip", None) if run is not None else None
     ok = bool(rt) and not rt.get("error") and bool(rt.get("computer") or rt.get("wire"))

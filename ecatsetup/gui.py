@@ -4721,12 +4721,15 @@ class RoundtripPlot(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.setMinimumHeight(260)
+        self.setMinimumHeight(280)
         self.setMouseTracking(True)
         self.rt = None
-        self.view = None        # (x0, x1, top, height, bin_us, xmax, decades, {key: [counts]})
+        self.caption = ""
+        self.view = None        # (left, width, xmax, bin_us, {key: [counts]}, totals)
 
-    def set_roundtrip(self, rt):
+    def set_roundtrip(self, rt, caption=""):
+        """\a caption: which run (its time, load and length), shown in the corner."""
+        self.caption = caption
         self.rt = rt if rt and not rt.get("error") and (rt.get("computer") or rt.get("wire")) else None
         self.setVisible(self.rt is not None)
         self.update()
@@ -4753,7 +4756,9 @@ class RoundtripPlot(QWidget):
             if bins:
                 top_us = max(top_us, bins[-1][0] + 1)
             totals[k] = sum(c for _, c in bins) + (rt.get("over") or [0, 0])[0 if k == "computer" else 1]
-        span = max(top_us, period * 1.2, 100)
+        # the same scale for every run of a period, so that runs compare: two
+        # cycles, unless frames came later (then up to the latest, 5 ms at most)
+        span = max(period * 2, 200) if top_us <= max(period * 2, 200) else top_us
         step = self.nice(span / 8)
         xmax = min(5000, int(math.ceil(span / step) * step))
         bin_us = max(1, self.nice(xmax / 220))
@@ -4778,7 +4783,10 @@ class RoundtripPlot(QWidget):
         text = self.palette().color(QPalette.WindowText)
         faint = QColor(text)
         faint.setAlpha(60)
-        left, right, top, bottom = 64, 16, 46, 40
+        left, right, bottom = 64, 16, 40
+        fm0 = self.fontMetrics()
+        head = (fm0.height() + 2) if self.caption else 0     # the caption's line
+        top = 46 + head
         w, h = self.width() - left - right, self.height() - top - bottom
         if w < 50 or h < 50:
             p.end()
@@ -4842,12 +4850,16 @@ class RoundtripPlot(QWidget):
                     p.drawLine(int(x0), int(prev), int(x0), int(y))
                 p.drawLine(int(x0), int(y), int(x1), int(y))
                 prev = y
+        # which run, on its own line above the legend
+        if self.caption:
+            p.setPen(QPen(text))
+            p.drawText(int(left), int(8 + fm.ascent()), self.caption)
         # legend: one line per time with its figures (text in text colour)
         x = left
         for i, (k, name, _, _) in enumerate(self.SERIES):
             st = sm.get(k)
             p.setPen(QPen(self.colour(i) if st else faint, 3))
-            yy = 10 + i * (fm.height() + 2)
+            yy = 10 + head + i * (fm.height() + 2)
             p.drawLine(int(x), int(yy + fm.ascent() / 2), int(x + 18), int(yy + fm.ascent() / 2))
             p.setPen(QPen(text))
             if st is None:
@@ -4878,6 +4890,16 @@ class RoundtripPlot(QWidget):
             if c is not None and b < len(c):
                 lines.append("%s: %d frames" % (name, c[b]))
         QToolTip.showText(event.globalPos(), "\n".join(lines), self)
+
+
+def roundtrip_caption(run):
+    """The run a round trip figure is of: when, the load, how long."""
+    from . import rtcheck
+    if run is None:
+        return ""
+    when = time.strftime("%Y-%m-%d %H:%M", time.localtime(run.started)) if run.started else ""
+    secs = run.stats[0].seconds if run.stats else run.seconds
+    return " \u00b7 ".join(x for x in (when, rtcheck.load_text(run.load), rtcheck.duration_text(secs)) if x)
 
 
 SUPERSCRIPT = str.maketrans("0123456789", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
@@ -8634,7 +8656,7 @@ class TimingPage(QWidget):
         if self.last_result:
             text += "\n\n" + rtflow.comparison_text(*self.last_result)
         self.result.setPlainText(text)
-        self.rt_plot.set_roundtrip(latest.roundtrip if latest else None)
+        self.rt_plot.set_roundtrip(latest.roundtrip if latest else None, roundtrip_caption(latest))
         self.show_findings()
         self.show_summary(latest)
         self.show_changes()

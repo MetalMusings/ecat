@@ -446,3 +446,44 @@
       rtt_period_us: 500
       rtt_wire_median_us: 7
       rtt_wire_max_us: 8
+
+- id: io-link-lost
+  title: "The I/O's network card lost its link during the run ({io_link_lost_text})"
+  when: "measured and io_link_lost"
+  evidence: "the kernel's count of link losses (carrier_down_count) grew during the run: {io_link_lost_text}"
+  keys: ["link:io"]
+  gain: high
+  cause: >
+    The card lost the link to the first slave: for a few seconds (a new
+    link is negotiated) no frame comes back, the master counts them lost, every
+    drive is shut down, and the slaves fall back to SAFEOP. This is not the
+    computer's timing: a cable or plug, the card's port, or interference that
+    reaches the cable (it has come exactly when the drives were switched on).
+  action:
+    kind: advice
+    text: >
+      Look at the cable and both plugs, try another cable, and another port or
+      card if the computer has one (a second port of the same card can behave
+      differently). Keep the cable away from motor cables. Measure again the
+      same way: the line "Network link lost" should be gone.
+    risk: None (this finding changes nothing).
+    cost: None.
+  effect: No more stops from a lost link.
+  check: The run's line "Network link lost during the run", and the event log.
+  source:
+    - text: "Linux kernel documentation: /sys/class/net/<card>/carrier_down_count"
+      url: https://docs.kernel.org/admin-guide/abi-testing.html
+  seen-here: >
+    here 2026-11-29 and 30 on one port of a Realtek RTL8111 (r8169 and r8168): the link went down
+    for 3 s now and then, twice exactly at Power on in LinuxCNC; the second port of the same card,
+    the same cable, ran without it
+  tests:
+    present:
+      measured: true
+      io_link_lost: true
+      io_link_lost_text: "enp1s0 1 time"
+    absent:
+      measured: true
+      io_link_lost: false
+      io_link_lost_text: ""
+

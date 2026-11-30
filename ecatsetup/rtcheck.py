@@ -1245,6 +1245,37 @@ def roundtrip_late(bins, over, period_us):
     return sum(c for us, c in bins if us >= period_us) + over
 
 
+def link_counts(root="/sys/class/net"):
+    """How often each network card has lost its link since its driver was
+    loaded (the kernel's carrier_down_count), {card: n}; no root needed."""
+    out = {}
+    try:
+        names = os.listdir(root)
+    except OSError:
+        return out
+    for n in names:
+        if n == "lo":
+            continue
+        try:
+            with open(os.path.join(root, n, "carrier_down_count")) as f:
+                out[n] = int(f.read().strip())
+        except (OSError, ValueError):
+            pass
+    return out
+
+
+def links_lost(before, after):
+    """{card: times its link went down} between two link_counts()."""
+    return {k: after[k] - before.get(k, after[k]) for k in after if after[k] > before.get(k, after[k])}
+
+
+def links_text(links, io_nics=()):
+    return "Network link lost during the run: %s" % ", ".join(
+        "%s %d time%s%s" % (k, n, "" if n == 1 else "s",
+                            " (the I/O's card: no frames came back meanwhile)" if k in io_nics else "")
+        for k, n in sorted(links.items()))
+
+
 class RoundtripError(Exception):
     pass
 
@@ -1857,6 +1888,7 @@ class Run:
         self.poll_path = None
         self.bus = None             # bus_summary(), beside a HAL with ecat
         self.roundtrip = None       # roundtrip_stop() (or {"error": ...}), when asked for
+        self.links = {}             # links_lost(): {card: times its link went down}
 
     def budgets(self):
         return [b for b in (budget(s, self.times) for s in self.stats) if b]
@@ -1904,6 +1936,9 @@ class Run:
             out.append(bus_text(self.bus))
         if self.roundtrip is not None:
             out += roundtrip_text(self.roundtrip)
+        if self.links:
+            out.append(links_text(self.links, (self.inventory.data.get("io_nics") or [])
+                                  if self.inventory else []))
         elif self.way == "threads" and self.inventory is not None and \
                 any("EtherCAT" in x for x in self.inventory.data.get("io") or []):
             out.append("EtherCAT frames: not measured (threads only, no I/O); measure beside the running "
@@ -1921,7 +1956,7 @@ class Run:
                 "stats": [s.to_json() for s in self.stats], "times": self.times,
                 "times_before": self.times_before, "rt_cpus": self.rt_cpus, "poll": self.poll,
                 "correlations": self.correlations, "rtla": self.rtla, "smi_measured": self.smi_measured,
-                "gpe_rates": self.gpe_rates, "bus": self.bus, "roundtrip": self.roundtrip,
+                "gpe_rates": self.gpe_rates, "bus": self.bus, "roundtrip": self.roundtrip, "links": self.links,
                 "summary": [s.summary() for s in self.stats],
                 "budgets": [b.to_json() for b in self.budgets()]}
 
@@ -1936,6 +1971,7 @@ class Run:
         r.rtla, r.smi_measured, r.gpe_rates = d.get("rtla"), d.get("smi_measured", False), d.get("gpe_rates", {})
         r.bus = d.get("bus")
         r.roundtrip = d.get("roundtrip")
+        r.links = d.get("links") or {}
         return r
 
     def save(self, path=None):
@@ -2112,6 +2148,7 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None, ro
     def bus_now():
         return bus_counters(halcmd("show", "pin", "ecat.", check=False)) if run.way == "attach" else {}
     bus0 = bus_now()
+    links0 = link_counts()
     turns = []
     rt_on = False
     if roundtrip and run.way != "attach":
@@ -2170,6 +2207,7 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None, ro
                          if n > gpe0.get(g, 0) and secs > 0}
         if bus0:
             run.bus = bus_summary(bus0, bus_now(), turns, secs)
+        run.links = links_lost(links0, link_counts())
 
 
 def measure_attach(seconds, load="as-used", inventory=None, progress=print, root=False, cancel=None,

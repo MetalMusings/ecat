@@ -1109,6 +1109,14 @@ class TestRoundtrip(TestAttach):
         self.assertIn("on the wire (the card's clock: slaves and cables): not available with this card",
                       run.text())
 
+    def test_a_link_lost_during_the_run(self):
+        self.ecat_hal()
+        counts = iter([{"enp1s0": 1, "enp2s0": 9}, {"enp1s0": 2, "enp2s0": 9}])
+        with mock.patch.object(rtcheck, "link_counts", side_effect=lambda *a: next(counts)):
+            run = rtcheck.measure_attach(0.3, inventory=rtcheck.Inventory(), progress=lambda t: None)
+        self.assertEqual(run.links, {"enp1s0": 1})
+        self.assertIn("Network link lost during the run: enp1s0 1 time", run.text())
+
     def test_not_asked_not_measured(self):
         self.ecat_hal()
         run = rtcheck.measure_attach(0.3, inventory=rtcheck.Inventory(), progress=lambda t: None)
@@ -1137,6 +1145,38 @@ class TestRoundtrip(TestAttach):
     test_beside_a_sampler_of_its_own = None
     test_refuses_when_the_probe_is_loaded = None
     test_probe_not_installed = None
+
+
+class TestLinks(unittest.TestCase):
+    """Network cards that lost their link during a run."""
+
+    def test_counted_and_shown(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name, n in (("enp1s0", 1), ("enp2s0", 9), ("lo", 0)):
+                os.makedirs(os.path.join(d, name))
+                with open(os.path.join(d, name, "carrier_down_count"), "w") as f:
+                    f.write("%d\n" % n)
+            os.makedirs(os.path.join(d, "wlan0"))          # no counter: left out
+            before = rtcheck.link_counts(d)
+            self.assertEqual(before, {"enp1s0": 1, "enp2s0": 9})
+            with open(os.path.join(d, "enp1s0", "carrier_down_count"), "w") as f:
+                f.write("3\n")
+            lost = rtcheck.links_lost(before, rtcheck.link_counts(d))
+        self.assertEqual(lost, {"enp1s0": 2})
+        self.assertEqual(rtcheck.links_lost({}, {"enp1s0": 3}), {})     # a card new during the run
+        inv = rtcheck.Inventory()
+        inv.data["io_nics"] = ["enp1s0"]
+        run = rtcheck.Run("attach", "rest", 60, inv)
+        run.links = lost
+        self.assertIn("Network link lost during the run: enp1s0 2 times (the I/O's card", run.text())
+        back = rtcheck.Run.from_json(json.loads(json.dumps(run.to_json())))
+        self.assertEqual(back.links, lost)
+        from ecatsetup import rtrules
+        ctx = rtrules.evidence(inv, run)
+        self.assertTrue(ctx["io_link_lost"])
+        self.assertEqual(ctx["io_link_lost_text"], "enp1s0 2 times")
+        run.links = {"wlx0": 1}
+        self.assertFalse(rtrules.evidence(inv, run)["io_link_lost"])
 
 
 class TestLoads(unittest.TestCase):

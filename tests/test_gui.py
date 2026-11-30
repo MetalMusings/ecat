@@ -3402,11 +3402,15 @@ class TestTimingPage(WindowBase):
         self.add_run(tp, 30, "r1.json")
         self.assertFalse(tp.rt_plot.isVisibleTo(tp))
         latest = tp.flow.run(tp.flow.latest)
+        latest.started = time.mktime((2026, 11, 30, 14, 41, 0, 0, 0, -1))
         latest.roundtrip = {"sent": 20, "period_us": 500.0, "computer": [[69, 5], [70, 10], [900, 1]],
                             "wire": None, "over": [1, 0]}
         tp.measured(latest)
         self.assertTrue(tp.rt_plot.isVisibleTo(tp))
         self.assertIn("2 later than a cycle", tp.result.toPlainText())
+        # which run the figure is of
+        self.assertIn("2026-11-30 14:41", tp.rt_plot.caption)
+        self.assertIn(rtcheck.load_text(latest.load), tp.rt_plot.caption)
         tp.rt_plot.resize(800, 260)
         img = tp.rt_plot.grab()              # paints without error
         self.assertFalse(img.isNull())
