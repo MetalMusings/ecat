@@ -260,8 +260,8 @@ entry has:
 | `extend` | `true` on an input entry of 8 to 32 bits with `hal-type: sint`: the pin keeps counting past the wrap of the entry, in 64 bits (an encoder counter, a latched position). The first value is taken as signed, so a counter that counts down past 0 is negative. The counter must not move by half its range or more between two cycles. EtherCAT Setup proposes it for counters of 16 and 32 bits. On LinuxCNC 2.9 the pin has 32 bits and wraps there: `extend` is for entries of 8 to 16 bits only. |
 | `raw` | `true` on an entry of up to 32 bits with `hal-type: uint`: the value is a bit pattern (digital outputs), and a value wider than the entry is cut to its width instead of held at the top, which would switch every bit on. |
 | `scale`, `offset` | For a `float` pin of an integer entry: pin = value × scale + offset. |
-| `split` | One `bool` pin per bit, from bit 0; `null` for a bit without a pin. Instead of `pin`. |
-| `invert` | For a `bool` pin: `true` makes the pin the opposite of the bit (read and write), as for a normally closed switch, so that no `not` is needed in HAL. For a `split`: a list of the names of its pins to invert. |
+| `split` | One `bool` pin per bit, from bit 0; `null` for a bit without a pin. Instead of `pin`; an input entry may have both, a `uint` or `sint` pin for the whole entry and its bit pins (a drive's digital inputs `0x60FD`: the word and `DI0`, `DI1` ...), since both only read it. An output has one or the other: both would write the same bits. |
+| `invert` | For a `bool` pin: `true` makes the pin the opposite of the bit (read and write), as for a normally closed switch, so that no `not` is needed in HAL. For a `split`: a list of the names of its pins to invert (also beside the entry's own pin, which is never inverted). |
 
 An entry with neither `pin` nor `split` is mapped but has no pin.
 

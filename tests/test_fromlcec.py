@@ -6,6 +6,7 @@ joints and the drives, and an I/O slave with bit pins.
 Run with: python3 -m unittest discover -s tests
 """
 
+import copy
 import os
 import sys
 import tempfile
@@ -299,7 +300,7 @@ class TestRows(Folder):
             '<complexEntry bitLen="23"/><complexEntry bitLen="1" halPin="DI0" halType="bit"/>'
             '<complexEntry bitLen="1" halPin="DI1" halType="bit"/></pdoEntry>')
         self.write("ethercat-conf.xml", xml)
-        self.write("machine.hal", MACHINE + "net home-y <= lcec.0.X.DI0\n")
+        self.write("machine.hal", MACHINE + "net home-y <= lcec.0.X.DI0\nnet di-word <= lcec.0.X.inputs\n")
         c = cfg()
         c["slaves"][0]["process-data"]["inputs"][0]["entries"].append(
             {"object": "0x60FD:00", "bits": 32, "type": "UDINT", "pin": "digital-inputs",
@@ -311,11 +312,14 @@ class TestRows(Folder):
         want = [None, None, "DI2"] + [None] * 23 + ["DI0", "DI1"]
         self.assertEqual(fromlcec.bit_fields(f, c), {("drive0", "0x60FD:00"): want})
         self.assertEqual(fromlcec.take_bit_fields(f, c), [("drive0", "0x60FD:00")])
+        # an input keeps its word beside the bits, as lcec had it
         e = c["slaves"][0]["process-data"]["inputs"][0]["entries"][-1]
-        self.assertEqual(e, {"object": "0x60FD:00", "bits": 32, "type": "UDINT", "split": want})
+        self.assertEqual(e, {"object": "0x60FD:00", "bits": 32, "type": "UDINT",
+                             "pin": "digital-inputs", "hal-type": "uint", "split": want})
         self.assertEqual(config.check(c), [])
-        row = {r.pin: r for r in fromlcec.rows(f, c)}["lcec.0.X.DI0"]
-        self.assertEqual(row.suggestion, "drive0.DI0")
+        rows = {r.pin: r for r in fromlcec.rows(f, c)}
+        self.assertEqual(rows["lcec.0.X.DI0"].suggestion, "drive0.DI0")
+        self.assertEqual(rows["lcec.0.X.inputs"].suggestion, "drive0.digital-inputs")
         # done once: nothing more to take; a split of the bus's own is left alone
         self.assertEqual(fromlcec.bit_fields(f, c), {})
 
@@ -330,6 +334,14 @@ class TestRows(Folder):
         self.assertEqual(fromlcec.bit_fields(f, c), {("io1", "0x6000:00"): ["in-1", "in-2"]})
         e["bits"] = 1           # fewer bits than the XML's pins: not taken
         self.assertEqual(fromlcec.bit_fields(f, c), {})
+        # an output's own pin goes: two writers of the same bits
+        out = copy.deepcopy(c)
+        oe = out["slaves"][1]["process-data"]["inputs"][0]["entries"].pop(0)
+        oe["bits"] = 8
+        out["slaves"][1]["process-data"]["outputs"][0]["entries"].insert(0, oe)
+        fromlcec.take_bit_fields(f, out)
+        self.assertEqual(oe.get("split"), ["in-1", "in-2"])
+        self.assertNotIn("pin", oe)
         e.update({"bits": 8, "use": "profile"})
         del e["pin"]
         self.assertEqual(fromlcec.bit_fields(f, c), {})

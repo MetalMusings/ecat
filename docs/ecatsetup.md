@@ -241,7 +241,11 @@ Choosing a slave shows:
   `<pin>-0`, `<pin>-1`...; rename them, or leave a name empty to give a
   bit no pin, in the *Bit pins* column (double-click the empty *HAL pin*
   cell of the row to go there). Choosing a type again gives back one
-  pin. The *Invert* column makes a bit pin the opposite of the bit (`yes`
+  pin. An input can have both: keep its pin (a `uint` or `sint`, the whole
+  word) and type the bit pins' names in the *Bit pins* column beside it, as
+  for a drive's digital inputs where HAL uses the word and some bits;
+  *bit field* in the type list then keeps the bits only. An output has one
+  or the other, since both would write the same bits. The *Invert* column makes a bit pin the opposite of the bit (`yes`
   for a bit pin, the names of the bit pins for a bit field), for normally
   closed switches such as an E-stop: no `not` is needed in HAL.
   The order is: the profile, then its choices (for a drive the mode and the
@@ -2072,9 +2076,11 @@ than one master is refused: ecat drives one.
   lines, such as a drive's digital inputs `0x60FD` with `DI0`, `DI1`,
   `DI2` among unused bits). The proposal gives such an entry one pin for
   the whole entry, so the old bit pins get no suggestion; *Take lcec's bit
-  pins* makes the entry a bit field with the XML file's names, a pin per
-  bit (the unused bits get none), and the rows then get their suggestions.
-  The entry's own pin goes: an entry has either one pin or a pin per bit.
+  pins* gives the entry the XML file's bit pins, a pin per named bit (the
+  unused bits get none), and the rows then get their suggestions. An input
+  keeps its own pin for the whole entry beside them, so an old pin for the
+  word (`lcec.0.X.inputs`) has its counterpart too; an output's own pin
+  goes, since both would write the same bits.
   A field of more than one bit with a pin is not taken (ecat splits into
   single bits only).
 - **Names.** The slaves keep the proposal's names; *Name the slaves as lcec

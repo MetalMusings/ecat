@@ -507,7 +507,7 @@ static void pdo_entry(ctx_t *c, buf_t *b, yaml_node_t *e, int output, unsigned i
 
   split = get(c, e, "split");
   invert = get(c, e, "invert");
-  if (pin == NULL && invert != NULL) {
+  if ((pin == NULL || split != NULL) && invert != NULL) {
     // a list of the split's pin names to invert
     if (split == NULL || !is_seq(invert)) {
       error(c, "%s: invert is true or false for a bit pin, a list of names for a split", object);
@@ -526,15 +526,21 @@ static void pdo_entry(ctx_t *c, buf_t *b, yaml_node_t *e, int output, unsigned i
     error(c, "%s: invert is for bit pins", object);
   }
   if (split != NULL) {
-    if (pin != NULL) {
-      error(c, "%s: give pin or split, not both", object);
+    // an input's word and its bits (a drive's digital inputs 0x60FD): two
+    // readers of one entry; an output's would be two writers of the same bits
+    if (pin != NULL && output) {
+      error(c, "%s: an output entry has pin or split, not both", object);
+      return;
+    }
+    if (pin != NULL && (hal == NULL || (strcmp(hal, "uint") && strcmp(hal, "sint")))) {
+      error(c, "%s: with split, the entry's own pin is uint or sint", object);
       return;
     }
     if (seq_len(split) > bits) {
       error(c, "%s: split has more pins than bits", object);
       return;
     }
-    pe->subType = lcecPdoEntTypeComplex;
+    if (pin == NULL) pe->subType = lcecPdoEntTypeComplex;
     for (i = 0; i < seq_len(split); i++) {
       yaml_node_t *bit = seq_item(c, split, i);
       LCEC_CONF_COMPLEXENTRY_T *ce;

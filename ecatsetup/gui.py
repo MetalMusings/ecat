@@ -3050,16 +3050,19 @@ class SlaveView(QWidget):
             pin_text = "handled by the %s" % ("CiA 402 profile" if s.get("profile") == "cia402"
                                               else "serial channel %s" % ser if ser
                                               else "encoder function")
-        self.pd.setItem(r, self.PIN, item(pin_text, editable=not fixed and "split" not in e,
+        pin_ok, split_ok = self._editable(direction, e)
+        self.pd.setItem(r, self.PIN, item(pin_text, editable=not fixed and pin_ok,
                                           colour=GREY if fixed else None,
                                           font=None if fixed else mono(),
-                                          tip="A bit field has no pin name: its bit pins are named "
-                                              "in the Bit pins column (double-click here to go "
-                                              "there)" if "split" in e else None))
+                                          tip=("A pin for the whole entry, beside its bit pins "
+                                               "(an input may have both)" if direction == "inputs"
+                                               else "A bit field has no pin name: its bit pins are "
+                                               "named in the Bit pins column (double-click here "
+                                               "to go there)") if "split" in e else None))
         self.pd.setItem(r, self.SCALE, item(e.get("scale", ""), editable=not fixed))
         self.pd.setItem(r, self.OFFSET, item(e.get("offset", ""), editable=not fixed))
         self.pd.setItem(r, self.SPLIT, item(", ".join(p or "" for p in e.get("split", [])),
-                                            editable=not fixed and "pin" not in e,
+                                            editable=not fixed and split_ok,
                                             tip="One pin per bit, from bit 0, comma separated; "
                                                 "leave a bit empty to give it no pin"
                                                 + ("\n\n" + ", ".join(p or "-" for p in
@@ -3084,7 +3087,17 @@ class SlaveView(QWidget):
 
     @staticmethod
     def _type_text(e):
-        return SlaveView.BIT_FIELD if "split" in e else e.get("hal-type", "")
+        if "split" in e and "pin" not in e:
+            return SlaveView.BIT_FIELD
+        return e.get("hal-type", "")
+
+    @staticmethod
+    def _editable(direction, e):
+        """(pin, bit pins) editable: an entry has one pin or a pin per bit; an input
+        may have both, its word (uint or sint) and its bits (a drive's digital inputs)."""
+        word = direction == "inputs" and e.get("hal-type", "uint") in ("uint", "sint")
+        return ("split" not in e or direction == "inputs",
+                "pin" not in e or word)
 
     @staticmethod
     def _type_enabled(e):
@@ -3326,7 +3339,7 @@ class SlaveView(QWidget):
                 e.pop("split", None)
             self._keep_inverted_names(e)
         elif col == self.INVERT:
-            if "pin" in e:
+            if "pin" in e and "split" not in e:
                 if text.lower() in ("yes", "y", "true", "1") and e.get("hal-type") == "bool":
                     e["invert"] = True
                 else:
@@ -3367,7 +3380,7 @@ class SlaveView(QWidget):
         """A bit field has no pin name of its own: go to its bit pins instead."""
         if col != self.PIN or row >= len(self.pd_rows):
             return
-        if "split" in self._entry(row):
+        if "split" in self._entry(row) and "pin" not in self._entry(row):
             self.pd.setColumnHidden(self.SPLIT, False)
             self.pd.setCurrentCell(row, self.SPLIT)
             self.pd.editItem(self.pd.item(row, self.SPLIT))
@@ -3377,7 +3390,7 @@ class SlaveView(QWidget):
         self.pd.item(row, self.USE).setText(self._use(e))
         pin_item = self.pd.item(row, self.PIN)
         split_item = self.pd.item(row, self.SPLIT)
-        for it, on in ((pin_item, "split" not in e), (split_item, "pin" not in e)):
+        for it, on in zip((pin_item, split_item), self._editable(self.pd_rows[row][0], e)):
             it.setFlags(it.flags() | Qt.ItemIsEditable if on else it.flags() & ~Qt.ItemIsEditable)
         box = self.pd.cellWidget(row, self.HALTYPE)
         if box:
@@ -3421,6 +3434,14 @@ class SlaveView(QWidget):
             return
         if text == self.BIT_FIELD:
             if "split" in e:
+                # an input's word and bits: the bits only
+                for k in ("pin", "hal-type", "scale", "offset"):
+                    e.pop(k, None)
+                self.loading = True
+                self.pd.item(row, self.PIN).setText("")
+                self.loading = False
+                self._refresh_row(row, e)
+                self.win.changed()
                 return
             # one bit pin per bit, named <pin>-0, <pin>-1 ... (rename them in the Bit pins column)
             n = min(int(e.get("bits") or 0), 32)
@@ -3438,7 +3459,7 @@ class SlaveView(QWidget):
             self.pd.item(row, self.SCALE).setText("")
             self.pd.item(row, self.OFFSET).setText("")
             self.loading = False
-        elif "split" in e:
+        elif "split" in e and "pin" not in e:
             # back to one pin for the whole entry
             first = (next((p for p in e["split"] if p), None) or "pin-0")
             base = first[:-2] if first.endswith("-0") else first

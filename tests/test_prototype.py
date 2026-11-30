@@ -1155,6 +1155,28 @@ class TestConfig(unittest.TestCase):
         self.assertFalse(any("invert" in x for x in config.check(cfg)))
         self.assertIn("invert: true", config.dumps(cfg))
 
+    def test_an_input_has_its_word_and_bits(self):
+        # a drive's digital inputs: the word and the bits it carries, two readers of one entry
+        cfg = self.easercat_config()
+        entries = cfg["slaves"][0]["process-data"]["inputs"][0]["entries"]
+        entries[0].update({"pin": "word", "hal-type": "uint", "split": ["in-1", None, "in-3"],
+                           "invert": ["in-3"]})
+        self.assertEqual(config.check(cfg), [])
+        pins = halpins.pins(cfg)
+        name = cfg["slaves"][0]["name"]
+        for p in ("word", "in-1", "in-3"):
+            self.assertIn("%s.%s" % (name, p), pins)
+        entries[0]["hal-type"] = "real"
+        self.assertTrue(any("the entry's own pin is uint or sint" in x for x in config.check(cfg)))
+        # an output's word and bits would be two writers of the same bits
+        entries[0]["hal-type"] = "uint"
+        out = cfg["slaves"][0]["process-data"].setdefault("outputs", [])
+        out.append({"pdo": "0x1600", "sm": 2, "entries": [
+            {"object": "0x7000:01", "bits": 8, "type": "USINT", "pin": "o", "hal-type": "uint",
+             "split": ["o-0"]}]})
+        self.assertTrue(any("an output entry has pin or split, not both" in x
+                            for x in config.check(cfg)), config.check(cfg))
+
     def test_64_bit_entries_are_integer_pins(self):
         # LinuxCNC 2.10 has 64-bit integer pins; real (a float) still carries them to 2^53
         self.assertEqual(propose.HAL_TYPES["LINT"], "sint")

@@ -372,7 +372,28 @@ static void test_split(void) {
   CHECK_EQ(SLAVE(0)->pdoEntryCount, 1);
   CHECK_EQ(SLAVE(0)->pdoMappingCount, 2);
   CHECK_FAILS(ONE_ENTRY("{object: '0x6000:01', bits: 2, type: USINT, split: [a, b, c]}"), "split has more pins than bits");
-  CHECK_FAILS(ONE_ENTRY("{object: '0x6000:01', bits: 8, type: USINT, pin: p, hal-type: u32, split: [a]}"), "give pin or split, not both");
+  // an input's word and its bits at once (a drive's digital inputs, as lcec allowed)
+  CHECK_EQ(load(ONE_ENTRY("{object: '0x60FD:00', bits: 32, type: UDINT, pin: inputs, hal-type: uint, split: [~, ~, DI2], invert: [DI2]}")), 0);
+  CHECK(!strcmp(ENTRY(0)->halPin, "inputs"));
+  CHECK_EQ(ENTRY(0)->halType, HAL_UINT);
+  CHECK_EQ(ENTRY(0)->subType, lcecPdoEntTypeSimple);
+  CHECK_EQ(ENTRY(0)->invert, 0);
+  CHECK_EQ(count(lcecConfTypeComplexEntry), 1);
+  CHECK_EQ(COMPLEX(0)->bitOffset, 2);
+  CHECK_EQ(COMPLEX(0)->invert, 1);
+  CHECK_EQ(SLAVE(0)->pdoMappingCount, 2);
+  CHECK_FAILS(ONE_ENTRY("{object: '0x6000:01', bits: 8, type: USINT, pin: p, hal-type: real, split: [a]}"), "the entry's own pin is uint or sint");
+}
+
+static void test_split_of_an_output_with_a_pin(void) {
+  CHECK_FAILS(HEAD
+              "- position: 0\n"
+              "  name: s\n"
+              "  profile: generic\n"
+              "  process-data:\n"
+              "    outputs:\n"
+              "    - {pdo: '0x1600', sm: 2, entries: [{object: '0x60FE:01', bits: 32, type: UDINT, pin: outputs, hal-type: uint, split: [a]}]}\n",
+              "an output entry has pin or split, not both");
 }
 
 static void test_invert(void) {
@@ -1153,6 +1174,6 @@ static void test_unused(void) {
 }
 
 RUN_TESTS("config", test_cia402_feedforward, test_cia402_zero_at_start, test_cia402_homing_options, test_dc_auto_shift, test_io_slaves, test_sync_managers_in_order_of_first_use, test_sync_manager_for_outputs_and_inputs,
-    test_hal_type_spellings, test_extend, test_raw, test_hal_types, test_entry_errors, test_split, test_invert, test_file_errors, test_slave_errors, test_dc, test_eoe, test_settings,
+    test_hal_type_spellings, test_extend, test_raw, test_hal_types, test_entry_errors, test_split, test_split_of_an_output_with_a_pin, test_invert, test_file_errors, test_slave_errors, test_dc, test_eoe, test_settings,
     test_cia402_csp, test_cia402_axes, test_cia402_csv, test_cia402_errors, test_cia402_pp, test_cia402_mode_setting, test_sync1, test_state_timeouts, test_init_cmds, test_cia402_modes, test_encoder, test_encoder_channels, test_encoder_errors,
     test_too_many_encoders, test_serial, test_serial_errors, test_unused, test_master_cpus)

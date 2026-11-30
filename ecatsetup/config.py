@@ -1043,9 +1043,18 @@ def check(cfg, series=None):
                         elif e.get("extend") and not wide and bits == 32:
                             err("%s: %s: LinuxCNC %s's pins have 32 bits: extend is for an entry of "
                                 "8 to 16 bits there" % (where, e["object"], series_text))
+                    if "pin" in e and "split" in e:
+                        # an input's word and its bits (a drive's digital inputs, 0x60FD):
+                        # two readers of one entry; an output's would be two writers
+                        if direction != "inputs":
+                            err("%s: %s: an output entry has pin or split, not both"
+                                % (where, e["object"]))
+                        elif e.get("hal-type") not in ("uint", "sint"):
+                            err("%s: %s: with split, the entry's own pin is uint or sint"
+                                % (where, e["object"]))
                     if "invert" in e:
                         inv = e["invert"]
-                        if "pin" in e:
+                        if "pin" in e and "split" not in e:
                             if not isinstance(inv, bool) or e.get("hal-type") != "bool":
                                 err("%s: %s: invert is true or false, for a bit pin"
                                     % (where, e["object"]))

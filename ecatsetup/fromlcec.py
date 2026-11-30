@@ -350,7 +350,7 @@ def suggest(f, cfg, pin, pins=None):
             if new and new in pins:
                 return new, "the same object (%s) in the XML file" % where
             if bit is not None and "pin" in (_config_entry(s, obj) or {}):
-                return None, "%s has one pin for all of %s; Take lcec's bit pins makes it a " \
+                return None, "%s has one pin for all of %s; Take lcec's bit pins gives it a " \
                     "pin per bit, as in the XML file" % (s["name"], where.split()[0])
             return None, "%s (%s in the XML file) has no pin in the configuration: give its " \
                 "entry a pin on the Bus page" % (s["name"], where)
@@ -557,13 +557,16 @@ def take_names(f, cfg):
 
 # -- bit pins lcec made of one entry (complexEntry)
 
-def _config_entry(s, obj):
-    """A configuration slave's entry of an object, or None."""
+def _config_entry(s, obj, kind_out=None):
+    """A configuration slave's entry of an object, or None; kind_out (a list)
+    gets "outputs" or "inputs"."""
     for kind in ("outputs", "inputs"):
         for pdo in (s.get("process-data") or {}).get(kind) or []:
             for e in pdo.get("entries") or []:
                 try:
                     if config.parse_obj(e.get("object")) == obj:
+                        if kind_out is not None:
+                            kind_out.append(kind)
                         return e
                 except ValueError:
                     pass
@@ -605,15 +608,20 @@ def bit_fields(f, cfg):
 
 
 def take_bit_fields(f, cfg):
-    """Make those entries bit fields with the XML file's bit pins; returns
-    [(slave name, object text)] changed. The entry's own pin goes (one entry
-    has either one pin or a pin per bit)."""
+    """Give those entries the XML file's bit pins; returns [(slave name, object
+    text)] changed. An input keeps its own pin beside them (the word and its
+    bits, as lcec had for a drive's digital inputs), unless that is a bit or
+    real pin; an output's pin goes (two writers of the same bits)."""
     done = []
     for (name, obj), split in bit_fields(f, cfg).items():
         s = next(s for s in cfg["slaves"] if s.get("name") == name)
-        e = _config_entry(s, config.parse_obj(obj))
-        for k in ("pin", "hal-type", "scale", "offset", "invert", "extend", "raw"):
-            e.pop(k, None)
+        kind = []
+        e = _config_entry(s, config.parse_obj(obj), kind)
+        if kind[0] != "inputs" or e.get("hal-type") not in ("uint", "sint"):
+            for k in ("pin", "hal-type", "scale", "offset", "invert", "extend", "raw"):
+                e.pop(k, None)
+        else:
+            e.pop("invert", None)
         e["split"] = list(split)
         done.append((name, obj))
     return done

@@ -304,5 +304,41 @@ static void test_repeated_entries(void) {
   CHECK(PIN_U32("g.s2") == 333);
 }
 
-RUN_TESTS("generic", test_repeated_entries, test_read_signed, test_read_unsigned, test_raw_bit_pattern_is_cut, test_write_is_held_within_the_entry,
+// An input's word and its bits from one entry (a drive's digital inputs).
+static void test_word_and_bits_of_one_input(void) {
+  lcec_slave_t *s = fake_slave("g", entries, NULL);
+  memset(gp, 0, sizeof(gp));
+  snprintf(gp[0].name, sizeof(gp[0].name), "inputs");
+  gp[0].type = HAL_UINT;
+  gp[0].bitLength = 32;
+  snprintf(gp[1].name, sizeof(gp[1].name), "DI0");
+  gp[1].type = HAL_BOOL;
+  gp[1].bitLength = 1;
+  gp[1].bitOffset = 26;
+  snprintf(gp[2].name, sizeof(gp[2].name), "DI2");
+  gp[2].type = HAL_BOOL;
+  gp[2].bitLength = 1;
+  gp[2].bitOffset = 2;
+  gp[2].invert = 1;
+  for (int i = 0; i < 3; i++) {
+    gp[i].dir = HAL_OUT;
+    gp[i].pdo_idx = 0x6000;
+    gp[i].pdo_sidx = 3;
+  }
+  s->hal_data = gp;
+  s->generic_pdo_entry_count = 3;
+  CHECK_EQ(lcec_generic_init(0, s), 0);
+  EC_WRITE_U32(pd_of(s, 0), (1u << 26) | (1u << 2) | 1u);
+  lcec_generic_read(s, 1000000);
+  CHECK(PIN_U32("g.inputs") == ((1u << 26) | (1u << 2) | 1u));
+  CHECK(PIN_BIT("g.DI0"));
+  CHECK(!PIN_BIT("g.DI2"));
+  EC_WRITE_U32(pd_of(s, 0), 0);
+  lcec_generic_read(s, 1000000);
+  CHECK(PIN_U32("g.inputs") == 0);
+  CHECK(!PIN_BIT("g.DI0"));
+  CHECK(PIN_BIT("g.DI2"));
+}
+
+RUN_TESTS("generic", test_repeated_entries, test_word_and_bits_of_one_input, test_read_signed, test_read_unsigned, test_raw_bit_pattern_is_cut, test_write_is_held_within_the_entry,
     test_unsigned_write_is_held_within_the_entry, test_odd_width_signed, test_odd_width_write, test_misaligned_32_bits, test_extended_counter, test_counter_without_extend_wraps, test_64_bit_entries)

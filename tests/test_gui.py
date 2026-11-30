@@ -478,6 +478,32 @@ class TestWindow(WindowBase):
         self.assertEqual(e["hal-type"], "uint")
         self.assertNotIn("split", e)
 
+    def test_an_input_keeps_its_word_beside_its_bit_pins(self):
+        w = self.window()
+        w.select_slave(0)
+        page = w.slave_page
+        row = next(r for r in range(page.pd.rowCount())
+                   if page.pd_rows[r][0] == "inputs"
+                   and page.pd.item(r, page.PIN).flags() & gui.Qt.ItemIsEditable
+                   and page.pd.item(r, page.PIN).text()
+                   and page._entry(r).get("hal-type") in ("uint", "sint")
+                   and (page._entry(r).get("bits") or 0) >= 8)
+        e = page._entry(row)
+        base = e["pin"]
+        self.assertTrue(page.pd.item(row, page.SPLIT).flags() & gui.Qt.ItemIsEditable)
+        page.pd.item(row, page.SPLIT).setText(", , b2")
+        self.assertEqual(e["split"], [None, None, "b2"])
+        self.assertEqual(e["pin"], base)                 # the word stays
+        self.assertEqual(page.pd.cellWidget(row, page.HALTYPE).currentText(), e["hal-type"])
+        self.assertTrue(page.pd.item(row, page.PIN).flags() & gui.Qt.ItemIsEditable)
+        page.pd.item(row, page.INVERT).setText("b2")
+        self.assertEqual(e["invert"], ["b2"])
+        # bit field in the type box: the bits only
+        page.pd.cellWidget(row, page.HALTYPE).setCurrentText(page.BIT_FIELD)
+        self.assertNotIn("pin", e)
+        self.assertEqual(e["split"], [None, None, "b2"])
+        self.assertFalse(page.pd.item(row, page.PIN).text())
+
     def test_the_mouse_wheel_over_a_pin_box_connects_nothing(self):
         from PyQt5.QtCore import QPoint, QPointF
         from PyQt5.QtGui import QWheelEvent
