@@ -789,7 +789,7 @@ ecatsetup --gui ethercat.yaml --ini <machine>.ini --esi <ESI folder>
   the commands are for you to run (as root), one at a time, measuring again
   after each. A late cycle that no rule explains is reported as such, with
   the counter that came with it. `--rt-load stress` runs `stress-ng`
-  meanwhile; `--rt-twice` measures twice and says how much the numbers
+  meanwhile (`heavy`: also its cache stressor, a worst case); `--rt-twice` measures twice and says how much the numbers
   move by chance, so that a later change is judged against that. Every run
   is saved in `~/.local/state/ecatsetup/rt-runs/`; `--from-run` shows one
   again. `--improve` goes on as the *Timing* tab does

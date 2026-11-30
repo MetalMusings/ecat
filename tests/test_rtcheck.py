@@ -1139,6 +1139,23 @@ class TestRoundtrip(TestAttach):
     test_probe_not_installed = None
 
 
+class TestLoads(unittest.TestCase):
+    """The two loads: the heavy one alone has stress-ng's cache stressor."""
+
+    def test_profiles(self):
+        started = []
+        with mock.patch("shutil.which", return_value="/usr/bin/stress-ng"), \
+                mock.patch("subprocess.Popen", side_effect=lambda argv, **k: started.append(argv)):
+            rtcheck.start_load(60, "stress")
+            rtcheck.start_load(60, "heavy")
+        self.assertNotIn("--cache", started[0])
+        self.assertIn("--cache", started[1])
+        self.assertEqual(started[0][-2:], ["--timeout", "120s"])
+        self.assertIn("with heavy load (stress-ng with the cache stressor)",
+                      rtcheck.Run("threads", "heavy", 60).text())
+        self.assertIn("with load (stress-ng)", rtcheck.Run("threads", "stress", 60).text())
+
+
 class TestBusCounters(unittest.TestCase):
     """The EtherCAT frames counted during a run beside a HAL with ecat."""
 

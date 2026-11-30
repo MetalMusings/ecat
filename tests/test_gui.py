@@ -3541,6 +3541,8 @@ class TestTimingPage(WindowBase):
             tp.measure()
             self.assertIsNone(tp.worker)
             run.assert_not_called()
+            tp.load.setCurrentIndex(tp.load.findData("heavy"))
+            self.assertTrue(tp.load_warn.isVisibleTo(tp))
             tp.load.setCurrentIndex(tp.load.findData("rest"))
             self.assertFalse(tp.load_warn.isVisibleTo(tp))
         with mock.patch("shutil.which", return_value="/usr/bin/stress-ng"):

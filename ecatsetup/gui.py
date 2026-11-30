@@ -8213,7 +8213,8 @@ class HalPage(QWidget):
 # -- the computer's timing (the real-time check)
 
 RT_WAYS = [("attach", "Beside LinuxCNC that runs"), ("threads", "The threads only (halrun, no I/O)")]
-RT_LOADS = [("as-used", "As the computer is used"), ("rest", "At rest"), ("stress", "With load (stress-ng)")]
+RT_LOADS = [("as-used", "As the computer is used"), ("rest", "At rest"), ("stress", "With load (stress-ng)"),
+            ("heavy", "With heavy load (stress-ng, also the caches)")]
 RT_LENGTHS = [(60, "1 min"), (300, "5 min"), (900, "15 min"), (3600, "1 h")]
 
 
@@ -8517,7 +8518,7 @@ class TimingPage(QWidget):
         run would otherwise be measured at rest. Looked up again each time, so
         it goes away once stress-ng is installed."""
         import shutil
-        missing = self.load.currentData() == "stress" and shutil.which("stress-ng") is None
+        missing = self.load.currentData() in ("stress", "heavy") and shutil.which("stress-ng") is None
         self.load_warn.setText("\u26a0 stress-ng is not installed, so there is no load to measure with. "
                                "Install it (sudo apt install stress-ng) or choose another load."
                                if missing else "")

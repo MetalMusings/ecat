@@ -3983,9 +3983,14 @@ shows which.
 2. **Baseline: measure twice the same way.** *Way*: beside LinuxCNC while it
    runs (offered first then: run the machine as usual meanwhile; nothing that
    talks to your I/O card is loaded), or the INI's threads alone in halrun.
-   *Load*: as the computer is used, at rest, or with `stress-ng` (the package
-   recommends it; when it is missing the page says so under *Load* and
-   *Measure* does not start: `sudo apt install stress-ng`). *Length*:
+   *Load*: as the computer is used, at rest, with load (`stress-ng` keeping
+   the CPUs, memory and disk busy), or with heavy load (the same and
+   `stress-ng`'s cache stressor, which empties the caches the cores share: a
+   worst case that ordinary use hardly reaches; on our N100 it alone made 20
+   to 120 EtherCAT frames a minute come back just after the cycle, with the
+   card's interrupt on the isolated CPU, where the other load made none).
+   The package recommends `stress-ng`; when it is missing the page says so
+   under *Load* and *Measure* does not start: `sudo apt install stress-ng`. *Length*:
    the line under it says what a run of that length can show ("no spike in
    15 min means fewer than 12 per hour"). *As root* counts SMIs and runs
    `rtla timerlat` (only when sudo needs no password; otherwise use the

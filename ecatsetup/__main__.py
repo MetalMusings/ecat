@@ -174,8 +174,8 @@ def main(argv=None):
                          "inventory (no measurement); auto: attach when HAL runs")
     ap.add_argument("--rt-seconds", type=float, default=60.0, metavar="S",
                     help="--rt-check: how long each measurement runs (default 60)")
-    ap.add_argument("--rt-load", choices=("rest", "stress", "as-used"), default=None,
-                    help="--rt-check: at rest, under stress-ng, or as the computer is used "
+    ap.add_argument("--rt-load", choices=("rest", "stress", "heavy", "as-used"), default=None,
+                    help="--rt-check: at rest, under stress-ng (heavy: also its cache stressor, a worst case), or as the computer is used "
                          "(default: rest for threads only, as-used beside LinuxCNC)")
     ap.add_argument("--rt-twice", action="store_true",
                     help="--rt-check: measure twice, to see how much the numbers move by chance")
@@ -540,7 +540,8 @@ def rt_check(args, input_fn=input):
     print("Measuring %s for %s%s%s; Ctrl-C ends it" % (
         "beside the running HAL" if way == "attach" else "the threads only (halrun)",
         rtcheck.duration_text(args.rt_seconds), ", twice" if twice else "",
-        ", with stress-ng" if load == "stress" else ""))
+        ", with stress-ng" if load == "stress" else ", with stress-ng and its cache stressor"
+        if load == "heavy" else ""))
     if (args.rt_root or args.improve) and subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode != 0 \
             and subprocess.run(["sudo", "-v"]).returncode != 0:
         print("sudo refused: measuring without root%s" % (", and nothing can be changed" if args.improve else ""))

@@ -1793,14 +1793,31 @@ class Recorder:
             st.ended = time.time()
 
 
-def start_load(seconds):
+# The two loads. "stress" keeps the CPUs, memory and disk busy as heavy
+# use of a computer does. "heavy" adds stress-ng's cache stressor, which
+# empties the caches the cores share: a worst case that ordinary use hardly
+# reaches. Measured 2026-11-30 (N100, Realtek r8169 with its interrupt on the
+# isolated CPU, 500 us): no frame later than a cycle with "stress", 20-120 a
+# minute at 520-550 us with --cache alone.
+LOADS = {
+    "stress": ["--cpu", "0", "--vm", "2", "--vm-bytes", "20%", "--io", "1"],
+    "heavy": ["--cpu", "0", "--vm", "2", "--vm-bytes", "20%", "--cache", "2", "--io", "1"],
+}
+
+
+def load_text(load):
+    return {"stress": "with load (stress-ng)", "heavy": "with heavy load (stress-ng with the cache stressor)",
+            "rest": "at rest"}.get(load, "as the computer is used")
+
+
+def start_load(seconds, load="stress"):
     """stress-ng for the run (ends by itself a minute after it), or None
     when it is not installed."""
     if shutil.which("stress-ng") is None:
         return None
     return subprocess.Popen(
-        ["stress-ng", "--cpu", "0", "--vm", "2", "--vm-bytes", "20%", "--cache", "2", "--io", "1",
-         "--timeout", "%ds" % (seconds + 60)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        ["stress-ng"] + LOADS[load] + ["--timeout", "%ds" % (seconds + 60)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def stop_load(p):
@@ -1851,8 +1868,7 @@ class Run:
     def text(self):
         out = ["%s, %s, %s%s%s" % (
             {"threads": "Threads only (halrun, no I/O)", "attach": "Beside the running HAL"}[self.way],
-            "with load (stress-ng)" if self.load == "stress" else "at rest" if self.load == "rest"
-            else "as the computer is used", duration_text(self.stats[0].seconds) if self.stats else "-",
+            load_text(self.load), duration_text(self.stats[0].seconds) if self.stats else "-",
             "" if not self.started else ", " + time.strftime("%Y-%m-%d %H:%M", time.localtime(self.started)),
             ", as root" if self.root else "")]
         for s in self.stats:
@@ -2103,8 +2119,8 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None, ro
                          "or the Workbench's I/O test)"}
     elif roundtrip and not bus0:
         run.roundtrip = {"error": "ecat is not loaded in the running HAL"}
-    stress = start_load(seconds) if load == "stress" else None
-    if load == "stress" and stress is None:
+    stress = start_load(seconds, load) if load in LOADS else None
+    if load in LOADS and stress is None:
         run.notes.append("stress-ng is not installed: measured without load (sudo apt install stress-ng)")
         run.load = "rest"
     poller = start_poller(run, run.rt_cpus, seconds, folder)
