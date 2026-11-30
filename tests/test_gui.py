@@ -3322,6 +3322,25 @@ class TestDeviceNotes(WindowBase):
 
 
 @unittest.skipIf(gui is None, "PyQt5 is not installed")
+class FakeWorker:
+    """Runs the work at once (for the Timing page's measure)."""
+
+    def __init__(self, work, parent=None):
+        self.work = work
+        self.progress = mock.MagicMock()
+        self.done = mock.MagicMock()
+        self.failed = mock.MagicMock()
+
+    def start(self):
+        self.result = self.work(lambda t: None)
+
+    def wait(self, *_):
+        return True
+
+    def isRunning(self):
+        return False
+
+
 class TestTimingPage(WindowBase):
     """The real-time check's page: the steps, the findings, Try / Keep / Undo,
     against a fake tree, saved runs and a fake sudo (no halrun, no root)."""
@@ -3356,6 +3375,45 @@ class TestTimingPage(WindowBase):
         path = os.path.join(self.tmp.name, name)
         r.save(path)
         tp.measured(rtcheck.Run.load_file(path))
+
+    def test_roundtrip_choice_and_panel(self):
+        from ecatsetup import rtcheck
+        w = self.window()
+        tp = self.page(w)
+        tp.refresh()
+        # threads only (no HAL runs): no frames to measure
+        self.assertEqual(tp.way.currentData(), "threads")
+        self.assertFalse(tp.roundtrip.isEnabled())
+        self.assertFalse(tp.rt_plot.isVisibleTo(tp))
+        with mock.patch("ecatsetup.rtcheck.hal_running", return_value=True):
+            tp.refresh()
+            self.assertEqual(tp.way.currentData(), "attach")
+            self.assertTrue(tp.roundtrip.isEnabled())
+            # the choice goes to the measurement beside the HAL
+            tp.roundtrip.setChecked(True)
+            asked = []
+            with mock.patch.object(rtcheck, "measure_attach",
+                                   side_effect=lambda *a: asked.append(a) or rtcheck.Run("attach", "rest", 1)), \
+                    mock.patch.object(gui, "Worker", FakeWorker):
+                tp.measure()
+            tp.worker = None
+            self.assertTrue(asked and asked[0][-1] is True)
+        # a run with a round trip: the panel shows; one without: hidden
+        self.add_run(tp, 30, "r1.json")
+        self.assertFalse(tp.rt_plot.isVisibleTo(tp))
+        latest = tp.flow.run(tp.flow.latest)
+        latest.roundtrip = {"sent": 20, "period_us": 500.0, "computer": [[69, 5], [70, 10], [900, 1]],
+                            "wire": None, "over": [1, 0]}
+        tp.measured(latest)
+        self.assertTrue(tp.rt_plot.isVisibleTo(tp))
+        self.assertIn("2 later than a cycle", tp.result.toPlainText())
+        tp.rt_plot.resize(800, 260)
+        img = tp.rt_plot.grab()              # paints without error
+        self.assertFalse(img.isNull())
+        latest.roundtrip = {"error": "the master cannot measure it"}
+        tp.measured(latest)
+        self.assertFalse(tp.rt_plot.isVisibleTo(tp))
+        self.assertIn("not measured: the master cannot measure it", tp.result.toPlainText())
 
     def test_steps_findings_and_a_change(self):
         from ecatsetup import rtflow

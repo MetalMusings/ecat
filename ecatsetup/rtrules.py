@@ -398,6 +398,22 @@ def evidence(inv, run=None):
         base = next((s for s in by if s is not servo), None)
         period = servo.period
     ctx["period_us"] = period / 1000.0 if period else None
+
+    # the frames' round trip (Timing: Measure the frames' round trip)
+    rt = getattr(run, "roundtrip", None) if run is not None else None
+    ok = bool(rt) and not rt.get("error") and bool(rt.get("computer") or rt.get("wire"))
+    sm = rtcheck.roundtrip_summary(rt) if ok else {}
+    comp, wire = sm.get("computer") or {}, sm.get("wire") or {}
+    ctx.update(rtt=ok and bool(comp.get("frames")),
+               rtt_period_us=rt.get("period_us") if ok else None,
+               rtt_frames=comp.get("frames", 0), rtt_late=comp.get("late", 0),
+               rtt_computer_median_us=comp.get("median_us"),
+               rtt_computer_p9999_us=comp.get("p9999_us") or (5000 if comp.get("frames") else None),
+               rtt_computer_max_us=comp.get("max_us") or (5000 if comp.get("frames") else None),
+               rtt_wire=bool(wire.get("frames")), rtt_wire_median_us=wire.get("median_us"),
+               rtt_wire_max_us=wire.get("max_us") or (5000 if wire.get("frames") else None),
+               rtt_wire_text=("on the wire at most %s us" % wire["max_us"]) if wire.get("max_us")
+               else "the time on the wire was not measured (this card or transport)")
     budgets = {b.thread: b for b in (run.budgets() if measured else [])}
     if servo is not None:
         m = servo.summary()

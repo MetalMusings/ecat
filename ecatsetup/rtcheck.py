@@ -1186,6 +1186,152 @@ def bus_text(bus):
                "; turn-around %s of %d samples" % (tt, n) if n else ""))
 
 
+# --------------------------------------------------------------------------
+# the frames' round trip (master 1.8: ethercat roundtrip)
+
+def roundtrip_bins(text):
+    """`ethercat roundtrip bins` -> {"computer": [[us, n], ...], "wire": [...],
+    "over": [computer, wire]}: one entry per 1 us bin with frames."""
+    out = {"computer": [], "wire": [], "over": [0, 0]}
+    for line in (text or "").splitlines():
+        f = line.split()
+        try:
+            if len(f) == 3 and f[0] == "over":
+                out["over"] = [int(f[1]), int(f[2])]
+            elif len(f) == 3:
+                us, c, w = int(f[0]), int(f[1]), int(f[2])
+                if c:
+                    out["computer"].append([us, c])
+                if w:
+                    out["wire"].append([us, w])
+        except ValueError:
+            pass
+    return out
+
+
+def roundtrip_show(text):
+    """`ethercat roundtrip show` -> {"sent": n, "computer": bool, "wire": bool}:
+    what the transport gives (a line "Wire: not available" when it does not)."""
+    out = {"sent": 0, "computer": False, "wire": False}
+    for line in (text or "").splitlines():
+        m = re.match(r"^Frames sent:\s*(\d+)", line)
+        if m:
+            out["sent"] = int(m.group(1))
+        for k, name in (("computer", "Computer:"), ("wire", "Wire:")):
+            if line.startswith(name):
+                out[k] = "not available" not in line
+    return out
+
+
+def bins_stats(bins, over=0):
+    """Frames, median, 99.99 % and maximum (us, the bins' upper edges) of
+    [[us, n], ...]; the maximum is "over" the last bin when frames are."""
+    n = sum(c for _, c in bins) + over
+    if not n:
+        return {"frames": 0}
+    def q(share):
+        need, seen = max(1, int(math.ceil(share * n))), 0
+        for us, c in bins:
+            seen += c
+            if seen >= need:
+                return us + 1
+        return None             # among the frames over the last bin
+    return {"frames": n, "median_us": q(0.5), "p9999_us": q(0.9999),
+            "max_us": (bins[-1][0] + 1) if bins and not over else None, "over": over}
+
+
+def roundtrip_late(bins, over, period_us):
+    """Frames whose answer came back later than one period."""
+    return sum(c for us, c in bins if us >= period_us) + over
+
+
+class RoundtripError(Exception):
+    pass
+
+
+def roundtrip_start():
+    """Start the master's round trip measurement (clears the last one)."""
+    from . import tool
+    try:
+        tool.run("roundtrip", "start")
+    except tool.ToolError as e:
+        raise RoundtripError(roundtrip_why(str(e)))
+    except OSError as e:
+        raise RoundtripError(str(e))
+
+
+def roundtrip_why(err):
+    if "transport cannot" in err:
+        return "the master's transport cannot measure it"
+    if "nknown command" in err or "version 1.8" in err or "No such command" in err:
+        return "the master cannot measure it (linuxcnc-ethercat-uspace 1.8 or newer is needed)"
+    return err.split(": ", 1)[-1] if ": " in err else err
+
+
+def roundtrip_stop(period_ns):
+    """Stop the measurement and read it: a dict for Run.roundtrip."""
+    from . import tool
+    try:
+        bins = roundtrip_bins(tool.run("roundtrip", "bins"))
+        show = roundtrip_show(tool.run("roundtrip", "stop"))
+    except tool.ToolError as e:
+        raise RoundtripError(roundtrip_why(str(e)))
+    except OSError as e:
+        raise RoundtripError(str(e))
+    out = {"sent": show["sent"], "period_us": period_ns / 1000.0 if period_ns else None,
+           "computer": bins["computer"] if show["computer"] else None,
+           "wire": bins["wire"] if show["wire"] else None,
+           "over": bins["over"]}
+    return out
+
+
+def roundtrip_summary(rt):
+    """The figures of a run's round trip: per time its stats and the frames
+    later than a period."""
+    out = {}
+    for i, k in enumerate(("computer", "wire")):
+        if rt.get(k) is None:
+            out[k] = None
+            continue
+        st = bins_stats(rt[k], (rt.get("over") or [0, 0])[i])
+        if rt.get("period_us"):
+            st["late"] = roundtrip_late(rt[k], (rt.get("over") or [0, 0])[i], rt["period_us"])
+        out[k] = st
+    return out
+
+
+def roundtrip_text(rt):
+    """Lines for the run's text."""
+    if rt.get("error"):
+        return ["Frames' round trip: not measured: %s" % rt["error"]]
+    sm = roundtrip_summary(rt)
+    out = ["Frames' round trip (send to answer back), %d frames sent%s:" % (
+        rt.get("sent") or 0, ", cycle %s us" % number_text(rt["period_us"]) if rt.get("period_us") else "")]
+    for k, name in (("computer", "to the computer (bus and receive path)"),
+                    ("wire", "on the wire (the card's clock: slaves and cables)")):
+        st = sm.get(k)
+        if st is None:
+            out.append("  %s: not available%s" % (name, " with this card and transport (the raw "
+                       "transport and a card that stamps frames, e.g. Intel igc, give it)"
+                       if k == "wire" else ""))
+        elif not st["frames"]:
+            out.append("  %s: no frames" % name)
+        else:
+            out.append("  %s: %d frames, median %s us, 99.99 %% within %s us, max %s%s" % (
+                name, st["frames"], st["median_us"], st["p9999_us"] or "> 5000",
+                "%s us" % st["max_us"] if st["max_us"] else "over 5000 us",
+                ", %d later than a cycle" % st["late"] if st.get("late") else ""))
+    return out
+
+
+def ecat_period(threads):
+    """The period of the thread that runs ecat's functions (halcmd show thread)."""
+    for name, d in sorted(threads.items(), key=lambda x: x[1]["period"]):
+        if any(f.startswith("ecat.") for f in d["funcs"]):
+            return d["period"]
+    return None
+
+
 def parse_threads(text):
     """halcmd show thread -> {thread: {"period": ns, "funcs": [names]}}."""
     out, cur = {}, None
@@ -1693,6 +1839,7 @@ class Run:
         self.gpe_rates = {}         # gpeXX -> per second during the run
         self.poll_path = None
         self.bus = None             # bus_summary(), beside a HAL with ecat
+        self.roundtrip = None       # roundtrip_stop() (or {"error": ...}), when asked for
 
     def budgets(self):
         return [b for b in (budget(s, self.times) for s in self.stats) if b]
@@ -1739,6 +1886,8 @@ class Run:
                 out.append("SMIs and rtla: not measured without sudo (--rt-root)")
         if self.bus is not None:
             out.append(bus_text(self.bus))
+        if self.roundtrip is not None:
+            out += roundtrip_text(self.roundtrip)
         elif self.way == "threads" and self.inventory is not None and \
                 any("EtherCAT" in x for x in self.inventory.data.get("io") or []):
             out.append("EtherCAT frames: not measured (threads only, no I/O); measure beside the running "
@@ -1756,7 +1905,7 @@ class Run:
                 "stats": [s.to_json() for s in self.stats], "times": self.times,
                 "times_before": self.times_before, "rt_cpus": self.rt_cpus, "poll": self.poll,
                 "correlations": self.correlations, "rtla": self.rtla, "smi_measured": self.smi_measured,
-                "gpe_rates": self.gpe_rates, "bus": self.bus,
+                "gpe_rates": self.gpe_rates, "bus": self.bus, "roundtrip": self.roundtrip,
                 "summary": [s.summary() for s in self.stats],
                 "budgets": [b.to_json() for b in self.budgets()]}
 
@@ -1770,6 +1919,7 @@ class Run:
         r.rt_cpus, r.poll, r.correlations = d.get("rt_cpus", []), d.get("poll"), d.get("correlations", {})
         r.rtla, r.smi_measured, r.gpe_rates = d.get("rtla"), d.get("smi_measured", False), d.get("gpe_rates", {})
         r.bus = d.get("bus")
+        r.roundtrip = d.get("roundtrip")
         return r
 
     def save(self, path=None):
@@ -1794,7 +1944,8 @@ class Run:
             return cls.from_json(json.load(f))
 
 
-def measure_threads(threads, seconds, load="rest", inventory=None, progress=print, root=False, cancel=None):
+def measure_threads(threads, seconds, load="rest", inventory=None, progress=print, root=False, cancel=None,
+                    roundtrip=False):
     """Threads only: halrun with the threads, nothing else."""
     if hal_running():
         raise RtError("HAL runs already (LinuxCNC or halrun): measure beside it (attach), or stop it")
@@ -1824,7 +1975,7 @@ def measure_threads(threads, seconds, load="rest", inventory=None, progress=prin
             time.sleep(0.2)
         else:
             raise RtError("the threads did not start: see %s" % log.name)
-        _measure(run, rec, threads, seconds, load, progress, d, cancel)
+        _measure(run, rec, threads, seconds, load, progress, d, cancel, roundtrip)
     finally:
         rec.stop()
         try:
@@ -1928,7 +2079,7 @@ def stop_rtla(run, p):
 RTLA_THRESHOLD_US = 50
 
 
-def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None):
+def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None, roundtrip=False):
     run.inventory = run.inventory or inventory()
     # where the threads run, now that they run
     rts = hal_threads(rt_threads(Roots()))
@@ -1946,6 +2097,12 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None):
         return bus_counters(halcmd("show", "pin", "ecat.", check=False)) if run.way == "attach" else {}
     bus0 = bus_now()
     turns = []
+    rt_on = False
+    if roundtrip and run.way != "attach":
+        run.roundtrip = {"error": "threads only, no I/O: measure beside the running HAL (LinuxCNC, "
+                         "or the Workbench's I/O test)"}
+    elif roundtrip and not bus0:
+        run.roundtrip = {"error": "ecat is not loaded in the running HAL"}
     stress = start_load(seconds) if load == "stress" else None
     if load == "stress" and stress is None:
         run.notes.append("stress-ng is not installed: measured without load (sudo apt install stress-ng)")
@@ -1957,6 +2114,12 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None):
         time.sleep(0.3)          # the poller's first line
         rec.start()
         rtla = start_rtla(run, seconds, RTLA_THRESHOLD_US)
+        if roundtrip and run.roundtrip is None:
+            try:
+                roundtrip_start()
+                rt_on = True
+            except RoundtripError as e:
+                run.roundtrip = {"error": str(e)}
         t0 = time.monotonic()
         while time.monotonic() - t0 < seconds:
             if cancel is not None and cancel.wait(max(0.0, min(1.0, seconds - (time.monotonic() - t0)))):
@@ -1972,6 +2135,12 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None):
                 100 * min(done, seconds) / seconds, rec.stats[-1].thread, s.get("cycles", 0),
                 s.get("late_max_us", 0) or 0))
     finally:
+        if rt_on:
+            try:
+                run.roundtrip = roundtrip_stop(ecat_period(parse_threads(
+                    halcmd("show", "thread", check=False) or "")))
+            except RoundtripError as e:
+                run.roundtrip = {"error": str(e)}
         stop_load(stress)
         run.times = read_times()
         rec.stop()
@@ -1987,7 +2156,8 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None):
             run.bus = bus_summary(bus0, bus_now(), turns, secs)
 
 
-def measure_attach(seconds, load="as-used", inventory=None, progress=print, root=False, cancel=None):
+def measure_attach(seconds, load="as-used", inventory=None, progress=print, root=False, cancel=None,
+                   roundtrip=False):
     """Beside a running HAL: an ecat_rtprobe function first in each of its
     threads, taken out again at the end."""
     if not hal_running():
@@ -2012,7 +2182,7 @@ def measure_attach(seconds, load="as-used", inventory=None, progress=print, root
             except RtError as e:
                 raise RtError(probe_error(str(e)) if c.startswith("loadrt") else str(e))
             added.append(c)
-        _measure(run, rec, threads, seconds, load, progress, folder, cancel)
+        _measure(run, rec, threads, seconds, load, progress, folder, cancel, roundtrip)
         grew = [t for t, d in run.times.items()
                 if (d.get("tmax_us") or 0) > ((run.times_before.get(t) or {}).get("tmax_us") or 0)]
         run.notes.append("the longest runs are counted since LinuxCNC started; %s" % (

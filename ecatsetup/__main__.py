@@ -182,6 +182,9 @@ def main(argv=None):
     ap.add_argument("--rt-root", action="store_true",
                     help="--rt-check: also what needs root (sudo asks): the SMI count and rtla "
                          "timerlat's wake-up latency with its analysis of the first spike")
+    ap.add_argument("--rt-roundtrip", action="store_true",
+                    help="--rt-check beside the running HAL with ecat: also the frames' round trip "
+                         "(the master stamps every frame; master 1.8 or newer)")
     ap.add_argument("--improve", action="store_true",
                     help="--rt-check: measure twice, then offer the run-time changes of the findings "
                          "one at a time (sudo), measure again, keep or undo each")
@@ -487,9 +490,11 @@ def _rt_measure(args, way, threads, load, inv, n):
         if sys.stdout.isatty():
             print("\r  run %d: %s   " % (n, text), end="", flush=True)
     if way == "attach":
-        r = rtcheck.measure_attach(args.rt_seconds, load, inv, progress, args.rt_root)
+        r = rtcheck.measure_attach(args.rt_seconds, load, inv, progress, args.rt_root,
+                                   roundtrip=getattr(args, "rt_roundtrip", False))
     else:
-        r = rtcheck.measure_threads(threads, args.rt_seconds, load, inv, progress, args.rt_root)
+        r = rtcheck.measure_threads(threads, args.rt_seconds, load, inv, progress, args.rt_root,
+                                    roundtrip=getattr(args, "rt_roundtrip", False))
     if sys.stdout.isatty():
         print()
     print(r.text())

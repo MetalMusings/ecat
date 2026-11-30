@@ -716,7 +716,7 @@ ecatsetup --report --ini <machine>.ini
 ecatsetup --capture --esi <ESI folder>
 ecatsetup --response ~/.local/state/ecatsetup/responses/<file>.samples [--ini <machine>.ini]
 ecatsetup --from-capture ecat-capture-<time>.tar.gz --diagnose
-ecatsetup --rt-check <machine>.ini [--rt-seconds 900] [--rt-load stress] [--rt-twice] [--rt-root]
+ecatsetup --rt-check <machine>.ini [--rt-seconds 900] [--rt-load stress] [--rt-twice] [--rt-root] [--rt-roundtrip]
 ecatsetup --rt-check <machine>.ini --improve [--rt-report report.md]
 ecatsetup --rt-todo [todo.md]
 ecatsetup --from-run ~/.local/state/ecatsetup/rt-runs/<file>.json
@@ -777,7 +777,11 @@ ecatsetup --gui ethercat.yaml --ini <machine>.ini --esi <ESI folder>
   only, runs `rtla timerlat` (package `rtla`), whose own analysis of the
   first wake-up over 50 us is shown. `rtla` is never run beside LinuxCNC:
   switching the kernel's tracing on and off at its start and end delays the
-  real-time threads, once enough for LinuxCNC's "Unexpected realtime delay". Then the **findings**: what the rule catalogue makes of the
+  real-time threads, once enough for LinuxCNC's "Unexpected realtime delay".
+  With `--rt-roundtrip`, beside a running HAL with ecat, the master also
+  measures every frame's round trip, to the computer and on the wire
+  ([The frames' round trip](ecatsetup.md#the-frames-round-trip); master 1.8
+  or newer). Then the **findings**: what the rule catalogue makes of the
   inventory and the run, most to gain first, each with what was seen, why it
   matters, what to do (the commands, or the kernel parameter), its risk and
   cost, how to check it worked, how to undo it, where the knowledge comes

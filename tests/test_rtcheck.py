@@ -989,6 +989,156 @@ class TestReceiveHandling(unittest.TestCase):
         self.assertIsNone(rtcheck.rx_handling(self.roots, "enp1s0", rt=False)["threaded"])
 
 
+# the master's tool for the round trip: start, bins, stop (master 1.8)
+FAKE_TOOL = """\
+#!/usr/bin/python3
+import os, sys
+log = os.environ["FAKE_TOOL_LOG"]
+with open(log, "a") as f:
+    f.write(" ".join(sys.argv[1:]) + "\\n")
+if os.environ.get("FAKE_TOOL_OLD"):
+    sys.stderr.write("Unknown command roundtrip!\\n")
+    sys.exit(1)
+a = sys.argv[1:]
+if a == ["roundtrip", "bins"]:
+    print("69 5\\n70 10 3\\n71 0 2\\n900 1 0\\nover 1 0".replace("69 5", "69 5 0"))
+elif a == ["roundtrip", "stop"]:
+    print("Stopped.\\nMeasuring: no\\nElapsed: 0.500 s\\nFrames sent: 18\\n"
+          "Computer: 17 frames, ...\\nWire: %s" % ("not available" if os.environ.get("FAKE_TOOL_NOWIRE")
+                                                   else "5 frames, ..."))
+"""
+
+THREADS_ECAT = """\
+Realtime Threads:
+     Period  FP     Name               (     Time [s], Max-Time [s] )
+     500000  YES          servo-thread (  0.000000144,  0.000000670 )
+                  1 ecat.read-all
+                  2 motion-command-handler
+                  3 ecat.write-all
+"""
+
+ECAT_PINS = """\
+    10  uint  OUT    0x0000000000000000  ecat.0.frames-lost
+    10  sint  OUT                     2  ecat.0.turnaround-cycles
+    10  uint  OUT    0x0000000000000000  ecat.0.wc-bad-cycles
+"""
+
+
+class TestRoundtrip(TestAttach):
+    """The frames' round trip: the master's figures read and shown."""
+
+    def setUp(self):
+        super().setUp()
+        d = self.tmp.name
+        p = os.path.join(d, "tool")
+        with open(p, "w") as f:
+            f.write(FAKE_TOOL)
+        os.chmod(p, os.stat(p).st_mode | stat.S_IEXEC)
+        self.toollog = os.path.join(d, "tool.log")
+        os.environ["FAKE_TOOL_LOG"] = self.toollog
+        from ecatsetup import tool
+        self.tool = mock.patch.object(tool, "TOOL", p)
+        self.tool.start()
+
+    def tearDown(self):
+        self.tool.stop()
+        os.environ.pop("FAKE_TOOL_OLD", None)
+        super().tearDown()
+
+    def ecat_hal(self):
+        with open(self.state, "w") as f:
+            json.dump({"comps": ["halcmd123", "motmod", "ecat"], "threads": THREADS_ECAT,
+                       "pins": PINS_210 + ECAT_PINS}, f)
+
+    def calls(self):
+        with open(self.toollog) as f:
+            return [l.strip() for l in f]
+
+    def test_parsing(self):
+        b = rtcheck.roundtrip_bins("69 5 0\n70 10 3\n71 0 2\nover 1 0\n")
+        self.assertEqual(b, {"computer": [[69, 5], [70, 10]], "wire": [[70, 3], [71, 2]], "over": [1, 0]})
+        sh = rtcheck.roundtrip_show("Frames sent: 18\nComputer: 17 frames, min\nWire: not available\n")
+        self.assertEqual(sh, {"sent": 18, "computer": True, "wire": False})
+        st = rtcheck.bins_stats([[69, 5], [70, 10], [90, 1]])
+        self.assertEqual((st["frames"], st["median_us"], st["p9999_us"], st["max_us"]), (16, 71, 91, 91))
+        st = rtcheck.bins_stats([[69, 5]], over=1)
+        self.assertEqual((st["frames"], st["max_us"]), (6, None))
+        self.assertEqual(rtcheck.bins_stats([]), {"frames": 0})
+        self.assertEqual(rtcheck.roundtrip_late([[69, 5], [499, 1], [500, 2], [900, 1]], 3, 500), 6)
+        self.assertEqual(rtcheck.ecat_period(rtcheck.parse_threads(THREADS_ECAT)), 500000)
+        self.assertIsNone(rtcheck.ecat_period(rtcheck.parse_threads(THREADS_USER)))
+
+    def test_measured_beside_the_hal(self):
+        self.ecat_hal()
+        run = rtcheck.measure_attach(0.3, inventory=rtcheck.Inventory(), progress=lambda t: None,
+                                     roundtrip=True)
+        self.assertEqual(self.calls(), ["roundtrip start", "roundtrip bins", "roundtrip stop"])
+        rt = run.roundtrip
+        self.assertEqual(rt["period_us"], 500.0)
+        self.assertEqual(rt["sent"], 18)
+        self.assertEqual(rt["computer"], [[69, 5], [70, 10], [900, 1]])
+        self.assertEqual(rt["wire"], [[70, 3], [71, 2]])
+        sm = rtcheck.roundtrip_summary(rt)
+        self.assertEqual(sm["computer"]["late"], 2)        # 900 us and the one over 5 ms
+        self.assertEqual(sm["wire"]["late"], 0)
+        text = run.text()
+        self.assertIn("Frames' round trip (send to answer back), 18 frames sent, cycle 500 us:", text)
+        self.assertIn("17 frames, median 71 us", text)
+        self.assertIn("2 later than a cycle", text)
+        self.assertIn("on the wire (the card's clock: slaves and cables): 5 frames, median 71 us", text)
+        # saved and read back
+        back = rtcheck.Run.from_json(json.loads(json.dumps(run.to_json())))
+        self.assertEqual(back.roundtrip, rt)
+        # the rule sees it
+        from ecatsetup import rtrules
+        inv = rtcheck.Inventory()
+        inv.data["io"] = ["EtherCAT (ecat)"]
+        ctx = rtrules.evidence(inv, run)
+        self.assertTrue(ctx["rtt"])
+        self.assertEqual((ctx["rtt_late"], ctx["rtt_period_us"], ctx["rtt_wire_max_us"]), (2, 500.0, 72))
+
+    def test_a_card_without_stamps(self):
+        os.environ["FAKE_TOOL_NOWIRE"] = "1"
+        self.ecat_hal()
+        try:
+            run = rtcheck.measure_attach(0.3, inventory=rtcheck.Inventory(), progress=lambda t: None,
+                                         roundtrip=True)
+        finally:
+            os.environ.pop("FAKE_TOOL_NOWIRE")
+        self.assertIsNone(run.roundtrip["wire"])
+        self.assertIn("on the wire (the card's clock: slaves and cables): not available with this card",
+                      run.text())
+
+    def test_not_asked_not_measured(self):
+        self.ecat_hal()
+        run = rtcheck.measure_attach(0.3, inventory=rtcheck.Inventory(), progress=lambda t: None)
+        self.assertFalse(os.path.exists(self.toollog))
+        self.assertIsNone(run.roundtrip)
+        self.assertNotIn("round trip", run.text())
+
+    def test_an_older_master(self):
+        os.environ["FAKE_TOOL_OLD"] = "1"
+        self.ecat_hal()
+        run = rtcheck.measure_attach(0.3, inventory=rtcheck.Inventory(), progress=lambda t: None,
+                                     roundtrip=True)
+        self.assertIn("1.8 or newer", run.roundtrip["error"])
+        self.assertIn("Frames' round trip: not measured: the master cannot measure it", run.text())
+        self.assertEqual(self.calls(), ["roundtrip start"])
+
+    def test_without_ecat(self):
+        self.hal(["halcmd123", "motmod"])
+        run = rtcheck.measure_attach(0.3, inventory=rtcheck.Inventory(), progress=lambda t: None,
+                                     roundtrip=True)
+        self.assertFalse(os.path.exists(self.toollog))
+        self.assertIn("ecat is not loaded", run.roundtrip["error"])
+
+    # the attach tests of the base class are not run again here
+    test_attach_measures_and_takes_out_again = None
+    test_beside_a_sampler_of_its_own = None
+    test_refuses_when_the_probe_is_loaded = None
+    test_probe_not_installed = None
+
+
 class TestBusCounters(unittest.TestCase):
     """The EtherCAT frames counted during a run beside a HAL with ecat."""
 

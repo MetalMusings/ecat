@@ -344,3 +344,105 @@
     absent:
       mesa_eth: true
       nics: [{name: enp1s0, io: true, driver: igb}]
+
+- id: ethercat-frames-late-computer
+  title: "{rtt_late} EtherCAT frames came back later than a cycle: the computer held them"
+  when: "ethercat and rtt and rtt_period_us and rtt_late > 0 and (not rtt_wire or rtt_wire_max_us < rtt_period_us / 2)"
+  evidence: >
+    frames' round trip: {rtt_late} of {rtt_frames} later than the {rtt_period_us} us cycle,
+    99.99 % within {rtt_computer_p9999_us} us, the longest {rtt_computer_max_us} us; {rtt_wire_text}
+  keys: ["rtt:computer"]
+  gain: high
+  cause: >
+    The master sends each frame and reads its answer in the next cycle. The slaves
+    answer in microseconds (the time on the wire), so an answer that comes later than a
+    cycle has waited in the computer, between the network card and the master: in the
+    card's interrupt or in the kernel's receive path (ksoftirqd, at normal priority, on a
+    PREEMPT_RT kernel when the card's interrupt has no thread of its own, as with
+    Realtek's r8169). The master then counts the frame as lost or skipped and the
+    working counter is wrong for that cycle. The servo thread itself can be on time.
+  action:
+    kind: advice
+    text: >
+      Look at the network card's findings above (its interrupt on the real-time CPU:
+      the master's irq-cpu; threaded NAPI; an isolated CPU), try one, and measure the
+      round trip again the same way: the frames later than a cycle should go to none.
+    risk: None (this finding changes nothing).
+    cost: None.
+  effect: Frames back within the cycle; no cycles with a wrong working counter.
+  check: The round trip measured again the same way; the event log (working counter zero).
+  source:
+    - text: ecat's documentation, the frames' round trip
+      url: https://github.com/MetalMusings/ecat/blob/main/docs/ecatsetup.md#the-frames-round-trip
+  seen-here: >
+    here 2026-11-29 (tcpdump, before the measurement was built): a Realtek RTL8111 with r8169
+    at 500 us, its interrupt on CPUs 0-2: 496 of 119 816 frames later than the cycle, the
+    longest 3.9 ms; with the interrupt on the isolated CPU 3 the longest 91 us
+  tests:
+    present:
+      ethercat: true
+      rtt: true
+      rtt_period_us: 500
+      rtt_frames: 119816
+      rtt_late: 496
+      rtt_computer_p9999_us: 3082
+      rtt_computer_max_us: 3915
+      rtt_wire: false
+      rtt_wire_max_us: null
+      rtt_wire_text: "the time on the wire was not measured (this card or transport)"
+    absent:
+      ethercat: true
+      rtt: true
+      rtt_period_us: 500
+      rtt_frames: 114129
+      rtt_late: 0
+      rtt_computer_p9999_us: 90
+      rtt_computer_max_us: 92
+      rtt_wire: false
+      rtt_wire_max_us: null
+      rtt_wire_text: ""
+
+- id: ethercat-bus-long
+  title: "The EtherCAT bus itself takes {rtt_wire_median_us} us of the {rtt_period_us} us cycle"
+  when: "ethercat and rtt and rtt_wire and rtt_period_us and rtt_wire_median_us > rtt_period_us * 0.4"
+  evidence: >
+    frames' round trip on the wire (the card's own clock): median {rtt_wire_median_us} us,
+    the longest {rtt_wire_max_us} us, at a cycle of {rtt_period_us} us
+  keys: ["rtt:wire"]
+  gain: medium
+  cause: >
+    The time on the wire is the slaves and the cables alone: the card stamps the frame
+    when it leaves and the answer when it comes in. When it is a large part of the
+    cycle, the answer, the computer's own receive time and the next cycle's start come
+    close together: little room is left for the computer, and a short delay there makes
+    a frame late. More slaves, longer cables, and long frames (many PDOs) lengthen it.
+  action:
+    kind: advice
+    text: >
+      A longer servo period (the INI's SERVO_PERIOD), or fewer slaves on this card. The
+      round trip on the wire is the bus's own and does not change with the computer.
+    risk: None (this finding changes nothing).
+    cost: A longer period means a slower control loop.
+  effect: Room in each cycle for the computer's part of the round trip.
+  check: The round trip measured again at the new period.
+  seen-here: >
+    not seen: the plasma bus here (five slaves, igc, raw) took 7 us on the wire
+    (2026-11-30), far from any usable cycle; the rule follows from the cycle's arithmetic
+  source:
+    - text: ecat's documentation, the frames' round trip
+      url: https://github.com/MetalMusings/ecat/blob/main/docs/ecatsetup.md#the-frames-round-trip
+  tests:
+    present:
+      ethercat: true
+      rtt: true
+      rtt_wire: true
+      rtt_period_us: 125
+      rtt_wire_median_us: 60
+      rtt_wire_max_us: 61
+    absent:
+      ethercat: true
+      rtt: true
+      rtt_wire: true
+      rtt_period_us: 500
+      rtt_wire_median_us: 7
+      rtt_wire_max_us: 8

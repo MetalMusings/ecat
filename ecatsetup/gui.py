@@ -25,6 +25,7 @@ shows it. Reading the bus runs in a thread, so the window stays responsive.
 
 import copy
 import html
+import math
 import os
 import re
 import sys
@@ -4709,6 +4710,184 @@ class Plot(QWidget):
         p.end()
 
 
+class RoundtripPlot(QWidget):
+    """The frames' round trip of a Timing run (rtcheck roundtrip_stop()): per
+    time (to the computer, on the wire) the share of frames per bin on a log
+    scale, the cycle as a dashed line. A tooltip gives the bin under the
+    mouse."""
+
+    SERIES = (("computer", "to the computer", "#257de0", "#338ced"),
+              ("wire", "on the wire", "#f47230", "#e76624"))
+
+    def __init__(self):
+        super().__init__()
+        self.setMinimumHeight(260)
+        self.setMouseTracking(True)
+        self.rt = None
+        self.view = None        # (x0, x1, top, height, bin_us, xmax, decades, {key: [counts]})
+
+    def set_roundtrip(self, rt):
+        self.rt = rt if rt and not rt.get("error") and (rt.get("computer") or rt.get("wire")) else None
+        self.setVisible(self.rt is not None)
+        self.update()
+
+    def colour(self, i):
+        return QColor(self.SERIES[i][3] if _current["theme"] == "dark" else self.SERIES[i][2])
+
+    @staticmethod
+    def nice(x):
+        for e in range(0, 5):
+            for m in (1, 2, 5):
+                if m * 10 ** e >= x:
+                    return m * 10 ** e
+        return 100000
+
+    def layout_view(self):
+        from . import rtcheck
+        rt = self.rt
+        period = rt.get("period_us") or 0
+        top_us = 0
+        totals = {}
+        for k, _, _, _ in self.SERIES:
+            bins = rt.get(k) or []
+            if bins:
+                top_us = max(top_us, bins[-1][0] + 1)
+            totals[k] = sum(c for _, c in bins) + (rt.get("over") or [0, 0])[0 if k == "computer" else 1]
+        span = max(top_us, period * 1.2, 100)
+        step = self.nice(span / 8)
+        xmax = min(5000, int(math.ceil(span / step) * step))
+        bin_us = max(1, self.nice(xmax / 220))
+        counts = {}
+        for k, _, _, _ in self.SERIES:
+            if rt.get(k) is None:
+                continue
+            c = [0] * (xmax // bin_us + 1)
+            for us, n in rt[k]:
+                c[min(len(c) - 1, us // bin_us)] += n
+            counts[k] = c
+        n = max([v for v in totals.values() if v] or [10])
+        decades = max(3, min(8, int(math.ceil(math.log10(n)))))
+        return xmax, bin_us, step, decades, counts, totals, rtcheck.roundtrip_summary(rt)
+
+    def paintEvent(self, _event):
+        if not self.rt:
+            return
+        xmax, bin_us, step, decades, counts, totals, sm = self.layout_view()
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        text = self.palette().color(QPalette.WindowText)
+        faint = QColor(text)
+        faint.setAlpha(60)
+        left, right, top, bottom = 64, 16, 46, 40
+        w, h = self.width() - left - right, self.height() - top - bottom
+        if w < 50 or h < 50:
+            p.end()
+            return
+
+        def X(us):
+            return left + us / xmax * w
+
+        def Y(share):
+            share = max(share, 10.0 ** -decades)
+            return top + (-math.log10(share)) / decades * h
+        # grid and axes
+        p.setFont(self.font())
+        fm = p.fontMetrics()
+        for d in range(decades + 1):
+            y = top + d / decades * h
+            p.setPen(QPen(faint, 1))
+            p.drawLine(int(left), int(y), int(left + w), int(y))
+            p.setPen(QPen(text))
+            lab = "1" if d == 0 else "10\u207b" + str(d).translate(SUPERSCRIPT)
+            p.drawText(int(left - 6 - fm.width(lab)), int(y + fm.ascent() / 2 - 1), lab)
+        us = 0
+        while us <= xmax:
+            x = X(us)
+            p.setPen(QPen(faint, 1))
+            p.drawLine(int(x), int(top + h), int(x), int(top + h + 4))
+            p.setPen(QPen(text))
+            lab = str(us)
+            p.drawText(int(x - fm.width(lab) / 2), int(top + h + 4 + fm.ascent()), lab)
+            us += step
+        xl = "\u00b5s from send to answer back"
+        p.drawText(int(left + w / 2 - fm.width(xl) / 2), int(self.height() - 4), xl)
+        p.save()
+        p.translate(14, top + h / 2)
+        p.rotate(-90)
+        p.drawText(int(-fm.width("share of frames (log)") / 2), 0, "share of frames (log)")
+        p.restore()
+        # the cycle
+        period = self.rt.get("period_us")
+        if period and period <= xmax:
+            pen = QPen(text, 1.2)
+            pen.setStyle(Qt.DashLine)
+            p.setPen(pen)
+            p.drawLine(int(X(period)), int(top), int(X(period)), int(top + h))
+            lab = "one cycle (%s \u00b5s)" % rtcheck_number(period)
+            p.drawText(int(X(period) + 4), int(top + fm.ascent()), lab)
+        # the series, as stairs with gaps where a bin is empty
+        for i, (k, name, _, _) in enumerate(self.SERIES):
+            c = counts.get(k)
+            if not c or not totals.get(k):
+                continue
+            p.setPen(QPen(self.colour(i), 2))
+            prev = None
+            for b, n in enumerate(c):
+                if not n:
+                    prev = None
+                    continue
+                y = Y(n / totals[k])
+                x0, x1 = X(b * bin_us), X(min(xmax, (b + 1) * bin_us))
+                if prev is not None:
+                    p.drawLine(int(x0), int(prev), int(x0), int(y))
+                p.drawLine(int(x0), int(y), int(x1), int(y))
+                prev = y
+        # legend: one line per time with its figures (text in text colour)
+        x = left
+        for i, (k, name, _, _) in enumerate(self.SERIES):
+            st = sm.get(k)
+            p.setPen(QPen(self.colour(i) if st else faint, 3))
+            yy = 10 + i * (fm.height() + 2)
+            p.drawLine(int(x), int(yy + fm.ascent() / 2), int(x + 18), int(yy + fm.ascent() / 2))
+            p.setPen(QPen(text))
+            if st is None:
+                lab = "%s: not available with this card and transport" % name
+            elif not st["frames"]:
+                lab = "%s: no frames" % name
+            else:
+                lab = "%s: median %s \u00b5s, max %s%s" % (
+                    name, st["median_us"], "%s \u00b5s" % st["max_us"] if st["max_us"] else "over 5000 \u00b5s",
+                    ", %d later than a cycle" % st["late"] if st.get("late") else "")
+            p.drawText(int(x + 24), int(yy + fm.ascent()), lab)
+        p.end()
+        self.view = (left, w, xmax, bin_us, counts, totals)
+
+    def mouseMoveEvent(self, event):
+        from PyQt5.QtWidgets import QToolTip
+        if not self.view:
+            return
+        left, w, xmax, bin_us, counts, totals = self.view
+        us = (event.x() - left) / w * xmax if w else -1
+        if us < 0 or us > xmax:
+            QToolTip.hideText()
+            return
+        b = int(us // bin_us)
+        lines = ["%d-%d \u00b5s" % (b * bin_us, (b + 1) * bin_us)]
+        for k, name, _, _ in self.SERIES:
+            c = counts.get(k)
+            if c is not None and b < len(c):
+                lines.append("%s: %d frames" % (name, c[b]))
+        QToolTip.showText(event.globalPos(), "\n".join(lines), self)
+
+
+SUPERSCRIPT = str.maketrans("0123456789", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
+
+
+def rtcheck_number(x):
+    from . import rtcheck
+    return rtcheck.number_text(x)
+
+
 class MoveCard(Card):
     """Moving one drive: limits written to it, hold-to-enable, and by its
     mode: jog (CSP), steps (PP) or run (PV); home if it has hm."""
@@ -8216,6 +8395,16 @@ class TimingPage(QWidget):
         self.root.setToolTip("rtla is never run beside LinuxCNC: starting and stopping it can delay the "
                              "machine's real-time threads.")
         form.addRow("", self.root)
+        self.roundtrip = QCheckBox("Measure the frames' round trip: how long each frame takes to come back, "
+                                   "on the wire and to the computer")
+        self.roundtrip.setToolTip(
+            "Beside the running HAL with ecat only. The master stamps every frame; nothing on the network "
+            "card or in the kernel is switched for it, so it can run beside a machine that runs. Needs "
+            "the EtherCAT master 1.8 or newer. The time on the wire needs the raw transport and a card "
+            "that stamps frames (e.g. Intel igc).")
+        form.addRow("", self.roundtrip)
+        self.way.currentIndexChanged.connect(
+            lambda *_: self.roundtrip.setEnabled(self.worker is None and self.way.currentData() == "attach"))
         self.measure_card.add(form)
         self.bound = label("", "hint", wrap=True)
         self.measure_card.add(self.bound)
@@ -8258,6 +8447,9 @@ class TimingPage(QWidget):
         # the result
         self.result_card = Card("The latest run", "Its budget, the spikes and the counters that "
                                 "came with them, and the comparison with the run before.")
+        self.rt_plot = RoundtripPlot()
+        self.rt_plot.hide()
+        self.result_card.add(self.rt_plot)
         self.result = QPlainTextEdit()
         self.result.setReadOnly(True)
         self.result.setFont(mono())
@@ -8367,6 +8559,7 @@ class TimingPage(QWidget):
         if self.sudo_ok is None:
             self.sudo_ok = rtflow.can_sudo()
         self.root.setEnabled(bool(self.sudo_ok) and not running and not lock)
+        self.roundtrip.setEnabled(not running and self.way.currentData() == "attach")
         self.show_load_warning()
         if not self.sudo_ok:
             self.root.setChecked(False)
@@ -8440,6 +8633,7 @@ class TimingPage(QWidget):
         if self.last_result:
             text += "\n\n" + rtflow.comparison_text(*self.last_result)
         self.result.setPlainText(text)
+        self.rt_plot.set_roundtrip(latest.roundtrip if latest else None)
         self.show_findings()
         self.show_summary(latest)
         self.show_changes()
@@ -8613,6 +8807,7 @@ class TimingPage(QWidget):
             return
         way, load, secs = self.way.currentData(), self.load.currentData(), self.length.currentData()
         root = self.root.isChecked() and self.root.isEnabled()
+        rt = self.roundtrip.isChecked() and self.roundtrip.isEnabled()
         inv = self.flow.inventory
         threads = self.threads()
         self.cancel = threading.Event()
@@ -8620,7 +8815,7 @@ class TimingPage(QWidget):
 
         def work(progress):
             if way == "attach":
-                return rtcheck.measure_attach(secs, load, inv, progress, root, cancel)
+                return rtcheck.measure_attach(secs, load, inv, progress, root, cancel, rt)
             return rtcheck.measure_threads(threads, secs, load, inv, progress, root, cancel)
         self.worker = Worker(work, self)
         self.worker.progress.connect(self.progress.setText)

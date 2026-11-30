@@ -3993,8 +3993,10 @@ shows which.
    I/O test) the run also counts the **EtherCAT frames**: the cycles with a
    wrong working counter (a frame late or lost), the frames lost, and the
    turn-around once a second; a tried change is judged by them too (halved is
-   better). The threads alone in halrun send no frames: the run says so. The
-   two runs show how much the numbers move by chance: a
+   better). The threads alone in halrun send no frames: the run says so.
+   *Measure the frames' round trip* adds a figure of how long each frame
+   takes to come back ([The frames' round trip](#the-frames-round-trip)).
+   The two runs show how much the numbers move by chance: a
    later change counts as better or worse only by more than that. From then
    on the way, load and length stay the baseline's (*Start again* to change
    them).
@@ -4061,7 +4063,7 @@ on its evidence: what the computer is, or what came with the late cycles.
 | Kernel | PREEMPT_RT, a virtual machine; isolated CPUs (`isolcpus`): none, one isolated but used by no real-time thread and not sharing its core (`isolcpus=1,2,3` with the threads on 3 and 1 its sibling: `isolcpus=1,3` frees CPU 2 for the rest), the `managed_irq` flag; `irqaffinity`, irqbalance; `nohz_full`, `rcu_nocbs`; memory statistics, timer migration, transparent huge pages; signals between CPUs (RES, CAL, TLB, IWI) that came with late cycles |
 | Processor | hyperthread sibling not isolated, deep idle states, frequency governor, turbo, heat throttling, battery, SMIs (as root) |
 | Devices | interrupts on the real-time CPU (USB, wireless, any other), ACPI GPE storms, Intel graphics power states, sound card and NVMe power saving, PCIe ASPM |
-| Network | the I/O card's interrupt on the real-time CPU (EtherCAT: *Network card's interrupts*; Mesa: moved at run time), EtherCAT's card handling its frames at normal priority (its interrupt without a thread, no isolated CPU), coalescing (`rx-usecs`) on a Mesa card, EEE on the I/O card, the I/O card also carrying the LAN, NetworkManager on the Mesa card, Realtek r8169 with Mesa, ethtool missing |
+| Network | the I/O card's interrupt on the real-time CPU (EtherCAT: *Network card's interrupts*; Mesa: moved at run time), EtherCAT's card handling its frames at normal priority (its interrupt without a thread, no isolated CPU), the frames' round trip (frames back later than a cycle while the bus itself is quick: the computer held them; a bus that takes much of the cycle on the wire), coalescing (`rx-usecs`) on a Mesa card, EEE on the I/O card, the I/O card also carrying the LAN, NetworkManager on the Mesa card, Realtek r8169 with Mesa, ethtool missing |
 | LinuxCNC | too little of the period left, a HAL function taking much of it, a tight base thread, measured without load |
 
 The same from a terminal: `ecatsetup --rt-check <machine>.ini --improve`
@@ -4074,6 +4076,39 @@ undone); on turner, one kernel parameter at a time taken away and found
 again; and by a user alone on a Mesa Ethernet computer with LinuxCNC 2.9.4,
 from the window only. That test gave the stress-ng and ethtool messages and
 the rules for unused isolated CPUs and the Mesa card's interrupt.
+
+### The frames' round trip
+
+With *Measure the frames' round trip* ticked (under *Measure*; beside a
+running HAL with ecat only: LinuxCNC, or the Workbench's I/O test), the
+EtherCAT master stamps every frame during the run and *The latest run*
+shows a figure: for each frame the time from when the master sent it until
+its answer was back, as the share of frames per microsecond on a
+logarithmic scale, with the cycle as a dashed line. Two times:
+
+- **to the computer**: from the master's send until the answer reached the
+  computer's receive path. It holds the bus and the time the answer waited
+  in the computer: a long tail to the right, past the cycle, is frames the
+  computer held back (the card's interrupt or the kernel's receive path; see
+  [A card whose interrupt has no thread](#a-card-whose-interrupt-has-no-thread)).
+- **on the wire**: from the network card sending the frame until it received
+  the answer, by the card's own clock: the slaves and the cables alone. On
+  the plasma cutter's bus (five slaves) it is 7 us. It needs the raw
+  transport and a card that stamps frames, such as Intel's igc; with the XDP
+  transports and on Realtek cards only the time to the computer is
+  measured.
+
+A frame later than a cycle is read by the master one cycle late: a wrong
+working counter. The figure shows how close the others came, which the count
+of bad cycles does not. Nothing on the network card or in the kernel is
+switched for the measurement (the master prepares the stamps when it
+starts), so it can run beside a machine that runs. It needs the EtherCAT
+master (linuxcnc-ethercat-uspace) 1.8 or newer; with an older one the run
+says so. Hover over the figure for the frames of a bin. The run's text has
+the figures too (frames, median, 99.99 %, the longest, the frames later than
+a cycle), and the findings use them. From a terminal: `ethercat-uspace
+roundtrip start`, then `ethercat-uspace roundtrip show` (or `bins`, one line
+per microsecond) and `stop`, beside any running master.
 
 ### A card whose interrupt has no thread
 
