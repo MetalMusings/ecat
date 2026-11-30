@@ -245,7 +245,12 @@ Choosing a slave shows:
   word) and type the bit pins' names in the *Bit pins* column beside it, as
   for a drive's digital inputs where HAL uses the word and some bits;
   *bit field* in the type list then keeps the bits only. An output has one
-  or the other, since both would write the same bits. The *Invert* column makes a bit pin the opposite of the bit (`yes`
+  or the other, since both would write the same bits.
+  An object listed several times in one PDO is oversampling: several
+  samples of a value in one cycle (Beckhoff's MO1008, an EL5101's "4
+  Samples Counter value"). Each sample is its own row with its own pin,
+  `counter-value-0`, `counter-value-1` ..., in the order of the cycle's
+  samples. The *Invert* column makes a bit pin the opposite of the bit (`yes`
   for a bit pin, the names of the bit pins for a bit field), for normally
   closed switches such as an E-stop: no `not` is needed in HAL.
   The order is: the profile, then its choices (for a drive the mode and the
