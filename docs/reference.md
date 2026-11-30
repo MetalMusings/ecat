@@ -265,6 +265,14 @@ entry has:
 
 An entry with neither `pin` nor `split` is mapped but has no pin.
 
+An object is mapped once, except several times in one PDO: that is
+oversampling, several samples of a value in one cycle (Beckhoff's MO1008, or
+an EL5101's "ENC TxPdo 4 Samples Counter value", whose ESI entries are named
+`Counter value__ARRAY [0]`, `[1]` ...). Each occurrence is an entry of its
+own with its own pin, in the order of the cycle's samples; EtherCAT Setup
+names them `counter-value-0`, `counter-value-1` ... The same object in two
+PDOs is refused (`mapped twice`).
+
 #### dc
 
 | Key | Meaning |

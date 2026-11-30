@@ -287,12 +287,16 @@ def keep_pins(old, new):
     gap). A bit list that no longer fits the entry's bits is not kept. Returns the
     objects whose choice was kept."""
     def entries(slave):
+        # an object mapped several times (oversampling): each occurrence apart
         out = {}
         for kind in ("inputs", "outputs"):
             for pdo in ((slave or {}).get("process-data") or {}).get(kind) or []:
                 for e in pdo.get("entries") or []:
                     if e.get("object"):
-                        out.setdefault((kind, str(e["object"]).upper()), e)
+                        key, n = (kind, str(e["object"]).upper()), 0
+                        while (key + (n,)) in out:
+                            n += 1
+                        out[key + (n,)] = e
         return out
     was = entries(old)
     kept = []
@@ -937,7 +941,7 @@ def check(cfg, series=None):
                 return encoders[o[0] - 0x1000]
             return None
 
-        seen = set()
+        seen, seen_in = set(), {}
         owned = set()
         sm_dir = {}
         for direction in ("outputs", "inputs"):
@@ -996,9 +1000,12 @@ def check(cfg, series=None):
                     elif e.get("use") == "profile":
                         err("%s: %s: use: profile is only for objects of the cia402 profile, an "
                             "encoder channel or a serial channel's PDO" % (where, e["object"]))
-                    if o in seen:
+                    # oversampling: an object several times in ONE PDO (Beckhoff's
+                    # "ARRAY [n]" entries) is several samples; in two PDOs, a mistake
+                    if o in seen and (seen_in.get(o) != pdo_index or pdo_index is None or e.get("use")):
                         err("%s: %s mapped twice" % (where, e["object"]))
                     seen.add(o)
+                    seen_in.setdefault(o, pdo_index)
                     if e.get("type") not in DATA_TYPES:
                         err("%s: %s has unknown type %r" % (where, e["object"], e.get("type")))
                     bits = e.get("bits")

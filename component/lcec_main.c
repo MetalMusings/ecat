@@ -1522,6 +1522,10 @@ int rtapi_app_main(void) {
       rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "master %s PDO entry registration failed\n", master->name);
       goto fail2;
     }
+    // repeated entries (oversampling) were registered at their first occurrence
+    for (slave = master->first_slave; slave != NULL; slave = slave->next) {
+      if (slave->generic_pdo_entries != NULL) lcec_generic_shift(slave);
+    }
 
     // Mark master as not yet activated (will be activated on first read/write call)
     master->activated = 0;
@@ -1673,6 +1677,10 @@ int lcec_parse_config(void) {
   LCEC_CONF_IDNCONF_T *idn_conf;
   LCEC_CONF_MODPARAM_T *modparam_conf;
   ec_pdo_entry_info_t *generic_pdo_entries;
+  ec_pdo_entry_info_t *generic_slave_entries;  // the slave's first entry
+  ec_pdo_entry_info_t *generic_sm_entries;     // the first entry of the current sync manager
+  unsigned int generic_sm_bits = 0;            // the bits of its entries so far
+  unsigned int pe_delta = 0;                   // a repeated entry: bits after its first occurrence
   ec_pdo_info_t *generic_pdos;
   ec_sync_info_t *generic_sync_managers;
   lcec_generic_pin_t *generic_hal_data;
@@ -1696,6 +1704,7 @@ int lcec_parse_config(void) {
   master = NULL;
   slave = NULL;
   generic_pdo_entries = NULL;
+  generic_slave_entries = generic_sm_entries = NULL;
   generic_pdos = NULL;
   generic_sync_managers = NULL;
   generic_hal_data = NULL;
@@ -1828,6 +1837,8 @@ int lcec_parse_config(void) {
 
           // alloc pdo entry memory
           generic_pdo_entries = LCEC_ALLOCATE_ARRAY(ec_pdo_entry_info_t, slave_conf->pdoEntryCount);
+          generic_slave_entries = generic_sm_entries = generic_pdo_entries;
+          generic_sm_bits = 0;
 
           // alloc pdo memory
           generic_pdos = LCEC_ALLOCATE_ARRAY(ec_pdo_info_t, slave_conf->pdoCount);
@@ -1994,6 +2005,8 @@ int lcec_parse_config(void) {
         generic_sync_managers->dir = sm_conf->dir;
         generic_sync_managers->n_pdos = sm_conf->pdoCount;
         generic_sync_managers->pdos = sm_conf->pdoCount == 0 ? NULL : generic_pdos;
+        generic_sm_entries = generic_pdo_entries;
+        generic_sm_bits = 0;
 
         // get hal direction
         switch (sm_conf->dir) {
@@ -2065,6 +2078,12 @@ int lcec_parse_config(void) {
         generic_pdo_entries->index = pe_conf->index;
         generic_pdo_entries->subindex = pe_conf->subindex;
         generic_pdo_entries->bit_length = pe_conf->bitLength;
+        if (lcec_generic_repeat(generic_slave_entries, generic_sm_entries, generic_pdo_entries, generic_sm_bits, &pe_delta)) {
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "slave %s.%s: 0x%04X:%02X is mapped in two sync managers\n", master->name,
+              slave->name, pe_conf->index, pe_conf->subindex);
+          goto fail2;
+        }
+        generic_sm_bits += pe_conf->bitLength;
 
         // initialize hal data
         if (pe_conf->halPin[0] != 0) {
@@ -2082,6 +2101,7 @@ int lcec_parse_config(void) {
           generic_hal_data->dir = generic_hal_dir;
           generic_hal_data->pdo_idx = pe_conf->index;
           generic_hal_data->pdo_sidx = pe_conf->subindex;
+          generic_hal_data->pdo_delta = pe_delta;
           generic_hal_data++;
         }
 
@@ -2120,6 +2140,7 @@ int lcec_parse_config(void) {
           generic_hal_data->dir = generic_hal_dir;
           generic_hal_data->pdo_idx = pe_conf->index;
           generic_hal_data->pdo_sidx = pe_conf->subindex;
+          generic_hal_data->pdo_delta = pe_delta;
           generic_hal_data++;
         }
         break;

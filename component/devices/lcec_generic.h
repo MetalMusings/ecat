@@ -44,9 +44,13 @@ typedef struct {
   uint8_t pdo_sidx;
   unsigned int pdo_os;
   unsigned int pdo_bp;
+  unsigned int pdo_delta;  // a repeated entry (oversampling): bits after the entry's first occurrence
 } lcec_generic_pin_t;
 
 int lcec_generic_init(int comp_id, struct lcec_slave *slave);
+void lcec_generic_shift(struct lcec_slave *slave);
+int lcec_generic_repeat(const ec_pdo_entry_info_t *slave_first, const ec_pdo_entry_info_t *sm_first,
+    const ec_pdo_entry_info_t *cur, unsigned int sm_bits, unsigned int *delta);
 void lcec_generic_read(struct lcec_slave *slave, long period);
 void lcec_generic_write(struct lcec_slave *slave, long period);
 

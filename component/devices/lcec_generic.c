@@ -39,6 +39,53 @@ uint64_t lcec_generic_read_uint(uint8_t *pd, lcec_generic_pin_t *hal_data);
 void lcec_generic_write_sint(uint8_t *pd, lcec_generic_pin_t *hal_data, int64_t sval);
 void lcec_generic_write_uint(uint8_t *pd, lcec_generic_pin_t *hal_data, uint64_t uval);
 
+/// @brief Where a repeated PDO entry is (oversampling: one object mapped several times).
+///
+/// The master registers an entry by index and subindex and so finds its first
+/// occurrence; a later one lies the bits between them further on in the same
+/// sync manager (its PDOs' entries follow each other in the domain).
+///
+/// @param slave_first The slave's first entry.
+/// @param sm_first The first entry of the sync manager of \a cur.
+/// @param cur The entry, already filled in; the entries before it are the slave's so far.
+/// @param sm_bits The bits of the sync manager's entries before \a cur.
+/// @param delta Set to the bits from the first occurrence to \a cur (0 for the first).
+/// @return 0, or -1 when the object is also mapped in another sync manager.
+int lcec_generic_repeat(const ec_pdo_entry_info_t *slave_first, const ec_pdo_entry_info_t *sm_first,
+    const ec_pdo_entry_info_t *cur, unsigned int sm_bits, unsigned int *delta) {
+  const ec_pdo_entry_info_t *e;
+  unsigned int off = 0;
+
+  *delta = 0;
+  if (cur->index == 0) return 0;  // a gap
+  for (e = slave_first; e < sm_first; e++)
+    if (e->index == cur->index && e->subindex == cur->subindex) return -1;
+  for (e = sm_first; e < cur; e++) {
+    if (e->index == cur->index && e->subindex == cur->subindex) {
+      *delta = sm_bits - off;
+      return 0;
+    }
+    off += e->bit_length;
+  }
+  return 0;
+}
+
+/// @brief After the domain registration: move repeated entries' pins from the
+/// first occurrence (where the master put them) to their own place.
+void lcec_generic_shift(struct lcec_slave *slave) {
+  lcec_generic_pin_t *hal_data = (lcec_generic_pin_t *)slave->hal_data;
+  int i;
+
+  if (hal_data == NULL) return;
+  for (i = 0; i < slave->generic_pdo_entry_count; i++, hal_data++) {
+    unsigned int bit;
+    if (hal_data->pdo_delta == 0) continue;
+    bit = hal_data->pdo_os * 8 + hal_data->pdo_bp + hal_data->pdo_delta;
+    hal_data->pdo_os = bit / 8;
+    hal_data->pdo_bp = bit % 8;
+  }
+}
+
 /// @brief Initialize a generic device.
 ///
 /// Not static because it's called directly from `lcec_main`, unlike

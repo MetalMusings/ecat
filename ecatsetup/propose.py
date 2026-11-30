@@ -5,6 +5,7 @@ This is the core of the prototype: the question it answers is whether a
 slave can be configured without a hand-written mapping.
 """
 
+import collections
 import dataclasses
 import os
 import re
@@ -245,6 +246,20 @@ def kebab(name):
     """"Target Position", "LowpassFilteredVoltage", "Out_Unit1" -> kebab-case."""
     name = re.sub(r"([a-z0-9])([A-Z])", r"\1-\2", name.strip())
     return re.sub(r"[^a-zA-Z0-9]+", "-", name).strip("-").lower()
+
+
+_SAMPLE = re.compile(r"^(.*?)_*ARRAY\s*\[(\d+)\]$")
+
+
+def _entry_base(e):
+    """An entry's pin name from its name. Beckhoff names a record's members
+    "Status__Latch C valid" (the part before "__" repeats the record's name), and
+    an oversampled value's samples "Counter value__ARRAY [1]": counter-value-1."""
+    name = e.name or ""
+    m = _SAMPLE.match(name)
+    if m:
+        return "%s-%s" % (kebab(m.group(1).split("__")[-1]) or "sample", m.group(2))
+    return kebab(name.split("__")[-1]) or "0x%04x-%02x" % (e.index, e.subindex)
 
 
 def _coe_type(coe, index, subindex):
@@ -513,8 +528,8 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
     # Names that occur in more than one PDO get the PDO's name as a prefix.
     counts = {}
     for pd in pdos:
-        for e in pd.entries:
-            counts[e.name] = counts.get(e.name, 0) + 1
+        for name in {e.name for e in pd.entries}:
+            counts[name] = counts.get(name, 0) + 1
 
     for pd in pdos:
         for e in pd.entries:
@@ -544,7 +559,7 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
             else:
                 # Beckhoff names a record's members "Status__Latch C valid":
                 # the part before "__" repeats the record's name.
-                base = kebab(e.name.split("__")[-1]) or "0x%04x-%02x" % (e.index, e.subindex)
+                base = _entry_base(e)
                 e.pin = "%s.%s" % (kebab(pd.name), base) if counts[e.name] > 1 else base
                 e.hal_type = "bool" if e.bitlen == 1 else HAL_TYPES.get(e.data_type, "uint")
                 if e.data_type in ("LINT", "ULINT") and not wide:
@@ -589,6 +604,16 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
                 e.hal_type = str(qp.get("hal-type") or e.hal_type)
                 e.scale, e.offset = qp.get("scale"), qp.get("offset")
                 used.append(e.pin)
+    # An object mapped several times (oversampling) whose samples have no names of
+    # their own: number the pins so that each has one
+    names = collections.Counter(e.pin for pd in pdos for e in pd.entries
+                                if e.role == "pin" and e.pin)
+    nth = {}
+    for pd in pdos:
+        for e in pd.entries:
+            if e.role == "pin" and e.pin and names[e.pin] > 1:
+                nth[e.pin] = nth.get(e.pin, 0) + 1
+                e.pin = "%s-%d" % (e.pin, nth[e.pin] - 1)
     if used:
         p.notes.append("pins %s from the quirk file %s" % (
             ", ".join(used), os.path.basename(quirks.of((p.vendor_id, p.product_code))["path"])))

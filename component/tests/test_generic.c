@@ -251,5 +251,58 @@ static void test_64_bit_entries(void) {
 #endif
 }
 
-RUN_TESTS("generic", test_read_signed, test_read_unsigned, test_raw_bit_pattern_is_cut, test_write_is_held_within_the_entry,
+// Oversampling: one object mapped several times (Beckhoff's "ARRAY [n]"
+// entries). The master registers an entry by index and subindex and so gives
+// each the first occurrence's place; lcec_generic_repeat() counts the bits to
+// the later ones and lcec_generic_shift() moves them there.
+static const fake_entry_t sample_entries[] = {
+    {0x6000, 0x11, 16}, {0x6000, 2, 8}, {0x6000, 0x11, 16}, {0x6000, 0x11, 16}, FAKE_END,
+};
+
+static void test_repeated_entries(void) {
+  const ec_pdo_entry_info_t map[] = {{0x6000, 2, 8}, {0x6000, 0x11, 16}, {0, 0, 4}, {0, 0, 4},
+      {0x6000, 0x11, 16}, {0x6000, 0x11, 16}};
+  unsigned int sm_bits = 0, delta[6];
+  int i;
+  for (i = 0; i < 6; i++) {
+    CHECK_EQ(lcec_generic_repeat(map, map, &map[i], sm_bits, &delta[i]), 0);
+    sm_bits += map[i].bit_length;
+  }
+  CHECK_EQ(delta[0], 0u);
+  CHECK_EQ(delta[1], 0u);
+  CHECK_EQ(delta[2], 0u);  // gaps are not repeats
+  CHECK_EQ(delta[3], 0u);
+  CHECK_EQ(delta[4], 24u);
+  CHECK_EQ(delta[5], 40u);
+  // the same object in an earlier sync manager: refused
+  CHECK_EQ(lcec_generic_repeat(map, &map[2], &map[4], 8, &delta[4]), -1);
+
+  // the pins of the three samples read their own places
+  lcec_slave_t *s = fake_slave("g", sample_entries, NULL);
+  memset(gp, 0, sizeof(gp));
+  for (i = 0; i < 3; i++) {
+    snprintf(gp[i].name, sizeof(gp[i].name), "s%d", i);
+    gp[i].type = HAL_UINT;
+    gp[i].dir = HAL_OUT;
+    gp[i].bitLength = 16;
+    gp[i].pdo_idx = 0x6000;
+    gp[i].pdo_sidx = 0x11;
+  }
+  gp[1].pdo_delta = 24;  // after 0x6000:11 (16) and 0x6000:02 (8)
+  gp[2].pdo_delta = 40;
+  s->hal_data = gp;
+  s->generic_pdo_entry_count = 3;
+  CHECK_EQ(lcec_generic_init(0, s), 0);
+  lcec_generic_shift(s);
+  uint8_t *pd = s->master->process_data;
+  EC_WRITE_U16(pd + 0, 111);
+  EC_WRITE_U16(pd + 3, 222);
+  EC_WRITE_U16(pd + 5, 333);
+  lcec_generic_read(s, 1000000);
+  CHECK(PIN_U32("g.s0") == 111);
+  CHECK(PIN_U32("g.s1") == 222);
+  CHECK(PIN_U32("g.s2") == 333);
+}
+
+RUN_TESTS("generic", test_repeated_entries, test_read_signed, test_read_unsigned, test_raw_bit_pattern_is_cut, test_write_is_held_within_the_entry,
     test_unsigned_write_is_held_within_the_entry, test_odd_width_signed, test_odd_width_write, test_misaligned_32_bits, test_extended_counter, test_counter_without_extend_wraps, test_64_bit_entries)
