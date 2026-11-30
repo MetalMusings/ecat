@@ -287,6 +287,53 @@ class TestRows(Folder):
         self.assertNotIn("lcec.0.IO.in-1", pins)
         self.assertIn("lcec.0.IO.raw", pins)
 
+    def test_bit_pins_of_a_whole_entry(self):
+        # a drive's digital inputs: lcec split 0x60FD into bits with gaps
+        # (complexEntry lines without a pin), the proposal gives one pin
+        xml = XML.replace(
+            '<pdoEntry idx="6064" subIdx="00" bitLen="32" halPin="actual-position" halType="s32"/>',
+            '<pdoEntry idx="6064" subIdx="00" bitLen="32" halPin="actual-position" halType="s32"/>\n'
+            '<pdoEntry idx="60fd" subIdx="00" bitLen="32" halPin="inputs" halType="u32"/>\n'
+            '<pdoEntry idx="60fd" subIdx="00" bitLen="32" halType="complex">'
+            '<complexEntry bitLen="2"/><complexEntry bitLen="1" halPin="DI2" halType="bit"/>'
+            '<complexEntry bitLen="23"/><complexEntry bitLen="1" halPin="DI0" halType="bit"/>'
+            '<complexEntry bitLen="1" halPin="DI1" halType="bit"/></pdoEntry>')
+        self.write("ethercat-conf.xml", xml)
+        self.write("machine.hal", MACHINE + "net home-y <= lcec.0.X.DI0\n")
+        c = cfg()
+        c["slaves"][0]["process-data"]["inputs"][0]["entries"].append(
+            {"object": "0x60FD:00", "bits": 32, "type": "UDINT", "pin": "digital-inputs",
+             "hal-type": "uint"})
+        f = fromlcec.find(self.ini)
+        row = {r.pin: r for r in fromlcec.rows(f, c)}["lcec.0.X.DI0"]
+        self.assertIsNone(row.suggestion)
+        self.assertIn("Take lcec's bit pins", row.why)
+        want = [None, None, "DI2"] + [None] * 23 + ["DI0", "DI1"]
+        self.assertEqual(fromlcec.bit_fields(f, c), {("drive0", "0x60FD:00"): want})
+        self.assertEqual(fromlcec.take_bit_fields(f, c), [("drive0", "0x60FD:00")])
+        e = c["slaves"][0]["process-data"]["inputs"][0]["entries"][-1]
+        self.assertEqual(e, {"object": "0x60FD:00", "bits": 32, "type": "UDINT", "split": want})
+        self.assertEqual(config.check(c), [])
+        row = {r.pin: r for r in fromlcec.rows(f, c)}["lcec.0.X.DI0"]
+        self.assertEqual(row.suggestion, "drive0.DI0")
+        # done once: nothing more to take; a split of the bus's own is left alone
+        self.assertEqual(fromlcec.bit_fields(f, c), {})
+
+    def test_bit_pins_need_room_and_a_pin_of_the_entry(self):
+        f = fromlcec.find(self.ini)
+        c = cfg()
+        # the I/O slave's 0x6000 is already split: left as it is
+        self.assertEqual(fromlcec.bit_fields(f, c), {})
+        e = c["slaves"][1]["process-data"]["inputs"][0]["entries"][0]
+        del e["split"]
+        e.update({"pin": "din", "hal-type": "uint"})
+        self.assertEqual(fromlcec.bit_fields(f, c), {("io1", "0x6000:00"): ["in-1", "in-2"]})
+        e["bits"] = 1           # fewer bits than the XML's pins: not taken
+        self.assertEqual(fromlcec.bit_fields(f, c), {})
+        e.update({"bits": 8, "use": "profile"})
+        del e["pin"]
+        self.assertEqual(fromlcec.bit_fields(f, c), {})
+
     def test_names_and_rename(self):
         c = cfg()
         f = fromlcec.find(self.ini)
@@ -509,6 +556,20 @@ class TestCard(Folder):
         page.do_lcec_names()
         self.assertEqual([x["name"] for x in s.cfg["slaves"]], ["X", "IO"])
         self.assertTrue(page.lcec_names.isHidden())
+        # the I/O slave's bits are split already: nothing to take; one pin for
+        # the entry gives the button, and it makes the XML file's bit pins
+        self.assertTrue(page.lcec_bits.isHidden())
+        e = s.cfg["slaves"][1]["process-data"]["inputs"][0]["entries"][0]
+        del e["split"]
+        e.update({"pin": "din", "hal-type": "uint"})
+        page.refresh()
+        self.assertFalse(page.lcec_bits.isHidden())
+        self.assertIn("IO 0x6000:00: in-1, in-2", page.lcec_bits.toolTip())
+        page.do_lcec_bits()
+        self.assertEqual(e["split"], ["in-1", "in-2"])
+        self.assertTrue(page.lcec_bits.isHidden())
+        e["split"] = ["din-0", "din-1"]
+        page.refresh()
         # each suggestion is taken on its own, with the row's Use button
         r = next(i for i, x in enumerate(page.lcec_rows) if x.pin == "lcec.0.IO.in-1")
         page.lcec_table.cellWidget(r, 3).click()

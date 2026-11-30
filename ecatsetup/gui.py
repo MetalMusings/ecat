@@ -7322,6 +7322,9 @@ class HalPage(QWidget):
         self.lcec_names = QPushButton("Name the slaves as lcec did")
         self.lcec_names.clicked.connect(self.do_lcec_names)
         row.addWidget(self.lcec_names)
+        self.lcec_bits = QPushButton("Take lcec's bit pins")
+        self.lcec_bits.clicked.connect(self.do_lcec_bits)
+        row.addWidget(self.lcec_bits)
         self.lcec_suggest = QPushButton("Use the suggestions")
         self.lcec_suggest.setToolTip("Choose the suggested pin for every old pin that has no "
                                      "choice yet")
@@ -7749,6 +7752,13 @@ class HalPage(QWidget):
         names = fromlcec.names(f, cfg)
         self.lcec_names.setVisible(bool(names))
         self.lcec_names.setToolTip("Rename " + ", ".join("%s to %s" % kv for kv in names.items()))
+        bits = fromlcec.bit_fields(f, cfg)
+        self.lcec_bits.setVisible(bool(bits))
+        self.lcec_bits.setToolTip(
+            "Give these entries a pin per bit, named as in the XML file (its complexEntry "
+            "lines), in place of one pin for the whole entry: " + "; ".join(
+                "%s %s: %s" % (n, o, ", ".join(p for p in sp if p))
+                for (n, o), sp in bits.items()))
         pins = sorted(p for p in halpins.pins(cfg) if not p.startswith("ecat.")) + \
             sorted(p for p in halpins.pins(cfg) if p.startswith("ecat."))
         t.setRowCount(len(rows))
@@ -7869,6 +7879,14 @@ class HalPage(QWidget):
             return
         renamed = fromlcec.take_names(self.lcec_found, cfg)
         self.win.status("Renamed " + ", ".join("%s to %s" % kv for kv in renamed.items()))
+        self.win.changed()
+
+    def do_lcec_bits(self):
+        cfg = self.win.session.cfg
+        if cfg is None or self.lcec_found is None:
+            return
+        done = fromlcec.take_bit_fields(self.lcec_found, cfg)
+        self.win.status("Bit pins taken for " + ", ".join("%s %s" % d for d in done))
         self.win.changed()
 
     def add_lcec_settings(self, hints):

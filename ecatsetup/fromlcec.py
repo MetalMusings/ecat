@@ -349,6 +349,9 @@ def suggest(f, cfg, pin, pins=None):
             where = "0x%04X:%02X%s" % (obj[0], obj[1], "" if bit is None else " bit %d" % bit)
             if new and new in pins:
                 return new, "the same object (%s) in the XML file" % where
+            if bit is not None and "pin" in (_config_entry(s, obj) or {}):
+                return None, "%s has one pin for all of %s; Take lcec's bit pins makes it a " \
+                    "pin per bit, as in the XML file" % (s["name"], where.split()[0])
             return None, "%s (%s in the XML file) has no pin in the configuration: give its " \
                 "entry a pin on the Bus page" % (s["name"], where)
     same = "%s.%s" % (s["name"], rest)
@@ -550,6 +553,70 @@ def take_names(f, cfg):
         s["name"] = new
         renamed.update(integrate.rename_slave(cfg, old, new))
     return renamed
+
+
+# -- bit pins lcec made of one entry (complexEntry)
+
+def _config_entry(s, obj):
+    """A configuration slave's entry of an object, or None."""
+    for kind in ("outputs", "inputs"):
+        for pdo in (s.get("process-data") or {}).get(kind) or []:
+            for e in pdo.get("entries") or []:
+                try:
+                    if config.parse_obj(e.get("object")) == obj:
+                        return e
+                except ValueError:
+                    pass
+    return None
+
+
+def bit_fields(f, cfg):
+    """{(slave name, object text): split} for entries the XML file splits into
+    single-bit pins (complexEntry; the gaps between them are bits without a pin)
+    and the configuration gives one pin for the whole entry."""
+    out = {}
+    if f.xml is None:
+        return out
+    for x in f.xml.slaves:
+        s = next((s for s in (cfg or {}).get("slaves") or [] if s.get("position") == x.idx),
+                 None)
+        if s is None:
+            continue
+        for p in x.pdo_list:
+            for xe in p.entries:
+                split, bit = [], 0
+                for b in xe.bits:
+                    if b.bitlen == 1 and b.pin and config._NAME.match(b.pin):
+                        split.append(b.pin)
+                    else:
+                        split.extend([None] * b.bitlen)
+                    bit += b.bitlen
+                while split and split[-1] is None:
+                    split.pop()
+                if not split:
+                    continue
+                e = _config_entry(s, (xe.index, xe.subindex))
+                if e is None or e.get("use") or "split" in e or "pin" not in e:
+                    continue
+                if len(split) > (e.get("bits") or 0):
+                    continue
+                out[(s["name"], e["object"])] = split
+    return out
+
+
+def take_bit_fields(f, cfg):
+    """Make those entries bit fields with the XML file's bit pins; returns
+    [(slave name, object text)] changed. The entry's own pin goes (one entry
+    has either one pin or a pin per bit)."""
+    done = []
+    for (name, obj), split in bit_fields(f, cfg).items():
+        s = next(s for s in cfg["slaves"] if s.get("name") == name)
+        e = _config_entry(s, config.parse_obj(obj))
+        for k in ("pin", "hal-type", "scale", "offset", "invert", "extend", "raw"):
+            e.pop(k, None)
+        e["split"] = list(split)
+        done.append((name, obj))
+    return done
 
 
 @dataclass

@@ -2068,6 +2068,15 @@ than one master is refused: ecat drives one.
   suggestion; *Use the suggestions* takes every suggestion for the rows
   without a choice. Writing is refused while a row has none. The choices are kept in the
   configuration.
+- **Bit pins.** lcec could split one entry into bit pins (`complexEntry`
+  lines, such as a drive's digital inputs `0x60FD` with `DI0`, `DI1`,
+  `DI2` among unused bits). The proposal gives such an entry one pin for
+  the whole entry, so the old bit pins get no suggestion; *Take lcec's bit
+  pins* makes the entry a bit field with the XML file's names, a pin per
+  bit (the unused bits get none), and the rows then get their suggestions.
+  The entry's own pin goes: an entry has either one pin or a pin per bit.
+  A field of more than one bit with a pin is not taken (ecat splits into
+  single bits only).
 - **Names.** The slaves keep the proposal's names; *Name the slaves as lcec
   did* gives them the XML file's (`X`, `E7000`), as on the Bus page. The
   choices follow a rename.
