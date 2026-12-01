@@ -4142,7 +4142,7 @@ class TestBringup(WindowBase):
         mark, what, text, go = page.bringup_rows[keys.index("op")]
         self.assertEqual(mark.text(), "?")
         self.assertEqual(go.text(), "Workbench →")
-        self.assertIn("shown only when tried", page.bringup_summary.text())
+        self.assertIn("to try on the workbench", page.bringup_summary.text())
         # the workbench saw it in OP and enabled
         seen = w.bringup_seen.setdefault(0, bringup.Seen())
         seen.saw("run", True, 4)
@@ -4227,10 +4227,32 @@ class TestBringup(WindowBase):
         w.select_slave(0)
         p = w.slave_page
         lay = p.layout()
-        at = [lay.indexOf(c) for c in (p.bringup_card, p.op_card, p.notes, p.source)]
+        at = [lay.indexOf(c) for c in (p.bringup_card, p.op_card, p.details)]
         self.assertEqual(at, sorted(at))
         self.assertTrue(all(i >= 0 for i in at))
-        self.assertEqual(lay.indexOf(p.source), lay.count() - 2)     # then the stretch
+        self.assertEqual(lay.indexOf(p.details), lay.count() - 2)     # then the stretch
+        # the expert cards folded at the end, where the configuration comes from last
+        # (newbie review 2026-12-01)
+        dl = p.details.layout()
+        self.assertEqual([dl.indexOf(c) for c in (p.ic_card, p.notes, p.source)], [0, 1, 2])
+        self.assertTrue(p.details.isHidden())
+        p.details_button.setChecked(True)
+        self.assertFalse(p.details.isHidden())
+        self.assertIn("▾", p.details_button.text())
+        p.details_button.setChecked(False)
+        # the DC description is the DC mode list's tooltip, not a paragraph
+        self.assertTrue(p.dc_hint.isHidden())
+        self.assertIn(p.dc_hint.text(), p.dc_mode.toolTip())
+        # no settings: a line, not an empty table
+        slave = w.session.slave(0)
+        slave["settings"] = []
+        p.show_settings(slave)
+        self.assertTrue(p.st.isHidden())
+        self.assertFalse(p.st_empty.isHidden())
+        slave["settings"] = [{"object": "0x8000:01", "name": "x", "type": "UINT16", "value": 1}]
+        p.show_settings(slave)
+        self.assertFalse(p.st.isHidden())
+        self.assertTrue(p.st_empty.isHidden())
 
     def test_the_slave_page_fits_a_narrow_window(self):
         # the header's buttons beside a long name made the page wider than the window

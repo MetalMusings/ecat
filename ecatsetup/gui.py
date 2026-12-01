@@ -1933,11 +1933,12 @@ class SlaveView(QWidget):
         sync = QHBoxLayout()
         sync.addWidget(label("Sync:"))
         self.dc_mode = QuietCombo()
-        self.dc_mode.setToolTip(
+        self.dc_mode_tip = (
             "Free run, one of the slave's DC modes (from its ESI file or SII, with the "
             "AssignActivate it needs), or DC mode with user settings: any AssignActivate, typed "
             "in the field. A choice the slave does not describe gets a warning, nothing is "
             "forbidden.")
+        self.dc_mode.setToolTip(self.dc_mode_tip)
         self.dc_mode.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.dc_mode.setMinimumContentsLength(16)       # long ESI names: see pdo_set
         self.dc_mode.activated.connect(self.dc_mode_chosen)
@@ -1988,6 +1989,7 @@ class SlaveView(QWidget):
         sync1.setContentsMargins(0, 0, 0, 0)
         op.add(self.sync1_row)
         self.dc_hint = op.add(label("", "hint", wrap=True))
+        self.dc_hint.hide()         # its text is the DC mode list's tooltip
         self.dc_cycle = op.add(label("", "hint", wrap=True))
         self.dc_warn = op.add(label("", wrap=True))
         self.dc_warn.setObjectName("warnText")
@@ -2203,6 +2205,9 @@ class SlaveView(QWidget):
         self.st.itemChanged.connect(self.st_edited)
         self.st.setItemDelegateForColumn(0, ObjectDelegate(self.st, self.dictionary_lines))
         st.add(self.st)
+        # an empty table says nothing: a line instead, until there is a setting
+        self.st_empty = st.add(label("No settings: the slave starts with the values it has. "
+                                     "Most slaves need none.", "hint", wrap=True))
         self.st_problems = st.add(label(wrap=True))
         buttons = QHBoxLayout()
         add = QPushButton("Add setting...")
@@ -2256,9 +2261,31 @@ class SlaveView(QWidget):
 
         self.notes = Card("About the proposal")
         self.notes_text = self.notes.add(label(wrap=True))
-        lay.addWidget(self.notes)
-        lay.addWidget(self.source)
+        # what an expert looks at: folded, so that a slave's page is about one screen
+        self.details_button = QToolButton()
+        self.details_button.setCheckable(True)
+        self.details_button.setAutoRaise(True)
+        self.details_button.toggled.connect(self.show_details)
+        lay.addWidget(self.details_button, 0, Qt.AlignLeft)
+        self.details = QWidget()
+        dl = QVBoxLayout(self.details)
+        dl.setContentsMargins(0, 0, 0, 0)
+        dl.setSpacing(16)
+        for card in (ic, self.notes, self.source):
+            dl.addWidget(card)
+        self.details.hide()
+        lay.addWidget(self.details)
+        self.show_details(False)
         lay.addStretch(1)
+
+    def show_details(self, on):
+        """The folded cards: what the ESI file writes at start, the proposal's notes and
+        where the configuration comes from."""
+        self.details.setVisible(on)
+        self.details_button.setText(
+            ("Details " + ("▾" if on else "▸")) +
+            "  what the device's description writes at start, notes on the proposal, "
+            "where the configuration comes from")
 
     def device_data(self):
         from . import devicedataview
@@ -2710,6 +2737,8 @@ class SlaveView(QWidget):
         self.dc_hint.setText("Distributed clocks, as the slave describes them: " +
                              "; ".join(d.lines()) if d else
                              "Read the bus to see which DC modes the slave has.")
+        # where the DC modes come from: for the one who asks, as the mode list's tooltip
+        self.dc_mode.setToolTip(self.dc_mode_tip + "\n\n" + self.dc_hint.text())
         self.show_dc_warnings(s)
 
     def enable_dc_fields(self):
@@ -3544,6 +3573,8 @@ class SlaveView(QWidget):
             self.st.setItem(r, 4, item(now, font=mono(), colour=GREY))
         fit_columns(self.st, stretch=1)
         fit_table(self.st, minimum=1)
+        self.st.setVisible(self.st.rowCount() > 0)
+        self.st_empty.setVisible(self.st.rowCount() == 0)
         self.show_setting_problems(s)
         self.loading = False
 

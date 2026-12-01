@@ -435,9 +435,14 @@ Choosing a slave shows:
 
   ![The Settings card after Add](images/gui-settings.png)
 
-- **Settings** (continued): *Remove setting* removes the selected rows;
-- **About the proposal**;
-- **Where the configuration comes from**: SII, CoE, ESI file, DC, profile.
+- **Settings** (continued): *Remove setting* removes the selected rows.
+  With no settings the card says so in a line instead of an empty table:
+  most slaves need none;
+- **Details**, folded at the end of the page (a click opens it): the cards
+  an expert looks at, so that a slave's page is about one screen. They are
+  *Written at start by the device's description (InitCmds)* (above), **About
+  the proposal**, and **Where the configuration comes from**: SII, CoE, ESI
+  file, DC, profile.
   A green tick means the source was found, an amber mark that something
   would improve the proposal (usually an ESI file). *Choose ESI files...*
   and *Save as device file...* (what you chose, kept for the device, see

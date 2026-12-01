@@ -68,7 +68,7 @@ class TestRows(Base):
             self.assertEqual(self.row(found, key).state, bringup.TRY, key)
         # the start position is a property only: either way works with ecat
         self.assertEqual(self.row(found, "start").state, bringup.OK)
-        self.assertIn("shown only when tried", bringup.summary(found))
+        self.assertIn("to try on the workbench", bringup.summary(found))
 
     def test_gaps(self):
         found = bringup.rows(drive(outputs=((0x6040, 0), (0x607A, 0)), inputs=((0x6041, 0),), dc=False),
@@ -303,7 +303,7 @@ class TestSeen(Base):
                          "Ready: everything for this goal is known.")
         self.assertEqual(bringup.summary([bringup.Row("a", bringup.BAD, "A", ""),
                                           bringup.Row("b", bringup.TRY, "B", "")]),
-                         "1 to put right, 1 shown only when tried.")
+                         "1 to put right, 1 to try on the workbench.")
 
 
 if __name__ == "__main__":

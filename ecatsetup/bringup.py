@@ -140,8 +140,8 @@ def _start_position(slave, seen):
                    "the drive starts from 0 by itself (it ended a run at %d counts and started "
                    "the next at %d)" % (before, after))
     return Row("start", OK, "Start position",
-               "not known whether the drive keeps its position; either works. It shows over two "
-               "runs of the workbench with the drive's power on and the drive moved in the first",
+               "not known yet whether the drive keeps its position when it is restarted; "
+               "either way works. Seen after two workbench runs, if the drive moved in the first",
                "workbench")
 
 
@@ -389,5 +389,5 @@ def summary(found):
     if missing:
         bits.append("%d missing" % missing)
     if tries:
-        bits.append("%d shown only when tried" % tries)
+        bits.append("%d to try on the workbench" % tries)
     return ", ".join(bits) + "."
