@@ -465,7 +465,7 @@ class TestWindow(WindowBase):
         self.assertIn("1 problem", self.rows(w)[1][1])
         self.assertIn("except slave 0", w.bus_page.list.summary.text())
         self.assertTrue(w.session.dirty)
-        self.assertIn(" *", w.header.info.text())
+        self.assertNotIn(" *", w.header.info.text())      # a new configuration: no file to mark
         page.pd.item(row, page.PIN).setText("")
         self.assertNotIn("pin", page._entry(row))
         self.assertNotIn("1 problem", self.rows(w)[1][1])
@@ -629,14 +629,18 @@ class TestWindow(WindowBase):
     def test_the_save_button_shows_unsaved_changes(self):
         w = self.window()
         w.select_slave(0)
-        w.session.cfg["slaves"][0]["name"] = "changed"
-        w.changed()
-        self.assertIn("Save changes", w.header.save.text())
-        self.assertEqual(w.header.save.objectName(), "savedirty")
+        # the bus's proposal, no file yet: not an alarm (newbie review 2026-12-01)
+        self.assertEqual(w.header.save.text(), "Save as...")
+        self.assertEqual(w.header.save.objectName(), "saveclean")
+        self.assertNotIn("*", w.header.info.text())
         w.session.save(os.path.join(self.dir.name, "x.yaml"))
         w.refresh()
         self.assertEqual(w.header.save.text(), "Saved")
         self.assertEqual(w.header.save.objectName(), "saveclean")
+        w.session.cfg["slaves"][0]["name"] = "changed"
+        w.changed()
+        self.assertIn("Save changes", w.header.save.text())
+        self.assertEqual(w.header.save.objectName(), "savedirty")
 
     def test_save_offers_to_create_a_missing_folder(self):
         from unittest import mock
@@ -1239,16 +1243,21 @@ class TestWindow(WindowBase):
     def test_the_start_page_says_the_next_step(self):
         w = self.window()
         s = w.session
-        # a new configuration from the bus, not saved yet
+        # a new configuration from the bus, not saved yet: the machine first (writing into
+        # LinuxCNC saves the file beside the INI file), not Save (newbie review 2026-12-01)
         s.saved = None
         text, button, target = gui.next_step(w)
-        self.assertEqual(target, "save")
+        self.assertEqual(target, "ini")
         s.saved = copy.deepcopy(s.cfg)
         text, button, target = gui.next_step(w)
         self.assertEqual(target, "ini")
         with mock.patch.object(gui.MainWindow, "linuxcnc_stale", return_value="Write would change x."):
             s.ini_path = os.path.join(self.dir.name, "m.ini")
             self.assertEqual(gui.next_step(w)[2], "write")
+            # a file of its own with changes: Save
+            s.path, s.saved = os.path.join(self.dir.name, "e.yaml"), None
+            self.assertEqual(gui.next_step(w)[2], "save")
+            s.path, s.saved = None, copy.deepcopy(s.cfg)
         with mock.patch.object(gui.MainWindow, "linuxcnc_stale", return_value=None):
             self.assertEqual(gui.next_step(w)[2], "test")
             with mock.patch.object(gui.MainWindow, "processes", staticmethod(lambda: (None, True))):
@@ -1261,7 +1270,32 @@ class TestWindow(WindowBase):
             self.assertEqual(gui.next_step(w)[2], "master")
         self.assertEqual(gui.next_step(w)[2], "scan")
         w.start_page.show_state(w)
-        self.assertEqual(w.start_page.next_button.text(), "Rescan the bus")
+        self.assertEqual(w.start_page.next_button.text(), "Read the bus")
+
+    def test_the_start_page_shows_the_way(self):
+        w = self.window()
+        s = w.session
+        ini = os.path.join(self.dir.name, "m.ini")
+        open(ini, "w").write("[EMC]\n")
+        self.assertEqual(gui.path_steps(w), {"bus": "done", "ini": "now", "check": "done",
+                                             "write": "later", "try": "later"})
+        s.ini_path = ini
+        steps = gui.path_steps(w)
+        self.assertEqual((steps["ini"], steps["check"], steps["write"]), ("done", "done", "now"))
+        s.save(os.path.join(self.dir.name, "ethercat.yaml"))
+        with mock.patch.object(gui.MainWindow, "linuxcnc_stale", return_value=None):
+            self.assertEqual(gui.path_steps(w)["try"], "now")
+            w.start_page.show_state(w)
+        num = w.start_page.path_rows["write"][0]
+        self.assertEqual((num.text(), num.property("pill")), ("✓", "green"))
+        # three tasks at once, the others behind More tasks
+        from ecatsetup import tasks
+        shown = [c for c, _ in w.start_page.task_cards if not c.parent() is w.start_page.more_box]
+        self.assertEqual(len(shown), len(gui.FIRST_TASKS))
+        self.assertTrue(all(t in [x[0] for x in tasks.TASKS] for t in gui.FIRST_TASKS))
+        self.assertTrue(w.start_page.more_box.isHidden())
+        w.start_page.more_tasks.setChecked(True)
+        self.assertFalse(w.start_page.more_box.isHidden())
 
     def test_the_bus_tab_has_three_modes(self):
         # Configure, Run and Diagnose of the chosen slave or the master, in the Bus tab
@@ -2805,7 +2839,7 @@ class TestPdoEditing(WindowBase):
 
     def test_start_over_beside_the_whole_slave_choices(self):
         w, page, s = self.page([(0x1600, 2, [(0x6040, 16)])], [(0x1A00, 3, [(0x6041, 16)])])
-        self.assertEqual(page.again.text(), "Start over from the bus...")
+        self.assertEqual(page.again.text(), "Propose again from the bus...")
         self.assertTrue(page.again.isEnabled())
 
     def test_ways_are_offered_and_used_only_when_chosen(self):
@@ -3661,7 +3695,7 @@ class TestDeviceNotes(WindowBase):
             self.assertTrue(page.device_notes.isHidden())
             page.show_device_notes(dict(w.session.slave(0), profile="cia402"))
             self.assertFalse(page.device_notes.isHidden())
-            self.assertEqual(page.notes_button.text(), "Notes (none yet)")
+            self.assertEqual(page.notes_button.text(), "Device notes (none yet)")
             self.assertIn("No notes on this device yet", page.device_notes_text.text())
         self.assertEqual(page.device_notes_edit.text(), "Your notes...")
         # Hide on the card lets the button up again

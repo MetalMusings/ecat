@@ -348,12 +348,10 @@ def note_summary(notes):
     rest = ["Note: " + n for n in notes if slave_of(n) is None]
     if not slaves:
         return rest
-    head = "slave %d (%d note%s on its page)" % (slaves[0], len(notes) - len(rest),
-                                                 "" if len(notes) - len(rest) == 1 else "s")
-    if len(slaves) > 1:
-        head = "%d notes on the pages of slaves %s" % (len(notes) - len(rest),
-                                                       ", ".join(map(str, slaves)))
-    return ["Notes: " + head] + rest
+    # the notes are the proposal's: shown on each slave's page, card About the proposal
+    head = "About the proposal: on the page of slave%s %s" % (
+        "s" if len(slaves) > 1 else "", ", ".join(map(str, slaves)))
+    return [head] + rest
 
 
 def parse_int(text):
@@ -803,12 +801,21 @@ class Worker(QThread):
 # -- the header
 
 class Header(QFrame):
-    def mark_dirty(self, dirty):
-        """The Save button shows whether there is something to save."""
-        self.save.setText("Save changes \u25cf" if dirty else "Saved")
-        self.save.setToolTip("There are changes not written to the file yet: press to write "
-                             "ethercat.yaml (the old file is kept as .bak)" if dirty else
-                             "Everything is written to the file")
+    def mark_dirty(self, dirty, new=False):
+        """The Save button shows whether there is something to save. A new
+        configuration (the bus's proposal, no file yet) is not a change the user
+        made: Save as..., not the alarm colour; writing into LinuxCNC saves it."""
+        if new:
+            self.save.setText("Save as...")
+            self.save.setToolTip("The configuration proposed from the bus is not in a file yet. "
+                                 "Writing it into LinuxCNC (LinuxCNC tab) saves it beside the INI "
+                                 "file; or save it anywhere here.")
+            dirty = False
+        else:
+            self.save.setText("Save changes \u25cf" if dirty else "Saved")
+            self.save.setToolTip("There are changes not written to the file yet: press to write "
+                                 "ethercat.yaml (the old file is kept as .bak)" if dirty else
+                                 "Everything is written to the file")
         name = "savedirty" if dirty else "saveclean"
         if self.save.objectName() != name:
             self.save.setObjectName(name)
@@ -899,7 +906,7 @@ class BusList(Card):
         super().__init__("Bus")
         self.win = win
         self.setFixedWidth(300)
-        self.rescan = QPushButton("Rescan")
+        self.rescan = QPushButton("Read the bus")
         self.rescan.setToolTip("Read the slaves on the bus: SII, CoE dictionary, ESI files. "
                                "Nothing is written to them.")
         self.rescan.clicked.connect(win.read_bus)
@@ -1345,7 +1352,7 @@ def source_rows(p, b):
     """[(ok, text)] saying where a slave's proposal came from: ok True,
     False (something is missing or guessed) or None (nothing known)."""
     if not p:
-        return [(None, "Not read from the bus: Rescan to see the slave's own data")]
+        return [(None, "Not read from the bus: Read the bus to see the slave's own data")]
     rows = [(True, "Slave's own EEPROM (SII): identity, PDOs, sync managers")]
     has_coe = b is not None and b.coe is not None and bool(b.coe)
     rows.append((has_coe, "CoE dictionary read from the slave: settings with their names and "
@@ -1710,7 +1717,7 @@ class SlaveView(QWidget):
         row = QHBoxLayout()
         # the notes on the device type: read once, then out of the way (the card is shown
         # while the button is down, for every slave, until it is pressed again)
-        self.notes_button = QPushButton("Notes")
+        self.notes_button = QPushButton("Device notes")
         self.notes_button.setCheckable(True)
         self.notes_button.setToolTip("Show or hide the notes on this device type")
         self.notes_button.toggled.connect(self.notes_toggled)
@@ -1913,7 +1920,7 @@ class SlaveView(QWidget):
         # configure-pdos is chosen in the Process data card's PDO boxes: the slave's own
         # mapping (way A, not advised) is their last choice, with why and a question
         over = QHBoxLayout()
-        self.again = QPushButton("Start over from the bus...")
+        self.again = QPushButton("Propose again from the bus...")
         self.again.setToolTip("Read the slave and replace its whole entry (process data, pins, DC, "
                               "settings, init-cmds) with a new proposal for the chosen profile and "
                               "mode. The name and the pin names of objects still mapped are kept; asks "
@@ -2247,7 +2254,7 @@ class SlaveView(QWidget):
         self.ic_card = ic
         lay.addWidget(ic)
 
-        self.notes = Card("Notes from the proposal")
+        self.notes = Card("About the proposal")
         self.notes_text = self.notes.add(label(wrap=True))
         lay.addWidget(self.notes)
         lay.addWidget(self.source)
@@ -2329,7 +2336,7 @@ class SlaveView(QWidget):
                  if s else "", "blue")
         self.show_profile(s, p, b)
         self.where.setText("" if s and b else "not read from the bus" if s else
-                           "not in the file: add it with Update from bus")
+                           "not in the file: add it with Update the file from the bus")
         self.name.setEnabled(s is not None)
         self.show_problems()
 
@@ -2429,7 +2436,7 @@ class SlaveView(QWidget):
         found = quirks.notes(s)
         # the button with notes, and for a drive without (to start them); the card while it is down
         self.notes_button.setVisible(bool(found) or (s or {}).get("profile") == "cia402")
-        self.notes_button.setText("Notes" if found else "Notes (none yet)")
+        self.notes_button.setText("Device notes" if found else "Device notes (none yet)")
         self.notes_toggled(self.notes_button.isChecked())
         if not found:
             self.device_notes_text.setText("<i>No notes on this device yet.</i>")
@@ -4267,7 +4274,7 @@ class BusPage(QWidget):
         bl.addStretch(1)
         right.addWidget(bar)
         self.stack = CurrentStack()
-        self.empty = label("Read the bus (Rescan) or open a configuration file (File > Open).")
+        self.empty = label("Read the bus or open a configuration file (File > Open).")
         self.empty.setAlignment(Qt.AlignCenter)
         self.master = MasterView(win)
         self.slave = SlaveView(win)
@@ -7999,9 +8006,9 @@ class HalPage(QWidget):
         self.bar.setContentsMargins(24, 8, 24, 8)
         self.bar_text = label("", wrap=True)
         self.bar.addWidget(self.bar_text, 1)
-        go = QPushButton("Apply ↓")
+        go = QPushButton("What is written ↓")
         go.setObjectName("link")
-        go.setToolTip("To the Apply to LinuxCNC card: what is written, and why")
+        go.setToolTip("To the Write into LinuxCNC card: what is written, and why")
         go.clicked.connect(self.to_apply)
         self.bar.addWidget(go)
         outer.addWidget(bar)
@@ -8202,7 +8209,7 @@ class HalPage(QWidget):
         wlay.addLayout(checks)
 
         # writing: what and why on the left, the changes beside them
-        apply = Card("Apply to LinuxCNC")
+        apply = Card("Write into LinuxCNC")
         cols = QHBoxLayout()
         cols.setSpacing(16)
         side = QVBoxLayout()
@@ -9862,20 +9869,20 @@ def next_step(win):
             return ("No master runs: start the free master, then read the bus.",
                     "Start the master...", "master")
         return ("Read the bus: the slaves and what they can do, and a proposal for each.",
-                "Rescan the bus", "scan")
+                "Read the bus", "scan")
     if s.cfg is None:
         return ("Open the machine's ethercat.yaml, or start from the proposals of the bus "
-                "(Update from bus).", "Open...", "open")
+                "(Update the file from the bus).", "Open...", "open")
     errors, problems, _notes = s.check()
     if errors or problems:
         return ("The configuration has %d error%s: they are listed on the Bus tab."
                 % (len(errors + problems), "" if len(errors + problems) == 1 else "s"),
                 "Bus", "bus")
-    if s.dirty:
-        return ("The configuration has changes that are not saved.", "Save", "save")
     if not s.ini_path:
         return ("Choose the machine's INI file: its joints are connected to the drives and "
-                "the files are written into its folder.", "Machine INI file...", "ini")
+                "the files are written into its folder.", "Choose the INI file...", "ini")
+    if s.dirty and s.path:
+        return ("The configuration has changes that are not saved.", "Save", "save")
     stale = win.linuxcnc_stale()
     if stale:
         return ("Write into LinuxCNC: " + stale, "LinuxCNC", "write")
@@ -9886,8 +9893,44 @@ def next_step(win):
             "Workbench", "test")
 
 
+# the way to a running machine, as the Start page shows it
+PATH = [("bus", "Read the bus", "the slaves, what they can do, a proposal for each"),
+        ("ini", "Choose the machine", "its INI file: the files are written into its folder"),
+        ("check", "Look over the slaves", "Bus, Configure: each slave's page, Bringing it up"),
+        ("write", "Write into LinuxCNC", "ethercat.yaml and two HAL files beside the INI file"),
+        ("try", "Try it", "on the workbench (Bus, Run), then in LinuxCNC")]
+
+# the tasks shown on the Start page at once; the others behind More tasks
+FIRST_TASKS = ("A new machine, from a simulated configuration", "Moving an lcec configuration to ecat",
+               "Bringing up a new slave")
+
+
+def path_steps(win):
+    """{key: "done" | "now" | "later"} for PATH: done as far as things stand,
+    the first that is not done is now."""
+    s = win.session
+    ini = s.ini_path if s.ini_path and os.path.exists(s.ini_path) else None
+    done = {"bus": bool(s.bus) or s.path is not None, "ini": ini is not None}
+    errors, problems, _ = s.check() if s.cfg is not None else ([], [], [])
+    done["check"] = s.cfg is not None and not errors and not problems
+    written = bool(ini and s.cfg is not None and os.path.exists(
+        os.path.join(os.path.dirname(os.path.abspath(ini)), win.hal_page.yaml_name())))
+    done["write"] = written and win.linuxcnc_stale() is None
+    done["try"] = False
+    out, now = {}, False
+    for key, _, _ in PATH:
+        if done[key]:
+            out[key] = "done"
+        elif not now:
+            out[key], now = "now", True
+        else:
+            out[key] = "later"
+    return out
+
+
 class StartPage(QWidget):
-    """Where to begin: the tasks, each with its steps and where to do them."""
+    """Where to begin: the way to a running machine with the next step, then the
+    tasks, each with its steps and where to do them."""
 
     def __init__(self, win):
         super().__init__()
@@ -9899,8 +9942,21 @@ class StartPage(QWidget):
         lay.addWidget(label("What do you want to do?", "bigTitle"))
         self.state = label("", "hint", wrap=True)
         lay.addWidget(self.state)
-        # the next step, from where things stand (next_step)
-        self.next_card = Card("Next")
+        # the way to a running machine, and the next step on it (next_step)
+        self.next_card = Card("Your way to a running machine")
+        self.path_rows = {}
+        for n, (key, title, what) in enumerate(PATH, 1):
+            r = QHBoxLayout()
+            num = pill(str(n), "grey")
+            num.setFixedWidth(26)
+            num.setAlignment(Qt.AlignCenter)
+            r.addWidget(num)
+            t = label(title)
+            t.setMinimumWidth(170)
+            r.addWidget(t)
+            r.addWidget(label(what, "hint", wrap=True), 1)
+            self.next_card.add(r)
+            self.path_rows[key] = (num, t, n)
         row = QHBoxLayout()
         self.next_text = label("", wrap=True)
         row.addWidget(self.next_text, 1)
@@ -9915,6 +9971,19 @@ class StartPage(QWidget):
         lay.addWidget(label("Each task with its steps in order; open one to see them.", "hint"))
         self.buttons = []
         self.task_cards = []
+        more_box = QWidget()
+        more_lay = QVBoxLayout(more_box)
+        more_lay.setContentsMargins(0, 0, 0, 0)
+        more_lay.setSpacing(16)
+        more_box.hide()
+        self.more_tasks = QToolButton()
+        self.more_tasks.setAutoRaise(True)
+        self.more_tasks.setCheckable(True)
+        self.more_box = more_box
+        n_more = sum(1 for t in tasks.TASKS if t[0] not in FIRST_TASKS)
+        self.more_tasks.setText("More tasks (%d) ▸" % n_more)
+        self.more_tasks.toggled.connect(lambda on: (more_box.setVisible(on), self.more_tasks.setText(
+            ("More tasks (%d) " % n_more) + ("▾" if on else "▸"))))
         for title, when, steps in tasks.TASKS:
             card = Card(title, when)
             more = QToolButton()
@@ -9942,7 +10011,9 @@ class StartPage(QWidget):
                 row.addWidget(b)
                 self.buttons.append((target, b))
                 bl.addLayout(row)
-            lay.addWidget(card)
+            (lay if title in FIRST_TASKS else more_lay).addWidget(card)
+        lay.addWidget(self.more_tasks, 0, Qt.AlignLeft)
+        lay.addWidget(more_box)
         lay.addStretch(1)
 
     def show_state(self, win):
@@ -9951,6 +10022,12 @@ class StartPage(QWidget):
                  "bus: %s" % ("%d slaves read" % len(s.bus) if s.bus else "not read"),
                  "INI file: %s" % (os.path.basename(s.ini_path) if s.ini_path else "none")]
         self.state.setText("   ·   ".join(parts))
+        steps = path_steps(win)
+        for key, (num, t, n) in self.path_rows.items():
+            st = steps[key]
+            set_pill(num, "✓" if st == "done" else str(n),
+                     "green" if st == "done" else "blue" if st == "now" else "grey")
+            t.setStyleSheet("font-weight: 600;" if st == "now" else "")
         step = next_step(win)
         self.next_card.setVisible(step is not None)
         if step is not None:
@@ -10150,8 +10227,8 @@ class MainWindow(QMainWindow):
         self.a_save = act("Save", self.save, QKeySequence.Save)
         self.a_save_as = act("Save as...", self.save_as, QKeySequence.SaveAs)
         menu.addSeparator()
-        self.a_read = act("Rescan the bus", self.read_bus, QKeySequence.Refresh)
-        self.a_update = act("Update from bus", self.update_from_bus)
+        self.a_read = act("Read the bus", self.read_bus, QKeySequence.Refresh)
+        self.a_update = act("Update the file from the bus", self.update_from_bus)
         self.a_check = act("Check", self.check)
         self.a_esi = act("Add ESI files...", self.add_esi)
         self.a_ini = act("Machine INI file...", self.choose_ini)
@@ -10233,7 +10310,7 @@ class MainWindow(QMainWindow):
     def bus_summary(self):
         s = self.session
         if s.bus_error and not s.bus:
-            return "No master running: Start the master (sudo ethercat-uspace start), then Rescan."
+            return "No master running: Start the master (sudo ethercat-uspace start), then Read the bus."
         if not s.bus:
             return "The bus has not been read."
         if s.cfg is None:
@@ -10245,7 +10322,7 @@ class MainWindow(QMainWindow):
         except Exception:      # the summary must not fail on an odd file
             ch = None
         if ch is not None and (ch.moved or ch.new or ch.gone):
-            return ("The bus differs from %s: %s. Update from bus keeps the names and pins of "
+            return ("The bus differs from %s: %s. Update the file from the bus keeps the names and pins of "
                     "slaves that moved." % (where, ch.summary()))
         if not odd:
             return "The bus matches %s." % where
@@ -10281,7 +10358,7 @@ class MainWindow(QMainWindow):
         cfg_name = os.path.basename(os.path.dirname(os.path.abspath(s.path))) if s.path else (
             "new" if s.cfg else "none")
         self.header.info.setText("   ".join(x for x in (
-            "config: %s%s" % (cfg_name, " *" if s.dirty else ""), m.get("interface"),
+            "config: %s%s" % (cfg_name, " *" if s.dirty and s.path else ""), m.get("interface"),
             m.get("transport"), "cycle %s%s" % (period_text(s.period or 1000000),
                                                 " (from INI)" if s.period_from_ini else
                                                 "" if s.period else " (default)")) if x))
@@ -10315,7 +10392,7 @@ class MainWindow(QMainWindow):
         set_pill(self.header.stale, "LinuxCNC: not written" if stale else "", "amber")
         if stale:
             self.header.stale.setToolTip("%s\nClick: LinuxCNC tab, Write." % stale)
-        self.header.mark_dirty(has_cfg and s.dirty)
+        self.header.mark_dirty(has_cfg and s.dirty, new=has_cfg and not s.path)
         self.header.save.setEnabled(has_cfg and not self.busy)
         self.header.save.setVisible(not testing)
         self.header.stop.setVisible(testing)

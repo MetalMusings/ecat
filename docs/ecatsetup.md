@@ -59,7 +59,7 @@ ecatsetup --gui [ethercat.yaml] [--ini machine.ini] [--esi folder]
 ```
 
 Without a file the window starts empty. Nothing is read from the bus until
-you ask (*Rescan*), and nothing moves until you start a test and hold a
+you ask (*Read the bus*), and nothing moves until you start a test and hold a
 button. Reading the bus needs a running master: see
 [Getting started](getting-started.md).
 
@@ -83,13 +83,16 @@ or stopped from here (the master, the workbench, watching), each with the
 reason when it cannot be now, and *Start the free master again after the
 workbench*. A button elsewhere that cannot work in this state says why.
 To the right: the **File** menu and **Save**,
-which is amber and reads *Save changes ●* while there is something not
-written to the file, and grey and reads *Saved* when there is nothing.
+which is amber and reads *Save changes ●* while the file open has changes
+not written to it, and grey and reads *Saved* when there is nothing. A
+configuration just proposed from the bus has no file yet: the button reads
+*Save as...* and stays grey, since writing into LinuxCNC saves it beside the
+INI file.
 Saving into a folder that does not exist asks whether to create it.
 While a test or a watch runs, a red **STOP** button appears there too.
 
-The **File** menu holds Open, Import lcec XML, Save, Save as, Rescan the
-bus, Update from bus, Check, Add ESI files, Start the workbench, Watch
+The **File** menu holds Open, Import lcec XML, Save, Save as, Read the
+bus, Update the file from the bus, Check, Add ESI files, Start the workbench, Watch
 LinuxCNC that runs (read only), and Stop the workbench or the watching.
 Under **Appearance** you choose a **Light** or **Dark** window; it changes
 at once and is kept in `~/.config/ecatsetup/settings.yaml` (`theme: light`
@@ -128,14 +131,18 @@ LinuxCNC; when neither runs it offers to start the workbench.
 ![Start](images/gui-start.png)
 
 The line at the top tells what is open: configuration, bus, INI file.
-Under it the card **Next** says what to do next from where things stand,
-with one button for it: start the master, read the bus, open or save the
-configuration, fix its errors, choose the INI file, write into LinuxCNC,
-or watch a LinuxCNC that runs.
+Under it the card **Your way to a running machine** shows five steps: read
+the bus, choose the machine (its INI file), look over the slaves, write into
+LinuxCNC, try it. A step that is done has a green tick, the next one is
+blue, and under the steps one sentence says what to do now, with one
+button for it: start the master, read the bus, choose the INI file, fix the
+configuration's errors, save, write into LinuxCNC, or watch a LinuxCNC that
+runs.
 
-Then a list of tasks, each with its steps in order and a button that takes
-you to where the step is done (a tab, or an action such as *Rescan the
-bus*). The tasks:
+Then the tasks, each with its steps in order and a button that takes
+you to where the step is done (a tab, or an action such as *Read the
+bus*). Three are shown at once (a new machine, moving an lcec
+configuration, bringing up a new slave); *More tasks* shows the others. The tasks:
 
 - a new machine, from a simulated configuration;
 - moving an lcec configuration to ecat ([From an lcec configuration](#from-an-lcec-configuration));
@@ -155,7 +162,7 @@ bus*). The tasks:
 
 On the left, the bus: *Master* and each slave with its position, name,
 pin prefix, profile and AL state. A line under the list says whether the
-bus matches the configuration. *Rescan* reads the bus again;
+bus matches the configuration. *Read the bus* reads it again;
 *Update the file from the bus* brings the file in line with it (what
 changed is listed first); *Add ESI files...* gives the program ESI files
 to propose from.
@@ -217,7 +224,7 @@ Choosing a slave shows:
   any, what was *measured on the bus* on this kind of device at servo periods that
   were tried ([Measured SYNC0 cycles](#measured-sync0-cycles)), with a warning when
   the servo period is at or below one that was refused,
-  for a drive the CiA 402 modes (below), *Start over from the bus...* (reads the
+  for a drive the CiA 402 modes (below), *Propose again from the bus...* (reads the
   slave and replaces its whole entry with a new proposal, after asking; the
   name is kept, and so are the pin names, bit pins, inverts and scales of
   objects that are still in the process data, where the profile does not
@@ -371,7 +378,7 @@ Choosing a slave shows:
   above) or *the cycle time* (the servo period, which ecat fills in at
   start where the vendor's tool would); *complete access* writes a whole
   object at once. Untick *Use* to leave a row out: it stays in the file,
-  turned off, so that *Update from bus* does not bring it back. The card
+  turned off, so that *Update the file from the bus* does not bring it back. The card
   shows every command of the ESI file, also those not used, with a
   *Status* column: *written at start*, *turned off*, *needed* (amber: the
   file lacks it and the drive needs it; tick *Use* to add it), *not in the
@@ -429,7 +436,7 @@ Choosing a slave shows:
   ![The Settings card after Add](images/gui-settings.png)
 
 - **Settings** (continued): *Remove setting* removes the selected rows;
-- **Notes from the proposal**;
+- **About the proposal**;
 - **Where the configuration comes from**: SII, CoE, ESI file, DC, profile.
   A green tick means the source was found, an amber mark that something
   would improve the proposal (usually an ESI file). *Choose ESI files...*
@@ -511,7 +518,11 @@ The **Diagnose** mode. With the master chosen: the guide *When something
 goes wrong in a running machine*, the **Event log**, the **Symptoms**,
 *Examine all*, *Save report...* and *Save capture...*. With a slave chosen
 it is examined by itself the first time (only reads, about 2 s, when a
-master answers); *Examine again* reads again. The page shows a series of steps (each ok, warning or
+master answers); *Examine again* reads again. A slave in PREOP while only
+the free master runs is where it should be: the title says it *waits in
+PREOP*, its badge here and in the bus list is grey, and it is not counted
+as needing attention (amber once the workbench or LinuxCNC should have
+taken it to OP). The page shows a series of steps (each ok, warning or
 failed), what the slave says (AL state and status code), the cable and
 link (port error counters), the slave's own processor (whether it runs
 behind the EtherCAT chip, and its synchronisation; see
@@ -570,6 +581,11 @@ comes from and what to do.
 
 ![LinuxCNC](images/gui-hal.png)
 
+Without an INI file the page shows only **Which machine?**: what is
+written where, *Choose the INI file...*, and where a new machine comes from
+(a simulated configuration copied with LinuxCNC's configuration picker).
+The rest of the page comes with the INI file.
+
 While a LinuxCNC runs, the card **LinuxCNC that runs** comes first: *Watch
 LinuxCNC (read only)* starts watching it (its pins in a slave's Run, the
 synchronisation in the master's Run), *Stop watching* ends it.
@@ -577,7 +593,7 @@ synchronisation in the master's Run), *Stop watching* ends it.
 Writing the configuration into a LinuxCNC machine ([writing into LinuxCNC](#writing-the-configuration-into-linuxcnc)).
 One column, top to bottom in the order of the work, and a bar under it that
 stays in view: what is left before writing (or *Ready to write ...*),
-*Apply ↓* to the Apply card, *Show all changes...* and *Write to <folder>*.
+*What is written ↓* to the Write into LinuxCNC card, *Show all changes...* and *Write to <folder>*.
 The long tables (From lcec, Inputs and outputs, Parameters) have a
 **Filter** box in their head; From lcec can show *Only those without a new
 pin* and Parameters *Only those with a value*.
@@ -617,7 +633,7 @@ written** (its tooltip names the files); a click brings you here.
   only the simulation's pins give way, never your own logic;
 - **HAL check** and **File contents**, side by side: your HAL files
   against the configuration, and `ethercat.yaml` as it will be written;
-- **Apply to LinuxCNC**, last: what will be written (`ecatsetup-load.hal`,
+- **Write into LinuxCNC**, last: what will be written (`ecatsetup-load.hal`,
   `ecatsetup.hal`, the INI changes, the HAL lines that will be commented
   out with `#ecatsetup: `), *Show all changes...* and *Write* on the left,
   the selected file's new text on the right. Work on a copy of the
@@ -629,7 +645,7 @@ written** (its tooltip names the files); a click brings you here.
   sample configuration where it is and does not offer to copy it; start it
   with `debug_pickconfig=1 linuxcnc` to be asked.
 
-![HAL check, file contents and Apply to LinuxCNC](images/gui-hal-apply.png)
+![HAL check, file contents and Write into LinuxCNC](images/gui-hal-apply.png)
 
 ### Computer
 
@@ -774,7 +790,7 @@ has not been tried at a machine yet.
    with, which for an EL5101 is the *legacy* layout (`0x7000:01`, `:02`,
    `0x6000:01` to `:03`: Ctrl, Value, Status, Value, Latch). The encoder
    function does not handle it, and the proposal says so in its notes.
-2. **Read the bus again** (*Read the bus*, or *Start over from the bus...*
+2. **Read the bus again** (*Read the bus*, or *Propose again from the bus...*
    on the slave). *Where the configuration comes from* shows ✓ for the ESI file.
    The proposal now uses the ESI file's default assignment, *Standard 16
    Bit (MDP 511)*, and finds the channel: the notes say *encoder enc:
@@ -1224,7 +1240,8 @@ it should): the fault is only in the EEPROM image made from it.
    came after the slave's cycle started), the cycles too short for it
    (`:0C`) and its sync error (`:20`). Only the entries the slave lists are
    read. Some report values they cannot mean (the Rtelligent ECT60: a
-   shortest cycle of 3.9 s while it runs at 1 ms); such a value is marked.
+   shortest cycle of 3.9 s while it runs at 1 ms); a value above 100 ms is
+   left out.
 6. A slave that works on the workbench but not in LinuxCNC: compare the HAL
    files with the configuration (the *HAL check* card on the *HAL &
    LinuxCNC* page, or `ecatsetup --check-hal machine.ini`).
@@ -2369,7 +2386,7 @@ check says so, and writing asks first (`--apply` needs
 `--overwrite-edited`): the change would be lost. Move it into a HAL file
 of your own.
 
-**The bus changed.** *Update from bus* (and `--update`) matches the bus
+**The bus changed.** *Update the file from the bus* (and `--update`) matches the bus
 to the file by type and order: slaves moved by a slave put in or taken
 out before them keep their names and pins, so the HAL files keep working.
 The window shows the changes first, with what depends on slaves that are
@@ -2526,7 +2543,7 @@ the servo thread. What that means:
   mapping (*Not advised: the slave's own* in the PDO boxes), that mapping. When they differ
   it does not start, with one line per slave in LinuxCNC's log (for
   example "slave 2 is EL2008 ...; the configuration expects EL1008 there"):
-  read the bus again and use *Update from bus*. A different revision is
+  read the bus again and use *Update the file from the bus*. A different revision is
   only a warning.
 - The bus stops in order by itself when LinuxCNC (or `halcmd stop`)
   stops the threads. Otherwise the slaves would lose their process data
@@ -4034,7 +4051,7 @@ What EtherCAT Setup does:
   `0xF030` with the vendor's tool, or as settings (one row per
   subindex), and read the bus again.
 - When the modules on the bus differ from the configuration (a module added,
-  removed or swapped), *Update from bus* and the check say
+  removed or swapped), *Update the file from the bus* and the check say
   so: propose that slave again, since its process data depends on the
   modules.
 

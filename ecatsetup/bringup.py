@@ -156,7 +156,7 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
     p = proposal
     # the ESI file: PDO sets, DC modes, names
     if p is None:
-        out.append(Row("esi", TRY, "ESI file", "the slave was not read from the bus: Rescan"))
+        out.append(Row("esi", TRY, "ESI file", "the slave was not read from the bus: Read the bus"))
     elif not getattr(p, "esi_path", None):
         out.append(Row("esi", MISSING, "ESI file",
                        "none: the PDO choice and DC modes come from one (Choose ESI files...)", "source"))

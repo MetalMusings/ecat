@@ -7,7 +7,7 @@ for the Help tab at a helpdocs.TOPICS key."""
 TASKS = [
     ("A new machine, from a simulated configuration",
      "You copied a LinuxCNC sim configuration into configs/ and want its axes on real drives.",
-     [("Read the bus: the slaves and what they can do.", "scan", "Rescan the bus"),
+     [("Read the bus: the slaves and what they can do.", "scan", "Read the bus"),
       ("Check the slaves' names, modes and pins.", "bus", "Bus"),
       ("Choose the INI file, connect each joint to a drive, and write: the simulation is "
        "replaced, the HAL files checked.", "hal", "LinuxCNC"),
@@ -16,7 +16,7 @@ TASKS = [
      "The machine runs lcec (lcec_conf and an XML file) and is to run on ecat instead. Work in a "
      "copy of its configuration folder: the original is the way back.",
      [("Read the bus: the slaves get ecat's proposal, the drives the cia402 profile.", "scan",
-       "Rescan the bus"),
+       "Read the bus"),
       ("Choose the machine's INI file (in the copy).", "ini", "Machine INI file..."),
       ("On the From lcec card, choose an ecat pin for every old pin (Use the suggestions), and "
        "add the lcec settings the configuration lacks.", "hal", "LinuxCNC"),
@@ -26,14 +26,14 @@ TASKS = [
     ("Changing a configuration that runs",
      "You edited HAL files, or the bus changed (a slave added, moved or replaced).",
      [("Open the machine's ethercat.yaml.", "open", "Open..."),
-      ("See what changed on the bus and what depends on it.", "update", "Update from bus"),
+      ("See what changed on the bus and what depends on it.", "update", "Update the file from the bus"),
       ("Check your HAL files against the configuration.", "hal", "LinuxCNC"),
       ("Write the files again; edits by hand are noticed first.", "hal", "LinuxCNC")]),
     ("Bringing up a new slave",
      "A device you have not used with ecat before.",
      [("Give it ESI files if you have them: they add PDO sets, DC modes and names.", "esi",
        "Choose ESI files..."),
-      ("Read the bus, and look at where the proposal comes from.", "scan", "Rescan the bus"),
+      ("Read the bus, and look at where the proposal comes from.", "scan", "Read the bus"),
       ("Check its process data, pins, sync and settings; for a drive the card Bringing it up "
        "says what is known, what is missing and what shows only on the workbench.", "bus", "Bus"),
       ("Run it on the workbench.", "test", "Run"),
@@ -43,7 +43,7 @@ TASKS = [
        "program sees it.", "status", "Diagnose")]),
     ("Using a slave by hand",
      "Reading and setting I/O, moving a drive, trying homing, with no LinuxCNC.",
-     [("Read the bus.", "scan", "Rescan the bus"),
+     [("Read the bus.", "scan", "Read the bus"),
       ("Start the workbench, pick the slave, set outputs or move a drive in small steps.", "test",
        "Workbench")]),
     ("Homing by the drive",
