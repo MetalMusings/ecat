@@ -139,6 +139,14 @@ QLabel[pill="green"], QLabel[pill="blue"], QLabel[pill="red"], QLabel[pill="ambe
 QLabel[pill="grey"] {{ border-radius: 9px; padding: 2px 9px; font-weight: 600; font-size: 11px; }}
 QLabel[box] {{ border: 1px solid {boxborder}; border-radius: 6px; padding: 6px 10px; color: {boxtext};
               background: {surface}; }}
+QLabel[bitcell] {{ border: 1px solid {boxborder}; border-radius: 4px; color: {text3};
+              background: {surface}; font-size: 10px; }}
+QLabel[bitcell="on"] {{ border: 1px solid {selborder}; background: {selbg}; color: {text1};
+              font-weight: 600; }}
+QLabel[bitcell="inv"] {{ border: 1px solid {amberborder}; background: {amberbg}; color: {ambertext};
+              font-weight: 600; }}
+QLabel[bitcell="bad"] {{ border: 1px solid {redborder}; background: {redbg}; color: {redtext};
+              font-weight: 600; }}
 QLabel[box="on"] {{ border: 1px solid {greentext}; background: {onbg}; color: {ontext}; font-weight: 600; }}
 QLabel[box="fault"] {{ border: 1px solid {redborder}; color: {redtext}; }}
 QLabel[box="fault-on"] {{ border: 1px solid {redtext}; background: {redbg}; color: {redtext};
@@ -1455,6 +1463,185 @@ class SettingPicker(QDialog):
         """The selected entries (a command among them is the user's choice: its warning shows)."""
         rows = sorted({i.row() for i in self.table.selectedIndexes()})
         return [self.rows[r] for r in rows]
+
+def split_text(split):
+    """A bit field's pins for its table cell: "16 neg-limit · 17 pos-limit"."""
+    return " · ".join("%d %s" % (i, p) for i, p in enumerate(split or []) if p)
+
+
+def bitfield_problems(names, taken=()):
+    """{bit: why} for names that cannot be pins: not a HAL name, the same name on two
+    bits, or a name another pin of the slave has (taken)."""
+    out, seen = {}, {}
+    for bit, name in sorted(names.items()):
+        if not name:
+            continue
+        if not config._NAME.match(name):
+            out[bit] = "not a pin name (letters, digits, - and _)"
+        elif name in seen:
+            out[bit] = "bit %d has this name too" % seen[name]
+            out.setdefault(seen[name], "bit %d has this name too" % bit)
+        elif name in taken:
+            out[bit] = "another pin of the slave has this name"
+        seen.setdefault(name, bit)
+    return out
+
+
+def bitfield_result(names, inverted, n):
+    """(split, invert) for an entry from {bit: name} and the inverted bits: split
+    lists bit 0 first, None for a bit without a pin, nothing after the last pin."""
+    split = [names.get(i) or None for i in range(n)]
+    while split and split[-1] is None:
+        split.pop()
+    invert = [names[i] for i in sorted(inverted) if names.get(i)]
+    return split, invert
+
+
+class BitCell(QLabel):
+    """One bit in the dialog's overview of the word; a click goes to its field."""
+
+    def __init__(self, bit, on_click):
+        super().__init__(str(bit))
+        self.bit, self.on_click = bit, on_click
+        self.setAlignment(Qt.AlignCenter)
+        self.setFixedSize(24, 24)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setProperty("bitcell", "off")
+
+    def mousePressEvent(self, e):
+        self.on_click(self.bit)
+
+
+class BitFieldDialog(QDialog):
+    """Naming the bit pins of an entry: a field per bit, an overview of the whole
+    word on top. Only the bits that get a name become pins."""
+
+    def __init__(self, parent, title, n, split=(), invert=(), prefix="", word=None,
+                 taken=(), suggest="bit"):
+        super().__init__(parent)
+        self.setWindowTitle("Bit pins - %s" % TITLE)
+        self.n, self.taken, self.suggest = n, set(taken), suggest
+        lay = QVBoxLayout(self)
+        lay.setSpacing(10)
+        lay.addWidget(label(title, "bigTitle", wrap=True))
+        lay.addWidget(label("Type a name for each bit that should be a pin; a bit left empty "
+                            "gets none. The pins are %s<name>." % prefix
+                            + (" The whole word stays as %s%s." % (prefix, word) if word else ""),
+                            "hint", wrap=True))
+        # the whole word, the highest bit first, a gap between the bytes
+        over = QHBoxLayout()
+        over.setSpacing(2)
+        self.cells = {}
+        for bit in range(n - 1, -1, -1):
+            c = BitCell(bit, self.go_to)
+            self.cells[bit] = c
+            over.addWidget(c)
+            if bit and bit % 8 == 0:
+                over.addSpacing(10)
+        over.addStretch(1)
+        lay.addLayout(over)
+        self.summary = label("", "hint", wrap=True)
+        lay.addWidget(self.summary)
+        # a field per bit: 0-15 on the left, 16-31 on the right
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(10)
+        grid.setVerticalSpacing(4)
+        self.fields, self.inverts = {}, {}
+        half = 16 if n > 16 else n
+        for bit in range(n):
+            col, row = (0, bit) if bit < half else (4, bit - half)
+            num = label("bit %d" % bit)
+            num.setFont(mono())
+            num.setMinimumWidth(48)
+            f = QLineEdit()
+            f.setPlaceholderText("no pin")
+            f.setFont(mono())
+            f.setMinimumWidth(170)
+            f.textChanged.connect(self.changed)
+            inv = QCheckBox("invert")
+            inv.setToolTip("Invert this pin: a normally closed switch then reads 0 when it is "
+                           "open")
+            inv.toggled.connect(self.changed)
+            grid.addWidget(num, row, col)
+            grid.addWidget(f, row, col + 1)
+            grid.addWidget(inv, row, col + 2)
+            self.fields[bit], self.inverts[bit] = f, inv
+        if n > 16:
+            grid.setColumnMinimumWidth(3, 24)
+        lay.addLayout(grid)
+        self.problem = label("", "problemText", wrap=True)
+        lay.addWidget(self.problem)
+        buttons = QHBoxLayout()
+        every = QPushButton("Name every bit")
+        every.setToolTip("Give every bit without a name one: %s-0, %s-1 ..." % (suggest, suggest))
+        every.clicked.connect(self.name_every)
+        buttons.addWidget(every)
+        clear = QPushButton("Clear all")
+        clear.clicked.connect(self.clear_all)
+        buttons.addWidget(clear)
+        buttons.addStretch(1)
+        cancel = QPushButton("Cancel")
+        cancel.clicked.connect(self.reject)
+        buttons.addWidget(cancel)
+        self.ok = QPushButton("Use these pins")
+        self.ok.setObjectName("primary")
+        self.ok.setDefault(True)
+        self.ok.clicked.connect(self.accept)
+        buttons.addWidget(self.ok)
+        lay.addLayout(buttons)
+        inverted = set(invert or ())
+        for bit, name in enumerate(split or ()):
+            if bit < n and name:
+                self.fields[bit].setText(name)
+                self.inverts[bit].setChecked(name in inverted)
+        self.changed()
+        first = next((b for b in range(n) if not self.fields[b].text()), 0)
+        self.fields[first].setFocus()
+
+    def names(self):
+        return {b: f.text().strip() for b, f in self.fields.items() if f.text().strip()}
+
+    def result(self):
+        """(split, invert) as the entry takes them."""
+        return bitfield_result(self.names(), {b for b, c in self.inverts.items() if c.isChecked()},
+                               self.n)
+
+    def changed(self, *_):
+        names = self.names()
+        bad = bitfield_problems(names, self.taken)
+        for bit, c in self.cells.items():
+            name = names.get(bit)
+            state = "bad" if bit in bad else "inv" if name and self.inverts[bit].isChecked() \
+                else "on" if name else "off"
+            if c.property("bitcell") != state:
+                c.setProperty("bitcell", state)
+                restyle(c)
+            c.setToolTip("bit %d: %s%s" % (bit, name or "no pin",
+                                           " (inverted)" if state == "inv" else ""))
+            self.inverts[bit].setEnabled(bool(name))
+        mask = sum(1 << b for b in names)
+        self.summary.setText("%d of %d bits have a pin%s; mask 0x%0*X" % (
+            len(names), self.n, ": bits " + ", ".join(map(str, sorted(names))) if names else "",
+            max(2, (self.n + 3) // 4), mask))
+        self.problem.setText("\n".join("bit %d: %s" % (b, why) for b, why in sorted(bad.items())))
+        self.problem.setVisible(bool(bad))
+        self.ok.setEnabled(not bad)
+
+    def go_to(self, bit):
+        self.fields[bit].setFocus()
+        self.fields[bit].selectAll()
+
+    def name_every(self):
+        for bit, f in self.fields.items():
+            if not f.text().strip():
+                f.setText("%s-%d" % (self.suggest, bit))
+
+    def clear_all(self):
+        for f in self.fields.values():
+            f.clear()
+        for c in self.inverts.values():
+            c.setChecked(False)
+
 
 class ObjectDelegate(QStyledItemDelegate):
     """Settings' Object cell: completes from the dictionary."""
@@ -3186,14 +3373,12 @@ class SlaveView(QWidget):
                                                "to go there)") if "split" in e else None))
         self.pd.setItem(r, self.SCALE, item(e.get("scale", ""), editable=not fixed))
         self.pd.setItem(r, self.OFFSET, item(e.get("offset", ""), editable=not fixed))
-        self.pd.setItem(r, self.SPLIT, item(", ".join(p or "" for p in e.get("split", [])),
-                                            editable=not fixed and split_ok,
-                                            tip="One pin per bit, from bit 0, comma separated; "
-                                                "leave a bit empty to give it no pin"
-                                                + ("\n\n" + ", ".join(p or "-" for p in
-                                                                       e.get("split", []))
-                                                   if "split" in e else "")))
-        self.pd.setItem(r, self.INVERT, item(self._invert_text(e), editable=not fixed,
+        self.pd.setItem(r, self.SPLIT, item(split_text(e.get("split")), editable=False,
+                                            font=mono(),
+                                            tip=("Double-click to name the bit pins"
+                                                 if not fixed and split_ok else None)))
+        self.pd.setItem(r, self.INVERT, item(self._invert_text(e),
+                                             editable=not fixed and "split" not in e,
                                              tip="A normally closed switch reads 1 when it is "
                                                  "open: invert the pin so that it reads 0 then. "
                                                  "A bit pin: yes. A bit field: the names of "
@@ -3463,6 +3648,10 @@ class SlaveView(QWidget):
             else:
                 e.pop("split", None)
             self._keep_inverted_names(e)
+            self.loading = True
+            it.setText(split_text(e.get("split")))
+            self.pd.item(row, self.INVERT).setText(self._invert_text(e))
+            self.loading = False
         elif col == self.INVERT:
             if "pin" in e and "split" not in e:
                 if text.lower() in ("yes", "y", "true", "1") and e.get("hal-type") == "bool":
@@ -3502,21 +3691,78 @@ class SlaveView(QWidget):
                 e.pop("invert", None)
 
     def pd_double_clicked(self, row, col):
-        """A bit field has no pin name of its own: go to its bit pins instead."""
-        if col != self.PIN or row >= len(self.pd_rows):
+        """The bit pins (and a bit field's pin and invert cells) open the dialog."""
+        if row >= len(self.pd_rows):
             return
-        if "split" in self._entry(row) and "pin" not in self._entry(row):
-            self.pd.setColumnHidden(self.SPLIT, False)
-            self.pd.setCurrentCell(row, self.SPLIT)
-            self.pd.editItem(self.pd.item(row, self.SPLIT))
+        e = self._entry(row)
+        if e.get("use") in ("profile", "gap"):
+            return
+        if col in (self.SPLIT, self.INVERT) and "split" in e or \
+                col == self.SPLIT and self._editable(self.pd_rows[row][0], e)[1] or \
+                col == self.PIN and "split" in e and "pin" not in e:
+            self.edit_bits(row)
+
+    def edit_bits(self, row, suggest=None):
+        """The bit pins dialog for a row; True if pins were taken."""
+        e = self._entry(row)
+        n = min(int(e.get("bits") or 0), 32)
+        if n < 2:
+            self.win.status("A bit field needs an entry of more than one bit")
+            return False
+        s = self.win.session.slave(self.position)
+        taken = set()
+        for d in (s.get("process-data") or {}).values():
+            for pdo in d or []:
+                for o in pdo.get("entries") or []:
+                    if o is e:
+                        continue
+                    taken.add(o.get("pin"))
+                    taken.update(o.get("split") or [])
+        taken.discard(None)
+        try:
+            index, sub = config.parse_obj(e.get("object"))
+            name = self.win.session.object_name(self.position, index, sub) or ""
+        except ValueError:
+            name = ""
+        # an input's word pin stays beside its bit pins
+        word = e.get("pin") if self.pd_rows[row][0] == "inputs" else None
+        dlg = BitFieldDialog(self, "Bit pins of %s %s (%d bits)" % (e.get("object"), name, n), n,
+                             e.get("split") or (), e.get("invert") if isinstance(e.get("invert"), list)
+                             else (), "%s." % s.get("name"), word, taken,
+                             suggest or (e.get("pin") or "bit"))
+        if dlg.exec_() != QDialog.Accepted:
+            return False
+        split, invert = dlg.result()
+        if split:
+            e["split"] = split
+        else:
+            e.pop("split", None)
+        if invert:
+            e["invert"] = invert
+        elif isinstance(e.get("invert"), list) or "split" in e:
+            e.pop("invert", None)
+        self.loading = True
+        self.pd.item(row, self.SPLIT).setText(split_text(e.get("split")))
+        self.pd.item(row, self.INVERT).setText(self._invert_text(e))
+        self.loading = False
+        self._refresh_row(row, e)
+        self.fit_pd_columns()
+        self.win.changed()
+        return True
 
     def _refresh_row(self, row, e):
         self.loading = True
         self.pd.item(row, self.USE).setText(self._use(e))
         pin_item = self.pd.item(row, self.PIN)
-        split_item = self.pd.item(row, self.SPLIT)
-        for it, on in zip((pin_item, split_item), self._editable(self.pd_rows[row][0], e)):
-            it.setFlags(it.flags() | Qt.ItemIsEditable if on else it.flags() & ~Qt.ItemIsEditable)
+        on = self._editable(self.pd_rows[row][0], e)[0]
+        pin_item.setFlags(pin_item.flags() | Qt.ItemIsEditable if on else
+                          pin_item.flags() & ~Qt.ItemIsEditable)
+        # the bit pins are named in the dialog (double-click), never typed in the cell;
+        # the invert cell is typed only for a single pin
+        inv = self.pd.item(row, self.INVERT)
+        if inv is not None:
+            inv.setFlags(inv.flags() & ~Qt.ItemIsEditable if "split" in e else
+                         inv.flags() | Qt.ItemIsEditable)
         box = self.pd.cellWidget(row, self.HALTYPE)
         if box:
             box.blockSignals(True)
@@ -3568,18 +3814,22 @@ class SlaveView(QWidget):
                 self._refresh_row(row, e)
                 self.win.changed()
                 return
-            # one bit pin per bit, named <pin>-0, <pin>-1 ... (rename them in the Bit pins column)
+            # the bit pins dialog: the names the user gives; cancel keeps the pin
             n = min(int(e.get("bits") or 0), 32)
             if n < 2:
                 self.win.status("A bit field needs an entry of more than one bit")
                 self._refresh_row(row, e)
                 return
+            saved = {k: e[k] for k in ("pin", "hal-type", "scale", "offset", "invert") if k in e}
             base = e.pop("pin")
             for k in ("hal-type", "scale", "offset", "invert"):
                 e.pop(k, None)
-            e["split"] = ["%s-%d" % (base, i) for i in range(n)]
+            if not self.edit_bits(row, suggest=base) or "split" not in e:
+                e.update(saved)         # cancelled, or no bit named: as it was
+                e.pop("split", None)
+                self._refresh_row(row, e)
+                return
             self.loading = True
-            self.pd.item(row, self.SPLIT).setText(", ".join(e["split"]))
             self.pd.item(row, self.PIN).setText("")
             self.pd.item(row, self.SCALE).setText("")
             self.pd.item(row, self.OFFSET).setText("")

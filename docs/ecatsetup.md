@@ -270,23 +270,33 @@ Choosing a slave shows:
   small window. Clear
   a pin name to map an entry without a pin; entries the profile handles
   are marked as such and get no pin. An entry of several bits, such as a
-  drive's digital inputs (`0x60FD`), can get one `bit` pin per bit:
-  choose *bit field* in the HAL type list. The pins are named
-  `<pin>-0`, `<pin>-1`...; rename them, or leave a name empty to give a
-  bit no pin, in the *Bit pins* column (double-click the empty *HAL pin*
-  cell of the row to go there). Choosing a type again gives back one
-  pin. An input can have both: keep its pin (a `uint` or `sint`, the whole
-  word) and type the bit pins' names in the *Bit pins* column beside it, as
-  for a drive's digital inputs where HAL uses the word and some bits;
-  *bit field* in the type list then keeps the bits only. An output has one
-  or the other, since both would write the same bits.
+  drive's digital inputs (`0x60FD`), can get `bit` pins: choose *bit
+  field* in the HAL type list, or double-click the *Bit pins* cell. The
+  **Bit pins** dialog has a field per bit (bits 0-15 on the left, 16-31 on
+  the right): type a name where a bit should be a pin and leave the rest
+  empty. Above the fields the whole word is drawn, the highest bit first
+  and a gap between the bytes: a named bit is blue, an inverted one amber,
+  a name that cannot be used (two bits with one name, a name another pin of
+  the slave has, a character HAL does not take) red, and a click on a bit
+  goes to its field; under it, which bits have a pin and their mask
+  (`0x00070000`). *Name every bit* fills the empty fields with
+  `<pin>-0`, `<pin>-1` ...; *Clear all* empties them; each named bit has an
+  *invert* box. *Cancel* after choosing *bit field* leaves the pin as it
+  was. The *Bit pins* column then shows the named bits (`16 neg-limit ·
+  17 pos-limit · 18 home`). Choosing a type again gives back one pin. An
+  input can have both: keep its pin (a `uint` or `sint`, the whole word)
+  and name the bits in the dialog (double-click *Bit pins*), as for a
+  drive's digital inputs where HAL uses the word and some bits; *bit
+  field* in the type list then keeps the bits only. An output has one or
+  the other, since both would write the same bits.
   An object listed several times in one PDO is oversampling: several
   samples of a value in one cycle (Beckhoff's MO1008, an EL5101's "4
   Samples Counter value"). Each sample is its own row with its own pin,
   `counter-value-0`, `counter-value-1` ..., in the order of the cycle's
   samples. The *Invert* column makes a bit pin the opposite of the bit (`yes`
-  for a bit pin, the names of the bit pins for a bit field), for normally
-  closed switches such as an E-stop: no `not` is needed in HAL.
+  for a bit pin; for a bit field the names of the inverted bit pins, set
+  in the dialog), for normally closed switches such as an E-stop: no
+  `not` is needed in HAL.
   The order is: the profile, then its choices (for a drive the mode and the
   modes it may switch to; for a modular device what its channels are used
   for), then the PDOs these need. The mode choices say it themselves: a mode

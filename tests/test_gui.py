@@ -42,6 +42,9 @@ try:
     from ecatsetup import gui as _gui
     _gui.MainWindow.processes = staticmethod(lambda: (None, False))
     _gui.TroubleshootPage.AUTO_EXAMINE = False      # examining waits 2 s; tests press Examine
+    # the bit pins dialog is modal: unless a test says otherwise it names every bit and is
+    # taken (as choosing "bit field" did before the dialog)
+    _gui.BitFieldDialog.exec_ = lambda self: (self.name_every(), _gui.QDialog.Accepted)[1]
 except ImportError:
     pass
 
@@ -499,7 +502,7 @@ class TestWindow(WindowBase):
                    and (page._entry(r).get("bits") or 0) >= 8)
         e = page._entry(row)
         base = e["pin"]
-        self.assertTrue(page.pd.item(row, page.SPLIT).flags() & gui.Qt.ItemIsEditable)
+        self.assertTrue(page._editable("inputs", e)[1])       # bits may go beside the word
         page.pd.item(row, page.SPLIT).setText(", , b2")
         self.assertEqual(e["split"], [None, None, "b2"])
         self.assertEqual(e["pin"], base)                 # the word stays
@@ -559,17 +562,22 @@ class TestWindow(WindowBase):
                    and (page._entry(r).get("bits") or 0) >= 8)
         page.pd.cellWidget(row, page.HALTYPE).setCurrentText(page.BIT_FIELD)
         split = page.pd.item(row, page.SPLIT)
-        self.assertTrue(split.flags() & gui.Qt.ItemIsEditable)
+        self.assertFalse(split.flags() & gui.Qt.ItemIsEditable)     # named in the dialog
         self.assertFalse(page.pd.item(row, page.PIN).flags() & gui.Qt.ItemIsEditable)
         self.assertLess(page.pd.columnWidth(page.SPLIT), 600)    # not as wide as all the names
         hdr = page.pd.horizontalHeader()
         self.assertEqual(hdr.sectionResizeMode(page.SPLIT), gui.QHeaderView.Interactive)  # draggable
         self.assertTrue(all(page.pd.columnWidth(c) <= 280 for c in range(page.pd.columnCount())
                             if c != page.PIN))
-        page.pd_double_clicked(row, page.PIN)                    # takes you to the bit pins
-        self.assertEqual(page.pd.currentColumn(), page.SPLIT)
-        split.setText("lamp, valve, torch, spare")
+        def answer(dlg):
+            dlg.clear_all()
+            for bit, name in enumerate(("lamp", "valve", "torch", "spare")):
+                dlg.fields[bit].setText(name)
+            return gui.QDialog.Accepted
+        with mock.patch.object(gui.BitFieldDialog, "exec_", answer):
+            page.pd_double_clicked(row, page.PIN)                # the pin cell opens the dialog
         self.assertEqual(page._entry(row)["split"], ["lamp", "valve", "torch", "spare"])
+        self.assertEqual(split.text(), "0 lamp · 1 valve · 2 torch · 3 spare")
 
     def test_still_to_connect_can_invert_a_bit_pin(self):
         from PyQt5.QtWidgets import QCheckBox
@@ -921,6 +929,72 @@ class TestWindow(WindowBase):
         self.assertIs(e["invert"], True)
         page.pd.cellWidget(row, page.HALTYPE).setCurrentText("uint")
         self.assertNotIn("invert", e)
+
+    def test_the_bit_pins_dialog(self):
+        # names per bit, the word's overview, a duplicate or a taken name stops it
+        self.assertEqual(gui.bitfield_result({16: "neg", 18: "home"}, {18, 3}, 32),
+                         ([None] * 16 + ["neg", None, "home"], ["home"]))
+        self.assertEqual(gui.bitfield_result({}, set(), 8), ([], []))
+        bad = gui.bitfield_problems({0: "a", 3: "a", 5: "x y", 6: "word"}, {"word"})
+        self.assertEqual(sorted(bad), [0, 3, 5, 6])
+        self.assertEqual(gui.split_text([None, "a", None, "b"]), "1 a · 3 b")
+        dlg = gui.BitFieldDialog(None, "t", 32, [None] * 16 + ["neg", "pos"], ["pos"], "x.",
+                                 "word", {"word"}, "in")
+        try:
+            self.assertEqual(dlg.cells[16].property("bitcell"), "on")
+            self.assertEqual(dlg.cells[17].property("bitcell"), "inv")
+            self.assertEqual(dlg.cells[0].property("bitcell"), "off")
+            self.assertTrue(dlg.inverts[17].isChecked())
+            self.assertFalse(dlg.inverts[0].isEnabled())       # nothing to invert without a name
+            self.assertIn("mask 0x00030000", dlg.summary.text())
+            dlg.fields[2].setText("neg")                       # the same name twice
+            self.assertFalse(dlg.ok.isEnabled())
+            self.assertEqual(dlg.cells[2].property("bitcell"), "bad")
+            dlg.fields[2].setText("word")                      # the word pin's name
+            self.assertFalse(dlg.ok.isEnabled())
+            dlg.fields[2].setText("home")
+            self.assertTrue(dlg.ok.isEnabled())
+            dlg.cells[20].mousePressEvent(None)                # the overview goes to the field
+            self.assertTrue(dlg.fields[20].hasFocus() or dlg.focusWidget() is dlg.fields[20])
+            dlg.fields[17].clear()                             # an emptied bit: no pin, no invert
+            self.assertEqual(dlg.result(), ([None, None, "home"] + [None] * 13 + ["neg"], []))
+            dlg.name_every()
+            self.assertEqual(dlg.result()[0][5], "in-5")
+        finally:
+            dlg.deleteLater()
+
+    def test_bit_pins_beside_an_inputs_word_and_cancel(self):
+        w = self.window()
+        w.select_slave(0)
+        page = w.slave_page
+        row = next(r for r in range(page.pd.rowCount())
+                   if page.pd_rows[r][0] == "inputs"
+                   and page.pd.item(r, page.PIN).flags() & gui.Qt.ItemIsEditable
+                   and page.pd.item(r, page.PIN).text()
+                   and page._entry(r).get("hal-type") in ("uint", "sint")
+                   and (page._entry(r).get("bits") or 0) >= 8)
+        e = page._entry(row)
+        base = e["pin"]
+
+        def answer(dlg):
+            dlg.fields[2].setText("b2")
+            dlg.inverts[2].setChecked(True)
+            return gui.QDialog.Accepted
+        with mock.patch.object(gui.BitFieldDialog, "exec_", answer):
+            page.pd_double_clicked(row, page.SPLIT)
+        self.assertEqual((e["pin"], e["split"], e["invert"]), (base, [None, None, "b2"], ["b2"]))
+        self.assertEqual(page.pd.item(row, page.INVERT).text(), "b2")
+        # choosing bit field and cancelling the dialog: the pin stays as it was
+        row2 = next(r for r in range(page.pd.rowCount()) if r != row
+                    and page.pd.item(r, page.PIN).flags() & gui.Qt.ItemIsEditable
+                    and page.pd.item(r, page.PIN).text() and "split" not in page._entry(r)
+                    and (page._entry(r).get("bits") or 0) >= 8)
+        e2 = page._entry(row2)
+        before = dict(e2)
+        with mock.patch.object(gui.BitFieldDialog, "exec_", lambda dlg: gui.QDialog.Rejected):
+            page.pd.cellWidget(row2, page.HALTYPE).setCurrentText(page.BIT_FIELD)
+        self.assertEqual(e2, before)
+        self.assertEqual(page.pd.cellWidget(row2, page.HALTYPE).currentText(), e2["hal-type"])
 
     def test_a_one_bit_entry_cannot_become_a_bit_field(self):
         w = self.window()
