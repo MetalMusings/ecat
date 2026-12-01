@@ -29,21 +29,41 @@ class TestRead(unittest.TestCase):
         self.assertEqual(switches.state(0xFFFF0000), {"home": False, "negative": False, "positive": False})
 
     def test_a_bit_field(self):
-        # 0x60FD as a bit field (the user, 2026-11-28): each switch from its bit's own pin
+        # 0x60FD as a bit field (the user, 2026-11-28): a box per named bit, from its pin
         e = {"object": "0x60FD:00", "bits": 32, "type": "UDINT",
-             "split": ["neg", "", "home"] + [""] * 17 + ["in5"]}
+             "split": ["neg", "", "home"] + [""] * 17 + ["in5"], "invert": ["in5"]}
         s = dict(ECT60, **{"process-data": {"inputs": [{"pdo": "0x1A00", "entries": [e]}]}})
         self.assertIsNone(switches.input_pin(s))
-        self.assertEqual(switches.sources(s), {"home": ("home", None), "negative": ("neg", None)})
-        pins = {"home": "TRUE", "neg": "FALSE"}
-        self.assertEqual(switches.read(switches.sources(s), pins.get), {"home": True, "negative": False})
-        self.assertEqual(switches.read(switches.sources(s), {}.get), {})
-        # the whole object's pin: the bits of its value
-        src = switches.sources(ECT60)
-        self.assertEqual(src["home"], ("digital-inputs", 2))
-        self.assertEqual(switches.read(src, {"digital-inputs": "0x00100004"}.get),
-                         {"home": True, "negative": False, "positive": False})
-        self.assertEqual(switches.sources(dict(ECT60, **{"process-data": {}})), {})
+        boxes = switches.boxes(s)
+        self.assertEqual([(b.bit, b.text, b.pin, b.shift, b.kind) for b in boxes],
+                         [(0, "neg", "neg", None, None), (2, "home", "home", None, None),
+                          (20, "in5", "in5", None, None)])
+        pins = {"home": "TRUE", "neg": "FALSE", "in5": "FALSE"}
+        # an inverted pin is shown as the drive sees it
+        self.assertEqual(switches.read(boxes, pins.get), {0: False, 2: True, 20: True})
+        self.assertEqual(switches.read(boxes, {}.get), {})
+        # the whole object's pin: the standard's three switches, from the bits of its value
+        boxes = switches.boxes(ECT60)
+        self.assertEqual([(b.bit, b.kind, b.text) for b in boxes],
+                         [(2, "home", "Home switch"), (0, "negative", "Negative limit switch"),
+                          (1, "positive", "Positive limit switch")])
+        self.assertEqual(switches.read(boxes, {"digital-inputs": "0x00100004"}.get),
+                         {2: True, 0: False, 1: False})
+        self.assertEqual(switches.boxes(dict(ECT60, **{"process-data": {}})), [])
+
+    def test_bit_pins_beside_the_word_pin_are_followed(self):
+        # the Lichuan CL3-E57H: 0x60FD's words swapped, the switches on bits 16 to 18,
+        # named as bit pins beside the word pin (2026-12-01)
+        e = {"object": "0x60FD:00", "bits": 32, "type": "UDINT", "pin": "digital-inputs",
+             "split": [""] * 16 + ["neg-limit", "pos-limit", "home"], "invert": ["home"]}
+        s = dict(ECT60, **{"process-data": {"inputs": [{"pdo": "0x1A00", "entries": [e]}]}})
+        boxes = switches.boxes(s)
+        self.assertEqual([(b.bit, b.text, b.pin, b.shift) for b in boxes],
+                         [(16, "neg-limit", "digital-inputs", 16), (17, "pos-limit", "digital-inputs", 17),
+                          (18, "home", "digital-inputs", 18)])
+        # read from the word pin, so as the drive sees it, whatever the bit pin's invert
+        self.assertEqual(switches.read(boxes, {"digital-inputs": "0x00050003"}.get),
+                         {16: True, 17: False, 18: True})
 
     def test_needed_by_the_method(self):
         s = dict(ECT60)

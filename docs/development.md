@@ -4714,12 +4714,12 @@ measured again: none, turn-around 2. The user: "convinced".
 
 ## Drives that do not follow CiA 402 (discussion 2026-12-01, for the future)
 
-Not decided and not built: a note of a discussion with the user, started by the Lichuan
-CL3-E57H, whose `0x60FD` has its 16-bit words the other way round (negative limit,
-positive limit and home switch on bits 16, 17 and 18 instead of 0, 1 and 2; measured by
-a forum user, see `ecatsetup/devices/lichuan-cl3.yaml`). The question: how far ecat
-should go for a drive that deviates from the standard, and where each kind of fix
-belongs.
+Not decided and not built, except level 1's Switches card: a note of a discussion with
+the user, started by the Lichuan CL3-E57H, whose `0x60FD` has its 16-bit words the other
+way round (negative limit, positive limit and home switch on bits 16, 17 and 18 instead
+of 0, 1 and 2; measured by a forum user, see `ecatsetup/devices/lichuan-cl3.yaml`). The
+question: how far ecat should go for a drive that deviates from the standard, and where
+each kind of fix belongs.
 
 ### The user's starting point
 
@@ -4735,9 +4735,9 @@ was mentioned as a possible middle way.
    the object; only which bits LinuxCNC reads changes. Bit pins on the right bits solve
    it (the Bit pins dialog, 0.28.1). Worse layouts can be remapped in HAL with
    LinuxCNC's own `bitslice` and `weighted_sum`, so no component of our own is needed.
-   In the window only the Switches card assumes bits 0 to 2; proposed: it follows the
-   slave's own bit pins on `0x60FD` when there are any (agreed by the user as the level
-   1 change; not built yet).
+   In the window only the Switches card assumed bits 0 to 2; it now follows the
+   slave's own bit pins on `0x60FD` when there are any (the level 1 change, agreed by
+   the user and built 2026-12-01; `switches.boxes`).
 2. **The data of an object is represented wrongly** (a 32-bit position with its words
    swapped, a wrong sign). Bit pins cannot fix it, and an object the profile owns
    (`0x6064`, `0x607A`) never reaches HAL. Possible fix: a general per-entry key in the

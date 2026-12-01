@@ -6029,27 +6029,26 @@ class RecordingPlot(QWidget):
 
 
 class SwitchCard(Card):
-    """A drive's home and limit switches as it sees them: the three bits of 0x60FD
-    the standard gives them, live during the workbench. Nothing moves. Which input
-    is which, and its polarity, is the maker's own: set under Settings, watched as
-    pins or on the SDO card."""
+    """A drive's home and limit switches as it sees them, live during the workbench:
+    the three bits of 0x60FD the standard gives them, or, when the slave names bits
+    of 0x60FD as pins, those bits (a drive with its switches elsewhere). Nothing
+    moves. Which input is which, and its polarity, is the maker's own: set under
+    Settings, watched as pins or on the SDO card."""
+
+    PER_ROW = 8
 
     def __init__(self, win):
         super().__init__("Switches", "The drive's home and limit switches as it sees them "
-                         "(0x60FD bits 0 to 2, as the standard has them), live. Nothing moves.")
+                         "(0x60FD, or its bit pins), live. Nothing moves.")
         self.win = win
         self.slave = None
-        lamps = QHBoxLayout()
-        self.lamps = {}
-        for kind, bit, text in switches.FUNCTIONS:
-            box = QLabel(text[0].upper() + text[1:])
-            box.setProperty("box", "off")
-            box.setAlignment(Qt.AlignCenter)
-            box.setToolTip("0x60FD bit %d: lit while the drive sees the %s" % (bit, text))
-            lamps.addWidget(box)
-            self.lamps[kind] = box
-        lamps.addStretch(1)
-        self.add(lamps)
+        self.boxes = []
+        self.lamps = {}         # 0x60FD bit -> its box
+        holder = QWidget()
+        self.grid = QGridLayout(holder)
+        self.grid.setContentsMargins(0, 0, 0, 0)
+        self.grid.setAlignment(Qt.AlignLeft)
+        self.add(holder)
         self.hint = label("", "hint", wrap=True)
         self.add(self.hint)
         self.missing = label("", "hint", wrap=True)
@@ -6067,32 +6066,53 @@ class SwitchCard(Card):
         if self.slave is not None:
             self.win.test_page.watch_sdo(self.slave.get("position"), 0x60FD, 0)
 
+    def _make_lamps(self, boxes):
+        for box in self.lamps.values():
+            self.grid.removeWidget(box)
+            box.deleteLater()
+        self.lamps = {}
+        standard = {bit: text for _, bit, text in switches.FUNCTIONS}
+        for n, b in enumerate(boxes):
+            box = QLabel(b.text)
+            box.setProperty("box", "off")
+            box.setAlignment(Qt.AlignCenter)
+            if b.kind:
+                tip = "0x60FD bit %d: lit while the drive sees the %s" % (b.bit, switches.TEXT[b.kind])
+            else:
+                tip = "0x60FD bit %d, pin %s: lit while the drive sees that input on" % (b.bit, b.text)
+                if b.bit in standard:
+                    tip += " (the standard's %s)" % standard[b.bit]
+            box.setToolTip(tip)
+            self.grid.addWidget(box, n // self.PER_ROW, n % self.PER_ROW)
+            self.lamps[b.bit] = box
+
     def show_drive(self, slave):
         self.slave = slave
-        src = switches.sources(slave)
-        has = bool(src)
+        self.boxes = switches.boxes(slave)
+        self._make_lamps(self.boxes)
+        has = bool(self.boxes)
+        own = has and switches.entry(slave).get("split")
         self.hint.setVisible(has)
-        for kind, box in self.lamps.items():
-            box.setVisible(kind in src)
         self.missing.setVisible(not has)
         self.watch_button.setVisible(not has)
-        if has:
-            text = ""
-        elif switches.entry(slave) is not None:
-            text = ("0x60FD (Digital inputs) is a bit field without pins for bits 0 to 2: name "
-                    "them on the drive's page (Process data), or watch it by SDO.")
-        else:
-            text = ("0x60FD (Digital inputs) is not in the drive's process data, or has no pin: "
-                    "add it on the drive's page (Process data), or watch it by SDO.")
-        self.missing.setText(text)
+        self.missing.setText("" if has else
+                             "0x60FD (Digital inputs) is not in the drive's process data, or has no "
+                             "pin: add it on the drive's page (Process data), or watch it by SDO.")
         need = switches.needed(slave) if slave else []
-        self.hint.setText(
-            "A box changes colour (green) while the drive sees that switch pressed: press the "
-            "home switch and the Home switch box lights up, let go and it turns grey again.%s "
-            "If it stays grey, the drive's settings decide which input is the home switch "
-            "(its manual, under digital inputs; set it under Settings)."
-            % (" The homing method chosen needs the %s." % " and the ".join(switches.TEXT[k] for k in need)
-               if need else ""))
+        needs = (" The homing method chosen needs the %s." % " and the ".join(switches.TEXT[k] for k in need)
+                 if need else "")
+        if own:
+            self.hint.setText(
+                "A box per bit of 0x60FD that has a pin (Process data), named after its pin: it "
+                "changes colour (green) while the drive sees that input on.%s If a switch's box "
+                "stays grey, the drive's settings decide which input it is (its manual, under "
+                "digital inputs; set it under Settings)." % needs)
+        else:
+            self.hint.setText(
+                "A box changes colour (green) while the drive sees that switch pressed: press the "
+                "home switch and the Home switch box lights up, let go and it turns grey again.%s "
+                "If it stays grey, the drive's settings decide which input is the home switch "
+                "(its manual, under digital inputs; set it under Settings)." % needs)
 
     @staticmethod
     def _light(box, on):
@@ -6104,8 +6124,8 @@ class SwitchCard(Card):
     def update_values(self, v):
         if self.slave is None:
             return
-        for kind, on in switches.read(switches.sources(self.slave), v).items():
-            self._light(self.lamps[kind], on)
+        for bit, on in switches.read(self.boxes, v).items():
+            self._light(self.lamps[bit], on)
 
 
 class ResponseCard(Card):

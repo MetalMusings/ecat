@@ -1445,9 +1445,13 @@ drive), as a box each that is grey when off and green when on. It says which
 switches the homing method chosen needs. Nothing moves: the drive is not
 enabled.
 
-`0x60FD` may be one pin or a bit field (a pin per input): with a bit
-field, each box follows the pin of its bit, and a bit without a pin has no
-box.
+When bits of `0x60FD` are named as bit pins (*Bit pins* on *Process
+data*), the card follows them instead: a box per named bit, with the pin's
+name, whichever bit it is. A drive that has its switches on other bits than
+the standard's (the Lichuan CL3-E57H has them on bits 16, 17 and 18) is
+shown right once those bits are named. A bit without a pin has no box. The
+boxes show the bits as the drive sees them, also for a pin that is inverted
+for LinuxCNC.
 
 A box changes colour (green) while the drive sees that switch pressed:
 press the home switch and the *Home switch* box lights up, let go and it

@@ -1875,26 +1875,38 @@ class TestWindow(WindowBase):
         pins = {"digital-inputs": "0x00030000"}
         card.update_values(lambda n: pins.get(n))
         # a box per switch of the standard, grey when off and green when on, live
-        self.assertEqual([card.lamps[k].property("box") for k in ("home", "negative", "positive")],
-                         ["off", "off", "off"])
+        self.assertEqual([card.lamps[b].property("box") for b in (2, 0, 1)], ["off", "off", "off"])
+        self.assertEqual([card.lamps[b].text() for b in (2, 0, 1)],
+                         ["Home switch", "Negative limit switch", "Positive limit switch"])
         pins["digital-inputs"] = "0x00130004"           # the home switch on IN5, pressed
         card.update_values(lambda n: pins.get(n))
-        self.assertEqual(card.lamps["home"].property("box"), "on")
-        self.assertEqual(card.lamps["negative"].property("box"), "off")
+        self.assertEqual(card.lamps[2].property("box"), "on")
+        self.assertEqual(card.lamps[0].property("box"), "off")
         self.assertFalse(hasattr(card, "input_boxes") or hasattr(card, "start"))
-        # 0x60FD as a bit field: the boxes of the bits that have pins, from those pins
+        # 0x60FD as a bit field: a box per bit that has a pin, named after it, from that pin
         bf = {"object": "0x60FD:00", "bits": 32, "type": "UDINT", "split": ["", "", "home-sw"]}
         card.show_drive(dict(slave, **{"process-data": {"inputs": [{"pdo": "0x1A00", "entries": [bf]}]}}))
         self.assertTrue(card.missing.isHidden())
-        self.assertFalse(card.lamps["home"].isHidden())
-        self.assertTrue(card.lamps["negative"].isHidden())
+        self.assertEqual(sorted(card.lamps), [2])
+        self.assertEqual(card.lamps[2].text(), "home-sw")
+        self.assertIn("named after its pin", card.hint.text())
         card.update_values({"home-sw": "FALSE"}.get)
-        self.assertEqual(card.lamps["home"].property("box"), "off")
+        self.assertEqual(card.lamps[2].property("box"), "off")
         card.update_values({"home-sw": "TRUE"}.get)
-        self.assertEqual(card.lamps["home"].property("box"), "on")
+        self.assertEqual(card.lamps[2].property("box"), "on")
+        # bit pins beside the word pin (a drive with its switches on bits 16 to 18): the
+        # boxes follow the bit pins, read from the word pin
+        lc = dict(bf, pin="digital-inputs", split=[""] * 16 + ["neg-limit", "pos-limit", "home"])
+        card.show_drive(dict(slave, **{"process-data": {"inputs": [{"pdo": "0x1A00", "entries": [lc]}]}}))
+        self.assertEqual([card.lamps[b].text() for b in (16, 17, 18)], ["neg-limit", "pos-limit", "home"])
+        self.assertEqual(sorted(card.lamps), [16, 17, 18])
+        card.update_values({"digital-inputs": "0x00040000"}.get)
+        self.assertEqual([card.lamps[b].property("box") for b in (16, 17, 18)], ["off", "off", "on"])
+        # a bit field without a named bit: nothing to show
         card.show_drive(dict(slave, **{"process-data": {"inputs": [{"pdo": "0x1A00", "entries": [
             dict(bf, split=[""] * 32)]}]}}))
-        self.assertIn("bit field", card.missing.text())
+        self.assertFalse(card.missing.isHidden())
+        self.assertEqual(card.lamps, {})
         # without 0x60FD in the process data: what to do, and watching it by SDO
         card.show_drive(dict(slave, **{"process-data": {}}))
         self.assertFalse(card.missing.isHidden())

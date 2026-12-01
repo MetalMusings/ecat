@@ -14,12 +14,12 @@ notes: |
   and 1, User 1 to User 6 bits 2 to 7. Stop, E-stop and Release have no bit in
   0x60FD. Measured on a CL3-E57H by giving one input each function in turn.
 
-  So the Switches card (bits 0 to 2, as the standard has them) shows nothing for
-  this drive. For the switches in LinuxCNC, map 0x60FD with its word pin and bit
-  pins: bit 16 neg-limit, bit 17 pos-limit, bit 18 home (an lcec file with these
-  complexEntries gets them from From lcec, Take lcec's bit pins). Homing by the
-  drive (also through cia402_homecomp) is not affected: the drive reads its inputs
-  itself.
+  For the switches in LinuxCNC, map 0x60FD with its word pin and bit pins: bit 16
+  neg-limit, bit 17 pos-limit, bit 18 home (the Bit pins dialog; an lcec file with
+  these complexEntries gets them from From lcec, Take lcec's bit pins). The Switches
+  card then shows those bits; without bit pins it shows bits 0 to 2, as the standard
+  has them, which on this drive are Probe 1 and 2 and User 1. Homing by the drive
+  (also through cia402_homecomp) is not affected: the drive reads its inputs itself.
 
   An input gets its function in 0x2510-0x2515 (DI1-DI6): 1 Origin, 2 positive
   limit, 3 negative limit, 4 Stop, 5 E-stop, 6 Release, 7-8 Probe 1-2, 9-14 User
