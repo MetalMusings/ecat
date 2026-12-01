@@ -388,9 +388,21 @@ def period_text(ns):
     return "%g ms" % (ns / 1e6) if ns >= 100000 else "%d us" % (ns // 1000)
 
 
-def state_kind(state):
-    return {"OP": "green", "SAFEOP": "amber", "PREOP": "amber", "INIT": "red"}.get(
-        (state or "").split("+")[0].strip(), "grey")
+def state_kind(state, owner=None):
+    """A slave state's colour. PREOP is where the free master leaves every slave:
+    grey (waiting, nothing wrong) while only it runs; amber once something should
+    have taken the slave further (the workbench, LinuxCNC)."""
+    state = (state or "").split("+")[0].strip()
+    if state == "PREOP" and owner in (None, busowner.NONE, busowner.MASTER):
+        return "grey"
+    return {"OP": "green", "SAFEOP": "amber", "PREOP": "amber", "INIT": "red"}.get(state, "grey")
+
+
+def waits_in_preop(r, owner):
+    """An examined slave that only waits in PREOP for the workbench or LinuxCNC:
+    the free master leaves it there, nothing is wrong."""
+    return (r.state == 2 and not r.error and not r.last_code
+            and owner in (busowner.NONE, busowner.MASTER))
 
 
 PROFILE_TEXT = {"cia402": "CiA 402 drive", "mdp": "Modular device", "generic": "Generic"}
@@ -963,7 +975,7 @@ class BusList(Card):
             sub = " · ".join(x for x in ((f or {}).get("name"),
                                          PROFILE_TEXT.get((f or {}).get("profile"))) if x)
             state = b.info.get("state", "?") if b else ""
-            kind = state_kind(state)
+            kind = state_kind(state, win.owner)
             if win.test is not None:
                 # the scan's state is old while a run has the bus: the run's own
                 state, kind = win.live_states.get(pos, ("", "grey"))
@@ -2312,7 +2324,7 @@ class SlaveView(QWidget):
         p = b.proposal if b else None
         self.title.setText("Slave %d · %s" % (pos, (s or {}).get("device") or (p.name if p else "")))
         state = b.info.get("state", "?") if b else ""
-        set_pill(self.state, state, state_kind(state))
+        set_pill(self.state, state, state_kind(state, win.owner))
         set_pill(self.profile, ("Profile: %s" % PROFILE_TEXT.get(s.get("profile"), s.get("profile")))
                  if s else "", "blue")
         self.show_profile(s, p, b)
@@ -5050,6 +5062,9 @@ class TroubleshootPage(QWidget):
         if r.state == 8 and not r.error:
             self.title.setText("Slave %d · %s is in OP" % (pos, win.device(pos)))
             set_pill(self.state, "OP", "green")
+        elif waits_in_preop(r, win.owner):
+            self.title.setText("Slave %d · %s waits in PREOP" % (pos, win.device(pos)))
+            set_pill(self.state, "PREOP, as it should", "grey")
         else:
             self.title.setText("Slave %d · %s does not reach OP" % (pos, win.device(pos)))
             set_pill(self.state, "Stopped in %s%s" % (r.state_name, " + ERROR" if r.error else ""),
@@ -7990,6 +8005,7 @@ class HalPage(QWidget):
         go.clicked.connect(self.to_apply)
         self.bar.addWidget(go)
         outer.addWidget(bar)
+        self.bar_frame = bar
 
         # a LinuxCNC that runs: watching it (read only) is done from here
         self.running_card = Card("LinuxCNC that runs")
@@ -8004,6 +8020,32 @@ class HalPage(QWidget):
         rr.addWidget(self.unwatch)
         self.running_card.add(rr)
         lay.addWidget(self.running_card)
+
+        # without an INI file there is nothing to connect or write: only the choice
+        self.no_ini = Card("Which machine?")
+        self.no_ini.add(label(
+            "EtherCAT Setup writes the EtherCAT part into a LinuxCNC configuration: the "
+            "joints connected to the drives, the slaves' pins to the machine's, and two HAL "
+            "files beside the INI file. Choose the machine's INI file to start.", wrap=True))
+        self.no_ini.add(label(
+            "No machine yet? Copy one of LinuxCNC's simulated configurations with its "
+            "configuration picker (sim, axis), then choose its INI file here: Start, "
+            "How do I, A new machine, from a simulated configuration, has the steps.",
+            "hint", wrap=True))
+        nrow = QHBoxLayout()
+        choose = QPushButton("Choose the INI file...")
+        choose.setObjectName("primary")
+        choose.clicked.connect(win.choose_ini)
+        nrow.addWidget(choose)
+        nrow.addStretch(1)
+        self.no_ini.lay.addLayout(nrow)
+        lay.addWidget(self.no_ini)
+        # everything else, shown once there is an INI file
+        self.work = QWidget()
+        wlay = QVBoxLayout(self.work)
+        wlay.setContentsMargins(0, 0, 0, 0)
+        wlay.setSpacing(16)
+        lay.addWidget(self.work)
 
         self.axes = Card("Joints", "Choose the drive for each joint.")
         # always shown: the INI file in use, and a button to choose another
@@ -8033,7 +8075,7 @@ class HalPage(QWidget):
         self.take_over_text = label("", "hint", wrap=True)
         row.addWidget(self.take_over_text, 1)
         self.axes.lay.addLayout(row)
-        lay.addWidget(self.axes)
+        wlay.addWidget(self.axes)
 
         # an lcec configuration: the old pins and what takes their place
         self.lcec_card = Card("From lcec",
@@ -8076,7 +8118,7 @@ class HalPage(QWidget):
         self.lcec_found = None
         self.lcec_rows = []
         self.lcec_hints = []
-        lay.addWidget(self.lcec_card)
+        wlay.addWidget(self.lcec_card)
 
         # what the machine still gets from the simulation, or from nothing
         self.wiring_card = Card("Still to connect",
@@ -8095,7 +8137,7 @@ class HalPage(QWidget):
         self.wiring_card.add(self.wiring_info)
         self.wiring.itemSelectionChanged.connect(self.show_pin_info)
         self.wiring_rows = []
-        lay.addWidget(self.wiring_card)
+        wlay.addWidget(self.wiring_card)
 
         pins = Card("Inputs and outputs",
                     "The pins this configuration gives. Connect a slave's pin to LinuxCNC pins "
@@ -8117,7 +8159,7 @@ class HalPage(QWidget):
         self.io_proposal = {}
         self.hal_signals = {}
         self.hal_uses = {}
-        lay.addWidget(pins)
+        wlay.addWidget(pins)
 
         # values for the parameters of the slaves (setp lines in ecatsetup.hal)
         self.params_card = Card("Parameters",
@@ -8131,7 +8173,7 @@ class HalPage(QWidget):
             lambda r: bool(self.params.item(r, 3) and self.params.item(r, 3).text().strip()),
             "Only those with a value")
         self.params_text = self.params_card.add(label("", "hint", wrap=True))
-        lay.addWidget(self.params_card)
+        wlay.addWidget(self.params_card)
 
         # the HAL files against the configuration
         self.check_card = Card("HAL check", "Your HAL files, ecatsetup-load.hal and ecatsetup.hal "
@@ -8157,7 +8199,7 @@ class HalPage(QWidget):
         checks.setSpacing(16)
         checks.addWidget(self.check_card, 1)
         checks.addWidget(yaml_card, 1)
-        lay.addLayout(checks)
+        wlay.addLayout(checks)
 
         # writing: what and why on the left, the changes beside them
         apply = Card("Apply to LinuxCNC")
@@ -8198,7 +8240,7 @@ class HalPage(QWidget):
         cols.addLayout(side, 2)
         cols.addWidget(self.code, 3)
         apply.lay.addLayout(cols)
-        lay.addWidget(apply)
+        wlay.addWidget(apply)
         self.apply_card = apply
         lay.addStretch(1)
 
@@ -8211,6 +8253,10 @@ class HalPage(QWidget):
             # the slowest part of the window to fill
             return
         self.show_running()
+        has_ini = self.ini() is not None
+        self.no_ini.setVisible(not has_ini)
+        self.work.setVisible(has_ini)
+        self.bar_frame.setVisible(has_ini)
         self.yaml.setPlainText(s.dumps())
         self.show_pins()
         self.show_params()
@@ -10801,7 +10847,8 @@ class MainWindow(QMainWindow):
                 if pos in self.session.bus:
                     self.session.bus[pos].info.update(state=info["state"],
                                                       al_status_code=info.get("al_status_code"))
-            bad = [r for r in reports if r.error or r.state != 8 or any(p.grew for p in r.ports)
+            bad = [r for r in reports if r.error or (r.state != 8 and not waits_in_preop(r, self.owner))
+                   or any(p.grew for p in r.ports)
                    or (r.cia402 and diagnose.cia402_findings(r.cia402)[0])]
             self.status("Examined %d slave%s; %d need attention" % (
                 len(reports), "" if len(reports) == 1 else "s", len(bad)))

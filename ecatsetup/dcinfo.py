@@ -164,9 +164,10 @@ class DcInfo:
                                       (SYNC_DC, "DC")) if v & bit]
             text = "CoE 0x1C3x:04 = 0x%04X: %s" % (v, ", ".join(kinds) or "none")
             ns, ok = self.min_cycle()
-            if ns:
-                text += "; minimum cycle %s%s" % (_time(ns), "" if ok else
-                                                  " (not plausible, ignored)")
+            if ns and ok:
+                # a value that cannot be meant (the ECT60's 3.9 s) is left out: it is ignored
+                # and would only make the user wonder
+                text += "; minimum cycle %s" % _time(ns)
             out.append(text)
         return out
 

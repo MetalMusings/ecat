@@ -1860,6 +1860,35 @@ class TestWindow(WindowBase):
             self.assertTrue(page.outputs.isColumnHidden(1))
             self.assertFalse(gui.PinTable.objects_wanted())
 
+    def test_a_slave_waiting_in_preop_looks_normal(self):
+        # the free master leaves every slave in PREOP: nothing wrong (newbie review 2026-12-01)
+        from ecatsetup import busowner, diagnose
+        self.assertEqual(gui.state_kind("PREOP", busowner.MASTER), "grey")
+        self.assertEqual(gui.state_kind("PREOP", busowner.NONE), "grey")
+        self.assertEqual(gui.state_kind("PREOP", busowner.WORKBENCH), "amber")
+        self.assertEqual(gui.state_kind("PREOP", busowner.LINUXCNC), "amber")
+        self.assertEqual(gui.state_kind("SAFEOP", busowner.MASTER), "amber")
+        r = mock.Mock()
+        r.state, r.error, r.last_code = 2, False, 0
+        self.assertTrue(gui.waits_in_preop(r, busowner.MASTER))
+        self.assertFalse(gui.waits_in_preop(r, busowner.WORKBENCH))
+        r.last_code = 0x1D
+        self.assertFalse(gui.waits_in_preop(r, busowner.MASTER))
+
+    def test_linuxcnc_without_an_ini_file_shows_only_the_choice(self):
+        w = self.window()
+        w.session.ini_path = None
+        page = self.hal(w)
+        page.refresh()
+        self.assertFalse(page.no_ini.isHidden())
+        self.assertTrue(page.work.isHidden() and page.bar_frame.isHidden())
+        ini = os.path.join(self.dir.name, "m.ini")
+        open(ini, "w").write("[EMC]\n")
+        w.session.ini_path = ini
+        page.refresh()
+        self.assertTrue(page.no_ini.isHidden())
+        self.assertFalse(page.work.isHidden() or page.bar_frame.isHidden())
+
     def test_switch_card(self):
         w = self.window()
         card = w.test_page.switches

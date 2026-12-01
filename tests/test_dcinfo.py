@@ -141,7 +141,8 @@ class TestModes(unittest.TestCase):
         self.assertIn("ESI Beckhoff EL2xxx.xml: no DC modes", text)
         text = "\n".join(ect60().lines())
         self.assertIn("CoE 0x1C3x:04 = 0x401F: free run, SM synchronous, DC", text)
-        self.assertIn("minimum cycle 3.9 s (not plausible, ignored)", text)
+        # a minimum cycle it cannot mean (3.9 s) is left out, not shown as "ignored"
+        self.assertNotIn("minimum cycle", text)
         self.assertIn("minimum cycle 66 us", "\n".join(el5101().lines()))
 
 

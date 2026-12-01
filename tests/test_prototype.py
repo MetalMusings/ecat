@@ -1673,8 +1673,8 @@ class TestDiagnose(unittest.TestCase):
         # the ECT60 reports 0x1C32:05 = 0xE8480000 (3.9 s) while it runs at 1 ms
         bus = self.sync_bus({1: 2, 2: 1000000, 5: 0xE8480000, 6: 1}, {})
         found, text = self.run_diagnose(bus)
-        self.assertIn("its own work 1 ns, shortest cycle 3897.03 ms (as reported; it runs at a "
-                      "shorter one)", text)
+        self.assertIn("its own work 1 ns", text)
+        self.assertNotIn("shortest cycle", text)        # left out: it cannot be meant
         self.assertEqual(found, 0)
 
     def test_a_cycle_too_short_for_the_slave(self):

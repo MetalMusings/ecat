@@ -10,7 +10,7 @@ LinuxCNC.
 import time
 from dataclasses import dataclass, field
 
-from . import coe, sii as sii_mod, tool
+from . import coe, dcinfo, sii as sii_mod, tool
 
 AL_STATES = {1: "INIT", 2: "PREOP", 3: "BOOT", 4: "SAFEOP", 8: "OP"}
 
@@ -429,8 +429,8 @@ def sync_findings(s, state, seconds):
         parts.append("cycle " + _dur(v["cycle_ns"]))
     if v.get("calc_copy_ns"):
         parts.append("its own work %s" % _dur(v["calc_copy_ns"]))
-    if v.get("min_cycle_ns"):
-        # some slaves report a value they cannot mean (the ECT60: 0xE8480000, 3.9 s)
+    # some slaves report a value they cannot mean (the ECT60: 0xE8480000, 3.9 s): left out
+    if v.get("min_cycle_ns") and v["min_cycle_ns"] <= dcinfo.PLAUSIBLE_MIN_CYCLE_NS:
         odd = state == 8 and v.get("cycle_ns") and v["min_cycle_ns"] > v["cycle_ns"] \
             and not s.too_small_delta
         parts.append("shortest cycle %s%s" % (_dur(v["min_cycle_ns"]),
