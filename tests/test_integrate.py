@@ -336,7 +336,10 @@ class TestPlan(Folder):
 
     def test_missing_hal_file(self):
         self.write("machine.ini", INI.replace("HALFILE = machine.hal", "HALFILE = gone.hal"))
-        self.assertTrue(any("gone.hal" in e for e in integrate.plan(self.ini, cfg()).errors))
+        p = integrate.plan(self.ini, cfg())
+        # a warning, not a reason to stop writing (the user, 2026-12-01)
+        self.assertTrue(any("gone.hal" in w and "LinuxCNC will not start" in w for w in p.warnings))
+        self.assertFalse(any("gone.hal" in e for e in p.errors))
 
     def test_joint_checks(self):
         c = cfg()
@@ -945,6 +948,8 @@ class TestLinuxcncTree(Folder):
         os.makedirs(folder)
         ini = os.path.join(folder, "lathe.ini")
         open(ini, "w").write(INI)
+        for name in ("machine.hal", "postgui.hal"):
+            open(os.path.join(folder, name), "w").close()
         self.assertIn("run-in-place source tree", integrate.linuxcnc_tree(ini))
         p = integrate.plan(ini, cfg())
         self.assertEqual(len(p.warnings), 1, p.warnings)

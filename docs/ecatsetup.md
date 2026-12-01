@@ -224,11 +224,7 @@ Choosing a slave shows:
   any, what was *measured on the bus* on this kind of device at servo periods that
   were tried ([Measured SYNC0 cycles](#measured-sync0-cycles)), with a warning when
   the servo period is at or below one that was refused,
-  for a drive the CiA 402 modes (below), *Propose again from the bus...* (reads the
-  slave and replaces its whole entry with a new proposal, after asking; the
-  name is kept, and so are the pin names, bit pins, inverts and scales of
-  objects that are still in the process data, where the profile does not
-  take them) and the homing
+  for a drive the CiA 402 modes (below) and the homing
   card ([cia402](#cia-402-drives));
 - **CiA 402 modes**, for a drive: *Mode of operation* is the mode the
   drive starts in and runs in. Under *Can also switch to* you tick the
@@ -441,7 +437,11 @@ Choosing a slave shows:
 - **Details**, folded at the end of the page (a click opens it): the cards
   an expert looks at, so that a slave's page is about one screen. They are
   *Written at start by the device's description (InitCmds)* (above), **About
-  the proposal**, and **Where the configuration comes from**: SII, CoE, ESI
+  the proposal** with *Propose again from the bus...* (reads the slave and
+  replaces its whole entry with a new proposal for the profile and mode
+  chosen, after asking; the name is kept, and so are the pin names, bit pins,
+  inverts and scales of objects that are still in the process data, where the
+  profile does not take them), and **Where the configuration comes from**: SII, CoE, ESI
   file, DC, profile.
   A green tick means the source was found, an amber mark that something
   would improve the proposal (usually an ESI file). *Choose ESI files...*
@@ -636,8 +636,7 @@ written** (its tooltip names the files); a click brings you here.
   to such a pin (`spindle.0.index-enable`, `joint.N.index-enable`) and
   written with `<=>`; of a simulated spindle encoder on the same signal
   only the simulation's pins give way, never your own logic;
-- **HAL check** and **File contents**, side by side: your HAL files
-  against the configuration, and `ethercat.yaml` as it will be written;
+- **HAL check**: your HAL files against the configuration;
 - **Write into LinuxCNC**, last: what will be written (`ecatsetup-load.hal`,
   `ecatsetup.hal`, the INI changes, the HAL lines that will be commented
   out with `#ecatsetup: `), *Show all changes...* and *Write* on the left,

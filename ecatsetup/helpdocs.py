@@ -186,7 +186,6 @@ TOPICS = {
     "The slave's own processor": ("ecatsetup.md", "step-3-cable-and-connectors"),
     "Messages from the slave (0x10F3)": ("ecatsetup.md", "diagnose"),
     "When something goes wrong in a running machine": ("ecatsetup.md", "diagnose"),
-    "File contents": ("ecatsetup.md", "linuxcnc"),
     "Mode": ("ecatsetup.md", "the-computers-timing"),
     "Is this computer fast enough?": ("ecatsetup.md", "the-computers-timing"),
     "Where you are": ("ecatsetup.md", "the-computers-timing"),

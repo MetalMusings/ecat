@@ -1332,7 +1332,10 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
                                               m.group(1), HOMECOMP))
     for f in files:
         if (f.endswith(".hal") or is_tcl(f)) and not os.path.exists(f):
-            p.errors.append("%s is in the INI file but does not exist" % os.path.basename(f))
+            # not a reason to stop writing: ecat's own files do not need it, but
+            # LinuxCNC will not start until it is there (or out of the INI file)
+            p.warnings.append("%s is in the INI file but does not exist: LinuxCNC will not start "
+                              "until it is there, or out of the INI file" % os.path.basename(f))
 
     # a .tcl file is read as the HAL it gives, but never changed. One with a
     # line that would be commented out is converted: the HAL it gives is

@@ -421,7 +421,7 @@ class TestWindow(WindowBase):
         self.assertIs(w.bus_page.stack.currentWidget(), w.slave_page)
         self.assertGreater(w.slave_page.pd.rowCount(), 0)
         self.assertEqual(w.slave_page.title.text(), "Slave 1 · MetalMusings EaserCAT 7000")
-        self.assertIn("io-1", self.hal(w).yaml.toPlainText())
+        self.assertIn("io-1", w.session.dumps())
         self.assertIn("Free master · 2 slaves read", w.header.status.text())
 
     def test_pdo_assignment_box(self):
@@ -461,7 +461,7 @@ class TestWindow(WindowBase):
                    and page.pd.item(r, page.PIN).text())
         page.pd.item(row, page.PIN).setText("bad pin")
         self.assertEqual(page._entry(row)["pin"], "bad pin")
-        self.assertIn("bad pin", self.hal(w).yaml.toPlainText())
+        self.assertIn("bad pin", w.session.dumps())
         self.assertIn("1 problem", self.rows(w)[1][1])
         self.assertIn("except slave 0", w.bus_page.list.summary.text())
         self.assertTrue(w.session.dirty)
@@ -1463,7 +1463,7 @@ class TestWindow(WindowBase):
         self.assertNotIn("zero-at-start", s["cia402"])
         page.zero_at_start.setChecked(True)
         self.assertIs(s["cia402"]["zero-at-start"], True)
-        self.assertIn("zero-at-start: true", self.hal(w).yaml.toPlainText())
+        self.assertIn("zero-at-start: true", w.session.dumps())
 
     def test_master_start_asks_and_runs_only_on_yes(self):
         from ecatsetup import masterstart
@@ -1529,7 +1529,7 @@ class TestWindow(WindowBase):
         ini = os.path.join(self.dir.name, "m.ini")
         open(ini, "w").write("[EMC]\n")
         w.session.ini_path = ini
-        long_text = "pin io-0.some-pin-that-does-not-exist is used by a net " + "and so on " * 40
+        long_text = "pin io-0.some-pin-that-does-not-exist is used by a net " + "and so on " * 80
         found = [halcheck.Finding("error", "ecatsetup.hal", 12, long_text)]
         w.show()
         self.addCleanup(w.hide)
@@ -1837,6 +1837,29 @@ class TestWindow(WindowBase):
             page.home_way.setCurrentIndex(page.home_way.findData("index"))
             page.home_way_edited()
             self.assertEqual(integrate.joint_homing(w.session.cfg, 0), "index")
+
+    def test_homing_card_started_by_follows_the_method(self):
+        # the row comes and goes as the method is chosen, not at the page's next
+        # redraw (the user, 2026-12-01: it came only after the limits were written)
+        from ecatsetup import integrate
+        w = self.window()
+        s = w.session.slave(0)
+        s["profile"] = "cia402"
+        s["cia402"] = {"mode": "csp", "modes": ["hm"]}
+        integrate.set_joint(w.session.cfg, 0, s["name"], 100.0)
+        w.select_slave(0)
+        page = w.slave_page
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.dict(os.environ, {"ECATSETUP_MODULE_DIR": d}):
+            open(os.path.join(d, "cia402_homecomp.so"), "w").close()
+            page.show_homing(s)
+            self.assertTrue(page.home_way.isHidden())         # no method yet
+            page.home_method.setCurrentIndex(page.home_method.findData(35))
+            page.homing_edited()
+            self.assertFalse(page.home_way.isHidden())
+            page.home_method.setCurrentIndex(0)
+            page.homing_edited()
+            self.assertTrue(page.home_way.isHidden())
 
     def test_homing_card_switches(self):
         w = self.window()
@@ -4235,6 +4258,8 @@ class TestBringup(WindowBase):
         # (newbie review 2026-12-01)
         dl = p.details.layout()
         self.assertEqual([dl.indexOf(c) for c in (p.ic_card, p.notes, p.source)], [0, 1, 2])
+        # starting a slave over is on About the proposal, not among the settings (user, 2026-12-01)
+        self.assertTrue(p.notes.isAncestorOf(p.again))
         self.assertTrue(p.details.isHidden())
         p.details_button.setChecked(True)
         self.assertFalse(p.details.isHidden())

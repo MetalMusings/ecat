@@ -1920,7 +1920,7 @@ class SlaveView(QWidget):
         op.add(self.used)
         # configure-pdos is chosen in the Process data card's PDO boxes: the slave's own
         # mapping (way A, not advised) is their last choice, with why and a question
-        over = QHBoxLayout()
+        # starting a slave over is rare: the button is on About the proposal (Details)
         self.again = QPushButton("Propose again from the bus...")
         self.again.setToolTip("Read the slave and replace its whole entry (process data, pins, DC, "
                               "settings, init-cmds) with a new proposal for the chosen profile and "
@@ -1928,9 +1928,6 @@ class SlaveView(QWidget):
                               "first. To change only the PDOs, use the "
                               "PDO boxes on the Process data card.")
         self.again.clicked.connect(self.propose_again)
-        over.addWidget(self.again)
-        over.addStretch(1)
-        op.add(over)
         sync = QHBoxLayout()
         sync.addWidget(label("Sync:"))
         self.dc_mode = QuietCombo()
@@ -2262,6 +2259,10 @@ class SlaveView(QWidget):
 
         self.notes = Card("About the proposal")
         self.notes_text = self.notes.add(label(wrap=True))
+        over = QHBoxLayout()
+        over.addWidget(self.again)
+        over.addStretch(1)
+        self.notes.add(over)
         # what an expert looks at: folded, so that a slave's page is about one screen
         self.details_button = QToolButton()
         self.details_button.setCheckable(True)
@@ -2998,6 +2999,8 @@ class SlaveView(QWidget):
             chosen["enable-again"] = self.home_again.isChecked()
         homing.apply(s, axis, chosen)
         self.show_settings(s)
+        # the "Started by" row follows the method at once (it is there only with one)
+        self.show_home_way(s, chosen)
         self.show_homing_text(s, chosen, *self.home_support)
         self.win.changed()
 
@@ -8223,19 +8226,7 @@ class HalPage(QWidget):
         self.check_table.horizontalHeader().sectionResized.connect(
             lambda *_: QTimer.singleShot(0, self.fit_check_table))
         self.check_card.add(self.check_table)
-        yaml_card = Card("File contents", "ethercat.yaml as it will be written.")
-        self.yaml = QPlainTextEdit()
-        self.yaml.setReadOnly(True)
-        self.yaml.setFont(mono())
-        self.yaml.setMinimumHeight(360)
-        yaml_card.add(self.yaml)
-        # beside the taller file view the check card keeps its content at the top
-        self.check_card.lay.addStretch(1)
-        checks = QHBoxLayout()
-        checks.setSpacing(16)
-        checks.addWidget(self.check_card, 1)
-        checks.addWidget(yaml_card, 1)
-        wlay.addLayout(checks)
+        wlay.addWidget(self.check_card)
 
         # writing: what and why on the left, the changes beside them
         apply = Card("Write into LinuxCNC")
@@ -8293,7 +8284,6 @@ class HalPage(QWidget):
         self.no_ini.setVisible(not has_ini)
         self.work.setVisible(has_ini)
         self.bar_frame.setVisible(has_ini)
-        self.yaml.setPlainText(s.dumps())
         self.show_pins()
         self.show_params()
         if True:
