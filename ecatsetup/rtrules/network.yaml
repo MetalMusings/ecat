@@ -94,7 +94,7 @@
     here 2026-11-29: a Realtek RTL8111 (r8169) on the plasma bus, 500 us, raw: about
     50 bad cycles a second with the interrupt on a CPU that is not isolated, 0.3 with
     threaded NAPI, none with irq-cpu on the isolated CPU; then without isolcpus, the user
-    on the Timing tab beside the Workbench's I/O test under stress-ng: 10.8 a second, none
+    on the Computer tab beside the workbench under stress-ng: 10.8 a second, none
     after Try it (threaded NAPI), turn-around 2 both times
   tests:
     present:

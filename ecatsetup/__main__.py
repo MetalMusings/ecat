@@ -637,7 +637,7 @@ def _rt_improve(args, flow, way, threads, load, input_fn=input):
 
 
 def rt_todo(path):
-    """The list of lasting changes (rttodo.py) from the Timing tab's state."""
+    """The list of lasting changes (rttodo.py) from the Computer tab's state."""
     from . import rtflow, rttodo
     text = rttodo.text(rtflow.Flow())
     if path == "-":

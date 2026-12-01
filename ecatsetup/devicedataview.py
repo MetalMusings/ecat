@@ -35,7 +35,7 @@ CARDS = {
     "response": (lambda w: w.test_page, lambda w: w.test_page.response,
                  lambda w: w.test_page.start_card, _BENCH),
     "sync": (lambda w: w.live_page, lambda w: w.live_page.sync, lambda w: w.live_page.source,
-             "It shows on the Live tab while something runs: the workbench, or a watched LinuxCNC."),
+             "It shows under Bus, Run while something runs: the workbench, or a watched LinuxCNC."),
     # the bring-up card's rows (bringup.py)
     "operation": (lambda w: w.bus_page, lambda w: w.slave_page.op_card, None, ""),
     "source": (lambda w: w.bus_page, lambda w: w.slave_page.source, None, ""),

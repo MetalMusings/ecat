@@ -282,7 +282,7 @@ def unknowns(slave, raw, measured_results):
                     "under Your notes above.", None))
     if (slave or {}).get("dc") and not measured_results:
         out.append(("Timing", "No SYNC0 period measured for this device: after a run, Remember this period "
-                    "on the Live tab.", "sync"))
+                    "under Bus, Run.", "sync"))
     return out
 
 

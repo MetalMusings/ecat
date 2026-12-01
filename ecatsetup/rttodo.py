@@ -1,5 +1,5 @@
 """The real-time check's list of lasting changes for the user to make
-(the Timing tab's "To do yourself", ``ecatsetup --rt-todo``).
+(the Computer tab's "To do yourself", ``ecatsetup --rt-todo``).
 
 EtherCAT Setup changes nothing that lasts after a restart: Try it makes a
 run-time change, and Keep it keeps it until the computer restarts. This
@@ -139,7 +139,7 @@ def text(flow, grub_path=GRUB, now=None):
                 if inv is not None else ""), "",
             "EtherCAT Setup changes nothing that lasts after a restart. These are the real-time check's "
             "changes in the forms that do last, for you to make. Make one group at a time and measure again "
-            "afterwards, the same way as before (the Timing tab, or ecatsetup --rt-check). Lines that start "
+            "afterwards, the same way as before (the Computer tab, or ecatsetup --rt-check). Lines that start "
             "with sudo need an administrator. Each group says how to take it back.", ""]
     kept = [i for i in its if i.origin == "kept"]
     tried = [c for c in flow.log.changes if c.state == "tried"]

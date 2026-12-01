@@ -156,7 +156,7 @@ ecatsetup --gui ~/linuxcnc/configs/mymachine-ecat/ethercat.yaml \
           --ini ~/linuxcnc/configs/mymachine-ecat/mymachine.ini
 ```
 
-*HAL & LinuxCNC* then shows what would be written (`ethercat.yaml`,
+*LinuxCNC* then shows what would be written (`ethercat.yaml`,
 `ecatsetup-load.hal`, `ecatsetup.hal`, the INI changes and the HAL lines
 that would be commented out) before it writes, and keeps each changed
 file as `.bak`. [writing into LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc) says what is written and how
@@ -181,9 +181,9 @@ back). Before moving a drive:
 **5. In LinuxCNC.** Only now run the copy of your configuration. Start
 with the machine unable to do harm (no power to the axes, the
 spindle or the torch off). *Watch LinuxCNC (read only)* on the
-*Live* tab shows the pins live without changing anything, and if
-something is wrong the *Diagnose* tab, the event log and *Save
-report...* give what to send when you ask for help
+*LinuxCNC* tab shows the pins live in *Run* (Bus tab) without changing
+anything, and if something is wrong *Diagnose* (Bus tab, the master
+chosen), the event log and *Save report...* give what to send when you ask for help
 ([event log](ecatsetup.md#event-log-and-report)).
 
 ## Going back
@@ -201,7 +201,7 @@ report...* give what to send when you ask for help
 Most problems are the two masters on one interface, the wrong network
 interface in the file, or a network card without XDP (use the transport
 `raw`). The
-list of the usual symptoms and what they come from is on the
-*Diagnose* tab of the window, and `ecatsetup --diagnose` reports
+list of the usual symptoms and what they come from is in the window's
+Bus tab, the master chosen, *Diagnose*, and `ecatsetup --diagnose` reports
 per slave why it is not in OP. [Troubleshooting a
 slave](ecatsetup.md#troubleshooting-a-slave) goes through it step by step.

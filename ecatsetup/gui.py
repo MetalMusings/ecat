@@ -1,23 +1,24 @@
-"""EtherCAT Setup's window (PyQt5), laid out as the mockups in
-docs/development.md: a header with the configuration and the
-bus's state, and the pages Bus, Workbench, Live, Diagnose and HAL & LinuxCNC.
+"""EtherCAT Setup's window (PyQt5): a header with the configuration and who
+drives the bus, and the tabs Start, Bus, LinuxCNC, Computer and Help.
 
     ecatsetup --gui [ethercat.yaml] [--ini machine.ini] [--esi DIR]
 
-- Bus: the slaves, and per slave where its configuration comes from, its
-  mode and sync, process data and pins, and settings; all editable,
-  checked while editing, saved to ethercat.yaml.
-- Live: what runs (the free master, the workbench, LinuxCNC watched), the
-  synchronisation, every slave's state and the chosen slave's pins, live
-  and read only.
-- Diagnose: a slave's way from INIT to OP, what it says (AL status code,
-  CiA 402 state), its cables, its own messages (0x10F3), the master's
-  messages, the long-term card, the event log and the symptoms.
-- Workbench: what is done with the bus (while the workbench runs, testmode.py:
-  ecat in halrun): outputs set, SDOs read and written, a drive moved,
-  homed, its switches tried and its response measured.
-- HAL & LinuxCNC: the pins and the lines for a HAL file; writing them
-  into the configuration is step 5 of the plan.
+- Start: the next step from where things stand, and the tasks.
+- Bus: the slaves on the left (the master first); the chosen one on the
+  right in three modes:
+  - Configure: where its configuration comes from, mode and sync, process
+    data and pins, settings (the master: network card, DC); all editable,
+    checked while editing, saved to ethercat.yaml;
+  - Run: the workbench's controls for the slave (while the workbench runs,
+    testmode.py: ecat in halrun): outputs, SDOs, moving, homing, switches,
+    response; its pins read only while LinuxCNC is watched; for the master
+    what runs, the synchronisation and every slave's state (the Live page);
+  - Diagnose: examining the slave (its way to OP, what it says, cables, its
+    messages, long-term); for the master the guide, the event log and the
+    symptoms.
+- LinuxCNC: watching a LinuxCNC that runs, the joints, pins and HAL lines,
+  and writing them into the configuration.
+- Computer: the real-time check (TimingPage).
 
 The work is done by session.Session, diagnose and testmode; this file only
 shows it. Reading the bus runs in a thread, so the window stays responsive.
@@ -99,6 +100,11 @@ QMainWindow, QWidget#page {{ background: {bg}; }}
 QScrollArea {{ background: {bg}; border: none; }}
 QFrame#header {{ background: {head}; }}
 QFrame#applyBar {{ background: {surface}; border-top: 1px solid {border}; }}
+QFrame#modes {{ border-bottom: 1px solid {line}; }}
+QPushButton#mode {{ background: transparent; border: none; border-bottom: 2px solid transparent;
+              border-radius: 0px; padding: 8px 16px; color: {text2}; font-weight: 600; }}
+QPushButton#mode:checked {{ border-bottom: 2px solid {accent}; color: {text1}; }}
+QPushButton#mode:hover {{ color: {text1}; }}
 QLabel#appTitle {{ font-size: 16px; font-weight: 600; color: {headtext}; }}
 QLabel#appSub {{ color: {headsub}; }}
 QLabel#headerInfo {{ color: {headinfo}; }}
@@ -813,10 +819,10 @@ class Header(QFrame):
         self.menu_button.setPopupMode(QToolButton.InstantPopup)
         lay.addWidget(self.menu_button)
         # LinuxCNC's files are older than the configuration: Save writes only
-        # the yaml, Write (HAL & LinuxCNC) the HAL files and the INI too
+        # the yaml, Write (LinuxCNC tab) the HAL files and the INI too
         self.stale = OwnerPill(lambda _where: win.go_write())
         self.stale.setToolTip("The configuration folder of the INI file does not have what "
-                              "Write would put there now. Click: HAL & LinuxCNC, Write.")
+                              "Write would put there now. Click: LinuxCNC tab, Write.")
         lay.addWidget(self.stale)
         self.save = QPushButton("Save")
         self.save.setObjectName("saveclean")
@@ -1208,7 +1214,7 @@ class MasterView(QWidget):
         if not isolated:
             return ("Recommended: not pinned, not bound. No CPU is isolated for real time on "
                     "this computer (isolcpus=); with one, the interrupts belong there (the "
-                    "Timing tab helps isolate one).")
+                    "Computer tab helps isolate one).")
         irq = cls.cpu_advice(isolated)[0]
         return ("Recommended: the interrupts on CPU %d, isolated for real time (isolcpus=%s), "
                 "where the servo thread runs, so that a frame's arrival does not wait behind "
@@ -1242,8 +1248,8 @@ class MasterView(QWidget):
         if isolated:
             return text + ("Pin the interrupts on CPU %d, the isolated one (above): then none were lost."
                            % min(isolated))
-        return text + ("Isolate a CPU for the servo thread (the Timing tab) and pin the interrupts there; "
-                       "the Timing tab also tells the other ways.")
+        return text + ("Isolate a CPU for the servo thread (the Computer tab) and pin the interrupts there; "
+                       "the Computer tab also tells the other ways.")
 
     def show_cpu_advice(self, sys="/sys", proc="/proc"):
         self.cpu_hint.setText(self.cpu_text(sys))
@@ -1511,14 +1517,6 @@ class SlaveView(QWidget):
         self.notes_button.toggled.connect(self.notes_toggled)
         row.addWidget(self.notes_button)
         row.addStretch(1)
-        # to the same slave on the other tabs: links, they change nothing
-        for text, page in (("Workbench", "test_page"), ("Live", "live_page"),
-                           ("Diagnose", "trouble_page")):
-            go = QPushButton("%s →" % text)
-            go.setObjectName("link")
-            go.setToolTip("This slave on the %s tab" % text)
-            go.clicked.connect(lambda _=False, p=page: win.show_tab(getattr(win, p)))
-            row.addWidget(go)
         grid = QGridLayout()
         grid.setHorizontalSpacing(24)
         self.fields = {}
@@ -3544,7 +3542,7 @@ class SlaveView(QWidget):
                 "too? Each file is kept as .bak first; comments are left as they are."
                 % files, QMessageBox.Yes | QMessageBox.No) != QMessageBox.Yes:
             self.win.status("Your HAL files still use the old name: rename the pins there by "
-                            "hand, or the HAL check (HAL & LinuxCNC page) lists them")
+                            "hand, or the HAL check (LinuxCNC tab) lists them")
             return
         try:
             integrate.apply(p)
@@ -3962,18 +3960,50 @@ class CurrentStack(QStackedWidget):
         return w.sizeHint() if w is not None else super().sizeHint()
 
 
+MODES = (("configure", "Configure"), ("run", "Run"), ("diagnose", "Diagnose"))
+
+
 class BusPage(QWidget):
+    """The bus: the slaves on the left (the master first), and on the right
+    the chosen one in three modes: Configure (its part of ethercat.yaml),
+    Run (the workbench's controls, or LinuxCNC's pins while it is watched;
+    for the master the synchronisation and every slave's state) and
+    Diagnose (examining the slave; for the master the event log, the
+    symptoms and the report)."""
+
     def __init__(self, win):
         super().__init__()
+        self.win = win
         self.setObjectName("page")
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(24, 20, 24, 20)
-        lay.setSpacing(20)
+        lay.setContentsMargins(24, 20, 0, 0)
+        lay.setSpacing(0)
         self.list = BusList(win)
         self.side = QVBoxLayout()
-        self.side.setContentsMargins(0, 0, 0, 0)
+        self.side.setContentsMargins(0, 0, 0, 20)
         self.side.addWidget(self.list)
         lay.addLayout(self.side)
+        right = QVBoxLayout()
+        right.setContentsMargins(0, 0, 0, 0)
+        right.setSpacing(0)
+        # the three modes, as a row of tabs over the chosen slave
+        bar = QFrame()
+        bar.setObjectName("modes")
+        bl = QHBoxLayout(bar)
+        bl.setContentsMargins(24, 0, 24, 0)
+        bl.setSpacing(0)
+        self.mode = "configure"
+        self.mode_buttons = {}
+        for key, text in MODES:
+            b = QPushButton(text)
+            b.setObjectName("mode")
+            b.setCheckable(True)
+            b.setChecked(key == self.mode)
+            b.clicked.connect(lambda _=False, k=key: self.set_mode(k))
+            bl.addWidget(b)
+            self.mode_buttons[key] = b
+        bl.addStretch(1)
+        right.addWidget(bar)
         self.stack = CurrentStack()
         self.empty = label("Read the bus (Rescan) or open a configuration file (File > Open).")
         self.empty.setAlignment(Qt.AlignCenter)
@@ -3983,10 +4013,42 @@ class BusPage(QWidget):
             self.stack.addWidget(w)
         content = QWidget()
         cl = QVBoxLayout(content)
-        cl.setContentsMargins(0, 0, 8, 0)
+        cl.setContentsMargins(24, 16, 24, 20)
         cl.addWidget(self.stack)
         self.scroll = scroll(content)
-        lay.addWidget(self.scroll, 1)
+        # Configure in its scroll area; Run and Diagnose are pages of their own
+        # (the workbench, Live, Diagnose), added by MainWindow
+        self.modes = QStackedWidget()
+        self.modes.addWidget(self.scroll)
+        right.addWidget(self.modes, 1)
+        lay.addLayout(right, 1)
+
+    def set_mode(self, mode):
+        self.mode = mode
+        for k, b in self.mode_buttons.items():
+            b.setChecked(k == mode)
+        self.win.show_current()
+        if mode == "diagnose":
+            self.win.open_news()
+
+    def mark_mode(self, mode, text):
+        """A mark on a mode's button (Diagnose: news in the event log)."""
+        name = dict(MODES)[mode]
+        self.mode_buttons[mode].setText("%s %s" % (name, text) if text else name)
+
+    def page_for(self, key, owner):
+        """The page the right side shows for the chosen key and mode."""
+        if key is None:
+            return self.scroll
+        win = self.win
+        if self.mode == "configure":
+            return self.scroll
+        if self.mode == "diagnose":
+            return win.trouble_page
+        if key == MASTER_ITEM:
+            return win.live_page
+        # a slave's Run: LinuxCNC's pins while it is watched, else the workbench
+        return win.live_page if owner == busowner.WATCHING else win.test_page
 
 
 # -- the Live page
@@ -4094,6 +4156,23 @@ class LivePage(QWidget):
         self.fill_slaves()
         self.show_source()
         self.update_pins()
+        self.apply_scope()
+
+    scope = "bus"
+
+    def set_scope(self, scope):
+        """"bus" (the master chosen): what runs, the synchronisation, every
+        slave's state; "slave": the chosen slave's pins (LinuxCNC watched)."""
+        self.scope = scope
+        self.apply_scope()
+
+    def apply_scope(self):
+        if self.scope == "bus":
+            self.pins_card.hide()
+            self.source.show()
+        else:
+            for w in (self.source, self.sync, self.overview):
+                w.hide()
 
     def update_overview(self, every):
         """Every slave's state from all pins (every: {pin: value}) of a run."""
@@ -4363,6 +4442,8 @@ class TroubleshootPage(QWidget):
         flow_row.addStretch(1)
         flow.lay.addLayout(flow_row)
         lay.addWidget(flow)
+        self.flow = flow
+        self.scope = "slave"
 
         self.waiting = Card("Not examined yet")
         self.waiting.add(label("Examining only reads: the slave's state (INIT, PREOP, SAFEOP, OP) "
@@ -4471,7 +4552,7 @@ class TroubleshootPage(QWidget):
         self.meaning_text.setTextInteractionFlags(Qt.TextSelectableByMouse)
         ml.addWidget(self.meaning_text)
         mr = QHBoxLayout()
-        self.meaning_timing = QPushButton("Timing tab")
+        self.meaning_timing = QPushButton("Computer tab")
         self.meaning_timing.setToolTip("Measure how late the servo thread runs on this computer.")
         self.meaning_timing.clicked.connect(lambda: win.go("timing"))
         mr.addWidget(self.meaning_timing)
@@ -4494,6 +4575,7 @@ class TroubleshootPage(QWidget):
         self.guide_text.setTextFormat(Qt.RichText)
         self.guide_text.setText(symptoms.html())
         lay.addWidget(guide)
+        self.guide = guide
         lay.addStretch(1)
         self.events_timer = QTimer(self)
         self.events_timer.setInterval(2000)
@@ -4670,10 +4752,33 @@ class TroubleshootPage(QWidget):
         self.again.setEnabled(not win.busy and isinstance(win.current, int) and win.current >= 0)
         self.all.setEnabled(not win.busy)
 
+    def set_scope(self, scope):
+        """"bus" (the master chosen): the guide, the event log, the symptoms;
+        "slave": examining the chosen slave and its long-term history."""
+        self.scope = scope
+        self.apply_scope()
+
+    def apply_scope(self):
+        bus = self.scope == "bus"
+        for w in (self.flow, self.events, self.guide, self.all, self.capture):
+            w.setVisible(bus)
+        self.events_slave.setChecked(False)     # the bus's log: every slave
+        self.events_slave.hide()
+        for w in (self.again, self.state, self.longterm):
+            w.setVisible(not bus and not (w is self.state and not w.text()))
+        if bus:
+            self.waiting.hide()
+            self.body.hide()
+            self.title.setText("The bus: event log and symptoms")
+
     def show_slave(self):
         win = self.win
         self.fill_slaves()
         pos = win.current
+        if self.scope == "bus":
+            self.apply_scope()
+            return
+        self.apply_scope()
         r = win.reports.get(pos) if isinstance(pos, int) and pos >= 0 else None
         if r is None:
             self.title.setText("Slave %d · %s" % (pos, win.device(pos))
@@ -4859,7 +4964,7 @@ class PinTable(QTableWidget):
     def __init__(self, win, readonly=False):
         super().__init__(0, len(self.COLUMNS))
         self.win = win
-        self.readonly = readonly        # the Live tab's: values only, nothing set
+        self.readonly = readonly        # Bus, Run's: values only, nothing set
         self.setHorizontalHeaderLabels(self.COLUMNS)
         self.verticalHeader().hide()
         self.setShowGrid(False)
@@ -6409,7 +6514,7 @@ def monitor_rows(cfg, pins, seen):
         if n:
             errors.append("%s %d" % (s["name"], n))
     if errors:
-        rows.append((False, "Error counters grew since the bus started: %s (Diagnose tab: the event "
+        rows.append((False, "Error counters grew since the bus started: %s (Bus, the master, Diagnose: the event "
                      "log says which, and when)" % ", ".join(errors)))
     elif any(k.endswith(".error-count") for k in pins):
         rows.append((True, "No error counter of a slave grew since the bus started"))
@@ -6516,7 +6621,7 @@ def pll_text(get, pll):
 
 
 class SyncCard(Card):
-    """The Synchronisation card (Live tab): the ecat.0 pins of the workbench or
+    """The Synchronisation card (Bus, Run): the ecat.0 pins of the workbench or
     of a LinuxCNC being watched, the long-term monitoring's rows (monitor),
     and Remember this period."""
 
@@ -6693,8 +6798,8 @@ class TestPage(QWidget):
             "configuration (as edited, saved or not) in halrun with a servo thread and takes the "
             "slaves to OP. Here you then set outputs of I/O slaves, read and write SDOs, and move, "
             "home and tune a drive: only after limits are written to it, and only while a button "
-            "is held. Outputs set here go back to 0 when the workbench stops. Meanwhile the Live "
-            "tab shows the synchronisation and every slave's state and pins.\n\n"
+            "is held. Outputs set here go back to 0 when the workbench stops. Meanwhile Run of "
+            "the master shows the synchronisation and every slave's state.\n\n"
             "Before starting: stop LinuxCNC (it cannot run while the workbench runs), and make "
             "sure nothing wired to the outputs can do harm.", wrap=True))
         self.start = QPushButton("Start the workbench")
@@ -6703,9 +6808,9 @@ class TestPage(QWidget):
         row = QHBoxLayout()
         row.addWidget(self.start)
         row.addStretch(1)
-        row.addWidget(label("A LinuxCNC that runs is watched on the Live tab.", "hint"))
-        to_live = QPushButton("Live")
-        to_live.clicked.connect(lambda: win.show_tab(win.live_page))
+        row.addWidget(label("A LinuxCNC that runs is watched from the LinuxCNC tab.", "hint"))
+        to_live = QPushButton("LinuxCNC")
+        to_live.clicked.connect(lambda: win.show_tab(win.hal_page))
         row.addWidget(to_live)
         self.start_card.add(row)
         self.starting = QWidget()
@@ -6997,7 +7102,7 @@ class TestPage(QWidget):
         if running and run.watching:
             self.banner_text.setText(
                 "<b>LinuxCNC runs and owns the bus</b> &nbsp; Nothing can be done here while it "
-                "runs; its live values are on the Live tab. STOP (top right) ends the watching "
+                "runs; its live values are under Bus, Run. STOP (top right) ends the watching "
                 "only.")
         elif running:
             self.banner_text.setText(
@@ -7020,7 +7125,7 @@ class TestPage(QWidget):
         is402 = s.get("profile") == "cia402"
         set_pill(self.mode_pill, ((s.get("cia402") or {}).get("mode") or "").upper()
                  if is402 else "", "blue")
-        doing = running and not watching      # watching LinuxCNC: shown on the Live tab
+        doing = running and not watching      # watching LinuxCNC: shown under Bus, Run
         self.drive.setVisible(doing and is402)
         self.io.setVisible(doing and not is402)
         self.all_card.setVisible(doing and is402)
@@ -7382,7 +7487,7 @@ class TestPage(QWidget):
         self.win.status("Wrote 0x%04X:%02X = %s to slave %d" % (t[0], t[1], value, pos))
 
 
-# -- the HAL & LinuxCNC page
+# -- the LinuxCNC tab
 
 def config_pins(cfg):
     """(slave position, signal, pin, HAL type, direction) of the pins a
@@ -7608,6 +7713,20 @@ class HalPage(QWidget):
         self.bar.addWidget(go)
         outer.addWidget(bar)
 
+        # a LinuxCNC that runs: watching it (read only) is done from here
+        self.running_card = Card("LinuxCNC that runs")
+        rr = QHBoxLayout()
+        self.running_text = label("", wrap=True)
+        rr.addWidget(self.running_text, 1)
+        self.watch = QPushButton("Watch LinuxCNC (read only)")
+        self.watch.clicked.connect(lambda: win.start_watch())
+        rr.addWidget(self.watch)
+        self.unwatch = QPushButton("Stop watching")
+        self.unwatch.clicked.connect(win.stop_test)
+        rr.addWidget(self.unwatch)
+        self.running_card.add(rr)
+        lay.addWidget(self.running_card)
+
         self.axes = Card("Joints", "Choose the drive for each joint.")
         # always shown: the INI file in use, and a button to choose another
         # one or to read the same one again
@@ -7813,6 +7932,7 @@ class HalPage(QWidget):
             # built when the page is shown (show_current): its pin table is
             # the slowest part of the window to fill
             return
+        self.show_running()
         self.yaml.setPlainText(s.dumps())
         self.show_pins()
         self.show_params()
@@ -7828,6 +7948,21 @@ class HalPage(QWidget):
         self.check_at_start.blockSignals(False)
         for f in (self.lcec_filter, self.pins_filter, self.params_filter):
             f.apply()
+
+    def show_running(self):
+        """The card LinuxCNC that runs, from who drives the bus."""
+        win = self.win
+        win.update_owner(refresh=False)
+        o = win.owner
+        self.running_card.setVisible(o in (busowner.LINUXCNC, busowner.WATCHING))
+        self.watch.setVisible(o == busowner.LINUXCNC)
+        self.watch.setEnabled(win.session.cfg is not None and not win.busy)
+        self.unwatch.setVisible(o == busowner.WATCHING)
+        self.running_text.setText(
+            "LinuxCNC runs. Watch it to see its pins and the bus (Bus, Run), read only: "
+            "nothing is set, started or stopped from here." if o == busowner.LINUXCNC else
+            "LinuxCNC is watched: Bus, Run shows its pins (a slave) and the synchronisation "
+            "(the master).")
 
     def to_apply(self):
         bar = self.scroller.verticalScrollBar()
@@ -9395,9 +9530,9 @@ def next_step(win):
     s = win.session
     win.update_owner(refresh=False)
     if win.owner == busowner.WORKBENCH:
-        return ("The workbench runs: try the slaves' outputs and drives there.", "Workbench", "test")
+        return ("The workbench runs: try the slaves' outputs and drives under Bus, Run.", "Run", "test")
     if win.owner == busowner.WATCHING:
-        return ("LinuxCNC is being watched: its pins and the bus are on the Live tab.", "Live", "live")
+        return ("LinuxCNC is being watched: its pins and the bus are under Bus, Run.", "Run", "live")
     if not s.bus and s.cfg is None:
         if win.owner == busowner.NONE:
             return ("No master runs: start the free master, then read the bus.",
@@ -9419,7 +9554,7 @@ def next_step(win):
                 "the files are written into its folder.", "Machine INI file...", "ini")
     stale = win.linuxcnc_stale()
     if stale:
-        return ("Write into LinuxCNC: " + stale, "HAL & LinuxCNC", "write")
+        return ("Write into LinuxCNC: " + stale, "LinuxCNC", "write")
     if win.owner == busowner.LINUXCNC:
         return ("LinuxCNC runs with this configuration. Watch it to see its pins (read only).",
                 "Watch LinuxCNC", "watch")
@@ -9452,10 +9587,25 @@ class StartPage(QWidget):
         self.next_card.add(row)
         self.next_target = None
         lay.addWidget(self.next_card)
-        lay.addWidget(label("Or follow one of these from the start:", "hint"))
+        lay.addWidget(label("How do I ...", "bigTitle"))
+        lay.addWidget(label("Each task with its steps in order; open one to see them.", "hint"))
         self.buttons = []
+        self.task_cards = []
         for title, when, steps in tasks.TASKS:
             card = Card(title, when)
+            more = QToolButton()
+            more.setText("Steps ▸")
+            more.setAutoRaise(True)
+            more.setCheckable(True)
+            card.head.insertWidget(card.head.count() - (1 if card.help_button else 0), more)
+            body = QWidget()
+            bl = QVBoxLayout(body)
+            bl.setContentsMargins(0, 0, 0, 0)
+            body.hide()
+            more.toggled.connect(lambda on, b=body, m=more: (b.setVisible(on),
+                                                             m.setText("Steps ▾" if on else "Steps ▸")))
+            card.add(body)
+            self.task_cards.append((card, more))
             for n, (text, target, button) in enumerate(steps, 1):
                 row = QHBoxLayout()
                 num = pill(str(n), "blue")
@@ -9467,7 +9617,7 @@ class StartPage(QWidget):
                 b.clicked.connect(lambda _c=False, t=target: win.go(t))
                 row.addWidget(b)
                 self.buttons.append((target, b))
-                card.add(row)
+                bl.addLayout(row)
             lay.addWidget(card)
         lay.addStretch(1)
 
@@ -9513,8 +9663,23 @@ class NavTabs(QStackedWidget):
         i = self.bar.addTab("")
         self.bar.setTabEnabled(i, False)
 
+    # a page that is not a tab of its own (Run and Diagnose live in the Bus tab):
+    # MainWindow sets these so that tabs.setCurrentWidget(page) and
+    # tabs.currentWidget() speak of the page the user sees
+    redirect = None     # f(page): show a page that is not a tab
+    inner = None        # f(): the page shown inside the current tab, or None
+
     def setCurrentWidget(self, page):
-        self.bar.setCurrentIndex(self.indexOf(page))
+        i = self.indexOf(page)
+        if i < 0 and self.redirect is not None:
+            self.redirect(page)
+            return
+        self.bar.setCurrentIndex(i)
+
+    def currentWidget(self):
+        page = super().currentWidget()
+        inner = self.inner() if self.inner is not None else None
+        return inner if inner is not None else page
 
 class MainWindow(QMainWindow):
     def __init__(self, session):
@@ -9570,23 +9735,19 @@ class MainWindow(QMainWindow):
         self.help_page = HelpView(helpdocs.Docs())
         self.help_page.back.connect(self.help_back)
         self.help_from = None   # the page F1 or a ? came from, for Back
+        # Run and Diagnose of the chosen slave (or the master) are modes of the
+        # Bus tab, not tabs of their own
         for p in (self.test_page, self.live_page, self.trouble_page):
-            add_side(p)
-        # in groups: the start; the four tabs about the slaves (one slave list);
-        # writing into LinuxCNC; the computer and the help
+            self.bus_page.modes.addWidget(p)
+        self.tabs.redirect = self.show_tab
+        self.tabs.inner = self.inner_page
         self.tabs.addTab(self.start_page, "Start")
-        self.tabs.addGap()
         self.tabs.addTab(self.bus_page, "Bus")
-        self.tabs.addTab(self.test_page, "Workbench")
-        self.tabs.addTab(self.live_page, "Live")
-        self.tabs.addTab(self.trouble_page, "Diagnose")
-        self.tabs.addGap()
-        self.tabs.addTab(self.hal_page, "HAL && LinuxCNC")
-        self.tabs.addGap()
-        self.tabs.addTab(self.timing_page, "Timing")
+        self.tabs.addTab(self.hal_page, "LinuxCNC")
+        self.tabs.addTab(self.timing_page, "Computer")
         self.tabs.addTab(self.help_page, "Help")
         # The master's messages: the free master's from the system journal
-        # (masterlog.py), and a mark on the Diagnose tab for errors and
+        # (masterlog.py), and a mark on the Bus tab (Diagnose) for errors and
         # warnings that came while another tab was shown.
         self.master_log = masterlog.MasterLog()
         self.news_seen = time.time()
@@ -9829,7 +9990,7 @@ class MainWindow(QMainWindow):
         stale = self.linuxcnc_stale() if not testing else None
         set_pill(self.header.stale, "LinuxCNC: not written" if stale else "", "amber")
         if stale:
-            self.header.stale.setToolTip("%s\nClick: HAL & LinuxCNC, Write." % stale)
+            self.header.stale.setToolTip("%s\nClick: LinuxCNC tab, Write." % stale)
         self.header.mark_dirty(has_cfg and s.dirty)
         self.header.save.setEnabled(has_cfg and not self.busy)
         self.header.save.setVisible(not testing)
@@ -9865,18 +10026,56 @@ class MainWindow(QMainWindow):
     def select_slave(self, pos):
         self.select(pos)
 
+    def inner_page(self):
+        """The page shown inside the Bus tab when it is not Configure."""
+        if QStackedWidget.currentWidget(self.tabs) is not self.bus_page:
+            return None
+        page = self.bus_page.modes.currentWidget()
+        return None if page is self.bus_page.scroll else page
+
     def show_tab(self, page):
-        if self.tabs.currentWidget() is page:
+        """Show a page: a tab, or a mode of the Bus tab (the workbench and the
+        Live page are Run, the Diagnose page Diagnose)."""
+        bp = self.bus_page
+        if page in (self.test_page, self.live_page, self.trouble_page):
+            if page is self.trouble_page:
+                bp.mode = "diagnose"
+            else:
+                bp.mode = "run"
+                self.update_owner(refresh=False)
+                if page is self.test_page and not isinstance(self.current, int) or \
+                        page is self.test_page and self.current == MASTER_ITEM:
+                    first = [p for p in self.positions() if self.session.slave(p) is not None]
+                    if first:
+                        self.current = first[0]
+                        bp.list.select(self.current)
+                elif page is self.live_page and not (self.owner == busowner.WATCHING and
+                                                     isinstance(self.current, int) and
+                                                     self.current >= 0):
+                    self.current = MASTER_ITEM
+                    bp.list.select(self.current)
+            news = page is self.trouble_page
+            page = bp
+        elif page is bp:
+            bp.mode = "configure"       # the Bus tab asked for by name: the file's side
+            news = False
+        else:
+            news = False
+        for k, b in bp.mode_buttons.items():
+            b.setChecked(k == bp.mode)
+        if QStackedWidget.currentWidget(self.tabs) is page:
             self.show_current()
         else:
-            self.tabs.setCurrentWidget(page)
+            self.tabs.bar.setCurrentIndex(self.tabs.indexOf(page))
+        if news:
+            self.open_news()
 
     # the Help tab
 
     TAB_NAMES = (("start_page", "Start", "tab:start"), ("bus_page", "Bus", "tab:bus"),
-                 ("test_page", "Workbench", "tab:test"), ("live_page", "Live", "tab:live"),
-                 ("trouble_page", "Diagnose", "tab:status"),
-                 ("hal_page", "HAL & LinuxCNC", "tab:hal"), ("timing_page", "Timing", "tab:timing"))
+                 ("test_page", "Bus, Run", "tab:test"), ("live_page", "Bus, Run", "tab:live"),
+                 ("trouble_page", "Bus, Diagnose", "tab:status"),
+                 ("hal_page", "LinuxCNC", "tab:hal"), ("timing_page", "Computer", "tab:timing"))
 
     def help_context(self, page=None):
         """(text, topic) for what the user works with on a page: the page, or on
@@ -9929,14 +10128,23 @@ class MainWindow(QMainWindow):
             self.tabs.setCurrentWidget(page)
 
     def show_current(self):
-        page = self.tabs.currentWidget()
         key = self.current
+        if QStackedWidget.currentWidget(self.tabs) is self.bus_page:
+            bp = self.bus_page
+            target = bp.page_for(key, self.owner)
+            if bp.modes.currentWidget() is not target:
+                bp.modes.setCurrentWidget(target)
+            scope = "bus" if key == MASTER_ITEM or key is None else "slave"
+            self.live_page.set_scope(scope)
+            self.trouble_page.set_scope(scope)
+        page = self.tabs.currentWidget()
+        if page is not self.trouble_page:
+            self.trouble_page.new_since = None      # news seen: no longer bold
         if page is self.help_page:
             where, topic = self.help_context()
             self.help_page.suggest(where, topic)
             return
         self.last_page = page
-        self.place_slave_list(page)
         if self.help_from is not None:      # left the Help tab by its tab: no Back any more
             self.help_from = None
             self.help_page.set_back(None)
@@ -10450,16 +10658,16 @@ class MainWindow(QMainWindow):
 
     def watch_busy_choice(self):
         """What to do when Watch LinuxCNC is pressed while the workbench runs:
-        "live" (show the Live tab), "stop" (stop the test) or None."""
+        "live" (show Bus, Run), "stop" (stop the test) or None."""
         box = QMessageBox(self)
         box.setWindowTitle(TITLE)
         box.setIcon(QMessageBox.Information)
-        box.setText("The workbench is running: its live values are on the Live tab.")
+        box.setText("The workbench is running: its live values are under Bus, Run.")
         box.setInformativeText(
             "Watching LinuxCNC is for a LinuxCNC that runs, and LinuxCNC cannot run "
             "while the workbench has the bus. Stop the workbench first, then start LinuxCNC "
             "and press Watch LinuxCNC again.")
-        to_live = box.addButton("Go to the Live tab", QMessageBox.AcceptRole)
+        to_live = box.addButton("Show Bus, Run", QMessageBox.AcceptRole)
         stop = box.addButton("Stop the workbench", QMessageBox.DestructiveRole)
         box.addButton(QMessageBox.Close)
         box.setDefaultButton(to_live)
@@ -10467,7 +10675,7 @@ class MainWindow(QMainWindow):
         return {to_live: "live", stop: "stop"}.get(box.clickedButton()) if box.clickedButton() else None
 
     def watch_while_testing(self):
-        if self.test.watching:          # already watched: its values are on the Live tab
+        if self.test.watching:          # already watched: its values are under Bus, Run
             self.show_tab(self.live_page)
             return
         choice = self.watch_busy_choice()
@@ -10688,6 +10896,7 @@ class MainWindow(QMainWindow):
             live.sync.show_sync(lambda n: m["ecat.0." + n].value if "ecat.0." + n in m
                                 else None, run.period)
             live.update_pins()
+            live.apply_scope()
 
     # -- files
 
@@ -10868,6 +11077,9 @@ class MainWindow(QMainWindow):
         self.owner = state
         if refresh and not self.busy:
             self.refresh(keep_page=True)
+            # Run shows the workbench or LinuxCNC's pins, as the owner says
+            if QStackedWidget.currentWidget(self.tabs) is self.bus_page:
+                self.show_current()
 
     def linuxcnc_stale(self):
         """Why the configuration folder of the INI file is behind the
@@ -10968,7 +11180,7 @@ class MainWindow(QMainWindow):
 
     def check_news(self):
         """Every 2 s: follow the free master, see who drives the bus, and
-        mark the Diagnose tab."""
+        mark the Bus, Diagnose."""
         self.master_log.poll()
         self.update_owner()
         if self.tabs.currentWidget() is self.trouble_page:
@@ -10977,7 +11189,7 @@ class MainWindow(QMainWindow):
             self.show_news(*self.news_lines())
 
     def open_news(self):
-        """The Diagnose tab was opened: with news, the event log card shows
+        """The Bus, Diagnose was opened: with news, the event log card shows
         what is new in bold."""
         errors, warnings = self.news()
         since = self.news_seen
@@ -10990,15 +11202,18 @@ class MainWindow(QMainWindow):
         self.show_news(0, 0)
 
     def show_news(self, errors, warnings, first=None):
-        """A red (errors) or amber (warnings only) dot on the Diagnose tab."""
-        i = self.tabs.indexOf(self.trouble_page)
+        """A red (errors) or amber (warnings only) dot on the Bus tab and its
+        Diagnose mode."""
+        i = self.tabs.indexOf(self.bus_page)
         bar = self.tabs.bar
         if not errors and not warnings:
             if self.news_mark is not None:
                 bar.setTabButton(i, QTabBar.RightSide, None)
                 self.news_mark = None
             bar.setTabToolTip(i, "")
+            self.bus_page.mark_mode("diagnose", "")
             return
+        self.bus_page.mark_mode("diagnose", "●")
         if self.news_mark is None:
             self.news_mark = QLabel("●")
             bar.setTabButton(i, QTabBar.RightSide, self.news_mark)
@@ -11006,7 +11221,7 @@ class MainWindow(QMainWindow):
         parts = (["%d error%s" % (errors, "s" if errors != 1 else "")] if errors else []) + \
                 (["%d warning%s" % (warnings, "s" if warnings != 1 else "")] if warnings else [])
         tip = "New since you last looked: %s from the master or the event log%s.\n" \
-              "Open the tab: the event log card shows them in bold." % (
+              "Bus, the master, Diagnose: the event log card shows them in bold." % (
                   " and ".join(parts), ", the first:\n" + first if first else "")
         bar.setTabToolTip(i, tip)
         self.news_mark.setToolTip(tip)

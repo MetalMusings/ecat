@@ -266,7 +266,7 @@ _parsed = {}     # path -> ((mtime_ns, size), data): the files are parsed again 
 
 def _read(path):
     """A rule file's entries, parsed once while the file stays the same (the
-    Timing tab analyses at every refresh; parsing every file each time cost
+    Computer tab analyses at every refresh; parsing every file each time cost
     more than a second)."""
     try:
         st = os.stat(path)

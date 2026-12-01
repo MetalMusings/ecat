@@ -254,7 +254,7 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
         out.append(Row("op", BAD, "Reaches OP", s.not_op + ": Diagnose shows its AL status code "
                        "and what it means%s" % (
                            "; when it is 0x0036 (SYNC0 cycle time), the device refused this servo "
-                           "period: remember that on the Live tab's Synchronisation card, so "
+                           "period: remember that on the Synchronisation card (Bus, the master, Run), so "
                            "that it is known for the device" if dc.get("assign-activate") else ""),
                        "diagnose"))
     else:

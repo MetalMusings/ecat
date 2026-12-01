@@ -301,7 +301,7 @@ def build(cfg_path=None, ini_path=None, bus=True, seconds=2.0):
             out.append("```")
 
     _section(out, "Computer")
-    out.append("As the real-time check (Timing tab) reads it; the source of each line in [].")
+    out.append("As the real-time check (Computer tab) reads it; the source of each line in [].")
     inv = None
     try:
         from . import rtcheck

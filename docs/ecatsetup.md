@@ -106,17 +106,22 @@ A choice box changes only when you open it (a click, Space, Alt+Down):
 the mouse wheel and the arrow keys over a closed one scroll the page, so
 that scrolling never picks a homing method or connects a pin by itself.
 
-The tabs come in groups, with a thin line between them: **Start**; the
-four about the slaves, which share one list of slaves on the left
-(**Bus**, **Workbench**, **Live**, **Diagnose**); **HAL & LinuxCNC**; and
-**Timing**, for the computer itself ([The computer's timing](#the-computers-timing)),
-with **Help**.
-*Workbench* is for doing: setting outputs, SDOs, moving, homing and
-tuning a drive; it needs the workbench, so LinuxCNC must not run. *Live* is
-for looking: what the bus and the slaves do now, from whatever runs (the
-workbench or a LinuxCNC being watched), read only. *Diagnose* is for when
-something is wrong: examining a slave, the messages, the event log and
-the report.
+Five tabs, each for one thing you work with: **Start** (what to do next),
+**Bus** (the slaves and the master), **LinuxCNC** (the machine's
+configuration and a LinuxCNC that runs), **Computer** (its timing,
+[The computer's timing](#the-computers-timing)) and **Help**.
+
+The Bus tab has the slaves on the left, the master first, and the one you
+choose on the right in three modes, the row of words above it:
+
+| Mode | A slave | The master |
+|---|---|---|
+| **Configure** | its part of `ethercat.yaml`: mode and sync, process data and pins, settings ([Bus](#bus)) | the network card and the distributed clocks |
+| **Run** | the workbench's controls for it: outputs, SDOs, moving, homing and tuning a drive ([Run: the workbench](#run-the-workbench)); while LinuxCNC is watched, its pins, read only | what runs, the synchronisation, every slave's state ([Run: the master](#run-the-master)) |
+| **Diagnose** | examining it: its way to OP, what it says, cables, messages, long-term ([Diagnose](#diagnose)) | the guide for a running machine, the event log, the symptoms, report and capture |
+
+Run of a slave needs the workbench (LinuxCNC must not run) or a watched
+LinuxCNC; when neither runs it offers to start the workbench.
 
 ### Start
 
@@ -140,7 +145,7 @@ bus*). The tasks:
 - homing by the drive ([the guide](#from-linuxcncs-homing-to-the-drives); its
   last step's button *The guide* opens it on the Help tab);
 - tuning a servo drive ([step by step](#tuning-a-servo-drive-step-by-step));
-- checking the computer's timing ([Timing](#timing));
+- checking the computer's timing ([Computer](#computer));
 - when something goes wrong in a running machine (the dot on *Diagnose*,
   watching LinuxCNC, the report).
 
@@ -421,22 +426,21 @@ Choosing a slave shows:
 The links *Workbench →*, *Live →* and *Diagnose →* in the slave's header
 go to those tabs with the slave chosen.
 
-The list of slaves on the left is the same on the **Bus**, **Workbench**,
-**Live** and **Diagnose** tabs: a slave chosen on one is chosen on all.
+The list of slaves on the left of the Bus tab stays as you change between
+*Configure*, *Run* and *Diagnose*: a slave chosen in one mode is chosen in all.
 Off the Bus tab it shows only the slaves (the file's messages and its
 buttons stay on the Bus tab), and while the workbench or a watched LinuxCNC
 has the bus each slave's pill shows its state now (OP, a lower state,
 offline; a drive *Enabled* or *Fault*) instead of the state read at the
 last scan.
 
-### Workbench
+### Run: the workbench
 
-![Workbench](images/gui-workbench.png)
+![Run: the workbench](images/gui-workbench.png)
 
-Works with no LinuxCNC. *Start the workbench* runs `ecat` in `halrun` on
-the bus. The workbench's
-synchronisation and every slave's pins also show on the *Live* tab. For
-the chosen slave:
+A slave's **Run** mode. Works with no LinuxCNC. *Start the workbench* runs
+`ecat` in `halrun` on the bus. The workbench's synchronisation and every
+slave's state show in the master's Run. For the chosen slave:
 
 - **Outputs** and **Inputs**, live, and **All pins**. A pin's tooltip
   names the object it is in the process data (`0x60FD:00`, `0x6041:00 bit
@@ -457,13 +461,15 @@ the chosen slave:
   machine.
 
 While a LinuxCNC is watched the Workbench shows only that LinuxCNC owns the
-bus: nothing can be done here then, and its values are on the *Live* tab.
+bus: nothing can be done here then, and its values are shown here read only.
 
-### Live
+### Run: the master
 
-![Live](images/gui-live.png)
+![Run: the master](images/gui-live.png)
 
-What runs and what the bus does now; nothing here changes the machine.
+The master's **Run** mode: what runs and what the bus does now; nothing
+here changes the machine. (While LinuxCNC is watched, a slave's Run shows
+its pins, read only.)
 
 - **What runs**: the free master (slaves in PREOP: they can be examined),
   the workbench or a LinuxCNC being watched, or
@@ -476,7 +482,7 @@ What runs and what the bus does now; nothing here changes the machine.
   cycles, where the network card's interrupts are, what was measured on
   the drives, the frames the master lost, and the long-term monitoring's
   rows; *Remember this period for the drives...* keeps what a good (or
-  refused) run shows ([details](#synchronisation-on-the-live-tab)).
+  refused) run shows ([details](#synchronisation-in-the-masters-run)).
 - **Slaves**, while the workbench or a watch runs: each slave's state (OP,
   PREOP, offline) and a drive's CiA 402 state, every 2 s. Click a slave to
   choose it (as in the list on the left): its pins come into view below.
@@ -488,8 +494,10 @@ What runs and what the bus does now; nothing here changes the machine.
 
 ![Diagnose](images/gui-diagnose.png)
 
-Diagnosis of the slaves on the bus: *Examine again* / *Examine all*. For
-the chosen slave the page shows a series of steps (each ok, warning or
+The **Diagnose** mode. With the master chosen: the guide *When something
+goes wrong in a running machine*, the **Event log**, the **Symptoms**,
+*Examine all*, *Save report...* and *Save capture...*. With a slave chosen:
+*Examine again*; the page shows a series of steps (each ok, warning or
 failed), what the slave says (AL state and status code), the cable and
 link (port error counters), the slave's own processor (whether it runs
 behind the EtherCAT chip, and its synchronisation; see
@@ -544,9 +552,13 @@ bus](#a-capture-of-the-bus)).
 At the bottom, **Symptoms** lists what is seen in LinuxCNC, what it usually
 comes from and what to do.
 
-### HAL & LinuxCNC
+### LinuxCNC
 
-![HAL and LinuxCNC](images/gui-hal.png)
+![LinuxCNC](images/gui-hal.png)
+
+While a LinuxCNC runs, the card **LinuxCNC that runs** comes first: *Watch
+LinuxCNC (read only)* starts watching it (its pins in a slave's Run, the
+synchronisation in the master's Run), *Stop watching* ends it.
 
 Writing the configuration into a LinuxCNC machine ([writing into LinuxCNC](#writing-the-configuration-into-linuxcnc)).
 One column, top to bottom in the order of the work, and a bar under it that
@@ -605,7 +617,7 @@ written** (its tooltip names the files); a click brings you here.
 
 ![HAL check, file contents and Apply to LinuxCNC](images/gui-hal-apply.png)
 
-### Timing
+### Computer
 
 How evenly the computer's real-time threads run, and changing one thing at
 a time to make it better: see [The computer's timing](#the-computers-timing).
@@ -759,11 +771,11 @@ has not been tried at a machine yet.
    terminal reaches OP come from the ESI file too: if the slave does not
    reach OP, the workbench names what it did not accept.
 3. **Set the scale.** The encoder's `pos` is in units of the scale, so
-   that one turn of the spindle is 1.0. On *HAL & LinuxCNC*, the
+   that one turn of the spindle is 1.0. On *LinuxCNC*, the
    [*Parameters*](#parameters) card has `<slave>.enc.pos-scale`: type the
    counts per revolution (a quadrature encoder gives four counts per
    line: 4096 for a 1024-line encoder). It is written into `ecatsetup.hal`.
-4. **Connect the two pins.** On *HAL & LinuxCNC*, *Still to connect* lists
+4. **Connect the two pins.** On *LinuxCNC*, *Still to connect* lists
    `spindle.0.revs` and `spindle.0.index-enable`, simulated while the
    configuration still has LinuxCNC's spindle simulation
    (`spindle_sim.hal`). Choose `<slave>.enc.pos` for `spindle.0.revs`
@@ -1006,12 +1018,12 @@ has DC 0x0300 and free run. With DC 0x0300 on the EL1008 and EL2008,
 `--check` warned for both, the EL2008 stayed in PREOP and the EL1008 went
 to OP, as described above.
 
-### Synchronisation, on the Live tab
+### Synchronisation, in the master's Run
 
 ![The Synchronisation card during a 250 us run](images/gui-sync.png)
 
 While the workbench runs, or LinuxCNC is watched, the *Synchronisation*
-card on the *Live* tab shows, from
+card in the master's *Run* shows, from
 the master's pins (`ecat.0.*`):
 - whether all slaves are in OP;
 - distributed clocks: how many slaves use them, and whether the
@@ -1103,7 +1115,7 @@ stays in SAFEOP with "Synchronization error" (0x001A) or "Sync manager
 watchdog" (0x001B). ecat leaves the mailbox's sync managers without PDOs for
 such a device; the proposal's notes say "the SII assigns PDOs ... to SM0,
 the mailbox (not standard ...)", and the event log has an INFO line for it
-at every start. *Examine* on the Diagnose tab, `--diagnose` and Save report
+at every start. *Examine* (a slave's *Diagnose*), `--diagnose` and Save report
 say it too, from the SII alone (no run of ecat needed): a line under the
 slave's steps. A device that keeps to the standard is not touched. Its ESI
 file can be right all the same (the LC10E's has no `Sm` on those PDOs, as
@@ -1177,7 +1189,7 @@ it should): the fault is only in the EEPROM image made from it.
 
 ### Step 4: in OP, on the workbench
 
-1. Stop LinuxCNC. On the *Workbench*, *Start the workbench* runs the
+1. Stop LinuxCNC. In a slave's *Run* (Bus tab), *Start the workbench* runs the
    configuration in `halrun` and takes the slaves to OP ([the workbench](#the-workbench)).
 2. **Inputs**: change the signal (a switch, a sensor) and watch the pin.
    **Outputs**: set one, and see the device react. Make sure nothing
@@ -1434,7 +1446,7 @@ other way round can also be put right by wiring its other contact
 
 To see the inputs themselves (bits 16 and up of `0x60FD` on most drives:
 IN1, IN2 ... as the manual numbers them), look at the pin's value (the
-*All pins* card, or the Live tab), or watch an object on the SDO card (see
+*All pins* card, or a slave's Run while LinuxCNC is watched), or watch an object on the SDO card (see
 [Watching SDOs](#watching-sdos)): it lists which bits are on and marks a
 change. Without `0x60FD` in the process data the card says so, with a
 button that watches it on the SDO card instead.
@@ -1466,7 +1478,7 @@ There is no PID in LinuxCNC to tune. What LinuxCNC sees is the following
 error, `pos-cmd` - `pos-fb`, and `FERROR` must allow for it. Tuning here
 means finding what that error is made of and making the parts that are
 not the bus small, one change at a time, with a measurement before and
-after. The *Response* card on the *Workbench* does the measuring and
+after. The *Response* card in a drive's *Run* does the measuring and
 comparing; the details of each line are in [Measuring a drive's
 response](#measuring-a-drives-response) below.
 
@@ -1483,7 +1495,7 @@ first.*
 - The machine is free to move the workbench's distance both ways, someone is
   at it with the emergency stop within reach, and the drive is a `cia402`
   slave in CSP. The drive moves only while *Measure (hold)* is held.
-- Start the workbench (*Workbench*), choose the drive on the *Move* card, give
+- Start the workbench (a drive's *Run*), choose the drive on the *Move* card, give
   its scale (counts per mm), travel and the following error to stop at, and
   press *Write limits to the drive*. The Response card appears.
 - Record what the drive can tell: its own following error `0x60F4` and its
@@ -1558,7 +1570,7 @@ without touching the drive's gains.
   need a higher *Limit*.
 - **Keep in the configuration** keeps the values for the slave (only
   those the drive has objects for; both 0 removes them). Save; *Apply*
-  (HAL & LinuxCNC page) then writes `setp <drive>.velo-scale` with the
+  (LinuxCNC tab) then writes `setp <drive>.velo-scale` with the
   joint's scale, which `0x60B1` needs (counts per second).
 
 - Without the window, the same while a test or LinuxCNC runs:
@@ -1573,7 +1585,7 @@ move every time.
 
 **5. Into LinuxCNC**
 
-- Save the configuration and *Apply* it (HAL & LinuxCNC page), so that
+- Save the configuration and *Apply* it (LinuxCNC tab), so that
   the kept settings and the feedforward are written at start.
 - Set `FERROR` and `MIN_FERROR` from the card's last line: twice the error
   it predicts at the joint's `MAX_VELOCITY` and `MAX_ACCELERATION`, with
@@ -1712,11 +1724,11 @@ first part of tuning, the measuring.
 
 ### Watching LinuxCNC
 
-*Watch LinuxCNC (read only)* on the *Live* tab (or in the File menu)
+*Watch LinuxCNC (read only)* on the *LinuxCNC* tab (or in the File menu, or the master's Run)
 shows the pins of the `ecat` component in a LinuxCNC that runs, live, on
-the *Live* tab, without anything that changes something: no output can be
+*Run* (Bus tab), without anything that changes something: no output can be
 set, no drive limits are written, no drive is enabled, nothing is started
-or stopped, and *STOP* only ends the watching; the *Workbench* is idle
+or stopped, and *STOP* only ends the watching; the workbench is idle
 meanwhile. It reads through `halcmd`, as the same user as LinuxCNC. The
 *Synchronisation* card works too, so a slave's sync and a drive's state
 can be seen while the machine does its work. It stops by itself when
@@ -1912,7 +1924,7 @@ The code is in `ecatsetup/masterstart.py`.
 
 EtherCAT Setup writes an `ethercat.yaml` into a LinuxCNC configuration,
 together with the HAL lines that load the `ecat` component and connect
-the joints to their drives. In the window this is the *HAL & LinuxCNC*
+the joints to their drives. In the window this is the *LinuxCNC*
 page, *Write to <folder>*, which asks first and lists each file with what
 is done to it (such as a `.tcl` HALFILE turned into `.hal`); on the
 command line:
@@ -2178,7 +2190,7 @@ started with the result and ran without remarks (2026-11-13).
 
 ### Parameters
 
-The *Parameters* card on the *HAL & LinuxCNC* page lists the parameters of
+The *Parameters* card on the *LinuxCNC* tab lists the parameters of
 the slaves, their axes and encoder channels with their type, the
 component's default and a *Value* you can type: `pos-scale` and
 `velocity-window-ms` of an encoder channel, `enable-timeout-ms`,
@@ -2204,7 +2216,7 @@ front of the value counts the other way.
 ### Inputs and outputs
 
 A slave's pin can be connected to LinuxCNC pins in the program: the
-*Inputs and outputs* card on the *HAL & LinuxCNC* page has a column
+*Inputs and outputs* card on the *LinuxCNC* tab has a column
 *Connected to*. Type one or more pins, separated by spaces, or choose one
 of the offered LinuxCNC pins (only those of the pin's HAL type and the
 other direction are offered: an input of the slave is offered
@@ -2322,7 +2334,7 @@ reports:
 | warning | `ecatsetup-load.hal` or `ecatsetup.hal` changed by hand (below) |
 | warning | an mb2hal transaction (in the file a HAL file gives mb2hal with `loadusr ... mb2hal config=FILE`) on a serial channel's port whose `SERIAL_BITS` or `SERIAL_PARITY` differ from the channel's `frame` (the terminal uses the file's: a pty does not pass them on), or whose `SERIAL_BAUD` the serial terminals do not have; a transaction without these takes the one before it, as in mb2hal |
 
-It is on the *HAL & LinuxCNC* page (*HAL check*), and on the command
+It is on the *LinuxCNC* tab (*HAL check*), and on the command
 line: `ecatsetup --check-hal <machine>.ini`. With *Check the HAL files
 when LinuxCNC starts* (`linuxcnc: {check-hal-at-start: true}`),
 `ecatsetup-load.hal` runs `ecatsetup --check-hal` before it loads `ecat`:
@@ -2382,7 +2394,7 @@ yours does not have (a spindle encoder, an I/O terminal).
 **Before starting**
 
 1. *Check the HAL files* (or `ecatsetup --check-hal <machine>.ini`), and
-   read the *HAL & LinuxCNC* page's *Still to connect*: what is left open
+   read the *LinuxCNC* tab's *Still to connect*: what is left open
    or simulated is deliberate or not yet done.
 2. Make sure the master is running and sees the slaves (`ethercat-uspace
    slaves`, all in PREOP), and that nothing else uses the NIC (the kernel
@@ -2628,7 +2640,7 @@ Measure your own:
    cycle. `latency-histogram --nox --base N --servo N` (LinuxCNC's own tool) shows the
    thread's latency without the bus.
 4. Shorten the period in steps. When a drive refuses OP, or cycles are lost, go back
-   one step. Use *Remember this period for the drives...* on the *Live* tab after a
+   one step. Use *Remember this period for the drives...* in the master's *Run* after a
    run that was good, so that the slave page knows it next time.
 
 ### CiA 402 drives
@@ -3430,7 +3442,7 @@ Switching between the two, on the homing card and then Apply, changes
   through it, and LinuxCNC does not start with such a line after
   switching back. Apply warns about them.
 
-The *Workbench*'s *Home (hold)* on the Move card homes the drive the same
+The workbench's *Home (hold)* on the Move card homes the drive the same
 way for such a joint (`home-hold` set): the drive's method, the mode
 changes, enabling it again and `stat-homed` are tried there, a failure
 only stops the homing. The module's own part (LinuxCNC's homing state,
@@ -3462,12 +3474,12 @@ configuration):
    Settings, see
    [Homing by the drive](#homing-by-the-drive).) Save.
 3. **Try it on the workbench first** ([PP, PV and homing](#pp-pv-and-homing)):
-   on the *Workbench*, *Move* card, write the limits, tick *The homing may
+   in the drive's *Run*, *Move* card, write the limits, tick *The homing may
    move the axis* and hold *Home (hold)*, away from the stop at first,
    with the emergency stop within reach. A switch on the drive's input
    can be checked before, in the workbench (for the ECT60, `0x60FD` bit 2
    is HOME).
-4. **Write it into LinuxCNC** (*HAL & LinuxCNC* page, *Apply*). It adds
+4. **Write it into LinuxCNC** (*LinuxCNC* tab, *Apply*). It adds
    one line to `ecatsetup.hal`, the `index-enable` handshake between the
    joint and the drive (`net x-index-enable joint.0.index-enable <=>
    X-drive.index-enable`). Nothing else should change: read the list of
@@ -3511,7 +3523,7 @@ configuration):
      close to a minute).
 
    A method that does not move the axis (35) needs neither. With them set,
-   look at the *HAL check* card on the *HAL & LinuxCNC* page (or run
+   look at the *HAL check* card on the *LinuxCNC* tab (or run
    `ecatsetup --check-hal`): the HAL files must match the configuration.
 7. **Find `HOME_OFFSET`.** It is the machine coordinate where the drive's
    position is 0 after homing: for torque homing, the end stop. To keep
@@ -3946,7 +3958,7 @@ or `and2` (HAL loads a component once).
 #### Not yet (stepper)
 
 - Tried with unit tests only, not on a terminal.
-- Writing a joint to a stepper terminal is not in *HAL & LinuxCNC*;
+- Writing a joint to a stepper terminal is not in *LinuxCNC*;
   connect it in your HAL files as above.
 
 ### Network over EoE (status)
@@ -4027,7 +4039,7 @@ better or worse than the run before, and how many findings there are, which
 can be tried at once and which has the most to gain; *Go to the findings*
 and *The whole result* lead to the rest.
 
-![The Timing tab after two baseline runs, in Improve mode](images/gui-timing.png)
+![The Computer tab after two baseline runs, in Improve mode](images/gui-timing.png)
 
 **What it needs.** A PREEMPT_RT kernel and LinuxCNC (2.9 or 2.10); ecat's
 EtherCAT component is not needed. The package recommends two programs that
@@ -4210,7 +4222,7 @@ reports *skipped*, *unmatched* and *timed-out* datagrams, the working counter
 is zero, and the drives fall out of "Operation enabled". The servo thread
 itself can be on time: a latency test does not show it, as it sends no frames.
 
-The Timing tab (rule `ethercat-nic-softirq`), the Master page and the event
+The Computer tab (rule `ethercat-nic-softirq`), the Master page and the event
 log's *What this means* say so. Measured on the plasma cutter's bus (three
 ECT60 and an I/O board, 500 us, raw transport, 60 s at rest and 120 s under
 `stress-ng`, 2026-11-29), with the same bus on the computer's Intel card for
@@ -4221,19 +4233,19 @@ comparison:
 | Interrupts where the system put them | about 50 a second | often 3 |
 | *Network card's interrupts* on a CPU that is not isolated | about 50 a second | often 3 |
 | Threaded NAPI at FIFO 50, no isolated CPU (bare `halrun`) | 0.3 a second | 3 |
-| The same, from the Timing tab's *Try it* beside the workbench (before: 10.8 a second) | none | 2 |
+| The same, from the Computer tab's *Try it* beside the workbench (before: 10.8 a second) | none | 2 |
 | *Network card's interrupts* on the CPU isolated for the servo thread | none | 2 |
 | (the Intel card, igc, with `xdp-native`) | none | 2 |
 
 What to do, in that order:
 
-1. Isolate a CPU for the servo thread (the Timing tab's kernel findings:
+1. Isolate a CPU for the servo thread (the Computer tab's kernel findings:
    `isolcpus`, `nohz_full`, `rcu_nocbs`) and set *Network card's interrupts*
    on the Master page to it.
 2. Without an isolated CPU: threaded NAPI at real-time priority,
    `echo 1 > /sys/class/net/<card>/threaded` and then `chrt -f -p 50` on the
    kernel thread `napi/<card>-...` (both as root, until the next start): the
-   finding's *Try it* on the Timing tab does it, and *Undo it* takes it back.
+   finding's *Try it* on the Computer tab does it, and *Undo it* takes it back.
    Measure beside the running HAL to see the frames before and after. Far
    fewer bad cycles or none; once the turn-around became three cycles.
 3. A driver whose interrupt is threaded: Realtek's own `r8168`, as Debian's
@@ -4387,7 +4399,7 @@ usual causes, each judged against this computer:
 |---|---|
 | likely | This computer has it (EEE on the EtherCAT card, say). What to do is under it. |
 | possible | A known risk is there (a Realtek card whose interrupt could not be looked at), not proof. |
-| not checked | Nothing here tells; under it, how to find out (the Timing tab, *Examine all*). |
+| not checked | Nothing here tells; under it, how to find out (the Computer tab, *Examine all*). |
 | ruled out | Checked, and it is not that. |
 
 The likely causes come first. The judgement uses the event log of the run
@@ -4568,7 +4580,7 @@ at or above the shortest that worked, nothing. This is separate from what the
 slave says about itself (ESI, SII, CoE 0x1C32/0x1C33), which the same page
 also shows: the ECT60's ESI gives no minimum cycle and its CoE object reads
 nonsense, so for it the measurements are the only thing there is. See
-[Synchronisation, on the Live tab](#synchronisation-on-the-live-tab) for how
+[Synchronisation, in the master's Run](#synchronisation-in-the-masters-run) for how
 they are recorded.
 
 A result is kept with the slave's revision (the number in its identity), and the

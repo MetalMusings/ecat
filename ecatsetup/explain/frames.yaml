@@ -28,10 +28,10 @@
         unmatched and {skipped} skipped datagrams: they came back after the next
         cycle had started
       check: >
-        The Timing tab: Measure (with load). Late frames come from this computer: the
+        The Computer tab: Measure (with load). Late frames come from this computer: the
         servo thread, or the network card's interrupt and its coalescing.
       fix: >
-        Not the cable. Work through the Timing tab's findings; the causes below about
+        Not the cable. Work through the Computer tab's findings; the causes below about
         the computer and the card are the usual ones.
       look: timing
       tests:
@@ -50,7 +50,7 @@
         computer started: {nic_dropped_text}
       check: >
         ip -s link show {nic_name}; ethtool -S {nic_name} (rx_missed, rx_no_buffer,
-        rx_dropped); the Timing tab
+        rx_dropped); the Computer tab
       fix: >
         A frame the slaves answered was dropped by the card or the system: the card's
         receive queue was full (a late interrupt, coalescing, a busy CPU), or another
@@ -104,10 +104,10 @@
         of 3 cycles; {faults_after_late} of the {faults} faults (working counter,
         lost frames) came within 2 s after a late cycle
       check: >
-        The Timing tab: Measure (with load) shows how late the servo thread runs on
+        The Computer tab: Measure (with load) shows how late the servo thread runs on
         this computer, and what delays it.
       fix: >
-        The Timing tab's findings say what to change. A frame sent late comes back
+        The Computer tab's findings say what to change. A frame sent late comes back
         after the next cycle has started: skipped and unmatched datagrams.
       look: timing
       tests:
@@ -122,7 +122,7 @@
       check: "uname -v shows PREEMPT_RT on a real-time kernel"
       fix: >
         Install and start a PREEMPT_RT kernel (Debian: linux-image-rt-amd64); the
-        Timing tab explains.
+        Computer tab explains.
       look: timing
       tests:
         likely: {computer_read: true, rt: false}
@@ -134,9 +134,9 @@
       possible: "computer_read and rt and not rt_isolated"
       ruled-out: "computer_read and rt_isolated"
       evidence: "no isolated CPU (isolcpus) for the servo thread"
-      check: "The Timing tab"
+      check: "The Computer tab"
       fix: >
-        Other programs then share the servo thread's CPU. The Timing tab shows how
+        Other programs then share the servo thread's CPU. The Computer tab shows how
         late the thread runs and whether isolcpus helps on this computer.
       look: timing
       tests:
@@ -152,7 +152,7 @@
       check: "sudo ethtool --show-eee <card>"
       fix: >
         The card sleeps between frames and wakes late. Switch it off: sudo ethtool
-        --set-eee {nic_name} eee off (until the next start; the Timing tab's list
+        --set-eee {nic_name} eee off (until the next start; the Computer tab's list
         "To do yourself" makes it last).
       tests:
         likely: {nic: {name: enp1s0, eee_on: true}, nic_name: enp1s0, ethtool: true}
@@ -178,10 +178,10 @@
       possible: "nic and hal_running and nic_irq_on_rt == False"
       ruled-out: "nic and hal_running and nic_irq_on_rt"
       evidence: "{nic_name}'s interrupt is not on CPU {rt_cpus_text}"
-      check: "While LinuxCNC runs: /proc/interrupts, the card's line, and the Timing tab"
+      check: "While LinuxCNC runs: /proc/interrupts, the card's line, and the Computer tab"
       fix: >
         The received frame then waits for another CPU. Set master: irq-cpu to
-        {rt_cpus_text} in ethercat.yaml (the Master page); the Timing tab has the rule.
+        {rt_cpus_text} in ethercat.yaml (the Master page); the Computer tab has the rule.
       look: timing
       tests:
         possible: {nic: {name: enp2s0}, nic_name: enp2s0, hal_running: true, nic_irq_on_rt: false,
@@ -199,7 +199,7 @@
         threaded: its frames are received in ksoftirqd, at normal priority, behind the
         desktop
       check: >
-        The Timing tab (rule ethercat-nic-softirq), or: grep {nic_name} /proc/interrupts
+        The Computer tab (rule ethercat-nic-softirq), or: grep {nic_name} /proc/interrupts
         gives the IRQ, and ps -eo comm | grep irq/<that IRQ> shows no thread for it
       fix: >
         Measured on a Realtek card (r8169) at 500 us: about 50 bad cycles a second this

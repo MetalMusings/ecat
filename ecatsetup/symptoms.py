@@ -1,4 +1,4 @@
-"""The symptom guide of the Diagnose tab: what users see in LinuxCNC,
+"""The symptom guide of the Bus, Diagnose: what users see in LinuxCNC,
 what it usually comes from, and where in EtherCAT Setup to look. Learnt
 from real machines; the causes are the common ones, not the only ones."""
 
@@ -21,22 +21,22 @@ SYMPTOMS = [
      "Frames come back too late: the servo thread running late, or the card (EEE, shared with the LAN, a "
      "Realtek card); seldom the cable. ecat shuts every drive down in such a cycle.",
      "Event log: the box \"What this means\" above the events judges each cause on this "
-     "computer; the Timing tab measures the servo thread."),
+     "computer; the Computer tab measures the servo thread."),
     ("Slaves drop out for a moment (working counter incomplete)",
      "A cable or connector, or a slave losing power; the master does not see the frames come "
      "back.",
-     "Event log: working counter, slave states, link; Diagnose tab, Examine: the port error counters "
+     "Event log: working counter, slave states, link; Bus, Diagnose, Examine: the port error counters "
      "(Rx errors and lost links point at the cable between the two slaves)."),
     ("The cycle jitters, or the servo thread reports late cycles",
      "The turn-around is not steady (3 cycles now and then), or the servo thread is delayed by "
      "other work.",
-     "Live tab, Synchronisation: turnaround-cycles should be 2 and the send-offset spread "
+     "Bus, the master, Run, Synchronisation: turnaround-cycles should be 2 and the send-offset spread "
      "small; sync0-shift-ns: auto places SYNC0 for it. Event log: servo thread late. The "
      "real-time computer's settings (isolated CPUs, latency) matter most."),
     ("A slave stays in PREOP or SAFEOP",
      "The slave refuses the next state: the AL status code says why (a PDO mapping or sync "
      "manager it does not accept, DC settings it does not match).",
-     "Diagnose tab, Examine: the slave's AL status code and the steps of the state machine; Bus tab: "
+     "Bus, Diagnose, Examine: the slave's AL status code and the steps of the state machine; Bus tab: "
      "the slave's process data and Sync settings against its ESI file."),
     ("A slave stops with an error when LinuxCNC ends",
      "It lost the process data while in OP. The component takes the slaves to PREOP first; "
@@ -44,8 +44,8 @@ SYMPTOMS = [
      "Event log: the stop guard (did the slaves reach PREOP?)."),
     ("A pin does nothing in LinuxCNC",
      "Nothing writes its signal, it is renamed, or two signals fight over it.",
-     "HAL & LinuxCNC tab, HAL check: the HAL files against the configuration; or Watch "
-     "LinuxCNC and look at the pin on the Live tab."),
+     "LinuxCNC tab, HAL check: the HAL files against the configuration; or Watch "
+     "LinuxCNC and look at the pin under Bus, Run."),
     ("LinuxCNC will not start ecat, or says the slaves do not match",
      "The start check found other slaves on the bus than ethercat.yaml describes.",
      "Bus tab, Update the file from the bus: what moved, is new, or is gone, and what depends on it."),

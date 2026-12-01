@@ -1015,10 +1015,10 @@ class TestWindow(WindowBase):
             return 0
         with mock.patch.object(gui.QMessageBox, "exec_", fake_exec):
             self.assertIsNone(w.watch_busy_choice())
-        self.assertIn("Live tab", seen["text"])
+        self.assertIn("Bus, Run", seen["text"])
         self.assertIn("cannot run while the workbench", seen["text"])
         self.assertIn("Stop the workbench", seen["buttons"])
-        self.assertIn("Go to the Live tab", seen["buttons"])
+        self.assertIn("Show Bus, Run", seen["buttons"])
 
     def test_live_tab_says_what_runs(self):
         w = self.window()
@@ -1150,7 +1150,7 @@ class TestWindow(WindowBase):
             w.test_page.show_slave()
             self.assertTrue(w.test_page.drive.isHidden())
             self.assertTrue(w.test_page.all_card.isHidden())
-            self.assertIn("Live tab", w.test_page.banner_text.text())
+            self.assertIn("Bus, Run", w.test_page.banner_text.text())
             run.watching = False
             w.test_page.show_slave()
             self.assertFalse(w.test_page.drive.isHidden())
@@ -1184,10 +1184,51 @@ class TestWindow(WindowBase):
         w.start_page.show_state(w)
         self.assertEqual(w.start_page.next_button.text(), "Rescan the bus")
 
+    def test_the_bus_tab_has_three_modes(self):
+        # Configure, Run and Diagnose of the chosen slave or the master, in the Bus tab
+        w = self.window()
+        bp = w.bus_page
+        w.show_tab(bp)
+        w.select(0)
+        self.assertIs(w.tabs.currentWidget(), bp)               # Configure: the slave page
+        bp.set_mode("run")
+        self.assertIs(w.tabs.currentWidget(), w.test_page)      # a slave's Run: the workbench
+        bp.set_mode("diagnose")
+        self.assertIs(w.tabs.currentWidget(), w.trouble_page)
+        self.assertFalse(w.trouble_page.again.isHidden())       # examining the slave
+        self.assertTrue(w.trouble_page.events.isHidden())
+        w.select(gui.MASTER_ITEM)
+        self.assertTrue(w.trouble_page.again.isHidden())        # the bus: the event log
+        self.assertFalse(w.trouble_page.events.isHidden())
+        self.assertFalse(w.trouble_page.guide.isHidden())
+        bp.set_mode("run")
+        self.assertIs(w.tabs.currentWidget(), w.live_page)      # the master's Run: Live
+        self.assertFalse(w.live_page.source.isHidden())
+        # the workbench asked for with the master chosen: the first slave
+        w.show_tab(w.test_page)
+        self.assertEqual(w.current, 0)
+        self.assertIs(w.tabs.currentWidget(), w.test_page)
+        # LinuxCNC watched: a slave's Run is its pins, read only
+        w.test = mock.Mock(running=True, watching=True)
+        w.test.pins.return_value = {}
+        try:
+            w.update_owner()
+            w.show_current()
+            self.assertIs(w.tabs.currentWidget(), w.live_page)
+            self.assertTrue(w.live_page.source.isHidden())
+        finally:
+            w.test = None
+        # the Bus tab asked for by name: Configure
+        w.show_tab(bp)
+        self.assertEqual(bp.mode, "configure")
+        self.assertIs(w.tabs.currentWidget(), bp)
+
     def test_tab_names(self):
         w = self.window()
         names = [w.tabs.bar.tabText(i) for i in range(w.tabs.count()) if w.tabs.bar.tabText(i)]
-        self.assertEqual(names[2:5], ["Workbench", "Live", "Diagnose"])
+        self.assertEqual(names, ["Start", "Bus", "LinuxCNC", "Computer", "Help"])
+        self.assertEqual([b.text() for b in w.bus_page.mode_buttons.values()],
+                         ["Configure", "Run", "Diagnose"])
         self.assertNotIn("Test", names)
 
     def test_timer_tables_are_not_filled_again_unchanged(self):
@@ -2348,7 +2389,7 @@ class TestWindow(WindowBase):
         with mock.patch.object(events, "PATH", os.path.join(d, "none")):
             w = self.window()
             w.tabs.setCurrentWidget(w.test_page)
-            i = w.tabs.indexOf(w.trouble_page)
+            i = w.tabs.indexOf(w.bus_page)       # the dot is on the Bus tab (Diagnose is its mode)
             w.news_seen -= 60       # the window has been open for a minute
             w.master_log = self.FakeMasterLog([T(0, w.news_seen - 10, 3, "EtherCAT ERROR 0-0: old")])
             w.check_news()
@@ -2389,6 +2430,8 @@ class TestWindow(WindowBase):
         logs = {}
 
         def read(path=events.PATH):
+            if path not in logs:
+                raise events.EventsError("no event log at %s" % path)
             return logs[path]
         logs[events.PATH] = events.Log(events.PATH, now - 100, 1000000, 1, "", 10, run + stop, said, 1)
         with mock.patch.object(events, "read", side_effect=read):
@@ -2399,7 +2442,7 @@ class TestWindow(WindowBase):
                                            run + [fault] + stop, said, 1)
             w.check_news()
             self.assertIsNotNone(w.news_mark)
-            tip = w.tabs.bar.tabToolTip(w.tabs.indexOf(w.trouble_page))
+            tip = w.tabs.bar.tabToolTip(w.tabs.indexOf(w.bus_page))
             self.assertIn("1 error", tip)
             self.assertIn("drive fault 0x7500", tip)
             page = w.trouble_page
@@ -2476,7 +2519,7 @@ class TestMonitorRows(unittest.TestCase):
         rows = gui.monitor_rows(self.CFG, pins, seen)
         self.assertFalse(rows[0][0])
         self.assertIn("7 ns since you began looking", rows[0][1])     # the largest seen is kept
-        self.assertEqual(rows[1], (False, "Error counters grew since the bus started: io 5 (Diagnose tab: "
+        self.assertEqual(rows[1], (False, "Error counters grew since the bus started: io 5 (Bus, the master, Diagnose: "
                                           "the event log says which, and when)"))
         self.assertIn("9 cycles in OP with the working counter not complete", rows[2][1])
         # an older ecat without the pins: nothing
@@ -3816,7 +3859,7 @@ class TestHelp(WindowBase):
         card.help_button.click()
         h = w.help_page
         self.assertEqual(h.docs.sections[h.current].anchor, "joints")
-        self.assertEqual(h.back_button.text(), "← Back to HAL & LinuxCNC")
+        self.assertEqual(h.back_button.text(), "← Back to LinuxCNC")
         h.back_button.click()
         self.assertIs(w.tabs.currentWidget(), w.hal_page)
 
@@ -3828,7 +3871,7 @@ class TestHelp(WindowBase):
         w.tabs.setCurrentWidget(h)                      # by the tab: the last place, a suggestion only
         self.assertEqual(h.docs.sections[h.current].anchor, "distributed-clocks")
         self.assertFalse(h.back_button.isVisibleTo(w))
-        self.assertIn("Timing", h.where.text())
+        self.assertIn("Computer", h.where.text())
         h.where.click()
         self.assertEqual(h.docs.sections[h.current].anchor, "the-computers-timing")
 
