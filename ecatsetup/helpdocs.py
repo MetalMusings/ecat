@@ -173,6 +173,8 @@ TOPICS = {
     # cards that have their place in a tab's section
     "Next": ("ecatsetup.md", "start"),
     "Your way to a running machine": ("ecatsetup.md", "start"),
+    "What it is": ("ecatsetup.md", "bus"),
+    "Is the bus working?": ("ecatsetup.md", "diagnose"),
     "Which machine?": ("ecatsetup.md", "linuxcnc"),
     "Problems": ("ecatsetup.md", "bus"),
     "Where the configuration comes from": ("ecatsetup.md", "bus"),

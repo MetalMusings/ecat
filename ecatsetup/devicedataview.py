@@ -236,6 +236,11 @@ def show_card(win, position, card):
     QApplication.processEvents()
     w = widget(win)
     why = ""
+    # a card of the expert view: asked for by name, so the view turns expert
+    if not getattr(win, "expert", True) and _in_expert_box(w):
+        win.set_expert(True)
+        win.status("Expert view on, to show the %s card" % CARD_NAMES.get(card, card))
+        QApplication.processEvents()
     if not w.isVisibleTo(tab):
         why = "The %s card is not shown now. %s" % (CARD_NAMES.get(card, card), when)
         w = instead(win) if instead else tab
@@ -246,6 +251,16 @@ def show_card(win, position, card):
     reveal(w)
     QTimer.singleShot(50, lambda: reveal(w))
     return w, why
+
+
+def _in_expert_box(w):
+    from .gui import ExpertBox
+    p = w
+    while p is not None:
+        if isinstance(p, ExpertBox):
+            return True
+        p = p.parentWidget()
+    return False
 
 
 def reveal(w):

@@ -7,7 +7,8 @@ program. Usage:
     scripts/docs-screenshots [--out DIR] [NAME ...]
 
 NAME is a file name without .png (gui-start, gui-bus, gui-slave, gui-workbench, gui-response,
-gui-live, gui-diagnose, gui-settings, gui-settings-picker, gui-bitpins, gui-hal, gui-hal-apply, gui-timing, gui-help);
+gui-live, gui-diagnose, gui-settings, gui-settings-picker, gui-bitpins, gui-hal, gui-hal-apply, gui-timing, gui-help,
+gui-simple-slave, gui-guide); the expert view, except the last two (the simple view);
 without names all are taken. Look at them before committing: a change in
 the window can need another state than the one shown here.
 """
@@ -23,13 +24,14 @@ from unittest import mock
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 NAMES = ["gui-start", "gui-bus", "gui-slave", "gui-workbench", "gui-sync", "gui-response", "gui-live", "gui-diagnose",
          "gui-settings", "gui-settings-picker", "gui-bitpins", "gui-hal", "gui-hal-apply", "gui-timing",
-         "gui-help"]
+         "gui-help", "gui-simple-slave", "gui-guide"]
 
 # English system messages (strerror) and no display: set before anything loads
 if os.environ.get("LC_ALL") != "C":
     os.environ["LC_ALL"] = os.environ["LANG"] = "C"
     os.execv(sys.executable, [sys.executable] + sys.argv)
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
+os.environ["ECATSETUP_EXPERT"] = "1"        # the documentation shows every card
 
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 sys.path.insert(0, ROOT)
@@ -312,7 +314,7 @@ class Shots:
 
     def hal_pages(self):
         """HAL & LinuxCNC for a three-joint machine "mill" in a temporary folder."""
-        if not (self.want("gui-hal") or self.want("gui-hal-apply")):
+        if not any(self.want(n) for n in ("gui-hal", "gui-hal-apply", "gui-simple-slave", "gui-guide")):
             return
         with tempfile.TemporaryDirectory() as tmp:
             folder = os.path.join(tmp, "mill")
@@ -328,6 +330,12 @@ class Shots:
                 area.verticalScrollBar().setValue(area.verticalScrollBar().maximum())
             w.status("Checked: no errors")
             self.save(w, "gui-hal-apply")
+            # the simple view: a slave's page, and the guide at Connect the rest
+            w.set_expert(False, save=False)
+            self.page(w, w.bus_page, "gui-simple-slave", 0)
+            w.open_guide("connect")
+            w.status("Checked: no errors")
+            self.save(w, "gui-guide")
             self.close(w)
 
 

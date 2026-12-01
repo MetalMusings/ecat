@@ -65,7 +65,11 @@ button. Reading the bus needs a running master: see
 
 ### The frame
 
-The dark strip on top shows the open configuration (`new`, or the file
+The dark strip on top shows first **the step you are at** on the way to a
+running machine, such as *Step 4 of 6: Connect the rest ▸* (the steps are
+those of [Start](#start)); a click opens [the guide](#the-guide) at that
+step. It is hidden while the guide is open, and while the workbench or a
+watch runs. In the expert view the open configuration follows (`new`, or the file
 name; `*` means unsaved changes), the transport and the cycle time. The
 label to the right of them says **who drives the bus**, since what the
 window can do follows from it:
@@ -82,7 +86,8 @@ need attention). A click on the label opens a menu with what can be started
 or stopped from here (the master, the workbench, watching), each with the
 reason when it cannot be now, and *Start the free master again after the
 workbench*. A button elsewhere that cannot work in this state says why.
-To the right: the **File** menu and **Save**,
+To the right: the **File** menu, **Expert** ([the simple and the expert
+view](#the-simple-and-the-expert-view)) and **Save**,
 which is amber and reads *Save changes ●* while the file open has changes
 not written to it, and grey and reads *Saved* when there is nothing. A
 configuration just proposed from the bus has no file yet: the button reads
@@ -93,7 +98,8 @@ While a test or a watch runs, a red **STOP** button appears there too.
 
 The **File** menu holds Open, Import lcec XML, Save, Save as, Read the
 bus, Update the file from the bus, Check, Add ESI files, Start the workbench, Watch
-LinuxCNC that runs (read only), and Stop the workbench or the watching.
+LinuxCNC that runs (read only), Stop the workbench or the watching, and
+Expert view.
 Under **Appearance** you choose a **Light** or **Dark** window; it changes
 at once and is kept in `~/.config/ecatsetup/settings.yaml` (`theme: light`
 or `theme: dark`) for the next start. Light is the default, and the
@@ -108,6 +114,24 @@ press its *?*).
 A choice box changes only when you open it (a click, Space, Alt+Down):
 the mouse wheel and the arrow keys over a closed one scroll the page, so
 that scrolling never picks a homing method or connects a pin by itself.
+
+### The simple and the expert view
+
+![A slave's page in the simple view](images/gui-simple-slave.png)
+
+The window starts in the **simple view**: what a new machine needs, in
+words. The **expert view** (*Expert* in the strip on top, or *File > Expert
+view*) shows everything besides: on a slave's page the process data, the
+PDO assignment, DC and sync, the settings (SDOs) and *Details*; on the
+workbench the drive's CiA 402 state and status word, the response
+measurement, every pin and the SDO card; in Diagnose the slave's own
+processor, its and the master's messages, the long-term history and the
+event log; on the LinuxCNC page the pin table *Inputs and outputs* and the
+parameters; in the strip on top the file, transport and cycle. Nothing in
+the configuration changes with the view; it is kept in
+`~/.config/ecatsetup/settings.yaml` (`expert: true` or `false`). A link to
+a card of the expert view (a row of *Bringing it up*, a device note) turns
+the expert view on. The screenshots in this document show the expert view.
 
 Five tabs, each for one thing you work with: **Start** (what to do next),
 **Bus** (the slaves and the master), **LinuxCNC** (the machine's
@@ -131,13 +155,30 @@ LinuxCNC; when neither runs it offers to start the workbench.
 ![Start](images/gui-start.png)
 
 The line at the top tells what is open: configuration, bus, INI file.
-Under it the card **Your way to a running machine** shows five steps: read
-the bus, choose the machine (its INI file), no errors in the file, write into
-LinuxCNC, try it. A step that is done has a green tick, the next one is
-blue, and under the steps one sentence says what to do now, with one
-button for it: start the master, read the bus, choose the INI file, fix the
-configuration's errors, save, write into LinuxCNC, or watch a LinuxCNC that
-runs.
+Under it the card **Your way to a running machine** shows six steps: read
+the bus, choose the machine (its INI file), drives to joints, connect the
+rest (limit and home switches, e-stop, spindle), write into LinuxCNC, try
+it. A step that is done has a green tick, the next one is blue; *Open ▸*
+beside a step opens [the guide](#the-guide) there. Once the files are
+written, the joints and the rest count as done: what is still simulated was
+your choice. Under the steps one sentence says what to do now, with *Guide
+me, one step at a time* and one button for it: start the master, read the
+bus, choose the INI file, fix the configuration's errors, save, write into
+LinuxCNC, or watch a LinuxCNC that runs.
+
+#### The guide
+
+![The guide at Connect the rest](images/gui-guide.png)
+
+A bar under the tabs that leads through the six steps one at a time: the
+step's number (a green tick when it is done), what to do in it in a
+sentence or two, the one button the step has (*Read the bus*, *Choose the
+INI file...*, *Write into LinuxCNC...*, *To the workbench* ...), *◂ Back*,
+*Next ▸* and *✕*. Each step shows the page where it is done: the Bus tab
+for reading the bus, the LinuxCNC page at the card of the step (*Joints*,
+*Still to connect*, *Write into LinuxCNC*), the workbench for trying it.
+Next goes on whether the step is done or not. The step *Write into
+LinuxCNC* first says how many errors the file has and leads to them.
 
 Then the tasks, each with its steps in order and a button that takes
 you to where the step is done (a tab, or an action such as *Read the
@@ -198,6 +239,13 @@ Choosing a slave shows:
   shows the [notes on the device](#notes-on-a-device) under it (and *Hide*
   on the card, or *Notes* again, puts them away: it stays so as you go
   from slave to slave);
+- **What it is**, in sentences: what the slave does for LinuxCNC (a drive
+  and the joint it moves, or "not connected to a joint yet"; how many
+  digital inputs and outputs and other values an I/O slave gives), where it
+  stands on the bus (a slave in PREOP while neither the workbench nor
+  LinuxCNC runs is where it should be) and whether the file has problems for
+  it, with a button for what to do next (*Connect it to a joint*, *Try it on
+  the workbench*);
 - **Bringing it up**, for a drive: the way to OP and a first move, row by
   row, each leading to the card where it is done;
 - **Problems**, when the proposal or the check found any;
@@ -519,7 +567,15 @@ its pins, read only.)
 
 ![Diagnose](images/gui-diagnose.png)
 
-The **Diagnose** mode. With the master chosen: the guide *When something
+The **Diagnose** mode. With the master chosen, first the answer: **Is the
+bus working?** *No.* names the slaves that are in the file but not on the
+bus, those examined that need attention, and those not in OP while the
+workbench or LinuxCNC runs; *Yes, but the event log has something to say.*
+gives what the event log means on this computer (as *What this means* does
+in the event log); *It looks so.* when every slave answers and none was
+examined yet (*Examine all* reads their error counters too); *Yes.* when they were
+and nothing was found; *Not known yet.* before the bus is read. Then the
+guide *When something
 goes wrong in a running machine*, the **Event log**, the **Symptoms**,
 *Examine all*, *Save report...* and *Save capture...*. With a slave chosen
 it is examined by itself the first time (only reads, about 2 s, when a

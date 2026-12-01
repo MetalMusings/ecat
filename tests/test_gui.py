@@ -700,7 +700,9 @@ class TestWindow(WindowBase):
         stale = w.linuxcnc_stale()
         self.assertIn("ethercat.yaml", stale)
         w.refresh()
-        self.assertFalse(w.header.stale.isHidden())
+        # the header's step is before Write (it was a "not written" mark, 2026-12-01)
+        self.assertNotEqual(gui.path_steps(w)["write"], "done")
+        self.assertNotIn("Try it", w.header.step.text())
         page = w.hal_page
         w.tabs.setCurrentWidget(page)
         page.refresh()
@@ -710,7 +712,7 @@ class TestWindow(WindowBase):
             page.write()
         self.assertIsNone(w.linuxcnc_stale())
         w.refresh()
-        self.assertTrue(w.header.stale.isHidden())
+        self.assertEqual(w.header.step.text(), "Step 6 of 6: Try it ▸")
         w.session.cfg["slaves"][0]["name"] = "renamed"
         self.assertIn("ethercat.yaml", w.linuxcnc_stale())
 
@@ -1277,11 +1279,14 @@ class TestWindow(WindowBase):
         s = w.session
         ini = os.path.join(self.dir.name, "m.ini")
         open(ini, "w").write("[EMC]\n")
-        self.assertEqual(gui.path_steps(w), {"bus": "done", "ini": "now", "check": "done",
-                                             "write": "later", "try": "later"})
+        self.assertEqual(gui.path_steps(w), {"bus": "done", "ini": "now", "joints": "later",
+                                             "connect": "later", "write": "later", "try": "later"})
         s.ini_path = ini
         steps = gui.path_steps(w)
-        self.assertEqual((steps["ini"], steps["check"], steps["write"]), ("done", "done", "now"))
+        # no drive in CSP on the test bus; the e-stop input is still open
+        self.assertEqual((steps["ini"], steps["joints"], steps["connect"], steps["write"]),
+                         ("done", "done", "now", "later"))
+        self.assertIn("1 of LinuxCNC's inputs and outputs", gui.guide_step(w, "connect")[0])
         s.save(os.path.join(self.dir.name, "ethercat.yaml"))
         with mock.patch.object(gui.MainWindow, "linuxcnc_stale", return_value=None):
             self.assertEqual(gui.path_steps(w)["try"], "now")
@@ -4250,10 +4255,13 @@ class TestBringup(WindowBase):
         w.select_slave(0)
         p = w.slave_page
         lay = p.layout()
-        at = [lay.indexOf(c) for c in (p.bringup_card, p.op_card, p.details)]
+        # the expert view's cards are in boxes of their own (ExpertBox)
+        def at_(c):
+            return lay.indexOf(c) if lay.indexOf(c) >= 0 else lay.indexOf(c.parentWidget())
+        at = [at_(c) for c in (p.summary, p.bringup_card, p.op_card, p.details)]
         self.assertEqual(at, sorted(at))
         self.assertTrue(all(i >= 0 for i in at))
-        self.assertEqual(lay.indexOf(p.details), lay.count() - 2)     # then the stretch
+        self.assertEqual(at_(p.details), lay.count() - 2)     # then the stretch
         # the expert cards folded at the end, where the configuration comes from last
         # (newbie review 2026-12-01)
         dl = p.details.layout()
@@ -4623,3 +4631,143 @@ class TestDeviceData(WindowBase):
         devicedata.remember(ident, "x", ("notes",), "Mine.", {"kind": "tried"})
         dlg.unknown_box.setChecked(True)
         self.assertNotIn("No notes on this device yet", dlg.page.toPlainText())
+
+
+class TestNewUser(WindowBase):
+    """The second newbie review (2026-12-01): the simple view, the slave's summary,
+    the Diagnose page's answer, the guide and the header's step."""
+
+    def settings_here(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        p = mock.patch.dict(os.environ, {"ECATSETUP_SETTINGS": os.path.join(d, "s.yaml")})
+        p.start()
+        self.addCleanup(p.stop)
+        return os.path.join(d, "s.yaml")
+
+    def test_the_simple_view_hides_the_experts_cards(self):
+        path = self.settings_here()
+        w = self.window()
+        w.show()
+        self.addCleanup(w.hide)
+        self.assertFalse(w.expert)              # a new user starts simple
+        w.select_slave(0)
+        p = w.slave_page
+        expert = (p.pd_card, p.settings_card, p.sync_box, p.details_button, w.test_page.sdo_card,
+                  w.test_page.all_card, w.trouble_page.events, w.hal_page.params_card)
+        self.assertTrue(p.summary.isVisibleTo(p))
+        self.assertFalse(p.pd_card.isVisibleTo(p))
+        self.assertTrue(all(c.parentWidget().isHidden() for c in expert))
+        self.assertTrue(w.header.info.isHidden())
+        w.header.expert.click()
+        self.assertTrue(w.expert and w.a_expert.isChecked())
+        self.assertTrue(p.pd_card.isVisibleTo(p))
+        self.assertFalse(w.header.info.isHidden())
+        from ecatsetup import settings
+        self.assertIs(settings.load()["expert"], True)
+        self.assertTrue(gui.expert_setting())
+        # a card the page hides by its data leaves no empty box in the expert view
+        p.pd_card.hide()
+        self.assertTrue(p.pd_card.parentWidget().isHidden())
+        p.pd_card.show()
+        self.assertFalse(p.pd_card.parentWidget().isHidden())
+        w.a_expert.trigger()
+        self.assertFalse(w.expert or w.header.expert.isChecked())
+        self.assertTrue(p.pd_card.parentWidget().isHidden())
+        self.assertTrue(os.path.exists(path))
+
+    def test_a_link_to_an_expert_card_turns_the_view_expert(self):
+        self.settings_here()
+        from ecatsetup import devicedataview
+        w = self.window()
+        s = w.session.slave(0)
+        s["profile"] = "cia402"
+        s["cia402"] = {"mode": "csp"}
+        shown, why = devicedataview.show_card(w, 0, "settings")
+        self.assertTrue(w.expert)
+        self.assertIs(shown, w.slave_page.settings_card)
+        self.assertEqual(why, "")
+
+    def test_the_slave_says_what_it_is(self):
+        from ecatsetup import integrate
+        w = self.window()
+        lines, todo = gui.slave_summary(w, 0)
+        self.assertRegex(lines[0], r"It gives LinuxCNC \d+ digital input")
+        self.assertIn("PREOP: as it should be", " ".join(lines))
+        self.assertIn(("Try it on the workbench", "test"), todo)
+        s = w.session.slave(0)
+        s["profile"] = "cia402"
+        s["cia402"] = {"mode": "csp"}
+        lines, todo = gui.slave_summary(w, 0)
+        self.assertIn("a joint", lines[0])
+        self.assertIn("Not connected to a joint yet", lines[0])
+        self.assertIn(("Connect it to a joint", "hal"), todo)
+        integrate.set_joint(w.session.cfg, 2, s["name"], 100.0)
+        self.assertIn("It moves joint 2.", gui.slave_summary(w, 0)[0][0])
+        w.messages_by_slave[0] = ["slave 0: something"]
+        lines, todo = gui.slave_summary(w, 0)
+        self.assertIn("1 problem in the file", lines[-1])
+        self.assertNotIn(("Try it on the workbench", "test"), todo)
+        w.select_slave(0)
+        self.assertIn("1 problem in the file", w.slave_page.summary_text.text())
+
+    def test_diagnose_answers_first(self):
+        from ecatsetup import diagnose
+        w = self.window()
+        kind, head, text, todo = gui.bus_answer(w)
+        self.assertEqual((kind, head), ("green", "It looks so."))
+        self.assertEqual(todo, [("Examine all", "examine")])
+        w.reports[1] = diagnose.Report(1, "x", False, 8, False, 0)
+        self.assertEqual(gui.bus_answer(w)[:2], ("green", "Yes."))
+        self.assertEqual(gui.bus_answer(w, "<b>late frames</b>")[0], "amber")
+        w.reports[1] = diagnose.Report(1, "x", True, 2, True, 0x1B)
+        kind, head, text, todo = gui.bus_answer(w)
+        self.assertEqual((kind, head), ("red", "No."))
+        self.assertIn("Slave 1", text)
+        w.session.bus = {}
+        with mock.patch.object(w, "owner", gui.busowner.NONE):
+            self.assertEqual(gui.bus_answer(w)[3], [("Start the master...", "master")])
+        page = w.trouble_page
+        page.set_scope("bus")
+        self.assertFalse(page.answer_card.isHidden())
+        self.assertEqual(page.answer_pill.text(), "Not known yet.")
+        page.set_scope("slave")
+        self.assertTrue(page.answer_card.isHidden())
+
+    def test_the_guide_leads_step_by_step(self):
+        w = self.window()
+        ini = os.path.join(self.dir.name, "m.ini")
+        open(ini, "w").write("[EMC]\n")
+        w.refresh()
+        self.assertEqual(w.header.step.text(), "Step 2 of 6: Choose the machine ▸")
+        w.header.step.click()
+        g = w.guide
+        self.assertEqual(g.key, "ini")
+        self.assertFalse(g.isHidden())
+        self.assertTrue(w.header.step.isHidden())
+        self.assertIs(w.tabs.currentWidget(), w.hal_page)
+        self.assertEqual((g.action.text(), g.action.property("target")),
+                         ("Choose the INI file...", "ini"))
+        w.session.ini_path = ini
+        w.refresh()
+        self.assertIn("✓ 2 of 6", g.number.text())
+        g.next.click()
+        self.assertEqual(g.key, "joints")
+        g.next.click()
+        self.assertEqual(g.key, "connect")
+        self.assertIn("1 of LinuxCNC's inputs and outputs", g.text.text())
+        g.back.click()
+        g.back.click()
+        g.back.click()
+        self.assertEqual(g.key, "bus")
+        self.assertFalse(g.back.isEnabled())
+        self.assertIs(w.tabs.currentWidget(), w.bus_page)
+        w.open_guide("try")
+        self.assertFalse(g.next.isEnabled())
+        self.assertIs(w.bus_page.modes.currentWidget(), w.test_page)
+        w.close_guide()
+        self.assertTrue(g.isHidden())
+        self.assertFalse(w.header.step.isHidden())
+        # the Start page's rows open the guide at their step
+        w.start_page.guide_button.click()
+        self.assertEqual(g.key, w.now_step())

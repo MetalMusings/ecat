@@ -114,7 +114,11 @@ ecatsetup --check path/to/ethercat.yaml
 ecatsetup --import path/to/ethercat-conf.xml --ini machine.ini --write /tmp/ethercat.yaml
 ```
 
-The window opens on a *Start* page (a tour of it: [the window](ecatsetup.md#the-window)). `--import` turns an lcec XML file
+The window opens on a *Start* page (a tour of it: [the window](ecatsetup.md#the-window)).
+*Guide me, one step at a time* there leads through the way to a running
+machine, one step and one page at a time ([the guide](ecatsetup.md#the-guide)).
+The window starts in the simple view; *Expert* on top shows everything
+([the two views](ecatsetup.md#the-simple-and-the-expert-view)). `--import` turns an lcec XML file
 into an ecat file; `--check` checks a file (see
 [file format](reference.md#the-configuration-file)). Open the result and look at what
 it proposes.
@@ -137,7 +141,7 @@ files each vendor publishes (on its web site, or with the device). They
 are not required, but they make the work much easier: the PDOs to choose
 from, the vendor's PDO sets, the DC modes and the names and ranges of the
 settings come from them. Put them in a folder (one per vendor is fine) and
-choose it with *Choose ESI files...* on the Bus page; the window remembers
+choose it with *File > Add ESI files...*; the window remembers
 it ([ESI files](ecatsetup.md#esi-files)).
 
 This only reads. When you are done:
