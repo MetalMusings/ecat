@@ -114,7 +114,7 @@ class Shots:
         w.show_tab(page)
         if key is not None:
             w.select(key)
-        w.status("Checked")
+        w.status("Checked: no errors")
         self.save(w, name)
 
     @staticmethod
@@ -326,7 +326,7 @@ class Shots:
             self.page(w, w.hal_page, "gui-hal")
             for area in w.hal_page.findChildren(gui.QScrollArea)[:1]:
                 area.verticalScrollBar().setValue(area.verticalScrollBar().maximum())
-            w.status("Checked")
+            w.status("Checked: no errors")
             self.save(w, "gui-hal-apply")
             self.close(w)
 

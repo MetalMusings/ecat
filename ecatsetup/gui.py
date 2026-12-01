@@ -909,6 +909,8 @@ class BusList(Card):
         self.rescan.setToolTip("Read the slaves on the bus: SII, CoE dictionary, ESI files. "
                                "Nothing is written to them.")
         self.rescan.clicked.connect(win.read_bus)
+        # the card is 300 px: the button keeps its text, the title gives way
+        self.rescan.setMinimumWidth(self.rescan.sizeHint().width())
         self.head.addWidget(self.rescan)
         self.start_master = QPushButton("Start the master...")
         self.start_master.setToolTip("Run sudo ethercat-uspace start, after you have seen "
@@ -9962,7 +9964,7 @@ def next_step(win):
 # the way to a running machine, as the Start page shows it
 PATH = [("bus", "Read the bus", "the slaves, what they can do, a proposal for each"),
         ("ini", "Choose the machine", "its INI file: the files are written into its folder"),
-        ("check", "Look over the slaves", "Bus, Configure: each slave's page, Bringing it up"),
+        ("check", "No errors in the file", "Bus, Configure: each slave's page says what is left"),
         ("write", "Write into LinuxCNC", "ethercat.yaml and two HAL files beside the INI file"),
         ("try", "Try it", "on the workbench (Bus, Run), then in LinuxCNC")]
 

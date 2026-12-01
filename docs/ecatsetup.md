@@ -132,7 +132,7 @@ LinuxCNC; when neither runs it offers to start the workbench.
 
 The line at the top tells what is open: configuration, bus, INI file.
 Under it the card **Your way to a running machine** shows five steps: read
-the bus, choose the machine (its INI file), look over the slaves, write into
+the bus, choose the machine (its INI file), no errors in the file, write into
 LinuxCNC, try it. A step that is done has a green tick, the next one is
 blue, and under the steps one sentence says what to do now, with one
 button for it: start the master, read the bus, choose the INI file, fix the
