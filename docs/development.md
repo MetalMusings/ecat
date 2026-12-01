@@ -4711,3 +4711,80 @@ case), the Timing tab beside the Workbench's I/O test, 60 s under `stress-ng` ea
 651 bad cycles (10.8 a second), turn-around 2; *Try it* (threaded NAPI at FIFO 50);
 measured again: none, turn-around 2. The user: "convinced".
 
+
+## Drives that do not follow CiA 402 (discussion 2026-12-01, for the future)
+
+Not decided and not built: a note of a discussion with the user, started by the Lichuan
+CL3-E57H, whose `0x60FD` has its 16-bit words the other way round (negative limit,
+positive limit and home switch on bits 16, 17 and 18 instead of 0, 1 and 2; measured by
+a forum user, see `ecatsetup/devices/lichuan-cl3.yaml`). The question: how far ecat
+should go for a drive that deviates from the standard, and where each kind of fix
+belongs.
+
+### The user's starting point
+
+A deviation is a bug or an oddity of the drive, and must not take much room. The normal
+case stays the natural one; the fixes are in principle invisible, but there when a drive
+needs them. In the worst case a drive cannot be handled as a CiA 402 drive: it runs as a
+generic slave with a separate cia402 component in HAL. A HAL component that moves bits
+was mentioned as a possible middle way.
+
+### Four levels, by where the deviation sits
+
+1. **Only in pins HAL sees** (the Lichuan's `0x60FD`). The cia402 profile does not use
+   the object; only which bits LinuxCNC reads changes. Bit pins on the right bits solve
+   it (the Bit pins dialog, 0.28.1). Worse layouts can be remapped in HAL with
+   LinuxCNC's own `bitslice` and `weighted_sum`, so no component of our own is needed.
+   In the window only the Switches card assumes bits 0 to 2; proposed: it follows the
+   slave's own bit pins on `0x60FD` when there are any (agreed by the user as the level
+   1 change; not built yet).
+2. **The data of an object is represented wrongly** (a 32-bit position with its words
+   swapped, a wrong sign). Bit pins cannot fix it, and an object the profile owns
+   (`0x6064`, `0x607A`) never reaches HAL. Possible fix: a general per-entry key in the
+   yaml file (for example `byte-order: word-swapped`) that both the generic pins and the
+   profile's reads honour, in one place in the code where an entry is read and written.
+   Build it only for a real case; none has been seen.
+3. **The state machine deviates in a small, one-dimensional way.** As already done:
+   named profile parameters that describe an observed behaviour, off by default
+   (`home-enable-again`, `home-again-ms`). The limit: a parameter must make sense
+   without knowing the drive and be thinkable for other drives; more than a handful
+   per drive, or conditions ("in state X and bit Y, do Z"), is a product driver, which
+   ecat does not have (Decision: profiles with quirks, no product drivers): level 4.
+4. **The profile cannot run the drive** (status word bits moved, an own state machine,
+   commands through other objects). The slave runs as **generic** (every PDO entry an
+   ordinary pin) and the state machine is a separate HAL component: `cia402` from
+   linuxcnc-ethercat (hal-cia402), which lcec users run already and which
+   cia402_homecomp is built for, or an own `.comp`. This works today; only a help
+   section and a sentence in the drive's notes are missing. The price must be stated
+   plainly, since it is safety: what the profile guarantees is lost (shut down on bus
+   loss, the watchdog, the DC sync check, a non-finite command; hold the position until
+   Operation enabled; the stop guard at exit). The HAL component and LinuxCNC's own
+   amp-fault and following error then carry that.
+
+### Principle discussed: deviations are data, not interface
+
+- No controls for deviations in the normal flow: no "word swapped" box on Process data,
+  no drive-specific parameters in the lists for those who do not need them (the
+  Parameters card already shows only those with a value).
+- A fix is an ordinary key in the yaml file; the component reads it and the file says
+  everything that happens. The keys are described in reference.md, not in the window's
+  guidance.
+- A fix gets into the file automatically in the proposal, when the drive's device file
+  says it is needed (knowledge about the product: the user need not know), or when the
+  window has seen a sign of the deviation and offers it (as the bring-up card offers
+  enable-again after torque homing).
+- It shows as one line where the window already tells where the configuration comes
+  from (slave page, *Where the configuration comes from*): "Fix: 0x6064 has its words
+  swapped (device file lichuan-cl3.yaml)". Information, not a control.
+- Level 4 gets no path of its own in the window: *generic* in the profile box exists;
+  a help section and the drive's notes point there.
+
+### Open question
+
+Device files are notes only since 2026-11-28 (no facts the program acts on). For fixes
+of levels 2 and 3 to come in automatically from a device file, the notes would need a
+small exception: a list of fixes, only the named ones the program knows and tests (no
+arbitrary settings), always shown with where they come from. The alternative: the
+device file only proposes the fix in text and the user adds it, which makes the fix more
+visible than the user wants. Leaning to the exception (a closed list of known fixes);
+not decided.
