@@ -171,6 +171,7 @@ TOPICS = {
     "tab:timing": ("ecatsetup.md", "the-computers-timing"),
     "tab:master": ("ecatsetup.md", "starting-the-master"),
     # cards that have their place in a tab's section
+    "Next": ("ecatsetup.md", "start"),
     "Problems": ("ecatsetup.md", "bus"),
     "Where the configuration comes from": ("ecatsetup.md", "bus"),
     "Bringing it up": ("ecatsetup.md", "bringing-a-drive-up"),

@@ -106,9 +106,11 @@ A choice box changes only when you open it (a click, Space, Alt+Down):
 the mouse wheel and the arrow keys over a closed one scroll the page, so
 that scrolling never picks a homing method or connects a pin by itself.
 
-Six tabs, in the order you normally use them: **Start**, **Bus**,
-**Workbench**, **Live**, **Diagnose**, **HAL & LinuxCNC**; and a seventh,
-**Timing**, for the computer itself ([The computer's timing](#the-computers-timing)).
+The tabs come in groups, with a thin line between them: **Start**; the
+four about the slaves, which share one list of slaves on the left
+(**Bus**, **Workbench**, **Live**, **Diagnose**); **HAL & LinuxCNC**; and
+**Timing**, for the computer itself ([The computer's timing](#the-computers-timing)),
+with **Help**.
 *Workbench* is for doing: setting outputs, SDOs, moving, homing and
 tuning a drive; it needs the workbench, so LinuxCNC must not run. *Live* is
 for looking: what the bus and the slaves do now, from whatever runs (the
@@ -120,10 +122,15 @@ the report.
 
 ![Start](images/gui-start.png)
 
-A list of tasks, each with its steps in order and a button that takes you
-to where the step is done (a tab, or an action such as *Rescan the bus*).
-The line at the top tells what is open: configuration, bus, INI file. The
-tasks:
+The line at the top tells what is open: configuration, bus, INI file.
+Under it the card **Next** says what to do next from where things stand,
+with one button for it: start the master, read the bus, open or save the
+configuration, fix its errors, choose the INI file, write into LinuxCNC,
+or watch a LinuxCNC that runs.
+
+Then a list of tasks, each with its steps in order and a button that takes
+you to where the step is done (a tab, or an action such as *Rescan the
+bus*). The tasks:
 
 - a new machine, from a simulated configuration;
 - moving an lcec configuration to ecat ([From an lcec configuration](#from-an-lcec-configuration));

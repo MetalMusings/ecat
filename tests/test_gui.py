@@ -1157,9 +1157,36 @@ class TestWindow(WindowBase):
         finally:
             w.test = None
 
+    def test_the_start_page_says_the_next_step(self):
+        w = self.window()
+        s = w.session
+        # a new configuration from the bus, not saved yet
+        s.saved = None
+        text, button, target = gui.next_step(w)
+        self.assertEqual(target, "save")
+        s.saved = copy.deepcopy(s.cfg)
+        text, button, target = gui.next_step(w)
+        self.assertEqual(target, "ini")
+        with mock.patch.object(gui.MainWindow, "linuxcnc_stale", return_value="Write would change x."):
+            s.ini_path = os.path.join(self.dir.name, "m.ini")
+            self.assertEqual(gui.next_step(w)[2], "write")
+        with mock.patch.object(gui.MainWindow, "linuxcnc_stale", return_value=None):
+            self.assertEqual(gui.next_step(w)[2], "test")
+            with mock.patch.object(gui.MainWindow, "processes", staticmethod(lambda: (None, True))):
+                self.assertEqual(gui.next_step(w)[2], "watch")
+        s.ini_path = None
+        s.cfg["slaves"][0]["name"] = ""        # an error in the file (checked before saving)
+        self.assertEqual(gui.next_step(w)[2], "bus")
+        s.cfg, s.bus = None, {}
+        with mock.patch.object(tool, "master_mac", side_effect=tool.ToolError("no master")):
+            self.assertEqual(gui.next_step(w)[2], "master")
+        self.assertEqual(gui.next_step(w)[2], "scan")
+        w.start_page.show_state(w)
+        self.assertEqual(w.start_page.next_button.text(), "Rescan the bus")
+
     def test_tab_names(self):
         w = self.window()
-        names = [w.tabs.bar.tabText(i) for i in range(w.tabs.count())]
+        names = [w.tabs.bar.tabText(i) for i in range(w.tabs.count()) if w.tabs.bar.tabText(i)]
         self.assertEqual(names[2:5], ["Workbench", "Live", "Diagnose"])
         self.assertNotIn("Test", names)
 

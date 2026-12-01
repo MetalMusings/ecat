@@ -108,6 +108,8 @@ QFrame#nav {{ background: {surface}; border-bottom: 1px solid {line}; }}
 QFrame#nav QTabBar::tab {{ background: {surface}; padding: 10px 16px; border: none;
               border-bottom: 2px solid transparent; color: {text2}; }}
 QFrame#nav QTabBar::tab:selected {{ border-bottom: 2px solid {accent}; color: {text1}; }}
+QFrame#nav QTabBar::tab:disabled {{ padding: 0px; margin: 12px 6px; min-width: 1px; max-width: 1px;
+              border: none; background: {line}; }}
 QFrame#card {{ background: {surface}; border: 1px solid {border}; border-radius: 10px; }}
 QFrame#summaryBox {{ background: {greycard}; border: 1px solid {border}; border-radius: 8px; }}
 QFrame#card[tone="red"] {{ border: 1px solid {redborder}; background: {redcard}; }}
@@ -9387,6 +9389,44 @@ class TodoDialog(QDialog):
         self.parent().win.status("Wrote %s" % path)
 
 
+def next_step(win):
+    """(what to do next, button text, MainWindow.go target) from where things
+    stand: the master, the bus, the file, the INI file, LinuxCNC's files."""
+    s = win.session
+    win.update_owner(refresh=False)
+    if win.owner == busowner.WORKBENCH:
+        return ("The workbench runs: try the slaves' outputs and drives there.", "Workbench", "test")
+    if win.owner == busowner.WATCHING:
+        return ("LinuxCNC is being watched: its pins and the bus are on the Live tab.", "Live", "live")
+    if not s.bus and s.cfg is None:
+        if win.owner == busowner.NONE:
+            return ("No master runs: start the free master, then read the bus.",
+                    "Start the master...", "master")
+        return ("Read the bus: the slaves and what they can do, and a proposal for each.",
+                "Rescan the bus", "scan")
+    if s.cfg is None:
+        return ("Open the machine's ethercat.yaml, or start from the proposals of the bus "
+                "(Update from bus).", "Open...", "open")
+    errors, problems, _notes = s.check()
+    if errors or problems:
+        return ("The configuration has %d error%s: they are listed on the Bus tab."
+                % (len(errors + problems), "" if len(errors + problems) == 1 else "s"),
+                "Bus", "bus")
+    if s.dirty:
+        return ("The configuration has changes that are not saved.", "Save", "save")
+    if not s.ini_path:
+        return ("Choose the machine's INI file: its joints are connected to the drives and "
+                "the files are written into its folder.", "Machine INI file...", "ini")
+    stale = win.linuxcnc_stale()
+    if stale:
+        return ("Write into LinuxCNC: " + stale, "HAL & LinuxCNC", "write")
+    if win.owner == busowner.LINUXCNC:
+        return ("LinuxCNC runs with this configuration. Watch it to see its pins (read only).",
+                "Watch LinuxCNC", "watch")
+    return ("Everything is written into LinuxCNC. Try it on the workbench, or start LinuxCNC.",
+            "Workbench", "test")
+
+
 class StartPage(QWidget):
     """Where to begin: the tasks, each with its steps and where to do them."""
 
@@ -9400,6 +9440,19 @@ class StartPage(QWidget):
         lay.addWidget(label("What do you want to do?", "bigTitle"))
         self.state = label("", "hint", wrap=True)
         lay.addWidget(self.state)
+        # the next step, from where things stand (next_step)
+        self.next_card = Card("Next")
+        row = QHBoxLayout()
+        self.next_text = label("", wrap=True)
+        row.addWidget(self.next_text, 1)
+        self.next_button = QPushButton()
+        self.next_button.setObjectName("primary")
+        self.next_button.clicked.connect(lambda: win.go(self.next_target))
+        row.addWidget(self.next_button)
+        self.next_card.add(row)
+        self.next_target = None
+        lay.addWidget(self.next_card)
+        lay.addWidget(label("Or follow one of these from the start:", "hint"))
         self.buttons = []
         for title, when, steps in tasks.TASKS:
             card = Card(title, when)
@@ -9424,6 +9477,13 @@ class StartPage(QWidget):
                  "bus: %s" % ("%d slaves read" % len(s.bus) if s.bus else "not read"),
                  "INI file: %s" % (os.path.basename(s.ini_path) if s.ini_path else "none")]
         self.state.setText("   ·   ".join(parts))
+        step = next_step(win)
+        self.next_card.setVisible(step is not None)
+        if step is not None:
+            text, button, self.next_target = step
+            self.next_text.setText(text)
+            self.next_button.setText(button)
+            self.next_button.setVisible(bool(button))
 
 
 class NavTabs(QStackedWidget):
@@ -9445,6 +9505,13 @@ class NavTabs(QStackedWidget):
     def addTab(self, page, text):
         self.addWidget(page)
         self.bar.addTab(text)
+
+    def addGap(self):
+        """A thin line between groups of tabs: a disabled tab with no text over an
+        empty page (never shown), so that tab and page indexes stay one."""
+        self.addWidget(QWidget())
+        i = self.bar.addTab("")
+        self.bar.setTabEnabled(i, False)
 
     def setCurrentWidget(self, page):
         self.bar.setCurrentIndex(self.indexOf(page))
@@ -9505,12 +9572,17 @@ class MainWindow(QMainWindow):
         self.help_from = None   # the page F1 or a ? came from, for Back
         for p in (self.test_page, self.live_page, self.trouble_page):
             add_side(p)
+        # in groups: the start; the four tabs about the slaves (one slave list);
+        # writing into LinuxCNC; the computer and the help
         self.tabs.addTab(self.start_page, "Start")
+        self.tabs.addGap()
         self.tabs.addTab(self.bus_page, "Bus")
         self.tabs.addTab(self.test_page, "Workbench")
         self.tabs.addTab(self.live_page, "Live")
         self.tabs.addTab(self.trouble_page, "Diagnose")
+        self.tabs.addGap()
         self.tabs.addTab(self.hal_page, "HAL && LinuxCNC")
+        self.tabs.addGap()
         self.tabs.addTab(self.timing_page, "Timing")
         self.tabs.addTab(self.help_page, "Help")
         # The master's messages: the free master's from the system journal
@@ -9553,7 +9625,9 @@ class MainWindow(QMainWindow):
                  "live": self.live_page,
                  "hal": self.hal_page, "timing": self.timing_page}
         actions = {"scan": self.read_bus, "open": self.open_file, "update": self.update_from_bus,
-                   "esi": self.add_esi, "watch": self.start_watch, "ini": self.choose_ini}
+                   "esi": self.add_esi, "watch": self.start_watch, "ini": self.choose_ini,
+                   "save": self.save, "write": self.go_write,
+                   "master": lambda: self.offer_master_start(force=True)}
         if target in pages:
             self.show_tab(pages[target])
         elif target.startswith("help:"):
