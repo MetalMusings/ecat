@@ -4771,3 +4771,32 @@ class TestNewUser(WindowBase):
         # the Start page's rows open the guide at their step
         w.start_page.guide_button.click()
         self.assertEqual(g.key, w.now_step())
+
+    def test_the_simple_view_says_what_to_put_right_in_the_expert_view(self):
+        # CSV chosen: the mode set lacks 0x606C and 0x60FF, which the Process data card
+        # shows; the simple view says so and leads there (the user, 2026-12-01)
+        self.settings_here()
+        w = self.window()
+        w.show()
+        self.addCleanup(w.hide)
+        s = w.session.slave(0)
+        s["profile"] = "cia402"
+        s["cia402"] = {"mode": "csv"}
+        w.select_slave(0)
+        w.changed()
+        p = w.slave_page
+        note = p.expert_note
+        self.assertFalse(note.isHidden())
+        self.assertIn("Process data has an error or a warning", note.text.text())
+        note.go.click()
+        self.assertTrue(w.expert)
+        self.assertTrue(note.isHidden())
+        self.assertTrue(p.pd_card.isVisibleTo(p))
+        w.set_expert(False, save=False)
+        self.assertFalse(note.isHidden())
+        # put right: nothing left to say
+        s["profile"] = "generic"
+        s.pop("cia402")
+        w.changed()
+        w.select_slave(0)       # the page drawn again, as the profile box does
+        self.assertTrue(note.isHidden())

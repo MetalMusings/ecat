@@ -131,7 +131,14 @@ parameters; in the strip on top the file, transport and cycle. Nothing in
 the configuration changes with the view; it is kept in
 `~/.config/ecatsetup/settings.yaml` (`expert: true` or `false`). A link to
 a card of the expert view (a row of *Bringing it up*, a device note) turns
-the expert view on. The screenshots in this document show the expert view.
+the expert view on. When such a card holds an error or a warning, the simple
+view says so on the page, in the amber card **To put right in the expert
+view** (which card, and *Show it in the expert view*, which turns the expert
+view on and scrolls to it): on a slave's page for *Process data* (a mode such
+as CSV chosen whose objects, 0x60FF and 0x606C, are not mapped yet) and
+*Settings*, in Diagnose for the slave's own processor and the long-term
+history. Where the program can put it right by itself the card has that
+button too: *Add what is missing* maps the objects the mode set needs. The screenshots in this document show the expert view.
 
 Five tabs, each for one thing you work with: **Start** (what to do next),
 **Bus** (the slaves and the master), **LinuxCNC** (the machine's

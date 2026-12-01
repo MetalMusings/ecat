@@ -745,6 +745,7 @@ class Card(QFrame):
     def __init__(self, title=None, hint=None, tone=None):
         super().__init__()
         self.setObjectName("card")
+        self.name = title or ""
         if tone:
             self.setProperty("tone", tone)
         self.lay = QVBoxLayout(self)
@@ -805,10 +806,13 @@ class ExpertBox(QWidget):
     view is expert and the widget wants to be (its page shows and hides it by
     the data, as before): an empty box would leave a gap in the page."""
 
-    def __init__(self, win, w):
+    def __init__(self, win, w, flagged=None):
         super().__init__()
         self.win = win
         self.inner = w
+        # whether the card holds an error or a warning now: the simple view says so
+        # (ExpertNote), since the user cannot see it there
+        self.flagged = flagged or (lambda: (w.property("tone") or "") in ("red", "amber"))
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.addWidget(w)
@@ -825,9 +829,63 @@ class ExpertBox(QWidget):
         self.setVisible(bool(self.win.expert) and not self.inner.isHidden())
 
 
-def expert_only(win, w):
+def expert_only(win, w, flagged=None):
     """w in an ExpertBox (to add to a layout in w's place)."""
-    return ExpertBox(win, w)
+    return ExpertBox(win, w, flagged)
+
+
+class ExpertNote(Card):
+    """In the simple view: a card of the expert view on this page has an error
+    or a warning (ExpertBox.flagged). Says which, and leads there: the expert
+    view on, the card in view. `fixes`: [(button text, slot, shown())] that put
+    it right from here without the expert view."""
+
+    def __init__(self, win, page, fixes=()):
+        super().__init__("To put right in the expert view", tone="amber")
+        self.win, self.page = win, page
+        self.text = self.add(label("", wrap=True))
+        row = QHBoxLayout()
+        self.fixes = []
+        for text, slot, shown in fixes:
+            b = QPushButton(text)
+            b.clicked.connect(slot)
+            row.addWidget(b)
+            self.fixes.append((b, shown))
+        self.go = QPushButton("Show it in the expert view")
+        self.go.setObjectName("primary")
+        self.go.clicked.connect(self.show_it)
+        row.addWidget(self.go)
+        row.addStretch(1)
+        self.add(row)
+        self.first = None
+        self.hide()
+
+    def flagged(self):
+        return [b for b in self.win.expert_boxes
+                if self.page.isAncestorOf(b) and not b.inner.isHidden() and b.flagged()]
+
+    def update_note(self):
+        found = [] if self.win.expert else self.flagged()
+        self.setVisible(bool(found))
+        if not found:
+            return
+        self.first = found[0].inner
+        names = [getattr(b.inner, "name", "") or "a card" for b in found]
+        self.text.setText("%s %s an error or a warning. %s only in the expert view, where it "
+                          "is put right." % (
+                              ", ".join(names), "has" if len(names) == 1 else "have",
+                              "It shows" if len(names) == 1 else "They show"))
+        for b, shown in self.fixes:
+            b.setVisible(bool(shown()))
+
+    def show_it(self):
+        w = self.first
+        self.win.set_expert(True)
+        if w is not None:
+            from .devicedataview import reveal
+            QApplication.processEvents()
+            reveal(w)
+            QTimer.singleShot(50, lambda: reveal(w))
 
 
 def fit_table(t, minimum=1):
@@ -1947,6 +2005,11 @@ class SlaveView(QWidget):
         srow.addStretch(1)
         self.summary.add(srow)
         lay.addWidget(self.summary)
+        # what the simple view hides and needs putting right (a mode set that lacks objects)
+        self.expert_note = ExpertNote(win, self, [
+            ("Add what is missing", lambda: self.add_pd_missing(),
+             lambda: bool(getattr(self, "pd_adds", None)))])
+        lay.addWidget(self.expert_note)
 
         # what is worth knowing about the device type, as text (device files' notes: the
         # program's and the user's); sentences naming an object show where it is shown too
@@ -2404,7 +2467,8 @@ class SlaveView(QWidget):
         pd_buttons.addStretch(1)
         pd.add(pd_buttons)
         self.pd_adds = []       # what the status line says is missing: [(index, "rx"/"tx")]
-        lay.addWidget(expert_only(win, pd))
+        lay.addWidget(expert_only(win, pd, lambda: not self.pd_errors.isHidden()
+                                  or not self.pd_warn.isHidden()))
 
         # settings
         st = self.settings_card = Card("Settings", "SDOs written at every start, in PREOP. Add them from the slave's "
@@ -2453,7 +2517,7 @@ class SlaveView(QWidget):
         buttons.addWidget(self.remember_setting_button)
         buttons.addStretch(1)
         st.add(buttons)
-        lay.addWidget(expert_only(win, st))
+        lay.addWidget(expert_only(win, st, lambda: not self.st_problems.isHidden()))
 
         # what the device's ESI file writes at start (init-cmds), apart from the user's settings
         ic = Card("Written at start by the device's description (InitCmds)",
@@ -3488,6 +3552,7 @@ class SlaveView(QWidget):
             box.setText("\n".join(lines))
             box.setVisible(bool(lines))
         self.pd_add_missing.setVisible(bool(self.pd_adds))
+        self.expert_note.update_note()
         self.show_ways(s)
         self.show_assignment(s)
         self.show_init_button(s)
@@ -3817,6 +3882,7 @@ class SlaveView(QWidget):
         lines += session_velocity_problems(s, self.win.session.dictionary(self.position))
         self.st_problems.setText("\n".join(lines))
         self.st_problems.setVisible(bool(lines))
+        self.expert_note.update_note()
 
     # -- editing
 
@@ -4259,6 +4325,7 @@ class SlaveView(QWidget):
         self.problems.setVisible(bool(problems))
         self.problem_text.setText("\n".join(problems))
         self.show_summary()
+        self.expert_note.update_note()
         self.show_bringup()
 
     def show_summary(self):
@@ -4969,6 +5036,8 @@ class TroubleshootPage(QWidget):
         self.answer_card.add(brow)
         self.meaning_html = ""
         lay.addWidget(self.answer_card)
+        self.expert_note = ExpertNote(win, self)
+        lay.addWidget(self.expert_note)
 
         flow = Card("When something goes wrong in a running machine",
                     "A guide: what to do then, in this order. None of it changes anything on "
@@ -5252,6 +5321,7 @@ class TroubleshootPage(QWidget):
         self.longterm_counts.setText("\n".join(lines) if lines else "No error counter grew.")
         self.longterm_counts.show()
         self.longterm.set_tone("red" if bad or h.counters or h.onsets else None)
+        self.expert_note.update_note()
 
     def show_meaning(self, log, names, path):
         """What the log means on this computer: judged again when the log or the
@@ -5323,6 +5393,7 @@ class TroubleshootPage(QWidget):
 
     def apply_scope(self):
         bus = self.scope == "bus"
+        self.expert_note.update_note()
         for w in (self.flow, self.events, self.guide, self.all, self.capture, self.answer_card):
             w.setVisible(bus)
         if bus:
@@ -5483,6 +5554,7 @@ class TroubleshootPage(QWidget):
         self.cpu.setVisible(bool(lines))
         self.cpu_text.setText("\n".join(x[3:] if x.startswith("-> ") else x for x in lines))
         self.cpu.set_tone("red" if n else None)
+        self.expert_note.update_note()
 
     def fill_master_says(self):
         """The master's messages about the chosen slave: from the recorder (the
@@ -10828,6 +10900,8 @@ class MainWindow(QMainWindow):
         self.expert = bool(on)
         for box in self.expert_boxes:
             box.follow()
+        for note in self.findChildren(ExpertNote):
+            note.update_note()
         for w in (getattr(self, "a_expert", None), self.header.expert):
             if w is not None and w.isChecked() != self.expert:
                 w.blockSignals(True)

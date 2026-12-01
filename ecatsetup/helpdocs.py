@@ -174,6 +174,7 @@ TOPICS = {
     "Next": ("ecatsetup.md", "start"),
     "Your way to a running machine": ("ecatsetup.md", "start"),
     "What it is": ("ecatsetup.md", "bus"),
+    "To put right in the expert view": ("ecatsetup.md", "the-simple-and-the-expert-view"),
     "Is the bus working?": ("ecatsetup.md", "diagnose"),
     "Which machine?": ("ecatsetup.md", "linuxcnc"),
     "Problems": ("ecatsetup.md", "bus"),
