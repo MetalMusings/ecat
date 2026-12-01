@@ -1880,7 +1880,8 @@ not running), EtherCAT Setup offers to start one:
   workbench stops, the free master (which does not come back by itself) is
   started again without a question if sudo needs no password here; untick
   *Start the free master again after the workbench* in that menu to be asked
-  instead. With `xdp-skb` or `xdp-native` and master package
+  instead (kept in `~/.config/ecatsetup/settings.yaml` as
+  `master-after-workbench: false`). With `xdp-skb` or `xdp-native` and master package
   1.3+git20261115 or later the master is back in under half a second: the
   XDP program stays on the network card, so the link does not restart
   (before, about 3 s; `sudo ip link set dev <if> xdp off` removes the
