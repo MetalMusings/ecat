@@ -3760,6 +3760,32 @@ class TestTimingPage(WindowBase):
         r.save(path)
         tp.measured(rtcheck.Run.load_file(path))
 
+    def test_the_answer_comes_first(self):
+        # the Computer tab answers in words before any statistics (newbie review 2026-12-01)
+        w = self.window()
+        tp = self.page(w)
+        tp.refresh()
+        tp.show_summary(None)
+        self.assertIn("Not measured yet", tp.answer.text())
+        self.assertTrue(tp.step_card.isHidden())            # Look: no guided steps
+        self.assertTrue(tp.bound.isHidden())
+        self.assertIn("per hour", tp.length.toolTip())
+        self.add_run(tp, 30, "r1.json")
+        self.assertIn("<b>Yes.</b>", tp.answer.text())
+        self.assertIn("left in the slowest thread", tp.answer.text())
+        with mock.patch.object(gui.QMessageBox, "question", return_value=gui.QMessageBox.Yes):
+            tp.improve.setChecked(True)
+        self.assertFalse(tp.step_card.isHidden())
+        run = mock.Mock()
+        run.bus = None
+        run.budgets.return_value = [mock.Mock(share_left=0.1, period=1000000, thread="servo-thread")]
+        self.assertIn("Not reliably", gui.timing_answer(run))
+        run.budgets.return_value = [mock.Mock(share_left=0.3, period=1000000, thread="servo-thread")]
+        self.assertIn("less margin", gui.timing_answer(run))
+        run.budgets.return_value[0].share_left = 0.9
+        run.bus = {"wc_bad": 3, "wc_bad_per_s": 0.1}
+        self.assertIn("Not reliably", gui.timing_answer(run))
+
     def test_roundtrip_choice_and_panel(self):
         from ecatsetup import rtcheck
         w = self.window()
@@ -3809,7 +3835,8 @@ class TestTimingPage(WindowBase):
         tp = self.page(w)
         tp.refresh()
         self.assertIn("Baseline", tp.step_pill.text())
-        self.assertTrue(tp.step_pill.isVisibleTo(tp))
+        # the guided steps show in Improve only (Look measures); kept up to date in Look too
+        self.assertTrue(tp.step_pill.isVisibleTo(tp.step_card))
         # every step shows, the ones done ticked, only the present one a pill
         self.assertEqual([lab.text() for lab in tp.step_labels],
                          ["\u2713 Inventory", "Step 2 of 6 \u00b7 Baseline", "3 Findings", "4 One change",

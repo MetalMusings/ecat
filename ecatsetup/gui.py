@@ -9149,6 +9149,31 @@ class FindingView(QFrame):
             lay.addWidget(lab)
 
 
+def timing_answer(run):
+    """The Computer tab's answer in words, from the latest run (None: none yet)."""
+    from .rtcheck import period_text
+    if run is None:
+        return ("Not measured yet. <b>Measure</b> below runs the real-time threads for a minute "
+                "and only reads: it changes nothing on this computer.")
+    budgets = run.budgets()
+    if not budgets:
+        return "The last run recorded no cycles: measure again."
+    worst = min(budgets, key=lambda b: b.share_left)
+    bad_frames = run.bus is not None and run.bus["wc_bad"]
+    left = "%.0f %% of each %s cycle left in the slowest thread (%s)" % (
+        100 * worst.share_left, period_text(worst.period), worst.thread)
+    frames = ("" if run.bus is None else
+              ", and EtherCAT frames came back every cycle" if not bad_frames else
+              ", but EtherCAT frames were lost: see the findings")
+    if worst.share_left >= 0.5 and not bad_frames:
+        return "<b>Yes.</b> This computer keeps up with ease: %s%s." % (left, frames)
+    if worst.share_left >= 0.2 and not bad_frames:
+        return ("<b>Yes, with less margin.</b> %s%s. The findings below say what would give "
+                "more." % (left[0].upper() + left[1:], frames))
+    return ("<b>Not reliably.</b> %s%s. The findings below say what to change, most to gain "
+            "first." % (left[0].upper() + left[1:], frames))
+
+
 class TimingPage(QWidget):
     """The real-time check: the computer, a measurement, its budget, the
     findings and the changes, in the guided order of rtflow.Flow."""
@@ -9185,6 +9210,13 @@ class TimingPage(QWidget):
         row.addWidget(self.save_report)
         lay.addLayout(row)
 
+        # the answer first, in words: is this computer fast enough
+        self.answer_card = Card("Is this computer fast enough?")
+        self.answer = label("", wrap=True)
+        self.answer.setTextFormat(Qt.RichText)
+        self.answer_card.add(self.answer)
+        lay.addWidget(self.answer_card)
+
         # the two modes
         self.mode_card = Card("Mode", None)
         mrow0 = QHBoxLayout()
@@ -9199,7 +9231,6 @@ class TimingPage(QWidget):
         self.mode_text = label("", "hint", wrap=True)
         mrow0.addWidget(self.mode_text, 1)
         self.mode_card.add(mrow0)
-        lay.addWidget(self.mode_card)
 
         # where the work is
         self.step_card = Card("Where you are", "The check leads and moves on by itself as you work; "
@@ -9270,7 +9301,9 @@ class TimingPage(QWidget):
         self.way.currentIndexChanged.connect(
             lambda *_: self.roundtrip.setEnabled(self.worker is None and self.way.currentData() == "attach"))
         self.measure_card.add(form)
+        # the statistics of a run's length: in the tooltip of Length, not in the way
         self.bound = label("", "hint", wrap=True)
+        self.bound.hide()
         self.measure_card.add(self.bound)
         mrow = QHBoxLayout()
         self.measure_button = QPushButton("Measure")
@@ -9337,6 +9370,8 @@ class TimingPage(QWidget):
         self.find_card.add(trow)
         self.find_box = QVBoxLayout()
         self.find_card.add(self.find_box)
+        # Look or Improve: about changing the computer, so beside the findings
+        lay.addWidget(self.mode_card)
         lay.addWidget(self.find_card)
 
         # changes
@@ -9396,6 +9431,7 @@ class TimingPage(QWidget):
             "to claim fewer than one per hour, a run of %s is needed." % (
                 rtcheck.number_text(rtcheck.rate_bound(0, secs)),
                 rtcheck.duration_text(rtcheck.seconds_needed(1))))
+        self.length.setToolTip("How long to measure. " + self.bound.text())
 
     def refresh(self):
         from . import rtcheck, rtflow
@@ -9446,6 +9482,8 @@ class TimingPage(QWidget):
             "Look reads and measures, and changes nothing. Choose Improve to try a finding's "
             "run-time change with one press.")
 
+        # the guided steps belong to improving the computer; Look only measures
+        self.step_card.setVisible(on)
         step, text = f.step()
         for n, lab in enumerate(self.step_labels):
             name = rtflow.STEPS[n]
@@ -9515,6 +9553,7 @@ class TimingPage(QWidget):
         from html import escape
         from . import rtcheck
         from .rtcheck import period_text
+        self.answer.setText(timing_answer(latest))
         if latest is None:
             self.summary.hide()
             return

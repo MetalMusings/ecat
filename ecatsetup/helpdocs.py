@@ -188,6 +188,7 @@ TOPICS = {
     "When something goes wrong in a running machine": ("ecatsetup.md", "diagnose"),
     "File contents": ("ecatsetup.md", "linuxcnc"),
     "Mode": ("ecatsetup.md", "the-computers-timing"),
+    "Is this computer fast enough?": ("ecatsetup.md", "the-computers-timing"),
     "Where you are": ("ecatsetup.md", "the-computers-timing"),
     "The latest run": ("ecatsetup.md", "the-computers-timing"),
     # what the selected slave is

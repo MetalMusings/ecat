@@ -4066,10 +4066,16 @@ Not yet:
 The *Timing* tab checks whether the computer keeps time well enough for the
 machine, for any LinuxCNC computer (EtherCAT, Mesa Ethernet, a parallel
 port): how late the real-time threads start, what comes with the late
-cycles, and what to change. It leads you through the work in steps, shown at
-the top (*Where you are*: every step in order, the ones done ticked, the
-present one marked; the check moves on by itself, the steps are not buttons),
-and says when it is done. When a run is done, a few lines under *Measure* sum
+cycles, and what to change. At the top, **Is this computer fast enough?**
+answers in words from the latest run: *Yes*, *Yes, with less margin* or
+*Not reliably*, with how much of the slowest thread's cycle was left and
+whether EtherCAT frames came back every cycle (before the first run: what
+*Measure* does, and that it changes nothing). In Improve mode it leads you
+through the work in steps (*Where you are*: every step in order, the ones
+done ticked, the present one marked; the check moves on by itself, the
+steps are not buttons), and says when it is done; Look only measures, and
+the choice of mode sits beside the findings. What a run's length can prove
+(fewer than so many spikes per hour) is the tooltip of *Length*. When a run is done, a few lines under *Measure* sum
 it up: per thread how much of the period is left and how late it started,
 better or worse than the run before, and how many findings there are, which
 can be tried at once and which has the most to gain; *Go to the findings*
