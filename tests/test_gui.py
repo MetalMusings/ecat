@@ -1860,13 +1860,6 @@ class TestWindow(WindowBase):
             self.assertTrue(page.outputs.isColumnHidden(1))
             self.assertFalse(gui.PinTable.objects_wanted())
 
-    def test_status_word_shows_the_internal_limit(self):
-        w = self.window()
-        chip = w.test_page.bits[11]
-        self.assertIn("limit switch", chip.toolTip())
-        self.assertEqual(gui.STATUS_ALERT[11], "amber")
-        self.assertIn((11, "Internal limit active"), gui.STATUS_BITS)
-
     def test_switch_card(self):
         w = self.window()
         card = w.test_page.switches

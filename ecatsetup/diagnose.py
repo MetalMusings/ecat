@@ -455,12 +455,6 @@ def sync_findings(s, state, seconds):
     return problems, lines
 
 
-# what status word bit 11 means, in the diagnosis and on the Run page
-INTERNAL_LIMIT = ("the drive limits its motion itself, on a limit switch it acts on or a "
-                  "position limit of its own, and does not move that way; LinuxCNC then sees a "
-                  "following error")
-
-
 def cia402_findings(c, key=None):
     """(problems, lines) about a drive; key: its (vendor, product), for what its quirk
     file says about its error codes."""
@@ -483,8 +477,6 @@ def cia402_findings(c, key=None):
         lines.append("  -> not remote (bit 9): the drive is set to local control, the bus cannot run it")
     if sw & (1 << 7):
         lines.append("  -> warning bit set (bit 7)")
-    if sw & (1 << 11):
-        lines.append("  -> internal limit active (bit 11): %s" % INTERNAL_LIMIT)
     if c.state == "Fault":
         problems += 1
     return problems, lines

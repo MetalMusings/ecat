@@ -12,14 +12,15 @@ SYMPTOMS = [
      "Workbench: the Move card shows the direction of a jog, the Response card measures the "
      "lag and suggests FERROR. Do not write a drive's own Zero Position command."),
     ("A following error while the drive stands still, or when an axis starts on a switch",
-     "The drive stops itself on an input it takes as a limit switch (status word bit 11, internal "
-     "limit active), or an input was given another function that the drive does not use yet: some "
-     "drives take an input's function only after it is saved in the drive and the drive is "
-     "switched off and on, though the value written at start reads back right. Or the switch is "
-     "wired to another drive's input.",
-     "Bus, Run: the drive's status word (bit 11) and the Switches card, with the switch pressed "
-     "and free. The drive's manual, under digital inputs: which settings take effect only after "
-     "saving and a power cycle."),
+     "The drive stops itself on an input it still takes as a limit switch: an input given another "
+     "function that the drive does not use yet (some drives take an input's function only after "
+     "it is saved in the drive and the drive is switched off and on, though the value written at "
+     "start reads back right), or a switch wired to another drive's input. Or a limit inside the "
+     "drive (position, speed, torque): on some drives status word bit 11, internal limit active, "
+     "shows it, but which limits set it is the maker's choice and some drives set it always.",
+     "Bus, Run: the Switches card, with the switch pressed and free. The drive's manual, under "
+     "digital inputs (which settings take effect only after saving and a power cycle) and under "
+     "0x6041 (what its bit 11 means)."),
     ("A drive switches itself off, or will not enable",
      "The profile shut it down: the heartbeat (watchdog) stopped, the enable timed out, or the "
      "process data was not valid.",

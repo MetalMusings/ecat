@@ -40,3 +40,7 @@ notes: |
   2000), 0x2023:02 Ki (100), 0x2023:04 the speed feedforward (0-100, factory 30); in
   mode 2 (FOC), 0x2026:01 Kp and 0x2026:05 the speed feedforward. 0x6077 does not
   report the torque (constant on these drives).
+
+  Status word 0x6041 bit 11 (internal limit active in CiA 402) is set also while the
+  drive is not enabled, whatever 0x607D holds; the manual (2.3.3) gives bits 11 to
+  15 as reserved. It says nothing on these drives (three ECT60, 2026-12-01).
