@@ -38,6 +38,19 @@ scripts/build-deb.sh -w -o <dir>           # package from the working tree
 - The *HAL & LinuxCNC* page is built only while it is shown (its pin table
   is the slowest part of the window to fill): a window test that reads it
   shows it first (`WindowBase.hal(w)`).
+- **The simple and the expert view** (`MainWindow.expert`, `expert:` in
+  `settings.yaml`): a card only experts need is added as
+  `expert_only(win, card, flagged)`, an `ExpertBox` shown when the view is
+  expert and the card itself is not hidden (the page keeps showing and hiding
+  the card by its data; the box follows, so no empty box is left). `flagged()`
+  says whether the card holds an error or a warning now (a red or amber tone
+  by default); a page's `ExpertNote` names such cards in the simple view and
+  leads there. A new user starts simple; the window's tests do too, and
+  `ECATSETUP_EXPERT=1` is the default for `scripts/docs-screenshots`, whose
+  pictures show every card (except `gui-simple-slave` and `gui-guide`).
+- **The way to a running machine**: `PATH` (six steps), `path_steps` (done /
+  now / later), `guide_step` (each step's text and one action) and `GuideBar`
+  (the guide under the tabs); the header's step and the Start page use them.
 - `scripts/docs-screenshots [NAME ...]` takes the window's screenshots in
   `docs/images` again, offscreen against the same fake bus (no event log,
   English messages, only the quirk files that come with the program; the
