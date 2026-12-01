@@ -272,7 +272,7 @@ def build(cfg_path=None, ini_path=None, bus=True, seconds=2.0):
             out.append("(cannot read it as a configuration: %s)" % x)
     quirks.load()
     if quirks.problems:
-        out.append("Quirk files not read: " + "; ".join(quirks.problems))
+        out.append("Device files not read: " + "; ".join(quirks.problems))
 
     if ini_path:
         _section(out, "INI %s" % ini_path)

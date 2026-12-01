@@ -208,15 +208,15 @@ def record(slave, period_ns, result, al_status=None, note="", today=None):
 
 
 def report(today=None):
-    """What device data there is, as text for `ecatsetup --device-data`: quirk files and
+    """What device data there is, as text for `ecatsetup --device-data`: device files and
     measured results, the user's and those that came with the program, and what looks
     wrong: files that could not be read, results without a revision or older than a
-    year, a user quirk file laid over a shipped one, a user result that differs from a
+    year, a user device file laid over a shipped one, a user result that differs from a
     shipped result for the same period."""
     today = today or datetime.date.today()
     lines, notes = [], []
     quirks.load(reload=True)
-    lines.append("Quirk files (pins, settings, limits, HAL lines):")
+    lines.append("Device files (pins, settings, limits, HAL lines):")
     shipped = {os.path.basename(p) for p in glob.glob(os.path.join(quirks.SHIPPED, "*.yaml"))}
     for label_, d in (("yours", quirks.user_dir()), ("shipped", quirks.SHIPPED)):
         names = sorted(os.path.basename(p) for p in glob.glob(os.path.join(d, "*.yaml")))
@@ -236,7 +236,7 @@ def report(today=None):
             notes.append("your %s is laid over the shipped %s for the same device: where both "
                          "say something, yours is used" % (name, theirs[key]))
     for pr in quirks.problems:
-        notes.append("quirk file not read: " + pr)
+        notes.append("device file not read: " + pr)
     lines.append("Measured SYNC0 results:")
     for label_, path in (("shipped", SHIPPED), ("yours", user_file())):
         entries = _read(path)

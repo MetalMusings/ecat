@@ -12,7 +12,7 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 # the tests are written for 2.10 unless they say otherwise (lcnc_env.series)
 os.environ.setdefault("ECATSETUP_LINUXCNC_SERIES", "2.10")
-# quirk files: only those that come with the program
+# device files: only those that come with the program
 os.environ["ECATSETUP_DEVICES"] = os.path.join(os.path.dirname(__file__), "no-such-dir")
 os.environ["ECATSETUP_MEASURED"] = os.path.join(os.path.dirname(__file__), "no-such-dir")
 os.environ["ECATSETUP_SETTINGS"] = os.path.join(os.path.dirname(__file__), "no-such-dir", "settings.yaml")
@@ -87,10 +87,10 @@ class TestPropose(unittest.TestCase):
         self.assertIn((0x6001, 2), entries)
         self.assertEqual(entries[(0x6001, 2)].pin, "out-unit1.calculated-voltage")
         self.assertEqual(entries[(0x6001, 2)].hal_type, "real")
-        # no quirk file: the I/O words are whole pins (the user names bits in the window)
+        # no device file: the I/O words are whole pins (the user names bits in the window)
         self.assertFalse(entries[(0x7000, 0)].split)
         self.assertTrue(entries[(0x7000, 0)].pin)
-        self.assertFalse(any("quirk file" in n for n in p.notes))
+        self.assertFalse(any("device file" in n for n in p.notes))
         self.assertTrue(any("subindexes taken from the CoE dictionary" in n for n in p.notes))
         self.assertIsNone(p.dc_assign)
 
@@ -162,7 +162,7 @@ class TestPropose(unittest.TestCase):
         v = e[(0x7010, 0x21)]
         self.assertEqual((v.pin, v.hal_type, v.scale), ("velocity", "real", 32767.0))
         self.assertEqual(e[(0x6010, 4)].pin, "error")
-        self.assertTrue(any("from the quirk file beckhoff-el7041.yaml" in n for n in p.notes), p.notes)
+        self.assertTrue(any("from the device file beckhoff-el7041.yaml" in n for n in p.notes), p.notes)
         slave = config.slave_from_proposal(p)
         cfg = {"ecat": 1, "master": {"interface": "x", "transport": "raw"}, "slaves": [slave]}
         self.assertEqual(config.check(cfg), [])

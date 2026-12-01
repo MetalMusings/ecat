@@ -40,8 +40,9 @@ Contents:
 - [Event log and report](#event-log-and-report): what to send when asking
   for help, and [a capture of the bus](#a-capture-of-the-bus) for a device
   the developer does not have;
-- [Quirk files](#quirk-files): keeping what you learnt about a device, and sharing it;
+- [Device files](#device-files): keeping what you learnt about a device, and sharing it;
 - [Which LinuxCNC](#which-linuxcnc): the run-in-place tree it works with;
+- [Starting the master](#starting-the-master): when the window offers it, and the command;
 - [Command line](#command-line).
 
 ## The window
@@ -386,8 +387,8 @@ Choosing a slave shows:
 - **Where the configuration comes from**: SII, CoE, ESI file, DC, profile.
   A green tick means the source was found, an amber mark that something
   would improve the proposal (usually an ESI file). *Choose ESI files...*
-  and *Save as quirk file...* (what you chose, kept for the device, see
-  [quirk files](#quirk-files)) and *Device data...* are here.
+  and *Save as device file...* (what you chose, kept for the device, see
+  [device files](#device-files)) and *Device data...* are here.
 
 The buttons *Diagnose*, *Live* and *Workbench* in the slave's header jump
 to those tabs with the slave chosen.
@@ -651,7 +652,7 @@ matching) or – (not used):
 | The CoE dictionary | The names and types of settings, the drive's supported modes. Without it names come from the SII. |
 | An ESI file | Predefined PDO sets (the *PDO assignment* box offers them), DC modes, units and value names of settings. The line says which file matched and whether it is for the slave's revision; a file for another revision is used, with a warning to check what it gave. |
 | Process data, DC, profile | Which of the above each came from. |
-| A quirk file | When one matches the device ([quirk files](#quirk-files)). |
+| A device file | When one matches the device ([device files](#device-files)). |
 
 ### ESI files
 
@@ -1016,10 +1017,10 @@ performance](#servo-period-and-performance).
 
 ### Keeping what you chose
 
-*Save as quirk file...* on the slave's page saves its pin names, scales
-and settings as a quirk file of your own, for the device's vendor and
+*Save as device file...* on the slave's page saves its pin names, scales
+and settings as a device file of your own, for the device's vendor and
 product. The next slave of the same device is proposed with them, on
-this machine or, with the file shared, on another ([quirk files](#quirk-files)).
+this machine or, with the file shared, on another ([device files](#device-files)).
 
 ## Troubleshooting a slave
 
@@ -1172,7 +1173,7 @@ it should): the fault is only in the EEPROM image made from it.
    preferably taken while the workbench runs, so that it holds the frames
    of the bus in OP.
 5. What you found and chose for a device (pin names, settings, a PDO set):
-   keep it as a quirk file ([keeping what you chose](#keeping-what-you-chose)),
+   keep it as a device file ([keeping what you chose](#keeping-what-you-chose)),
    so that the next slave of the same kind starts from it.
 
 ### "The kernel EtherCAT master is loaded and uses ..."
@@ -3760,7 +3761,7 @@ user scaling enabled (`0x8nn0:01`) reports scaled raw values; the pin's
 
 - Tried with unit tests only, not on a terminal.
 - Ranges come from the name. Where the name has none, a
-  [quirk file](#quirk-files) can give the value's pin its `scale` and
+  [device file](#device-files) can give the value's pin its `scale` and
   `offset` under `pins`.
 
 ### Stepper and DC motor terminals
@@ -3771,7 +3772,7 @@ ordinary `generic` slaves: no profile and no code of their own. EtherCAT
 Setup proposes a pin for each object, named after it (`enable`, `reset`,
 `reduce-torque`, `velocity`, `ready-to-enable`, `error`, ...).
 
-What is special about a product goes into a [quirk file](#quirk-files).
+What is special about a product goes into a [device file](#device-files).
 The EL7041 has one, `beckhoff-el7041.yaml`, which gives:
 
 | Object | Pin | |
@@ -3786,14 +3787,14 @@ and HAL lines that reset an error when `enable` comes on again (below).
 For another terminal, copy that file, change `match` and the objects, and
 put it in `~/.config/ecatsetup/devices/`: its pins and notes are read,
 its HAL lines are not (they come only with the program; write them in a
-HAL file of your own). Without a quirk file, the
+HAL file of your own). Without a device file, the
 velocity is a `sint` pin in raw values (±32767).
 
 `nn` is the channel: the EL7041's motor is `0x7010`/`0x6010`, its
 encoder `0x7000`/`0x6000`. The encoder channel is handled by the
 [encoder function](#encoder-channels) when its counter and latch C are mapped.
 
-With the quirk file, the velocity pin has `scale: 32767`: 1.0 is the top of the speed range
+With the device file, the velocity pin has `scale: 32767`: 1.0 is the top of the speed range
 set in `0x8nn2:05` (0: 1000, 1: 2000, 2: 4000, 3: 8000, 4: 16000, 5: 32000
 full steps per second). The terminal holds the written value within
 ±32767.
@@ -3871,7 +3872,7 @@ HAL files must be changed.
 #### Resetting an error
 
 lcec's EL7041 driver pulsed `reset` when `enable` came on again after an
-error. The quirk file does the same in HAL: when the configuration is
+error. The device file does the same in HAL: when the configuration is
 written into LinuxCNC, `ecatsetup.hal` gets, for a terminal `x-stm`,
 
 ```
@@ -4527,32 +4528,32 @@ slave page says when it was measured on another one ("some on revision
 behave differently, and a result without a revision says nothing either way.
 
 `ecatsetup --device-data` lists what device data there is, yours and what came
-with the program (quirk files and measured results), and what to look at: a
+with the program (device files and measured results), and what to look at: a
 file that cannot be read, a result more than a year old or without a date, a
 result of yours that contradicts a shipped one for the same period (yours is
-used), a quirk file of yours that replaces a shipped one for the same device
+used), a device file of yours that replaces a shipped one for the same device
 (what only the shipped file says is then not used), results that do not say
 which revision they are for.
 
-## Quirk files
+## Device files
 
-A quirk file tells EtherCAT Setup what it cannot read from a device's ESI
+A device file tells EtherCAT Setup what it cannot read from a device's ESI
 file, SII or object dictionary: better pin names, a scale, an object that
 is a command and not a setting, where a drive keeps a limit, HAL lines a
 device needs. ecat has no product drivers; a device that needs something
-special gets a quirk file instead. HAL lines come only in the program's
+special gets a device file instead. HAL lines come only in the program's
 own files: they are a recipe that is tried before it is shipped, and a
 file of yours is read without them (put such lines in your own HAL file:
-*Apply* leaves them). How lcec's settings translate is not in the quirk
+*Apply* leaves them). How lcec's settings translate is not in the device
 files ([lcec translations](reference.md#lcec-translations)).
 
-Quirks act only through what EtherCAT Setup writes (`ethercat.yaml`,
+Device files act only through what EtherCAT Setup writes (`ethercat.yaml`,
 `ecatsetup.hal`) or does in its workbench. The `ecat` component never reads
 them, so the written files say everything that happens.
 
 ### Notes on a device
 
-The main part of a quirk file is a text, its notes: what is worth knowing
+The main part of a device file is a text, its notes: what is worth knowing
 about the device beyond the standards and its own data, such as which
 objects are commands (the ECT60's `0x2010` Zero Position must never be a
 setting), where its inputs get their function and polarity, what its
@@ -4574,7 +4575,7 @@ workbench's watch list and on *From lcec*.
 | `~/.config/ecatsetup/devices/*.yaml` (or `$ECATSETUP_DEVICES`) | Your own. A file here for a vendor and product is laid over the one that comes with the program, fact by fact: where both say something, yours is used; the rest of the shipped file stays. |
 | `ecatsetup/devices/*.yaml` in the program | Those that come with EtherCAT Setup: `rtelligent-ect60.yaml`, `stepperonline-a6.yaml`, `gerui-ec1.yaml`, `beckhoff-el7041.yaml`. |
 
-*Save as quirk file...* on a slave's page writes one from a slave as you
+*Save as device file...* on a slave's page writes one from a slave as you
 have configured it: its identity, the pin names, HAL types, scales and
 offsets of its process data, and its settings. It is saved as
 `<vendor>-<product>.yaml` in your folder, and the next slave of that
@@ -4582,7 +4583,7 @@ device (vendor and product) is proposed with them. Your notes stay in
 the file. HAL lines come only in the program's own files: a file of yours
 is read without them.
 
-Until 2026-11-28 a quirk file had a key per kind of fact (commands, homing
+Until 2026-11-28 a device file had a key per kind of fact (commands, homing
 methods, limits, tuning objects, error codes, whether the drive keeps its
 position), and *Remember ...* buttons on the cards wrote them. They are
 notes now: a file that still has those keys is read without them. The
@@ -4614,7 +4615,7 @@ tried. *Show what is
 not known yet* adds, in amber, what is missing (such as: no notes on the
 device yet).
 
-What a quirk file says is advice, never a rule: you can always choose
+What a device file says is advice, never a rule: you can always choose
 otherwise on the card. Facts are of three sorts, and the page says which
 (a property is not marked):
 
@@ -4638,7 +4639,7 @@ and for a list whether it is all there is or only what worked.
   shared under CC0 (anyone may use it); nobody reviews it beforehand.
 - **Fetch shared data** downloads what others shared, only when you press
   it (no account needed). Each file is checked again here.
-- **Open a file...** and **Paste...** take a quirk file from elsewhere,
+- **Open a file...** and **Paste...** take a device file from elsewhere,
   such as one posted in a forum (the file itself, or a post with it in a
   ` ```yaml ` block). It is checked the same way, refused when it is for
   another device, and gone through fact by fact like a fetched one; each
@@ -4662,8 +4663,8 @@ and for a list whether it is all there is or only what worked.
 - **forget** (on a fact of yours) takes it out of your file again; one that came with
   the program comes back.
 
-The format of a quirk file is in the reference
-([Quirk files](reference.md#quirk-files)): it is still a part of the
+The format of a device file is in the reference
+([Device files](reference.md#device-files)): it is still a part of the
 program under development, and may change.
 
 ### The files that come with the program

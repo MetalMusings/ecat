@@ -363,7 +363,7 @@ def slave_from_proposal(p, name=None):
     # what the device's description writes at start (its InitCmds, 0xF030, the drive's mode)
     if getattr(p, "init_cmds", None):
         s["init-cmds"] = [dict(r) for r in p.init_cmds]
-    # a quirk file's settings for this device (one saved from an earlier slave)
+    # a device file's settings for this device (one saved from an earlier slave)
     have = {parse_obj(st["object"]) for st in s["settings"]}
     for st in quirks.settings((p.vendor_id, p.product_code)):
         if parse_obj(st["object"]) not in have:

@@ -162,7 +162,7 @@ def main(argv=None):
                     help="for --capture, seconds of frames on the wire (0: none; needs "
                          "tcpdump and root)")
     ap.add_argument("--device-data", action="store_true",
-                    help="list the quirk files and measured results, yours and the shipped ones, and "
+                    help="list the device files and measured results, yours and the shipped ones, and "
                          "what looks stale or wrong")
     ap.add_argument("--capture-info", metavar="FILE", help="show what a capture holds")
     ap.add_argument("--rt-check", nargs="?", const="", metavar="INI",
@@ -849,7 +849,7 @@ def _check_file(path, esi_paths=()):
     from . import quirks
     quirks.load()
     for e in quirks.problems:
-        print("Warning: quirk file not read: %s" % e)
+        print("Warning: device file not read: %s" % e)
     if errors:
         return 1
     print("%s: %d slaves, no errors in the file" % (path, len(cfg["slaves"])))

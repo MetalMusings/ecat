@@ -36,7 +36,7 @@ One thing to know:
   your kernel master does not use.
 
 The program keeps a little of its own, all in your home directory:
-`~/.config/ecatsetup/` (the ESI folders you gave, your quirk files),
+`~/.config/ecatsetup/` (the ESI folders you gave, your device files),
 `~/.local/state/ecatsetup/drive-limits.json` (only while a drive test has
 written limits to a drive), and `/dev/shm/ecat-events` (the event log,
 gone at the next boot).
@@ -194,7 +194,7 @@ report...* give what to send when you ask for help
 - A drive left with a limit from an interrupted drive test: the next
   `ecatsetup` start offers to write the drive's own values back, from
   `~/.local/state/ecatsetup/drive-limits.json`.
-- Settings and quirk files: remove `~/.config/ecatsetup/`.
+- Settings and device files: remove `~/.config/ecatsetup/`.
 
 ## When something does not work
 

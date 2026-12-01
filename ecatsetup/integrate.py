@@ -1014,7 +1014,7 @@ def propose_joints(ini_path, cfg):
     return out
 
 
-# -- HAL lines from quirk files
+# -- HAL lines from device files
 
 _PLACE = re.compile(r"\{(name|pin|signal)(?::([0-9A-Fa-fx]+:[0-9A-Fa-fx]+))?\}")
 
@@ -1035,7 +1035,7 @@ def _slave_objects(slave):
 
 
 def quirk_hal(cfg, pin_sig, user_loaded, p):
-    """The HAL lines quirk files give the configuration's slaves:
+    """The HAL lines device files give the configuration's slaves:
     ({component: [instances]}, [functions], [lines]). pin_sig: pin ->
     signal, as the files will connect them. Notes and refusals go to the
     plan p."""
@@ -1083,15 +1083,15 @@ def quirk_hal(cfg, pin_sig, user_loaded, p):
         if clash:
             why = why or "your HAL files load %s, which HAL loads only once" % ", ".join(clash)
         if why:
-            p.notes.append("%s: the HAL lines of the quirk file %s are left out: %s"
+            p.notes.append("%s: the HAL lines of the device file %s are left out: %s"
                            % (name, os.path.basename(q["path"]), why))
             continue
         for c, v in insts.items():
             loads.setdefault(c, []).extend(v)
         addf += funcs
-        lines += ["# %s: from the quirk file %s" % (name, os.path.basename(q["path"]))] + \
+        lines += ["# %s: from the device file %s" % (name, os.path.basename(q["path"]))] + \
             made + text
-        p.notes.append("%s: HAL lines from the quirk file %s" % (name, os.path.basename(q["path"])))
+        p.notes.append("%s: HAL lines from the device file %s" % (name, os.path.basename(q["path"])))
     return loads, addf, lines
 
 
@@ -1709,7 +1709,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
             body.append("net %s %s" % (s, " ".join(dict.fromkeys(pins))))
         body.append("")
 
-    # HAL lines from quirk files, with the signals as they are now
+    # HAL lines from device files, with the signals as they are now
     pin_sig = {}
     for sig_name, sig_pins in old_sig.items():
         for pin in sig_pins:

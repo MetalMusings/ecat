@@ -38,7 +38,7 @@ TASKS = [
        "says what is known, what is missing and what shows only on the workbench.", "bus", "Bus"),
       ("Run it on the workbench.", "test", "Workbench"),
       ("Watch the synchronisation and the slaves' state.", "live", "Live"),
-      ("Keep what you chose as a quirk file for the device.", "bus", "Bus"),
+      ("Keep what you chose and learnt in its device file (Save as device file..., Notes).", "bus", "Bus"),
       ("If it does not work, save a capture of the bus for the developer: the device as the "
        "program sees it.", "status", "Diagnose")]),
     ("Using a slave by hand",

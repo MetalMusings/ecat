@@ -50,7 +50,7 @@ RESTORE_FILE = os.path.join(os.environ.get("XDG_STATE_HOME") or
 DEFAULTS = {"scale": 1.0, "max-velocity": 5.0, "max-acceleration": 50.0, "travel": 20.0,
             "following-error": 2.0}
 
-# where a drive keeps a limit the workbench writes (the CiA 402 object; a quirk file's
+# where a drive keeps a limit the workbench writes (the CiA 402 object; a device file's
 # `limits:` for a drive that keeps it elsewhere): the velocity limit in PP and PV. The
 # travel (0x607D) is planned apart.
 STANDARD_LIMITS = {

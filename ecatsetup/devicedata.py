@@ -1,12 +1,12 @@
 """Shared device data (PROTOTYPE, docs/development.md "Shared device data").
 
-Quirk files written from the window, fact by fact, each with its source; shared
+Device files written from the window, fact by fact, each with its source; shared
 through a data repository on GitHub (a Discussion per file, checked and taken in
 by a GitHub Action, comments and reports there); fetched only when the user asks
 and chosen one fact at a time. No Qt here: the window (gui.DeviceDataDialog) and
 the repository's Action (devices-repo/tools) both use it.
 
-A *fact* is one thing a quirk file says, addressed by a path: ("commands",
+A *fact* is one thing a device file says, addressed by a path: ("commands",
 "0x2010"), ("settings", "0x2009:00"), ("homing", "describe", "36"). Facts
 are the unit of layering (shipped, then the user's own), of sources, of
 comparing a shared file with what is in use, and of choosing.
@@ -60,7 +60,7 @@ class Error(ValueError):
 # -- facts
 
 def _obj_key(k):
-    """A quirk file's object key as text in one form: 0x2009:00 / 0x2010."""
+    """A device file's object key as text in one form: 0x2009:00 / 0x2010."""
     text = "0x%X" % k if isinstance(k, int) else str(k)
     index, _, sub = text.partition(":")
     try:
@@ -125,7 +125,7 @@ def _keys(raw, head):
 
 
 def facts(raw):
-    """The fact paths a quirk file's content holds, in the order of KINDS."""
+    """The fact paths a device file's content holds, in the order of KINDS."""
     out = []
     for kind in KINDS:
         if "*" in kind.path:
@@ -171,7 +171,7 @@ def get(raw, path):
 
 
 def put(raw, path, value):
-    """Set a fact in a quirk file's content (in place); value None removes it."""
+    """Set a fact in a device file's content (in place); value None removes it."""
     if path[0] == "settings":
         lst = [st for st in raw.get("settings") or []
                if not (isinstance(st, dict) and _obj_key(st.get("object")) == path[1])]
@@ -195,7 +195,7 @@ def put(raw, path, value):
 
 
 def merge(base, top):
-    """Layer one quirk file's content over another's, fact by fact: a fact of
+    """Layer one device file's content over another's, fact by fact: a fact of
     `top` replaces the same fact of `base`; the rest of `base` stays."""
     out = copy.deepcopy(base or {})
     top = top or {}
@@ -293,7 +293,7 @@ def _norm_hex(x):
 
 
 def own_path(ident):
-    """The user's own quirk file for (vendor, product): the one that matches,
+    """The user's own device file for (vendor, product): the one that matches,
     else <vendor>-<product>.yaml in the user's folder."""
     for q in quirks.load():
         if q.get("path", "").startswith(quirks.SHIPPED):
@@ -313,7 +313,7 @@ def read_raw(path):
 
 
 def own_raw(ident, name=None):
-    """The user's own quirk file's content for a device (a new one if none)."""
+    """The user's own device file's content for a device (a new one if none)."""
     raw = read_raw(own_path(ident))
     if raw is None:
         raw = {"format": FORMAT, "name": name or "device",
@@ -325,7 +325,7 @@ def write_raw(path, raw, why="Written by EtherCAT Setup, fact by fact (Device da
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w") as f:
-        f.write("# Quirk file for %s. %s\n# See docs/ecatsetup.md \"Quirk files\".\n"
+        f.write("# Device file for %s. %s\n# See docs/ecatsetup.md \"Device files\".\n"
                 % (raw.get("name", "a device"), why))
         yaml.safe_dump(raw, f, sort_keys=False, default_flow_style=False, allow_unicode=True)
     os.replace(tmp, path)
@@ -338,8 +338,8 @@ def today():
 
 
 def remember(ident, name, path, value, source):
-    """Keep one fact in the user's own quirk file, with its source; returns
-    the file. Checked as a quirk file before it is written."""
+    """Keep one fact in the user's own device file, with its source; returns
+    the file. Checked as a device file before it is written."""
     raw = own_raw(ident, name)
     raw["format"] = FORMAT
     put(raw, path, value)
@@ -360,7 +360,7 @@ def remember(ident, name, path, value, source):
 
 
 def current_raw(ident):
-    """What is in use for a device, as quirk file content (shipped + own)."""
+    """What is in use for a device, as device file content (shipped + own)."""
     return copy.deepcopy(quirks.of(ident).get("raw") or {})
 
 
@@ -371,7 +371,7 @@ def sources(ident):
 # -- sharing
 
 def strip(raw):
-    """A quirk file's content as it is shared: the machine's choices (pins:
+    """A device file's content as it is shared: the machine's choices (pins:
     names, scales, offsets) left out; sources kept."""
     out = {"format": FORMAT}
     for k, v in (raw or {}).items():
@@ -499,7 +499,7 @@ _FENCE = re.compile(r"^```[ \t]*(\S*)[^\n]*\n(.*?)^```", re.M | re.S)
 
 
 def from_post(body):
-    """The quirk file in a Discussion post (its first ```yaml block), parsed;
+    """The device file in a Discussion post (its first ```yaml block), parsed;
     raises Error."""
     for m in _FENCE.finditer(body or ""):
         if m.group(1) in ("yaml", "yml", ""):
@@ -508,15 +508,15 @@ def from_post(body):
             except yaml.YAMLError as e:
                 raise Error("the YAML block cannot be read: %s" % e)
             return data
-    raise Error("no ```yaml block with the quirk file in the post")
+    raise Error("no ```yaml block with the device file in the post")
 
 
 def from_text(text):
-    """A quirk file from text from anywhere (a file, a forum post): the YAML itself,
+    """A device file from text from anywhere (a file, a forum post): the YAML itself,
     or the first ```yaml block in it. Raises Error."""
     text = text or ""
     if len(text) > 256 * 1024:
-        raise Error("more than 256 KB: not a quirk file")
+        raise Error("more than 256 KB: not a device file")
     if "```" in text:
         return from_post(text)
     try:
@@ -524,12 +524,12 @@ def from_text(text):
     except yaml.YAMLError as e:
         raise Error("not YAML: %s" % e)
     if not isinstance(data, dict):
-        raise Error("not a quirk file (a YAML mapping)")
+        raise Error("not a device file (a YAML mapping)")
     return data
 
 
 def imported(raw, ident, ref):
-    """A quirk file read from elsewhere as an entry like shared_for's: checked here,
+    """A device file read from elsewhere as an entry like shared_for's: checked here,
     and refused for another device. ref says where it came from (a file, "pasted")."""
     problems = check(raw)
     m = (raw or {}).get("match") if isinstance(raw, dict) else None
@@ -709,7 +709,7 @@ def compare(ident, shared_raw):
 
 
 def take(ident, name, entry, path):
-    """Keep one fact of a fetched file in the user's own quirk file; its source
+    """Keep one fact of a fetched file in the user's own device file; its source
     says where it came from (and the source the sharer gave)."""
     raw = entry["raw"]
     src = {"kind": "shared", "ref": entry.get("url") or entry.get("ref") or entry.get("path"),

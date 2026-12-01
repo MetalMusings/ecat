@@ -17,7 +17,7 @@ is there:
   (the same object of the slave at the same position), the master's and the
   slaves' state pins, or the same pin name;
 - the settings lcec wrote at every start (sdoConfig, and modParams through
-  the quirk files) are offered as suggestions, never added unasked.
+  the device files) are offered as suggestions, never added unasked.
 
 integrate.plan() comments every line with an old pin out, as it does lcec's
 own lines, and puts the line with the new pins after it (marked added): the
@@ -666,7 +666,7 @@ def _typed(st, cur):
 
 def setting_hints(f, cfg, dictionaries=None):
     """[SettingHint] of the settings lcec wrote at every start (sdoConfig, and its
-    modParams as the quirk files translate them) that the configuration does not
+    modParams as the device files translate them) that the configuration does not
     have, or has with another value. dictionaries: {position: coe.Dictionary}."""
     from . import importxml, lcecmap, quirks
     if f.xml is None:

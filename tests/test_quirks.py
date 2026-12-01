@@ -270,7 +270,7 @@ class TestSaved(unittest.TestCase):
         self.assertEqual((e["pin"], e["scale"]), ("voltage", 2.0))
         self.assertEqual(again["settings"], [{"object": "0x2000:02", "type": "USINT",
                                               "value": 72, "name": "I2C_address"}])
-        self.assertTrue(any("settings 0x2000:02 from the quirk file" in n for n in p.notes))
+        self.assertTrue(any("settings 0x2000:02 from the device file" in n for n in p.notes))
 
     def test_no_identity(self):
         with self.assertRaises(quirks.QuirkError):
@@ -304,7 +304,7 @@ class TestHal(Folder):
                      "net x-stm-error => x-stm-auto-reset.in1",
                      "net x-stm-reset x-stm-auto-reset.out => x-stm.reset"):
             self.assertIn(line, main)
-        self.assertTrue(any("HAL lines from the quirk file beckhoff-el7041.yaml" in n
+        self.assertTrue(any("HAL lines from the device file beckhoff-el7041.yaml" in n
                             for n in p.notes))
 
     def test_left_out(self):

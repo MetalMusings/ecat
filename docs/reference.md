@@ -7,7 +7,7 @@ without the comments added by hand. This document is for those who write
 tools around ecat, read a file someone posted when asking for help, or
 configure a machine by hand anyway: the file's format, loading the
 component without EtherCAT Setup, the full command line, and the format of
-quirk files.
+device files.
 
 What each kind of slave does in LinuxCNC (pins, parameters, behaviour)
 is in [EtherCAT Setup: What the slaves give in
@@ -17,7 +17,7 @@ LinuxCNC](ecatsetup.md#what-the-slaves-give-in-linuxcnc).
 - [The configuration file](#the-configuration-file)
 - [The profiles in the file](#the-profiles-in-the-file)
 - [Command line](#command-line)
-- [Quirk files](#quirk-files)
+- [Device files](#device-files)
 
 ## Loading the component by hand
 
@@ -820,9 +820,9 @@ ecatsetup --gui ethercat.yaml --ini <machine>.ini --esi <ESI folder>
   files already make, `--yes` does not ask, and `--overwrite-edited`
   replaces files edited by hand. `ecatsetup --help` lists them all.
 
-## Quirk files
+## Device files
 
-The format of the files described in [Quirk files](ecatsetup.md#quirk-files). **Development stage**: the format may still change, and is not taught to users yet.
+The format of the files described in [Device files](ecatsetup.md#device-files). **Development stage**: the format may still change, and is not taught to users yet.
 
 
 ```yaml
@@ -868,7 +868,7 @@ used, and the rest of the shipped file stays.
 | `sources` | Per fact, where it comes from: `kind` (`manual`, `tried`, `observed`, `shared`, `other`) and optionally `ref`, `date`, `revision`, `firmware`, `by`, `given`, `context` (for experience: the machine where it worked), `list` (for a list: `closed`, only these, or `open`, these worked) and `relation` (`completes`: the drive and its ESI file say nothing; `corrects`: they say otherwise). A fact is named by its key and object, as `notes`, `settings 0x2009:00`, `pins 0x7010:21`. *Device data...* writes them. |
 | `match` | `vendor` and `product` of the device. |
 | `notes` | A text: what is worth knowing about the device (a YAML block, `notes: \|`). Blank lines part paragraphs. A sentence that names an object (`0x2010`, `0x2007:03`, `0x2007:03-06`) is also that object's tooltip in the window. Yours is shown after the program's, not instead of it. |
-| `pins` | Per object: `pin` (its name), and optionally `hal-type`, `scale`, `offset`, as in [the configuration file](#pdos-and-entries); or `split`, a list of bit pin names from bit 0 (`null` for a bit without a pin) for an object that holds several bits. Used when EtherCAT Setup proposes the slave; the file then holds them like any other pin. *Save as quirk file* keeps bit pins too. |
+| `pins` | Per object: `pin` (its name), and optionally `hal-type`, `scale`, `offset`, as in [the configuration file](#pdos-and-entries); or `split`, a list of bit pin names from bit 0 (`null` for a bit without a pin) for an object that holds several bits. Used when EtherCAT Setup proposes the slave; the file then holds them like any other pin. *Save as device file* keeps bit pins too. |
 | `settings` | Settings (SDOs written at every start) the slave gets when it is proposed: `object`, `type`, `value`, and optionally `name`, as in [the configuration file](#pdos-and-entries). |
 | `commands`, `limits`, `homing`, `tuning`, `measure`, `position`, `errors`, `lcec` | Keys of their own until 2026-11-28, now read without them (the notes say these things). |
 | `hal` | Only in the program's own files: a file of yours is read without it (a note says so). `load`: per HAL component, its instances (one `loadrt ... names=` for all slaves); `addf`: functions, added to the servo thread between `ecat.read-all` and `ecat.write-all`; `lines`: HAL lines. |
@@ -884,7 +884,7 @@ In `hal`, these are filled in for each slave:
 | `{signal:0x7010:01}` | The signal that object's pin is on, in your HAL files or `ecatsetup.hal`. For an output of the slave (an input pin in HAL, such as `enable`), something must drive it, or the lines are left out. For an input of the slave, a signal is made if there is none. |
 
 The lines are written into `ecatsetup.hal` under a comment naming the
-quirk file. They are left out, with a note in the plan, when an object
+device file. They are left out, with a note in the plan, when an object
 has no pin in the configuration, when a placeholder cannot be filled, or
 when your HAL files load the same component (HAL loads a component only
 once: add the instance names there and connect them by hand).
@@ -918,7 +918,7 @@ the driver turned into SDO writes, and some drivers wrote settings of their own
 that the XML file never showed. ecat has no product drivers: what such a driver
 did is a file in `ecatsetup/lcec/`, read only when an lcec configuration is
 moved (*From lcec*, `--import-xml`). It is knowledge of lcec's code, not of the
-devices, so it is not in the quirk files. Only the files that come with the
+devices, so it is not in the device files. Only the files that come with the
 program are read.
 
 ```yaml

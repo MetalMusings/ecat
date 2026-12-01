@@ -149,15 +149,39 @@ class HelpView(QWidget):
         self.current = i
         s = self.docs.sections[i]
         md = self.docs.text(i)
-        if s.level == 1:
-            # a file's title: its own text and the list of its chapters
+        if s.level == 1 and not all("(#%s)" % self.docs.sections[c].anchor in md
+                                       for c in s.children):
+            # a file's title: its own text and the list of its chapters, unless
+            # the text already links to every one of them (its own Contents)
             md += "\n\n" + "\n".join("- [%s](#%s)" % (self.docs.sections[c].title, self.docs.sections[c].anchor)
                                      for c in s.children)
         self.text.setMarkdown(md)
         self.text.document().setDocumentMargin(14)
+        self.even_code_size()
         self.fit_images()
         self.text.verticalScrollBar().setValue(0)
         self.mark_current()
+
+    def even_code_size(self):
+        """Inline code at the size of the text around it: Qt's Markdown gives
+        it the system's fixed font, which is larger than the body text."""
+        from PyQt5.QtGui import QTextCursor
+        doc = self.text.document()
+        size = doc.defaultFont().pointSizeF()
+        block = doc.begin()
+        while block.isValid():
+            it = block.begin()
+            while not it.atEnd():
+                frag = it.fragment()
+                fmt = frag.charFormat()
+                if frag.isValid() and fmt.fontFixedPitch() and not block.blockFormat().headingLevel():
+                    c = QTextCursor(doc)
+                    c.setPosition(frag.position())
+                    c.setPosition(frag.position() + frag.length(), QTextCursor.KeepAnchor)
+                    fmt.setFontPointSize(size * 0.92)
+                    c.setCharFormat(fmt)
+                it += 1
+            block = block.next()
 
     def show_topic(self, key):
         """A place of the window (helpdocs.TOPICS) or a (file, anchor)."""

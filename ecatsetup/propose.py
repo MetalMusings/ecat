@@ -238,7 +238,7 @@ def add_modules(p, detected, configured):
                                                        else "s", ids))
     if configured is not None and configured and configured != detected:
         p.notes.append("modules configured in 0xF030 (%s) differ from those detected: the slave "
-                       "may refuse OP until 0xF030 matches (see docs/ecatsetup.md, Modular devices)"
+                       "may refuse OP until 0xF030 matches (Help: Modular devices)"
                        % (", ".join("0x%08X" % m for m in configured)))
 
 
@@ -590,7 +590,7 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
                         p.notes.append("%s: analog %s in raw counts (0x7FFF is the top of the "
                                        "range); no range found in the device's name"
                                        % (e.pin, "output" if pd.direction == "rx" else "input"))
-    # A quirk file's pins for this device win over the names above.
+    # A device file's pins for this device win over the names above.
     qpins = quirks.pins((p.vendor_id, p.product_code))
     used = []
     for pd in pdos:
@@ -615,11 +615,11 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
                 nth[e.pin] = nth.get(e.pin, 0) + 1
                 e.pin = "%s-%d" % (e.pin, nth[e.pin] - 1)
     if used:
-        p.notes.append("pins %s from the quirk file %s" % (
+        p.notes.append("pins %s from the device file %s" % (
             ", ".join(used), os.path.basename(quirks.of((p.vendor_id, p.product_code))["path"])))
     qset = quirks.settings((p.vendor_id, p.product_code))
     if qset:
-        p.notes.append("settings %s from the quirk file %s" % (
+        p.notes.append("settings %s from the device file %s" % (
             ", ".join(st["object"] for st in qset),
             os.path.basename(quirks.of((p.vendor_id, p.product_code))["path"])))
     p.pdos = pdos

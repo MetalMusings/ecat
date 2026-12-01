@@ -1,4 +1,4 @@
-"""The symptom guide of the Troubleshoot page: what users see in LinuxCNC,
+"""The symptom guide of the Diagnose tab: what users see in LinuxCNC,
 what it usually comes from, and where in EtherCAT Setup to look. Learnt
 from real machines; the causes are the common ones, not the only ones."""
 
@@ -25,7 +25,7 @@ SYMPTOMS = [
     ("Slaves drop out for a moment (working counter incomplete)",
      "A cable or connector, or a slave losing power; the master does not see the frames come "
      "back.",
-     "Event log: working counter, slave states, link; Status page: the port error counters "
+     "Event log: working counter, slave states, link; Diagnose tab, Examine: the port error counters "
      "(Rx errors and lost links point at the cable between the two slaves)."),
     ("The cycle jitters, or the servo thread reports late cycles",
      "The turn-around is not steady (3 cycles now and then), or the servo thread is delayed by "
@@ -36,7 +36,7 @@ SYMPTOMS = [
     ("A slave stays in PREOP or SAFEOP",
      "The slave refuses the next state: the AL status code says why (a PDO mapping or sync "
      "manager it does not accept, DC settings it does not match).",
-     "Status page: the slave's AL status code and the steps of the state machine; Bus page: "
+     "Diagnose tab, Examine: the slave's AL status code and the steps of the state machine; Bus tab: "
      "the slave's process data and Sync settings against its ESI file."),
     ("A slave stops with an error when LinuxCNC ends",
      "It lost the process data while in OP. The component takes the slaves to PREOP first; "
@@ -44,11 +44,11 @@ SYMPTOMS = [
      "Event log: the stop guard (did the slaves reach PREOP?)."),
     ("A pin does nothing in LinuxCNC",
      "Nothing writes its signal, it is renamed, or two signals fight over it.",
-     "HAL page, Check: the HAL files against the configuration; or watch the pin on the Test "
-     "page while LinuxCNC runs."),
+     "HAL & LinuxCNC tab, HAL check: the HAL files against the configuration; or Watch "
+     "LinuxCNC and look at the pin on the Live tab."),
     ("LinuxCNC will not start ecat, or says the slaves do not match",
      "The start check found other slaves on the bus than ethercat.yaml describes.",
-     "Bus page, Update from the bus: what moved, is new, or is gone, and what depends on it."),
+     "Bus tab, Update the file from the bus: what moved, is new, or is gone, and what depends on it."),
 ]
 
 

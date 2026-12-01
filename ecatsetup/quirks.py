@@ -1,7 +1,7 @@
 """Quirks: what EtherCAT Setup knows about particular devices beyond their
-ESI file, SII and dictionary, read from quirk files (docs/ecatsetup.md).
+ESI file, SII and dictionary, read from device files (docs/ecatsetup.md).
 
-Quirk files are YAML, one per device or family: those that come with
+Device files are YAML, one per device or family: those that come with
 EtherCAT Setup (ecatsetup/devices/*.yaml) and the user's own
 (~/.config/ecatsetup/devices/*.yaml, or $ECATSETUP_DEVICES). A user's file
 for the same vendor and product is laid over the one that came with the
@@ -20,7 +20,7 @@ import yaml
 from . import config
 
 SHIPPED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "devices")
-# what a quirk file holds (decided 2026-11-28): a device's notes as text, and the pins,
+# what a device file holds (decided 2026-11-28): a device's notes as text, and the pins,
 # settings and HAL lines a proposal takes. The facts that were keys of their own until
 # then (commands, limits, homing, tuning, measure, position, errors) are notes now, and
 # lcec's translations are in ecatsetup/lcec: a file that has them is read without them.
@@ -55,7 +55,7 @@ def _obj(text):
 
 
 def parse(data, path="<quirk>"):
-    """Check a quirk file's content; returns it with objects parsed."""
+    """Check a device file's content; returns it with objects parsed."""
     if not isinstance(data, dict):
         raise QuirkError("not a YAML mapping")
     unknown = set(data) - KEYS - RETIRED
@@ -258,7 +258,7 @@ def lcec_replacement(lcec_type, index, subindex):
 
 
 def from_slave(slave):
-    """A quirk file's content (a dict to write as YAML) from a configured
+    """A device file's content (a dict to write as YAML) from a configured
     slave: its identity, the pins it was given and its settings, so that the
     next proposal for the same device starts from them."""
     ident = identity(slave)
@@ -292,13 +292,13 @@ def from_slave(slave):
 
 
 def file_name(slave):
-    """<vendor>-<product>.yaml for a slave's quirk file."""
+    """<vendor>-<product>.yaml for a slave's device file."""
     ident = identity(slave) or (0, 0)
     return "%08x-%08x.yaml" % ident
 
 
 def save(slave, path=None):
-    """Write a slave's quirk file into the user's folder (or path); returns
+    """Write a slave's device file into the user's folder (or path); returns
     the path. Reloads the quirks."""
     from . import devicedata
     data = from_slave(slave)
@@ -313,7 +313,7 @@ def save(slave, path=None):
         data = devicedata.merge(old, data)
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w") as f:
-        f.write("# Quirk file for %s, saved by EtherCAT Setup from a configured slave.\n"
+        f.write("# Device file for %s, saved by EtherCAT Setup from a configured slave.\n"
                 "# See docs/ecatsetup.md. Edit freely.\n" % data["name"])
         yaml.safe_dump(data, f, sort_keys=False, default_flow_style=False, allow_unicode=True)
     load(reload=True)

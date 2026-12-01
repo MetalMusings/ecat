@@ -4,7 +4,7 @@
 # below a period the device refused. Not read by the component. The user's own
 # results are in ~/.config/ecatsetup/measured/sync0.yaml and are added to these
 # (the same period: the user's wins). Add results with "Remember this period" on
-# the Test page, or by hand.
+# the Live tab, or by hand.
 #
 # result: ok (the bus was in OP, turn-around 2 cycles, no lost cycles) or refused
 # (the device did not go to OP: al-status says why). Only the periods that were

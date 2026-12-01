@@ -2327,15 +2327,15 @@ class TestMonitorRows(unittest.TestCase):
                 "drive-1.error-count": "0", "io.error-count": "0", "ecat.0.wc-bad-cycles": "0"}
         rows = gui.monitor_rows(self.CFG, pins, seen)
         self.assertEqual(rows[0], (True, "DC clocks against the reference clock (drive-0): drive-1 -7 ns; "
-                                         "at most 12 ns since LinuxCNC loaded, 7 ns since you began looking"))
-        self.assertEqual(rows[1], (True, "No error counter of a slave grew since LinuxCNC loaded"))
+                                         "at most 12 ns since the bus started, 7 ns since you began looking"))
+        self.assertEqual(rows[1], (True, "No error counter of a slave grew since the bus started"))
         self.assertEqual(len(rows), 2)
         pins.update({"drive-1.dc-diff-ns": "3", "drive-1.dc-diff-max-ns": "4000", "io.error-count": "5",
                      "ecat.0.wc-bad-cycles": "9"})
         rows = gui.monitor_rows(self.CFG, pins, seen)
         self.assertFalse(rows[0][0])
         self.assertIn("7 ns since you began looking", rows[0][1])     # the largest seen is kept
-        self.assertEqual(rows[1], (False, "Error counters grew since LinuxCNC loaded: io 5 (Diagnose tab: "
+        self.assertEqual(rows[1], (False, "Error counters grew since the bus started: io 5 (Diagnose tab: "
                                           "the event log says which, and when)"))
         self.assertIn("9 cycles in OP with the working counter not complete", rows[2][1])
         # an older ecat without the pins: nothing

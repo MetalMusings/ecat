@@ -807,7 +807,7 @@ def _take_pdos(old, new):
 
 def velocity_problems(slave, dictionary):
     """A cia402 drive with PP or PV whose dictionary has the maximum velocity (0x607F, or
-    the quirk file's object) that its settings do not set: texts. Needs the dictionary,
+    the device file's object) that its settings do not set: texts. Needs the dictionary,
     so it is not in config.check."""
     if dictionary is None or not dictionary.objects:
         return []

@@ -84,7 +84,7 @@ class SourceDialog(QDialog):
         self.revision = revision
         lay = QVBoxLayout(self)
         lay.addWidget(label("<b>%s</b>%s" % (what, "" if value is None else ": %s" % value), wrap=True))
-        lay.addWidget(label("Kept in your own quirk file for the device (vendor and product), so that "
+        lay.addWidget(label("Kept in your own device file for the device (vendor and product), so that "
                             "the next one of these devices starts from it, here or anywhere you share it. "
                             "Say where it comes from: others weigh it by that.", "hint", wrap=True))
         form = QFormLayout()
@@ -376,7 +376,7 @@ class DeviceDataDialog(QDialog):
         lay.addWidget(self.notes_edit, 1)
         row = QHBoxLayout()
         self.notes_save = QPushButton("Save your notes")
-        self.notes_save.setToolTip("Keep them in your own quirk file for this device type; empty: "
+        self.notes_save.setToolTip("Keep them in your own device file for this device type; empty: "
                                    "no notes of yours")
         self.notes_save.clicked.connect(self.save_notes)
         row.addWidget(self.notes_save)
@@ -430,12 +430,12 @@ class DeviceDataDialog(QDialog):
         self.fetch_button.clicked.connect(self.fetch)
         row.addWidget(self.fetch_button)
         self.open_button = QPushButton("Open a file...")
-        self.open_button.setToolTip("A quirk file from elsewhere, such as a forum post: checked, then its facts "
+        self.open_button.setToolTip("A device file from elsewhere, such as a forum post: checked, then its facts "
                                     "one by one like a fetched one")
         self.open_button.clicked.connect(lambda: self.open_file())
         row.addWidget(self.open_button)
         self.paste_button = QPushButton("Paste...")
-        self.paste_button.setToolTip("Paste a quirk file, or a post with one in a ```yaml block")
+        self.paste_button.setToolTip("Paste a device file, or a post with one in a ```yaml block")
         self.paste_button.clicked.connect(lambda: self.paste())
         row.addWidget(self.paste_button)
         self.fetched = label("", "hint")
@@ -461,7 +461,7 @@ class DeviceDataDialog(QDialog):
         lay.addWidget(self.step)
         row = QHBoxLayout()
         self.use_button = QPushButton("Use it")
-        self.use_button.setToolTip("Put this fact into your own quirk file, with where it came from "
+        self.use_button.setToolTip("Put this fact into your own device file, with where it came from "
                                    "(shared notes go under yours, headed by where they came from)")
         self.use_button.clicked.connect(self.use)
         self.try_button = QPushButton("Try it")
@@ -634,7 +634,7 @@ class DeviceDataDialog(QDialog):
         return self.files[i] if 0 <= i < len(self.files) else None
 
     def take_in(self, text, ref):
-        """A quirk file from elsewhere: checked, put first among the files, chosen."""
+        """A device file from elsewhere: checked, put first among the files, chosen."""
         try:
             raw = devicedata.from_text(text)
         except devicedata.Error as e:
@@ -649,8 +649,8 @@ class DeviceDataDialog(QDialog):
 
     def open_file(self, path=None):
         if path is None:
-            path, _ = QFileDialog.getOpenFileName(self, "Open a quirk file - %s" % TITLE, os.path.expanduser("~"),
-                                                  "Quirk files (*.yaml *.yml *.txt);;All files (*)")
+            path, _ = QFileDialog.getOpenFileName(self, "Open a device file - %s" % TITLE, os.path.expanduser("~"),
+                                                  "Device files (*.yaml *.yml *.txt);;All files (*)")
         if not path:
             return None
         try:
@@ -664,7 +664,7 @@ class DeviceDataDialog(QDialog):
     def paste(self, text=None):
         if text is None:
             text, ok = QInputDialog.getMultiLineText(
-                self, "Paste a quirk file - %s" % TITLE, "The quirk file, or a post with one in a ```yaml block:",
+                self, "Paste a device file - %s" % TITLE, "The device file, or a post with one in a ```yaml block:",
                 QApplication.clipboard().text())
             if not ok:
                 return None
@@ -735,7 +735,7 @@ class DeviceDataDialog(QDialog):
             QMessageBox.warning(self, TITLE, str(e))
             return
         self.used.append(devicedata.key(r["path"]))
-        self.win.status("In your own quirk file now: %s" % (
+        self.win.status("In your own device file now: %s" % (
             "the shared notes, under yours" if r["path"] == ("notes",) else r["label"]))
         if r["path"] == ("notes",):
             self.show_notes()

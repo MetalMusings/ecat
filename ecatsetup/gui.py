@@ -306,6 +306,21 @@ def slave_of(message):
     return int(m.group(1)) if m else None
 
 
+def note_summary(notes):
+    """Notes about slaves as one line for the bus list: each note is shown in full
+    on its slave's page, where it belongs. Notes about no slave stay as they are."""
+    slaves = sorted({p for p in map(slave_of, notes) if p is not None})
+    rest = ["Note: " + n for n in notes if slave_of(n) is None]
+    if not slaves:
+        return rest
+    head = "slave %d (%d note%s on its page)" % (slaves[0], len(notes) - len(rest),
+                                                 "" if len(notes) - len(rest) == 1 else "s")
+    if len(slaves) > 1:
+        head = "%d notes on the pages of slaves %s" % (len(notes) - len(rest),
+                                                       ", ".join(map(str, slaves)))
+    return ["Notes: " + head] + rest
+
+
 def parse_int(text):
     """A number as typed: decimal or 0x hex. Raises ValueError."""
     return int(text.strip(), 0)
@@ -1215,7 +1230,7 @@ def source_rows(p, b):
                                                    p.profile_source or "?")))
     q = quirks.of((p.vendor_id, p.product_code))
     if q:
-        rows.append((True, "Quirk file %s" % os.path.basename(q["path"])))
+        rows.append((True, "Device file %s" % os.path.basename(q["path"])))
     return rows
 
 
@@ -1414,7 +1429,7 @@ class SlaveView(QWidget):
         self.bus_ident = head.add(label("", "hint", wrap=True))
         lay.addWidget(head)
 
-        # what is worth knowing about the device type, as text (quirk files' notes: the
+        # what is worth knowing about the device type, as text (device files' notes: the
         # program's and the user's); sentences naming an object show where it is shown too
         self.device_notes = Card("Notes on this device")
         self.device_notes_text = self.device_notes.add(label("", wrap=True))
@@ -1498,9 +1513,9 @@ class SlaveView(QWidget):
         self.esi_button = QPushButton("Choose ESI files...")
         self.esi_button.clicked.connect(win.add_esi)
         esi_row.addWidget(self.esi_button)
-        self.quirk_button = QPushButton("Save as quirk file...")
+        self.quirk_button = QPushButton("Save as device file...")
         self.quirk_button.setToolTip(
-            "Save this slave's pins and settings as your own quirk file for the device "
+            "Save this slave's pins and settings as your own device file for the device "
             "(vendor and product), so the next proposal for one starts from them")
         self.quirk_button.clicked.connect(self.save_quirk)
         esi_row.addWidget(self.quirk_button)
@@ -1682,7 +1697,7 @@ class SlaveView(QWidget):
             "Some drives ignore their target after homing (by some methods) until they are "
             "enabled again, and go on pressing where homing ended: then the profile takes the "
             "drive down to \"Switched on\" and up again before it follows. Set from the drive's "
-            "quirk file when a method is chosen; the Move card's homing test tells whether a "
+            "device file when a method is chosen; the Move card's homing test tells whether a "
             "drive needs it.")
         self.home_again.toggled.connect(self.homing_edited)
         hform.addRow("", self.home_again)
@@ -1902,7 +1917,7 @@ class SlaveView(QWidget):
         buttons.addWidget(self.init_button)
         self.remember_setting_button = QPushButton("Remember for the device type...")
         self.remember_setting_button.setToolTip(
-            "Keep the chosen setting in your own quirk file for this device type, with where it "
+            "Keep the chosen setting in your own device file for this device type, with where it "
             "comes from, so the next one gets it and you can share it (Device data...)")
         self.remember_setting_button.clicked.connect(self.remember_setting)
         buttons.addWidget(self.remember_setting_button)
@@ -1969,19 +1984,19 @@ class SlaveView(QWidget):
         q = quirks.of(s)
         if q and not q["path"].startswith(quirks.SHIPPED):
             start = q["path"]
-        path, _ = QFileDialog.getSaveFileName(self, "Save as quirk file - %s" % TITLE, start,
-                                              "Quirk files (*.yaml)")
+        path, _ = QFileDialog.getSaveFileName(self, "Save as device file - %s" % TITLE, start,
+                                              "Device files (*.yaml)")
         if not path:
             return
         try:
             quirks.save(s, path)
         except (OSError, quirks.QuirkError) as e:
-            QMessageBox.warning(self, TITLE, "Could not save the quirk file: %s" % e)
+            QMessageBox.warning(self, TITLE, "Could not save the device file: %s" % e)
             return
         where = "" if os.path.dirname(os.path.abspath(path)) == os.path.abspath(
             quirks.user_dir()) else (" It is read only from %s; move it there to use it."
                                      % quirks.user_dir())
-        self.win.status("Quirk file saved: %s.%s" % (path, where))
+        self.win.status("Device file saved: %s.%s" % (path, where))
 
     # -- showing
 
@@ -2905,10 +2920,10 @@ class SlaveView(QWidget):
                 (errors if st.level == "error" else notes).append(st.text)
                 self.pd_adds += st.add if st.level == "error" or any(d == "setting" for _i, d in st.add) else []
         for level, text in self.win.session.pdo_problems(self.position):
-            if level == "note" and text in notes:
+            text = text.split("): ", 1)[-1]     # without "slave N (name): "
+            if text in errors + warns + notes:
                 continue
-            {"error": errors, "warning": warns}.get(level, notes).append(
-                text.split("): ", 1)[-1])
+            {"error": errors, "warning": warns}.get(level, notes).append(text)
         for box, lines in ((self.pd_errors, errors), (self.pd_warn, warns), (self.pd_notes, notes)):
             box.setText("\n".join(lines))
             box.setVisible(bool(lines))
@@ -3622,7 +3637,7 @@ class SlaveView(QWidget):
 
     def show_bringup(self):
         """The card Bringing it up (a CiA 402 drive only), from the file, the bus, the
-        quirk files and what the workbench saw in this session."""
+        device files and what the workbench saw in this session."""
         from . import bringup
         win, pos = self.win, self.position
         s = win.session.slave(pos) if isinstance(pos, int) else None
@@ -3674,6 +3689,23 @@ class SlaveView(QWidget):
                                if self.cia402.isVisible() else None, self.pdo_set.currentData())
 
 
+class CurrentStack(QStackedWidget):
+    """A stack as wide as the page it shows: QStackedWidget asks every page,
+    so a hidden wide one (the master's) made a narrow window scroll sideways."""
+
+    def __init__(self):
+        super().__init__()
+        self.currentChanged.connect(lambda _: self.updateGeometry())
+
+    def minimumSizeHint(self):
+        w = self.currentWidget()
+        return w.minimumSizeHint() if w is not None else super().minimumSizeHint()
+
+    def sizeHint(self):
+        w = self.currentWidget()
+        return w.sizeHint() if w is not None else super().sizeHint()
+
+
 class BusPage(QWidget):
     def __init__(self, win):
         super().__init__()
@@ -3683,7 +3715,7 @@ class BusPage(QWidget):
         lay.setSpacing(20)
         self.list = BusList(win)
         lay.addWidget(self.list)
-        self.stack = QStackedWidget()
+        self.stack = CurrentStack()
         self.empty = label("Read the bus (Rescan) or open a configuration file (File > Open).")
         self.empty.setAlignment(Qt.AlignCenter)
         self.master = MasterView(win)
@@ -4602,6 +4634,7 @@ class PinTable(QTableWidget):
         object's name (from the dictionary), for the tooltip."""
         self.setRowCount(0)
         self.rows = {}
+        settable = False
         for name in sorted(pins):
             pin = pins[name]
             r = self.rowCount()
@@ -4624,6 +4657,9 @@ class PinTable(QTableWidget):
                     self.item(r, c).setToolTip(tip)
             if not self.readonly and run.writable(pin):
                 self.setCellWidget(r, 4, self._setter(pin))
+                settable = True
+        # no Set column when nothing in it can be set (a drive's pins)
+        self.setColumnHidden(4, self.readonly or not settable)
         fit_table(self)
 
     def _setter(self, pin):
@@ -6109,8 +6145,8 @@ def monitor_rows(cfg, pins, seen):
         diffs.append("%s %+d ns" % (name, d))
     if diffs:
         rows.append((worst <= events.MON_DC_LIMIT_NS,
-                     "DC clocks against the reference clock (%s): %s; at most %d ns since LinuxCNC "
-                     "loaded, %d ns since you began looking" % (ref, ", ".join(diffs), worst,
+                     "DC clocks against the reference clock (%s): %s; at most %d ns since the bus "
+                     "started, %d ns since you began looking" % (ref, ", ".join(diffs), worst,
                                                                max(seen.values() or [0]))))
     errors = []
     for s in (cfg or {}).get("slaves") or []:
@@ -6121,10 +6157,10 @@ def monitor_rows(cfg, pins, seen):
         if n:
             errors.append("%s %d" % (s["name"], n))
     if errors:
-        rows.append((False, "Error counters grew since LinuxCNC loaded: %s (Diagnose tab: the event "
+        rows.append((False, "Error counters grew since the bus started: %s (Diagnose tab: the event "
                      "log says which, and when)" % ", ".join(errors)))
     elif any(k.endswith(".error-count") for k in pins):
-        rows.append((True, "No error counter of a slave grew since LinuxCNC loaded"))
+        rows.append((True, "No error counter of a slave grew since the bus started"))
     try:
         bad = int(pins.get("ecat.0.wc-bad-cycles"), 0)
     except (TypeError, ValueError):
@@ -7111,7 +7147,7 @@ def config_pins(cfg):
         names = config.axes(s)
         for n, a in enumerate(names):
             rows.append((s["position"], "CiA 402 axis %d" % n if len(names) > 1 else "CiA 402 profile",
-                         "%s.*" % a, "", "see docs/ecatsetup.md, CiA 402 drives"))
+                         "%s.*" % a, "", "the profile's pins: Help, CiA 402 drives"))
         for ch in s.get("encoders") or []:
             prefix = "%s.%s." % (name, ch.get("name"))
             pins = sorted((p, t, d) for p, (t, d) in halpins.pins(cfg).items()
@@ -7122,7 +7158,7 @@ def config_pins(cfg):
                               "io": "both ways"}[d]))
             if not pins:
                 rows.append((s["position"], "encoder %s" % ch.get("index"), prefix + "*", "",
-                             "see docs/ecatsetup.md, CiA 402 drives"))
+                             "the channel's pins: Help, Encoder channels"))
     return rows
 
 
@@ -8340,7 +8376,7 @@ class FindingView(QFrame):
         if rule is not None:
             src = "; ".join(("<a href=\"%s\">%s</a>" % (html.escape(s["url"]), html.escape(s.get("text", "")))
                              if s.get("url") else html.escape(s.get("text", ""))) for s in f.source)
-            lab = label("<b>Source:</b> %s &nbsp; <b>Seen on our computers:</b> %s" % (
+            lab = label("<b>Source:</b> %s &nbsp; <b>Seen where ecat is developed:</b> %s" % (
                 src, html.escape(f.seen or "no, from the documentation")), "hint", wrap=True)
             lab.setTextFormat(Qt.RichText)
             lab.setOpenExternalLinks(True)
@@ -9840,7 +9876,7 @@ class MainWindow(QMainWindow):
         dc = self.session.dc_problems()
         groups = [(RED, "Error: ", errors), (RED, "ESI file: ", esi_errors), (RED, "Bus: ", problems),
                   (AMBER, "Warning: ", [t for lv, t in dc + pdo if lv == "warning"]),
-                  (GREY, "Bus: ", notes), (GREY, "Note: ", [t for lv, t in dc + pdo if lv == "note"]),
+                  (GREY, "Bus: ", notes), (GREY, "", note_summary([t for lv, t in dc + pdo if lv == "note"])),
                   (GREY, "", list(extra))]
         if not quiet:
             if self.session.cfg is not None and not errors and not problems and not esi_errors:
@@ -10517,6 +10553,6 @@ def main(path=None, esi_paths=(), ini_path=None, mode="csp", read_bus=True):
     quirks.load()
     if quirks.problems:
         QTimer.singleShot(700, lambda: QMessageBox.warning(
-            win, TITLE, "Quirk files that could not be read (they are not used):\n\n"
+            win, TITLE, "Device files that could not be read (they are not used):\n\n"
             + "\n".join(quirks.problems)))
     return app.exec_()
