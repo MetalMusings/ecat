@@ -53,7 +53,10 @@ class TestFiles(unittest.TestCase):
     def test_shipped_files_read(self):
         qs = quirks.load(reload=True)
         self.assertEqual(quirks.problems, [])
-        self.assertEqual(len(qs), 4)
+        self.assertEqual(len(qs), 5)
+        # the same product code from two vendors: each its own file
+        self.assertEqual(quirks.of((0xA79, 0x1000))["name"], "Lichuan CL3-E57H")
+        self.assertEqual(quirks.of((0xAB5, 0x1000))["name"], "GeRui EC1 series")
         # a family's file matches each of its products
         self.assertEqual(quirks.of((0xAB5, 0x980))["name"], "GeRui EC1 series")
         self.assertEqual(quirks.of((0xAB5, 0x1030))["name"], "GeRui EC1 series")

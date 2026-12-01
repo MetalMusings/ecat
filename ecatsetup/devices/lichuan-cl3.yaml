@@ -1,0 +1,26 @@
+# Lichuan CL3-E57H, a closed-loop CiA 402 stepper drive. A device file: what
+# EtherCAT Setup knows about a device beyond its ESI file, SII and dictionary.
+# See docs/ecatsetup.md. From a forum user's measurement on a CL3-E57H
+# (2026-12-01, LinuxCNC with lcec); the ESI file (LC-EH_V1.1.xml) describes
+# 0x60FD only as a 32-bit UDINT. Only the CL3-E57H (product 0x1000) is covered:
+# the CL3-E86H, OL3-E57H and OL3-E86H share the ESI file but were not measured.
+name: Lichuan CL3-E57H
+match: {vendor: '0x00000A79', product: '0x00001000'}
+
+notes: |
+  0x60FD (digital inputs) has its two 16-bit words the other way round from CiA
+  402: the negative limit is bit 16, the positive limit bit 17 and the home switch
+  (Origin) bit 18, where the standard has bits 0, 1 and 2. Probe 1 and 2 are bits 0
+  and 1, User 1 to User 6 bits 2 to 7. Stop, E-stop and Release have no bit in
+  0x60FD. Measured on a CL3-E57H by giving one input each function in turn.
+
+  So the Switches card (bits 0 to 2, as the standard has them) shows nothing for
+  this drive. For the switches in LinuxCNC, map 0x60FD with its word pin and bit
+  pins: bit 16 neg-limit, bit 17 pos-limit, bit 18 home (an lcec file with these
+  complexEntries gets them from From lcec, Take lcec's bit pins). Homing by the
+  drive (also through cia402_homecomp) is not affected: the drive reads its inputs
+  itself.
+
+  An input gets its function in 0x2510-0x2515 (DI1-DI6): 1 Origin, 2 positive
+  limit, 3 negative limit, 4 Stop, 5 E-stop, 6 Release, 7-8 Probe 1-2, 9-14 User
+  1-6, 0 none. 0x2100 also shows the inputs.

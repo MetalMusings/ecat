@@ -4636,7 +4636,7 @@ workbench's watch list and on *From lcec*.
 | Folder | |
 |---|---|
 | `~/.config/ecatsetup/devices/*.yaml` (or `$ECATSETUP_DEVICES`) | Your own. A file here for a vendor and product is laid over the one that comes with the program, fact by fact: where both say something, yours is used; the rest of the shipped file stays. |
-| `ecatsetup/devices/*.yaml` in the program | Those that come with EtherCAT Setup: `rtelligent-ect60.yaml`, `stepperonline-a6.yaml`, `gerui-ec1.yaml`, `beckhoff-el7041.yaml`. |
+| `ecatsetup/devices/*.yaml` in the program | Those that come with EtherCAT Setup: `rtelligent-ect60.yaml`, `stepperonline-a6.yaml`, `gerui-ec1.yaml`, `lichuan-cl3.yaml`, `beckhoff-el7041.yaml`. |
 
 *Save as device file...* on a slave's page writes one from a slave as you
 have configured it: its identity, the pin names, HAL types, scales and
@@ -4740,6 +4740,9 @@ program under development, and may change.
   `0x6077` does not report the torque.
 - `stepperonline-a6.yaml`, `gerui-ec1.yaml`: notes on their inputs (and the
   EC1's fault-clearing commands), from the manuals.
+- `lichuan-cl3.yaml` (CL3-E57H): `0x60FD` has its 16-bit words the other way
+  round (neg, pos and home switch on bits 16, 17 and 18), measured by a user;
+  bit pins for LinuxCNC, the input functions `0x2510`-`0x2515`.
 - `beckhoff-el7041.yaml`: pin names and the velocity scale; HAL lines
   that reset an error when `enable` comes on again (as lcec's driver did).
   See [stepper terminals](#stepper-and-dc-motor-terminals).
