@@ -281,6 +281,16 @@ class TestSeen(Base):
         self.assertNotIn("notes", diagnose.error_text(0x8611))
         self.assertNotIn("notes", diagnose.error_text(0x8611, (2, 0x1234)))
 
+    def test_internal_limit_in_the_diagnosis(self):
+        # a drive standing on a limit switch it acts on (a forum user's Lichuan, 2026-12-01)
+        from ecatsetup import diagnose
+        c = diagnose.Cia402(statusword=0x0A37, state="Operation enabled", mode=8)
+        n, lines = diagnose.cia402_findings(c)
+        self.assertTrue(any("internal limit active (bit 11)" in x and "following error" in x for x in lines))
+        self.assertEqual(n, 0)          # a fact to read, not a fault of the setup
+        c.statusword = 0x0237
+        self.assertFalse(any("bit 11" in x for x in diagnose.cia402_findings(c)[1]))
+
     def test_the_key_changes_only_with_what_the_card_shows(self):
         seen = bringup.Seen()
         seen.saw("r1", True, 4, position=10, moved=0.2, clock=0)

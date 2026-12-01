@@ -5203,7 +5203,10 @@ DRIVE_STATES = ["Not ready", "Switch on disabled", "Ready to switch on", "Switch
                 "Operation enabled"]
 STATUS_BITS = [(0, "Ready to switch on"), (1, "Switched on"), (2, "Operation enabled"),
                (3, "Fault"), (4, "Voltage enabled"), (5, "Quick stop not active"),
-               (6, "Switch on disabled"), (7, "Warning"), (9, "Remote"), (10, "Target reached")]
+               (6, "Switch on disabled"), (7, "Warning"), (9, "Remote"), (10, "Target reached"),
+               (11, "Internal limit active")]
+# a status bit that is a warning when set (red: fault and warning; amber: the rest)
+STATUS_ALERT = {3: "red", 7: "red", 11: "amber"}
 LIVE_VALUES = [("pos-fb", "Position feedback"), ("drv-actual-position", "Position actual (0x6064)"),
                ("drv-actual-velocity", "Velocity actual (0x606C)"),
                ("actual-torque", "Torque actual (0x6077)"), ("error-code", "Error code (0x603F)"),
@@ -7181,7 +7184,12 @@ class TestPage(QWidget):
             chip.setFixedWidth(26)
             chip.setAlignment(Qt.AlignCenter)
             r.addWidget(chip)
-            r.addWidget(label(text), 1)
+            name = label(text)
+            if bit == 11:
+                for w in (chip, name):
+                    w.setToolTip("Bit 11: %s." % diagnose.INTERNAL_LIMIT[0].upper()
+                                 + diagnose.INTERNAL_LIMIT[1:])
+            r.addWidget(name, 1)
             sw.add(r)
             self.bits[bit] = chip
         sw.lay.addStretch(1)
@@ -7483,8 +7491,7 @@ class TestPage(QWidget):
             self.sw_value.setText("0x%04X" % sw)
             for bit, chip in self.bits.items():
                 on = bool(sw >> bit & 1)
-                set_pill(chip, "1" if on else "0",
-                         ("red" if bit in (3, 7) else "green") if on else "grey")
+                set_pill(chip, "1" if on else "0", STATUS_ALERT.get(bit, "green") if on else "grey")
             self.all_pins.update_values(pins)
             self.move.update_values(v)
             self.switches.update_values(v)

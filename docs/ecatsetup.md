@@ -465,8 +465,10 @@ slave's state show in the master's Run. For the chosen slave:
   here and go back to 0 when the workbench stops;
 - **SDO**: read and write a CoE object while a master runs (the workbench or the
   free master; not while LinuxCNC is watched), and *Watch* objects live;
-- for a drive: the **CiA 402 state chain**, live values, the status word,
-  and **Move**, which can move the axis. It writes limits to the drive,
+- for a drive: the **CiA 402 state chain**, live values, the status word
+  (bit 11, *Internal limit active*, turns amber while the drive stops itself
+  on a limit switch it acts on: LinuxCNC then sees a following error), and
+  **Move**, which can move the axis. It writes limits to the drive,
   needs *Hold to enable* held down (a heartbeat shuts the drive down if
   the window hangs), has jogs, runs, homing and *Reset fault*, and puts
   the drive's limits back with *Done*; **Switches** and **Response** (tuning).

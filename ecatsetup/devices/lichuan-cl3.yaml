@@ -24,3 +24,9 @@ notes: |
   An input gets its function in 0x2510-0x2515 (DI1-DI6): 1 Origin, 2 positive
   limit, 3 negative limit, 4 Stop, 5 E-stop, 6 Release, 7-8 Probe 1-2, 9-14 User
   1-6, 0 none. 0x2100 also shows the inputs.
+
+  Written as settings at each start, 0x2510-0x2515 read back right but the drive
+  went on using its factory functions: an input it still took as a limit stopped it,
+  and LinuxCNC gave a following error. Saved in the drive (and the drive switched off
+  and on) they worked. A forum user's experience with this product (2026-12-01), not
+  from the manual.
