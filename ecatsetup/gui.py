@@ -98,6 +98,7 @@ QWidget {{ font-size: 13px; }}
 QMainWindow, QWidget#page {{ background: {bg}; }}
 QScrollArea {{ background: {bg}; border: none; }}
 QFrame#header {{ background: {head}; }}
+QFrame#applyBar {{ background: {surface}; border-top: 1px solid {border}; }}
 QLabel#appTitle {{ font-size: 16px; font-weight: 600; color: {headtext}; }}
 QLabel#appSub {{ color: {headsub}; }}
 QLabel#headerInfo {{ color: {headinfo}; }}
@@ -809,6 +810,12 @@ class Header(QFrame):
         self.menu_button.setText("File ▾")
         self.menu_button.setPopupMode(QToolButton.InstantPopup)
         lay.addWidget(self.menu_button)
+        # LinuxCNC's files are older than the configuration: Save writes only
+        # the yaml, Write (HAL & LinuxCNC) the HAL files and the INI too
+        self.stale = OwnerPill(lambda _where: win.go_write())
+        self.stale.setToolTip("The configuration folder of the INI file does not have what "
+                              "Write would put there now. Click: HAL & LinuxCNC, Write.")
+        lay.addWidget(self.stale)
         self.save = QPushButton("Save")
         self.save.setObjectName("saveclean")
         self.save.setToolTip("Write ethercat.yaml; the old file is kept as .bak")
@@ -3873,6 +3880,51 @@ def page_header():
     head.addWidget(left, 1)
     head.addWidget(right)
     return head, lrow, rrow
+
+
+class TableFilter(QWidget):
+    """A filter in a card's head for a long table: rows without the typed
+    text are hidden, and with `needs` (a function of the row) a box shows
+    only the rows that still need something. apply() after every refill."""
+
+    def __init__(self, card, tab, needs=None, needs_text=""):
+        super().__init__()
+        self.tab, self.needs = tab, needs
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        self.only = None
+        if needs is not None:
+            self.only = QCheckBox(needs_text)
+            self.only.toggled.connect(self.apply)
+            lay.addWidget(self.only)
+        self.text = QLineEdit()
+        self.text.setPlaceholderText("Filter")
+        self.text.setClearButtonEnabled(True)
+        self.text.setFixedWidth(160)
+        self.text.textChanged.connect(self.apply)
+        lay.addWidget(self.text)
+        card.head.insertWidget(card.head.count() - (1 if card.help_button else 0), self)
+
+    def row_text(self, r):
+        out = []
+        for c in range(self.tab.columnCount()):
+            it = self.tab.item(r, c)
+            if it is not None:
+                out.append(it.text())
+            w = self.tab.cellWidget(r, c)
+            if isinstance(w, QComboBox):
+                out.append(w.currentText())
+            elif isinstance(w, QLineEdit):
+                out.append(w.text())
+        return " ".join(out).lower()
+
+    def apply(self, *_):
+        want = self.text.text().strip().lower()
+        only = self.only is not None and self.only.isChecked()
+        for r in range(self.tab.rowCount()):
+            hide = (want and want not in self.row_text(r)) or (only and not self.needs(r))
+            self.tab.setRowHidden(r, bool(hide))
+        fit_table(self.tab)
 
 
 def add_side(page):
@@ -7538,7 +7590,21 @@ class HalPage(QWidget):
         lay = QVBoxLayout(content)
         lay.setContentsMargins(24, 20, 24, 20)
         lay.setSpacing(16)
-        outer.addWidget(scroll(content))
+        self.scroller = scroll(content)
+        outer.addWidget(self.scroller)
+        # the bar under the page: what is left before writing, and Write, always in view
+        bar = QFrame()
+        bar.setObjectName("applyBar")
+        self.bar = QHBoxLayout(bar)
+        self.bar.setContentsMargins(24, 8, 24, 8)
+        self.bar_text = label("", wrap=True)
+        self.bar.addWidget(self.bar_text, 1)
+        go = QPushButton("Apply ↓")
+        go.setObjectName("link")
+        go.setToolTip("To the Apply to LinuxCNC card: what is written, and why")
+        go.clicked.connect(self.to_apply)
+        self.bar.addWidget(go)
+        outer.addWidget(bar)
 
         self.axes = Card("Joints", "Choose the drive for each joint.")
         # always shown: the INI file in use, and a button to choose another
@@ -7596,6 +7662,8 @@ class HalPage(QWidget):
         self.lcec_table.setWordWrap(True)
         self.lcec_table.setTextElideMode(Qt.ElideNone)
         self.lcec_card.add(self.lcec_table)
+        self.lcec_filter = TableFilter(self.lcec_card, self.lcec_table, self.lcec_row_open,
+                                       "Only those without a new pin")
         self.lcec_settings_text = self.lcec_card.add(label("", "hint", wrap=True))
         self.lcec_settings = table(["Slave", "Object", "Name", "lcec wrote", "Now", ""], 2)
         self.lcec_card.add(self.lcec_settings)
@@ -7635,6 +7703,7 @@ class HalPage(QWidget):
                     "here (several separated by spaces), or in your own HAL files.")
         self.pins = table(["Slave", "Signal", "HAL pin", "Type", "Direction", "Connected to"], 5)
         pins.add(self.pins)
+        self.pins_filter = TableFilter(pins, self.pins)
         row = QHBoxLayout()
         self.take_over_io = QPushButton("Take over from the HAL files")
         self.take_over_io.setToolTip("Connect the slaves' pins here as your HAL files (not the "
@@ -7658,6 +7727,10 @@ class HalPage(QWidget):
         self.params = table(["Parameter", "Type", "Default", "Value"])
         self.params.itemChanged.connect(self.param_edited)
         self.params_card.add(self.params)
+        self.params_filter = TableFilter(
+            self.params_card, self.params,
+            lambda r: bool(self.params.item(r, 3) and self.params.item(r, 3).text().strip()),
+            "Only those with a value")
         self.params_text = self.params_card.add(label("", "hint", wrap=True))
         lay.addWidget(self.params_card)
 
@@ -7714,21 +7787,20 @@ class HalPage(QWidget):
                                        "a pin the configuration does not have. Takes a second.")
         self.check_at_start.toggled.connect(self.check_at_start_edited)
         side.addWidget(self.check_at_start)
-        buttons = QHBoxLayout()
+        # Write and Show all changes are in the bar under the page (always in view)
         self.write_button = QPushButton("Write")
         self.write_button.setObjectName("primary")
         self.write_button.clicked.connect(self.write)
-        buttons.addWidget(self.write_button)
         self.show_button = QPushButton("Show all changes...")
         self.show_button.clicked.connect(self.show_changes)
-        buttons.addWidget(self.show_button)
-        buttons.addStretch(1)
-        side.addLayout(buttons)
+        self.bar.addWidget(self.show_button)
+        self.bar.addWidget(self.write_button)
         side.addStretch(1)
         cols.addLayout(side, 2)
         cols.addWidget(self.code, 3)
         apply.lay.addLayout(cols)
         lay.addWidget(apply)
+        self.apply_card = apply
         lay.addStretch(1)
 
     # what is shown
@@ -7752,6 +7824,17 @@ class HalPage(QWidget):
         self.check_at_start.setChecked(integrate.check_at_start(s.cfg))
         self.check_at_start.setEnabled(s.cfg is not None)
         self.check_at_start.blockSignals(False)
+        for f in (self.lcec_filter, self.pins_filter, self.params_filter):
+            f.apply()
+
+    def to_apply(self):
+        bar = self.scroller.verticalScrollBar()
+        bar.setValue(min(bar.maximum(), max(0, self.apply_card.y() - 12)))
+
+    def lcec_row_open(self, r):
+        """From lcec's row r has no new pin chosen yet."""
+        w = self.lcec_table.cellWidget(r, 2)
+        return isinstance(w, QComboBox) and not w.currentText().strip()
 
     @staticmethod
     def param_shown(value, htype):
@@ -8398,6 +8481,8 @@ class HalPage(QWidget):
                 w.setParent(None)
         self.plan = None
         if ini is None or s.cfg is None:
+            self.bar_text.setText("Choose the machine's INI file first (Joints card): the "
+                                  "files are written in its folder.")
             self.apply_text.setText("Choose the machine's INI file (Bus page, Master, or the "
                                     "Joints card): the files are written in its folder.")
             self.code.setPlainText("")
@@ -8441,8 +8526,18 @@ class HalPage(QWidget):
             text = main.new
         self.code.setPlainText(text)
         errors = list(p.errors) + config.check(s.cfg)
-        self.problems.setText("\n".join("✗ " + e for e in errors))
+        # a long error (a list of pins) is cut: the card it names has the list
+        self.problems.setText("\n".join("✗ " + (e if len(e) < 240 else e[:e.find(": ", 0, 200) + 1 or 200]
+                                                 + " … (the list is on that card)") for e in errors))
+        self.problems.setToolTip("\n".join(errors))
         self.problems.setVisible(bool(errors))
+        self.bar_text.setText(
+            ("✗ %d thing%s to settle before writing: %s" % (
+                len(errors), "" if len(errors) == 1 else "s", errors[0][:120] + ("…" if len(errors[0]) > 120 else "")))
+            if errors else "Ready to write %d file%s into %s." % (
+                len(p.changes) + 1, "" if not p.changes else "s", d))
+        self.bar_text.setObjectName("problemText" if errors else "")
+        restyle(self.bar_text)
         self.notes.setText("\n".join(["\u26a0 " + w for w in p.warnings] +
                                     ["· " + n for n in p.notes]))
         self.write_button.setText("Write to %s" % os.path.basename(d))
@@ -9657,6 +9752,10 @@ class MainWindow(QMainWindow):
         self.header.status.setToolTip(busowner.EXPLAIN[self.owner] + "\nClick for what can be "
                                       "started or stopped from here.")
         has_cfg = s.cfg is not None
+        stale = self.linuxcnc_stale() if not testing else None
+        set_pill(self.header.stale, "LinuxCNC: not written" if stale else "", "amber")
+        if stale:
+            self.header.stale.setToolTip("%s\nClick: HAL & LinuxCNC, Write." % stale)
         self.header.mark_dirty(has_cfg and s.dirty)
         self.header.save.setEnabled(has_cfg and not self.busy)
         self.header.save.setVisible(not testing)
@@ -10695,6 +10794,36 @@ class MainWindow(QMainWindow):
         self.owner = state
         if refresh and not self.busy:
             self.refresh(keep_page=True)
+
+    def linuxcnc_stale(self):
+        """Why the configuration folder of the INI file is behind the
+        configuration (what Write would change), or None: no INI file, or
+        nothing to write."""
+        s = self.session
+        ini = s.ini_path
+        if s.cfg is None or not ini or not os.path.exists(ini) or self.busy:
+            return None
+        name = self.hal_page.yaml_name()
+        try:
+            p = integrate.plan(ini, s.cfg, name, s.drive_max_counts())
+            with open(os.path.join(os.path.dirname(os.path.abspath(ini)), name)) as f:
+                same = f.read() == s.dumps()
+        except OSError:
+            p, same = None, False
+        if p is not None and p.errors:
+            return None     # nothing can be written yet: the HAL page says why
+        changed = [c.name for c in (p.changes if p else []) if c.kind != "remove"]
+        if not same:
+            changed.insert(0, name)
+        if not changed:
+            return None
+        return "Write would change %s in %s." % (", ".join(changed),
+                                                os.path.dirname(os.path.abspath(ini)))
+
+    def go_write(self):
+        """The header's \"not written\" label: to the HAL page's Apply card."""
+        self.show_tab(self.hal_page)
+        QTimer.singleShot(0, self.hal_page.to_apply)
 
     @staticmethod
     def processes():

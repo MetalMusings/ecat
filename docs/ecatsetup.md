@@ -542,7 +542,17 @@ comes from and what to do.
 ![HAL and LinuxCNC](images/gui-hal.png)
 
 Writing the configuration into a LinuxCNC machine ([writing into LinuxCNC](#writing-the-configuration-into-linuxcnc)).
-One column, top to bottom in the order of the work:
+One column, top to bottom in the order of the work, and a bar under it that
+stays in view: what is left before writing (or *Ready to write ...*),
+*Apply ↓* to the Apply card, *Show all changes...* and *Write to <folder>*.
+The long tables (From lcec, Inputs and outputs, Parameters) have a
+**Filter** box in their head; From lcec can show *Only those without a new
+pin* and Parameters *Only those with a value*.
+
+*Save* (top right) writes only `ethercat.yaml`; *Write to <folder>* also
+writes the HAL files and the INI file. When the INI file's folder is behind
+what Write would put there now, the top strip shows **LinuxCNC: not
+written** (its tooltip names the files); a click brings you here.
 
 - **Joints**: choose the INI file, then the drive for each joint. The
   card always shows the INI file in use; its button chooses another one

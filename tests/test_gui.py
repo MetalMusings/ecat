@@ -665,6 +665,65 @@ class TestWindow(WindowBase):
         self.assertIn("LinuxCNC's own files", asked[0])
         self.assertFalse(os.path.exists(os.path.join(self.dir.name, "ethercat.yaml")))   # nothing written
 
+    def test_the_header_says_when_linuxcncs_files_are_older(self):
+        # Save writes the yaml only; Write the HAL files and the INI too: the
+        # header says when the INI file's folder is behind the configuration
+        from unittest import mock
+        w = self.window()
+        self.assertIsNone(w.linuxcnc_stale())         # no INI file
+        d = os.path.join(self.dir.name, "mill")
+        os.makedirs(d)
+        ini = os.path.join(d, "machine.ini")
+        with open(ini, "w") as f:
+            f.write("[EMC]\nMACHINE = mill\n[EMCMOT]\nSERVO_PERIOD = 1000000\n[KINS]\nJOINTS = 1\n"
+                    "KINEMATICS = trivkins coordinates=X\n[HAL]\nHALFILE = machine.hal\n"
+                    "[JOINT_0]\nTYPE = LINEAR\n")
+        with open(os.path.join(d, "machine.hal"), "w") as f:
+            f.write("loadrt [KINS]KINEMATICS\nloadrt [EMCMOT]EMCMOT servo_period_nsec="
+                    "[EMCMOT]SERVO_PERIOD num_joints=[KINS]JOINTS\n"
+                    "addf motion-command-handler servo-thread\naddf motion-controller servo-thread\n")
+        w.session.ini_path = ini
+        w.session.path = os.path.join(d, "ethercat.yaml")
+        stale = w.linuxcnc_stale()
+        self.assertIn("ethercat.yaml", stale)
+        w.refresh()
+        self.assertFalse(w.header.stale.isHidden())
+        page = w.hal_page
+        w.tabs.setCurrentWidget(page)
+        page.refresh()
+        with mock.patch.object(gui.QMessageBox, "question", return_value=gui.QMessageBox.Yes), \
+                mock.patch.object(gui.QMessageBox, "warning", return_value=gui.QMessageBox.Yes), \
+                mock.patch.object(gui.QMessageBox, "information", return_value=gui.QMessageBox.Ok):
+            page.write()
+        self.assertIsNone(w.linuxcnc_stale())
+        w.refresh()
+        self.assertTrue(w.header.stale.isHidden())
+        w.session.cfg["slaves"][0]["name"] = "renamed"
+        self.assertIn("ethercat.yaml", w.linuxcnc_stale())
+
+    def test_long_tables_have_a_filter(self):
+        w = self.window()
+        page = w.hal_page
+        w.tabs.setCurrentWidget(page)
+        page.refresh()
+        t = page.pins
+        rows = [r for r in range(t.rowCount())]
+        self.assertGreater(len(rows), 2)
+        name = t.item(0, 2).text()
+        page.pins_filter.text.setText(name)
+        shown = [r for r in rows if not t.isRowHidden(r)]
+        self.assertEqual([t.item(r, 2).text() for r in shown], [name])
+        page.pins_filter.text.setText("")
+        self.assertFalse(any(t.isRowHidden(r) for r in rows))
+        # parameters: only those with a value
+        p = page.params
+        if p.rowCount():
+            page.params_filter.only.setChecked(True)
+            self.assertTrue(all(p.isRowHidden(r) for r in range(p.rowCount())))
+            p.item(0, 3).setText("1")
+            page.params_filter.apply()
+            self.assertFalse(p.isRowHidden(0))
+
     def test_write_question_says_what_happens_to_each_file(self):
         from unittest import mock
         from ecatsetup import integrate
