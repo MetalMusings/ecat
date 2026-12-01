@@ -34,7 +34,7 @@ import time
 from PyQt5.QtCore import QLocale, QPointF, QSize, QThread, QTimer, Qt, pyqtSignal
 from PyQt5.QtGui import (QBrush, QColor, QFont, QFontDatabase, QKeySequence, QPainter, QPalette, QPen,
                          QPolygonF)
-from PyQt5.QtWidgets import (
+from PyQt5.QtWidgets import (QLayout, 
     QAbstractItemView, QAction, QActionGroup, QApplication, QBoxLayout, QCheckBox, QComboBox, QDialog,
     QDialogButtonBox,
     QDoubleSpinBox, QFileDialog, QFormLayout, QInputDialog,
@@ -477,6 +477,16 @@ class QuietCombo(QComboBox):
     def __init__(self, *args):
         super().__init__(*args)
         self.setFocusPolicy(Qt.StrongFocus)
+        # as narrow as 16 characters when the window is: a long choice (an ESI
+        # PDO name, a homing method) must not widen the page; the list opens wide
+        self.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.setMinimumContentsLength(16)
+        self.view().setMinimumWidth(1)
+        self.view().setTextElideMode(Qt.ElideNone)
+
+    def showPopup(self):
+        self.view().setMinimumWidth(max(self.width(), self.view().sizeHintForColumn(0) + 24))
+        super().showPopup()
 
     def wheelEvent(self, ev):
         ev.ignore()
@@ -535,8 +545,41 @@ def label(text="", name=None, wrap=False):
     return lab
 
 
+class CardHint(QLabel):
+    """A card's line under its title: one sentence. A longer text shows its
+    first sentence; the whole text is the tooltip (and the card's ? leads to
+    the help)."""
+
+    LIMIT = 110
+
+    def __init__(self, text=""):
+        super().__init__()
+        self.setObjectName("hint")
+        self.setWordWrap(True)
+        self.full = ""
+        self.setText(text)
+
+    def setText(self, text):
+        self.full = text or ""
+        short = self.full
+        if len(short) > self.LIMIT and "<" not in short:
+            cut = short.find(". ", 0, self.LIMIT + 40)
+            if 0 < cut < len(short) - 2:
+                short = short[:cut + 1] + " …"
+            elif cut < 0:
+                # no sentence ends soon: up to the last word that fits
+                cut = short.rfind(" ", 0, self.LIMIT)
+                short = short[:cut].rstrip(",:;") + " …"
+        super().setText(short)
+        self.setToolTip(self.full if short != self.full else "")
+
+    def text(self):
+        return self.full
+
+
 class Card(QFrame):
-    """A white card with an uppercase title and an optional hint."""
+    """A white card with an uppercase title and an optional hint (one
+    sentence: see CardHint)."""
 
     def __init__(self, title=None, hint=None, tone=None):
         super().__init__()
@@ -549,7 +592,7 @@ class Card(QFrame):
         self.head = QHBoxLayout()
         self.title = label(title.upper() if title else "", "cardTitle")
         self.head.addWidget(self.title)
-        self.hint = label(hint or "", "hint", wrap=True)
+        self.hint = CardHint(hint or "")
         self.head.addWidget(self.hint, 1)
         self.help_button = None
         if title in helpdocs.TOPICS:
@@ -755,8 +798,10 @@ class Header(QFrame):
         lay.addSpacing(16)
         self.info = label("", "headerInfo")
         self.info.setFont(mono())
-        lay.addWidget(self.info)
-        lay.addStretch(1)
+        # may be cut in a narrow window rather than widen it (the full text is the tooltip)
+        self.info.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.info.setMinimumWidth(60)
+        lay.addWidget(self.info, 1)
         self.status = OwnerPill(win.owner_menu)
         lay.addWidget(self.status)
         self.menu_button = QToolButton()
@@ -782,7 +827,7 @@ class Header(QFrame):
 class SlaveRow(QWidget):
     """One slave in the bus list: position, device, name and kind, state."""
 
-    def __init__(self, pos_text, title, subtitle, state, kind, problem=None):
+    def __init__(self, pos_text, title, subtitle, state, kind, problem=None, stacked=False):
         super().__init__()
         lay = QHBoxLayout(self)
         lay.setContentsMargins(10, 6, 10, 6)
@@ -799,20 +844,26 @@ class SlaveRow(QWidget):
         sub.setWordWrap(True)
         text.addWidget(sub)
         lay.addLayout(text, 1)
-        col = QVBoxLayout()
-        col.setSpacing(2)
+        # the pills on the right, or under the text in a narrow list (stacked)
+        col = QHBoxLayout() if stacked else QVBoxLayout()
+        col.setSpacing(2 if not stacked else 4)
+        align = Qt.AlignLeft if stacked else Qt.AlignRight
         if state:
-            col.addWidget(pill(state, kind), 0, Qt.AlignRight)
+            col.addWidget(pill(state, kind), 0, align)
         if problem:
-            col.addWidget(pill(problem[0], problem[1]), 0, Qt.AlignRight)
-        lay.addLayout(col)
+            col.addWidget(pill(problem[0], problem[1]), 0, align)
+        if stacked:
+            col.addStretch(1)
+            text.addLayout(col)
+        else:
+            lay.addLayout(col)
 
 
 class BusList(Card):
     def __init__(self, win):
         super().__init__("Bus")
         self.win = win
-        self.setFixedWidth(340)
+        self.setFixedWidth(300)
         self.rescan = QPushButton("Rescan")
         self.rescan.setToolTip("Read the slaves on the bus: SII, CoE dictionary, ESI files. "
                                "Nothing is written to them.")
@@ -851,6 +902,19 @@ class BusList(Card):
         self.esi.clicked.connect(win.add_esi)
         buttons.addWidget(self.esi)
         self.add(buttons)
+        self.line = line
+        self.compact = False
+
+    def set_compact(self, on):
+        """Off the Bus tab: the slaves only, without the file's messages and
+        buttons, and without the states read at the last scan while a run has
+        the bus (the page shows the live ones)."""
+        self.compact = on
+        self.setFixedWidth(280 if on else 300)
+        for w in (self.line, self.summary, self.update_button, self.esi):
+            w.setVisible(not on)
+        self.messages.setVisible(not on and self.messages.count() > 0)
+        self.fill()
 
     def changed(self, it, _prev=None):
         if it is not None:
@@ -876,8 +940,12 @@ class BusList(Card):
             sub = " · ".join(x for x in ((f or {}).get("name"),
                                          PROFILE_TEXT.get((f or {}).get("profile"))) if x)
             state = b.info.get("state", "?") if b else ""
+            kind = state_kind(state)
+            if win.test is not None:
+                # the scan's state is old while a run has the bus: the run's own
+                state, kind = win.live_states.get(pos, ("", "grey"))
             rows.append((pos, SlaveRow(str(pos), device, sub or "not in the file", state,
-                                       state_kind(state), win.file_problem(pos))))
+                                       kind, win.file_problem(pos), stacked=self.compact)))
         width = self.width() - 40      # the card's margins and the item's border
         for key, w in rows:
             it = QListWidgetItem()
@@ -1413,7 +1481,8 @@ class SlaveView(QWidget):
         head = Card()
         row = QHBoxLayout()
         self.title = label("", "bigTitle")
-        row.addWidget(self.title)
+        self.title.setWordWrap(True)        # a long device name wraps in a narrow window
+        row.addWidget(self.title, 1)
         self.state = pill()
         row.addWidget(self.state)
         self.profile = pill("", "blue")
@@ -1432,16 +1501,15 @@ class SlaveView(QWidget):
         self.notes_button.setToolTip("Show or hide the notes on this device type")
         self.notes_button.toggled.connect(self.notes_toggled)
         row.addWidget(self.notes_button)
-        trouble = QPushButton("Diagnose")
-        trouble.clicked.connect(lambda: win.show_tab(win.trouble_page))
-        row.addWidget(trouble)
-        live = QPushButton("Live")
-        live.clicked.connect(lambda: win.show_tab(win.live_page))
-        row.addWidget(live)
-        test = QPushButton("Workbench")
-        test.clicked.connect(lambda: win.show_tab(win.test_page))
-        row.addWidget(test)
         row.addStretch(1)
+        # to the same slave on the other tabs: links, they change nothing
+        for text, page in (("Workbench", "test_page"), ("Live", "live_page"),
+                           ("Diagnose", "trouble_page")):
+            go = QPushButton("%s →" % text)
+            go.setObjectName("link")
+            go.setToolTip("This slave on the %s tab" % text)
+            go.clicked.connect(lambda _=False, p=page: win.show_tab(getattr(win, p)))
+            row.addWidget(go)
         grid = QGridLayout()
         grid.setHorizontalSpacing(24)
         self.fields = {}
@@ -1514,6 +1582,7 @@ class SlaveView(QWidget):
             what.setMinimumWidth(150)
             text = label("", wrap=True)
             go = QPushButton()
+            go.setObjectName("link")    # it moves to a card, it changes nothing
             go.setFlat(True)
             go.clicked.connect(lambda _=False, n=i: self.bringup_go(n))
             grid.addWidget(mark, i, 0, Qt.AlignTop)
@@ -3723,6 +3792,105 @@ class SlaveView(QWidget):
                                if self.cia402.isVisible() else None, self.pdo_set.currentData())
 
 
+def live_states(cfg, every):
+    """{position: (state text, pill kind)} of each slave from all pins of a run
+    (every: {pin: value}): OP, a lower state, offline; a drive in OP by its
+    CiA 402 state."""
+    out = {}
+    for sl in (cfg or {}).get("slaves") or []:
+        n = sl.get("name")
+        if not n or sl.get("unused"):
+            continue
+
+        def v(pin):
+            return every.get("%s.%s" % (n, pin))
+        if v("slave-online") is None:
+            continue
+        if v("slave-online") != "TRUE":
+            out[sl.get("position")] = ("offline", "red")
+            continue
+        if v("slave-state-op") != "TRUE":
+            out[sl.get("position")] = (next((x.upper() for x in ("safeop", "preop", "init")
+                                             if v("slave-state-" + x) == "TRUE"), "?"), "amber")
+            continue
+        text, kind = "OP", "green"
+        if sl.get("profile") == "cia402":
+            try:
+                st = int(v("cia-state") or "-1")
+            except ValueError:
+                st = -1
+            if st in (6, 7):
+                text, kind = "Fault", "red"
+            elif st == 4:
+                text = "Enabled"
+        out[sl.get("position")] = (text, kind)
+    return out
+
+
+class FlowRow(QWidget):
+    """Cards side by side where the window is wide enough, else one under
+    the other: a page never scrolls sideways for a row of cards."""
+
+    def __init__(self, spacing=16):
+        super().__init__()
+        self.box = QBoxLayout(QBoxLayout.LeftToRight, self)
+        self.box.setContentsMargins(0, 0, 0, 0)
+        self.box.setSpacing(spacing)
+        self.box.setSizeConstraint(QLayout.SetNoConstraint)
+
+    def addWidget(self, w, stretch=0):
+        self.box.addWidget(w, stretch)
+
+    def _widths(self):
+        ws = [self.box.itemAt(i).widget() for i in range(self.box.count())]
+        return [w.minimumSizeHint().width() for w in ws if w is not None and not w.isHidden()]
+
+    def minimumSizeHint(self):
+        ws = self._widths()
+        size = self.box.minimumSize()
+        return QSize(max(ws) if ws else 0, size.height())
+
+    def resizeEvent(self, e):
+        ws = self._widths()
+        need = sum(ws) + self.box.spacing() * max(0, len(ws) - 1)
+        way = QBoxLayout.LeftToRight if e.size().width() >= need else QBoxLayout.TopToBottom
+        if self.box.direction() != way:
+            self.box.setDirection(way)
+            self.updateGeometry()
+        super().resizeEvent(e)
+
+
+def page_header():
+    """A page's top: what it shows on the left (title, pills), the page's own
+    actions on the right; in a narrow window the actions go under the title.
+    Returns (the widget, the left row, the right row)."""
+    head = FlowRow(8)
+    left, right = QWidget(), QWidget()
+    lrow, rrow = QHBoxLayout(left), QHBoxLayout(right)
+    for r in (lrow, rrow):
+        r.setContentsMargins(0, 0, 0, 0)
+        r.setSpacing(8)
+    head.addWidget(left, 1)
+    head.addWidget(right)
+    return head, lrow, rrow
+
+
+def add_side(page):
+    """A slot on the left of a page (whose layout holds its scroll area) for
+    the shared slave list: page.side."""
+    outer = page.layout()
+    content = outer.itemAt(0).widget()
+    outer.removeWidget(content)
+    row = QHBoxLayout()
+    row.setContentsMargins(0, 0, 0, 0)
+    row.setSpacing(0)
+    page.side = QVBoxLayout()
+    page.side.setContentsMargins(24, 20, 0, 20)
+    row.addLayout(page.side)
+    row.addWidget(content, 1)
+    outer.addLayout(row)
+
+
 class CurrentStack(QStackedWidget):
     """A stack as wide as the page it shows: QStackedWidget asks every page,
     so a hidden wide one (the master's) made a narrow window scroll sideways."""
@@ -3748,7 +3916,10 @@ class BusPage(QWidget):
         lay.setContentsMargins(24, 20, 24, 20)
         lay.setSpacing(20)
         self.list = BusList(win)
-        lay.addWidget(self.list)
+        self.side = QVBoxLayout()
+        self.side.setContentsMargins(0, 0, 0, 0)
+        self.side.addWidget(self.list)
+        lay.addLayout(self.side)
         self.stack = CurrentStack()
         self.empty = label("Read the bus (Rescan) or open a configuration file (File > Open).")
         self.empty.setAlignment(Qt.AlignCenter)
@@ -3830,8 +4001,7 @@ class LivePage(QWidget):
         row = QHBoxLayout()
         self.slave = QuietCombo()
         self.slave.activated.connect(lambda i: win.select(self.slave.itemData(i), source=self))
-        row.addWidget(label("The chosen slave:", "hint"))
-        row.addWidget(self.slave)
+        self.slave.hide()       # the slave list on the left chooses (MainWindow.place_slave_list)
         row.addStretch(1)
         self.pins_card.head.addLayout(row)
         lay.addStretch(1)
@@ -4088,7 +4258,7 @@ class TroubleshootPage(QWidget):
         self.scroller = scroll(content)
         outer.addWidget(self.scroller)
 
-        row = QHBoxLayout()
+        head, row, actions = page_header()
         self.title = label("", "bigTitle")
         row.addWidget(self.title)
         self.state = pill()
@@ -4096,7 +4266,8 @@ class TroubleshootPage(QWidget):
         row.addStretch(1)
         self.slave = QuietCombo()
         self.slave.activated.connect(lambda i: win.select(self.slave.itemData(i), source=self))
-        row.addWidget(self.slave)
+        self.slave.hide()       # the slave list on the left chooses
+        row = actions
         self.again = QPushButton("Examine again")
         self.again.setToolTip("Read the slave's state, its error counters (watched for 2 s), its "
                               "messages and, for a drive, the CiA 402 state. Only reads.")
@@ -4111,6 +4282,7 @@ class TroubleshootPage(QWidget):
                                "event logs. Only reads; nothing is sent anywhere.")
         self.report.clicked.connect(win.save_report)
         row.addWidget(self.report)
+        self.report.hide()      # the guide card below has it, as its first step
         self.capture = QPushButton("Save capture...")
         self.capture.setToolTip(
             "For a device the developer does not have: one file with every slave's identity, "
@@ -4119,7 +4291,7 @@ class TroubleshootPage(QWidget):
             "a minute; only reads. Run it while the workbench runs to have the frames of a bus in OP.")
         self.capture.clicked.connect(win.save_capture)
         row.addWidget(self.capture)
-        lay.addLayout(row)
+        lay.addWidget(head)
 
         flow = Card("When something goes wrong in a running machine",
                     "A guide: what to do then, in this order. None of it changes anything on "
@@ -6507,7 +6679,7 @@ class TestPage(QWidget):
         row.addStretch(1)
         self.slave = QuietCombo()
         self.slave.activated.connect(lambda i: win.select(self.slave.itemData(i), source=self))
-        row.addWidget(self.slave)
+        self.slave.hide()       # the slave list on the left chooses
         lay.addLayout(row)
 
         # a drive
@@ -6523,6 +6695,8 @@ class TestPage(QWidget):
                 crow.addWidget(label("→", "hint"))
             box = QLabel(name)
             box.setProperty("box", "off")
+            box.setWordWrap(True)       # two lines in a narrow window, not a wider page
+            box.setAlignment(Qt.AlignCenter)
             crow.addWidget(box)
             self.chain.append(box)
         crow.addStretch(1)
@@ -6534,8 +6708,7 @@ class TestPage(QWidget):
         self.limits_text = self.limits_banner.add(label(wrap=True))
         dl.addWidget(self.limits_banner)
         dl.addWidget(chain)
-        three = QHBoxLayout()
-        three.setSpacing(16)
+        three = FlowRow()
         self.move = MoveCard(win)
         three.addWidget(self.move, 2)
         live = Card("Live values")
@@ -6576,7 +6749,7 @@ class TestPage(QWidget):
             self.bits[bit] = chip
         sw.lay.addStretch(1)
         three.addWidget(sw, 2)
-        dl.addLayout(three)
+        dl.addWidget(three)
         self.switches = SwitchCard(win)
         dl.addWidget(self.switches)
         self.response = ResponseCard(win)
@@ -6585,10 +6758,7 @@ class TestPage(QWidget):
         lay.addWidget(self.drive)
 
         # an I/O slave
-        self.io = QWidget()
-        il = QHBoxLayout(self.io)
-        il.setContentsMargins(0, 0, 0, 0)
-        il.setSpacing(16)
+        self.io = il = FlowRow()
         self.outputs_card = Card("Outputs (to the slave)", "Set here; back to 0 when the "
                                                            "workbench stops.")
         self.outputs = PinTable(win)
@@ -6621,41 +6791,47 @@ class TestPage(QWidget):
         # SDOs
         sdo = self.sdo_card = Card("SDO (CoE object)", "Read and write whenever a master runs: "
                                    "the workbench, or the free master.")
-        form = QHBoxLayout()
+        form = FlowRow(8)
+        first, second = QWidget(), QWidget()
+        f1, f2 = QHBoxLayout(first), QHBoxLayout(second)
+        for f in (f1, f2):
+            f.setContentsMargins(0, 0, 0, 0)
+        form.addWidget(first)
+        form.addWidget(second, 1)
         self.sdo_obj = QLineEdit()
         self.sdo_obj.setPlaceholderText("0x2000:01")
         self.sdo_obj.setMaximumWidth(110)
         self.sdo_obj.editingFinished.connect(self.sdo_object_typed)
-        form.addWidget(self.sdo_obj)
+        f1.addWidget(self.sdo_obj)
         self.sdo_type = QuietCombo()
         self.sdo_type.addItem("type from the slave", None)
         for t in sorted(testmode.TOOL_TYPES.values()) + ["string"]:
             self.sdo_type.addItem(t, t)
-        form.addWidget(self.sdo_type)
+        f1.addWidget(self.sdo_type)
         read = QPushButton("Read")
         read.clicked.connect(self.sdo_read)
-        form.addWidget(read)
+        f1.addWidget(read)
         watch = QPushButton("Watch")
         watch.setToolTip("Read this object again about once a second, in a list below")
         watch.clicked.connect(lambda _checked=False: self.watch_typed())
-        form.addWidget(watch)
+        f1.addWidget(watch)
         self.sdo_value = QLineEdit()
         self.sdo_value.setPlaceholderText("value")
-        form.addWidget(self.sdo_value, 1)
+        f2.addWidget(self.sdo_value, 1)
         write = QPushButton("Write...")
         write.clicked.connect(self.sdo_write)
-        form.addWidget(write)
+        f2.addWidget(write)
         run_cmd = QPushButton("Run command...")
         run_cmd.setToolTip("For an object that does something when written (zero position, "
                            "store parameters): once, on request, never at start")
         run_cmd.clicked.connect(self.sdo_run_command)
-        form.addWidget(run_cmd)
+        f2.addWidget(run_cmd)
         self.hex_box = QCheckBox("Hex")
         self.hex_box.setToolTip("Show a value read as 0x hex instead of decimal. You can write "
                                 "a value in either form: 255 or 0xFF")
         self.hex_box.setChecked(self.win.hex_values)
         self.hex_box.toggled.connect(self.win.set_hex_values)
-        form.addWidget(self.hex_box)
+        f2.addWidget(self.hex_box)
         sdo.add(form)
         self.sdo_name = sdo.add(label("", "hint"))
         # watched objects, read again about once a second
@@ -9190,6 +9366,7 @@ class MainWindow(QMainWindow):
         self.current = None     # the chosen slave's position, MASTER_ITEM, or None
         self.messages_by_slave = {}
         self.owner = busowner.NONE          # who drives the bus (busowner), set by update_owner
+        self.live_states = {}               # position -> (state, pill kind) while a run has the bus
         self.master_offer_off = False       # "Don't ask again this session"
         self.master_restart_asked = False   # a master that does not fit was offered a restart
         self.master_just_started = False    # a failed read after a start is not offered again
@@ -9231,6 +9408,8 @@ class MainWindow(QMainWindow):
         self.help_page = HelpView(helpdocs.Docs())
         self.help_page.back.connect(self.help_back)
         self.help_from = None   # the page F1 or a ? came from, for Back
+        for p in (self.test_page, self.live_page, self.trouble_page):
+            add_side(p)
         self.tabs.addTab(self.start_page, "Start")
         self.tabs.addTab(self.bus_page, "Bus")
         self.tabs.addTab(self.test_page, "Workbench")
@@ -9452,6 +9631,7 @@ class MainWindow(QMainWindow):
             m.get("transport"), "cycle %s%s" % (period_text(s.period or 1000000),
                                                 " (from INI)" if s.period_from_ini else
                                                 "" if s.period else " (default)")) if x))
+        self.header.info.setToolTip(self.header.info.text())
         testing = self.test is not None
         self.update_owner(refresh=False)
         if testing:
@@ -9583,6 +9763,7 @@ class MainWindow(QMainWindow):
             self.help_page.suggest(where, topic)
             return
         self.last_page = page
+        self.place_slave_list(page)
         if self.help_from is not None:      # left the Help tab by its tab: no Back any more
             self.help_from = None
             self.help_page.set_back(None)
@@ -9612,6 +9793,18 @@ class MainWindow(QMainWindow):
             else:
                 self.timing_page.refresh()
 
+    def place_slave_list(self, page):
+        """The slave list is one widget, shown on the left of the tabs that are
+        about one slave (Bus, Workbench, Live, Diagnose): the same choice
+        everywhere. Off the Bus tab it shows only the slaves."""
+        lst = self.bus_page.list
+        side = getattr(page, "side", None)
+        if side is None or lst.parent() is page or side.indexOf(lst) >= 0:
+            return
+        side.addWidget(lst)
+        lst.set_compact(page is not self.bus_page)
+        lst.show()
+
     def set_messages(self, groups):
         """groups: [(colour, prefix, [message])]."""
         lst = self.messages
@@ -9622,7 +9815,7 @@ class MainWindow(QMainWindow):
                 it.setForeground(QBrush(colour))
                 it.setData(Qt.UserRole, slave_of(m))
                 lst.addItem(it)
-        lst.setVisible(lst.count() > 0)
+        lst.setVisible(lst.count() > 0 and not self.bus_page.list.compact)
 
     def message_activated(self, it):
         pos = it.data(Qt.UserRole)
@@ -10042,6 +10235,7 @@ class MainWindow(QMainWindow):
 
         def started(_):
             self.test_page.starting.hide()
+            self.live_states = {}
             self.test = run
             self.test_timer.start()
             self.heartbeat.start()
@@ -10279,12 +10473,17 @@ class MainWindow(QMainWindow):
         self.service_pending()
         # every drive's way to OP and its first move, for the card Bringing it up: once a second
         self.bringup_polls = getattr(self, "bringup_polls", 0) + 1
-        if not run.watching and self.bringup_polls % 5 == 1:
+        if self.bringup_polls % 5 == 1:
             try:
                 every = {n: p.value for n, p in run.pins("").items()}
             except testmode.TestError:
                 every = {}
-            self.test_page.saw_every_drive(run, every)
+            if not run.watching:
+                self.test_page.saw_every_drive(run, every)
+            states = live_states(self.session.cfg, every)
+            if states != self.live_states:
+                self.live_states = states
+                self.bus_page.list.fill()
 
         def get(n):
             return m["ecat.0." + n].value if "ecat.0." + n in m else "?"

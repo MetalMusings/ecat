@@ -96,6 +96,12 @@ at once and is kept in `~/.config/ecatsetup/settings.yaml` (`theme: light`
 or `theme: dark`) for the next start. Light is the default, and the
 screenshots in this document show it.
 
+Every page fits a window 1024 pixels wide without scrolling sideways:
+cards that stand side by side go one under the other in a narrow window,
+a long choice in a box is cut (the list opens wide), and a card's line
+under its title is one sentence (hold the mouse over it for the rest, or
+press its *?*).
+
 A choice box changes only when you open it (a click, Space, Alt+Down):
 the mouse wheel and the arrow keys over a closed one scroll the page, so
 that scrolling never picks a homing method or connects a pin by itself.
@@ -405,8 +411,16 @@ Choosing a slave shows:
   and *Save as device file...* (what you chose, kept for the device, see
   [device files](#device-files)) and *Device data...* are here.
 
-The buttons *Diagnose*, *Live* and *Workbench* in the slave's header jump
-to those tabs with the slave chosen.
+The links *Workbench →*, *Live →* and *Diagnose →* in the slave's header
+go to those tabs with the slave chosen.
+
+The list of slaves on the left is the same on the **Bus**, **Workbench**,
+**Live** and **Diagnose** tabs: a slave chosen on one is chosen on all.
+Off the Bus tab it shows only the slaves (the file's messages and its
+buttons stay on the Bus tab), and while the workbench or a watched LinuxCNC
+has the bus each slave's pill shows its state now (OP, a lower state,
+offline; a drive *Enabled* or *Fault*) instead of the state read at the
+last scan.
 
 ### Workbench
 
@@ -458,7 +472,7 @@ What runs and what the bus does now; nothing here changes the machine.
   refused) run shows ([details](#synchronisation-on-the-live-tab)).
 - **Slaves**, while the workbench or a watch runs: each slave's state (OP,
   PREOP, offline) and a drive's CiA 402 state, every 2 s. Click a slave to
-  choose it: its pins come into view below.
+  choose it (as in the list on the left): its pins come into view below.
 - **Pins (the chosen slave)**, while the workbench or a watch runs: every pin
   of the slave with its value, read only, and for a drive its CiA 402
   state, status word and error code in one line.
