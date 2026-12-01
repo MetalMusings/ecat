@@ -229,6 +229,7 @@ class Shots:
         w.test, w.current = Run(), 0
         try:
             w.show_tab(w.live_page)
+            w.select(gui.MASTER_ITEM)       # the master's Run: what runs, sync, the slaves
             live = w.live_page
             every = {k: p.value for k, p in pins.items()}
             every.update({"ecat.0." + k: v for k, v in ecat0.items()})
@@ -236,6 +237,7 @@ class Shots:
             live.sync.show_sync(ecat0.get, 1000000)
             live.update_overview(every)
             live.update_pins()
+            live.apply_scope()
             w.status("Watching LinuxCNC: read only.")
             self.settle()
             self.save(w, "gui-live")

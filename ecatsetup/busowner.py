@@ -34,8 +34,8 @@ EXPLAIN = {
     MASTER: "The free master runs: the slaves wait in PREOP. The bus is read, slaves are "
             "examined and SDOs read and written; the workbench takes the bus over from it.",
     WORKBENCH: "The workbench runs: this window drives the bus (ecat in halrun, slaves in OP). "
-               "Outputs and drives are set under Bus, Run; LinuxCNC cannot start meanwhile.",
-    WATCHING: "LinuxCNC runs and owns the bus; this window only reads its pins (Bus, Run).",
+               "Outputs and drives are set in each slave's Run; LinuxCNC cannot start meanwhile.",
+    WATCHING: "LinuxCNC runs and owns the bus; this window only reads its pins (each slave's Run).",
     LINUXCNC: "LinuxCNC runs and owns the bus. Watch it (read only) to see its pins; the "
               "workbench cannot start while it runs.",
 }

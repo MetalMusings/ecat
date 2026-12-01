@@ -4105,7 +4105,7 @@ class LivePage(QWidget):
 
         # every slave of the file, one row each (every 2 s, from all pins)
         self.overview = Card("Slaves", "Each slave's state, from the component's pins. "
-                                       "Click one for its pins below.")
+                                       "Click one to choose it (its Run shows its pins).")
         self.overview_table = table(["Slave", "Name", "State", "Drive"], 3)
         self.overview_table.cellClicked.connect(self.row_chosen)
         # four short columns: no scroll bar, and no room left for one under the last row
@@ -4140,9 +4140,7 @@ class LivePage(QWidget):
             return
         if pos is None:
             return
-        self.win.select(pos, source=self)
-        self.show_slave()
-        QTimer.singleShot(0, self.scroll_to_pins)
+        self.win.select(pos, source=self)      # its Run shows its pins
 
     def scroll_to_pins(self):
         """The Pins card's top at the top of the page (as far as it goes)."""
@@ -4451,7 +4449,8 @@ class TroubleshootPage(QWidget):
                                "watched for 2 s, whether its own processor runs (PDI watchdog "
                                "and errors) and its synchronisation (0x1C32/0x1C33), the slave's "
                                "own diagnosis history, and for a CiA 402 drive its state and "
-                               "error code. Press Examine again or Examine all.", "hint", wrap=True))
+                               "error code. It starts by itself when a master answers; Examine again reads again.",
+                               "hint", wrap=True))
         lay.addWidget(self.waiting)
 
         self.body = QWidget()
@@ -4752,6 +4751,9 @@ class TroubleshootPage(QWidget):
         self.again.setEnabled(not win.busy and isinstance(win.current, int) and win.current >= 0)
         self.all.setEnabled(not win.busy)
 
+    AUTO_EXAMINE = True     # the tests switch it off: examining waits 2 s
+    auto_tried = set()
+
     def set_scope(self, scope):
         """"bus" (the master chosen): the guide, the event log, the symptoms;
         "slave": examining the chosen slave and its long-term history."""
@@ -4780,6 +4782,12 @@ class TroubleshootPage(QWidget):
             return
         self.apply_scope()
         r = win.reports.get(pos) if isinstance(pos, int) and pos >= 0 else None
+        if r is None and isinstance(pos, int) and pos >= 0 and self.AUTO_EXAMINE \
+                and pos not in self.auto_tried and not win.busy \
+                and busowner.why_not("examine", win.owner) is None:
+            # examining only reads: done once by itself the first time the slave is shown
+            self.auto_tried.add(pos)
+            QTimer.singleShot(0, lambda p=pos: win.examine([p]) if not win.busy else None)
         if r is None:
             self.title.setText("Slave %d · %s" % (pos, win.device(pos))
                                if isinstance(pos, int) and pos >= 0 else "Choose a slave")
@@ -6808,7 +6816,7 @@ class TestPage(QWidget):
         row = QHBoxLayout()
         row.addWidget(self.start)
         row.addStretch(1)
-        row.addWidget(label("A LinuxCNC that runs is watched from the LinuxCNC tab.", "hint"))
+        row.addWidget(label("A LinuxCNC that runs is watched from the LinuxCNC tab.", "hint", wrap=True), 1)
         to_live = QPushButton("LinuxCNC")
         to_live.clicked.connect(lambda: win.show_tab(win.hal_page))
         row.addWidget(to_live)

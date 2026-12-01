@@ -41,6 +41,7 @@ DATA = os.path.join(os.path.dirname(__file__), "data")
 try:
     from ecatsetup import gui as _gui
     _gui.MainWindow.processes = staticmethod(lambda: (None, False))
+    _gui.TroubleshootPage.AUTO_EXAMINE = False      # examining waits 2 s; tests press Examine
 except ImportError:
     pass
 
@@ -1119,17 +1120,21 @@ class TestWindow(WindowBase):
         w.test, w.current = run, 0
         try:
             live = w.live_page
+            w.update_owner()
+            w.show_tab(live)            # the master's Run (a slave chosen would be its own)
+            w.select(gui.MASTER_ITEM)
+            w.current = 0
             live.update_overview(every)
             t = live.overview_table
             self.assertEqual(t.currentRow(), 0)
-            with mock.patch.object(live, "scroll_to_pins") as scroll:
-                t.cellClicked.emit(1, 1)
-                self.app.processEvents()
+            t.cellClicked.emit(1, 1)
+            self.app.processEvents()
             self.assertEqual(w.current, 1)
+            # the slave chosen: its Run, LinuxCNC watched, is its pins
+            self.assertIs(w.tabs.currentWidget(), live)
             self.assertFalse(live.pins_card.isHidden())
             self.assertEqual(live.pins.rowCount(), 1)
             self.assertEqual(live.slave.currentData(), 1)
-            scroll.assert_called_once()
             live.update_overview(every)
             self.assertEqual(t.currentRow(), 1)
             # as tall as its header and rows: no empty row under the last
@@ -1222,6 +1227,26 @@ class TestWindow(WindowBase):
         w.show_tab(bp)
         self.assertEqual(bp.mode, "configure")
         self.assertIs(w.tabs.currentWidget(), bp)
+
+    def test_a_slave_is_examined_by_itself_once(self):
+        w = self.window()
+        page = w.trouble_page
+        with mock.patch.object(gui.TroubleshootPage, "AUTO_EXAMINE", True), \
+                mock.patch.object(page, "auto_tried", set()), \
+                mock.patch.object(w, "examine") as examine:
+            w.select(0)
+            w.show_tab(page)
+            QApplication.processEvents()
+            examine.assert_called_once_with([0])
+            w.show_current()
+            QApplication.processEvents()
+            examine.assert_called_once_with([0])        # not again
+            # no master: nothing to examine with
+            with mock.patch.object(tool, "master_mac", side_effect=tool.ToolError("no master")):
+                w.update_owner()
+                w.select(1)
+                QApplication.processEvents()
+            examine.assert_called_once_with([0])
 
     def test_tab_names(self):
         w = self.window()

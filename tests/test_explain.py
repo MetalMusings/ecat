@@ -217,7 +217,7 @@ class TestJudged(unittest.TestCase):
         self.assertIn("[x]  The IgH kernel master is loaded beside the userspace master: The kernel", text)
         self.assertIn("What to do: Two masters on one card", text)
         self.assertIn("[ok] A cable, a connector or a slave's power", text)
-        self.assertIn("How to check: The Timing tab", text)
+        self.assertIn("How to check: The Computer tab", text)
         html = explain.html([f])
         self.assertIn("The IgH kernel master is loaded", html)
         self.assertNotIn("<script", html)

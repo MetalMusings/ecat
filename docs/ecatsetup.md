@@ -485,10 +485,10 @@ its pins, read only.)
   refused) run shows ([details](#synchronisation-in-the-masters-run)).
 - **Slaves**, while the workbench or a watch runs: each slave's state (OP,
   PREOP, offline) and a drive's CiA 402 state, every 2 s. Click a slave to
-  choose it (as in the list on the left): its pins come into view below.
-- **Pins (the chosen slave)**, while the workbench or a watch runs: every pin
-  of the slave with its value, read only, and for a drive its CiA 402
-  state, status word and error code in one line.
+  choose it (as in the list on the left): its Run then shows its pins.
+- **Pins (the chosen slave)**: a slave's Run while LinuxCNC is watched:
+  every pin of the slave with its value, read only, and for a drive its
+  CiA 402 state, status word and error code in one line.
 
 ### Diagnose
 
@@ -496,8 +496,9 @@ its pins, read only.)
 
 The **Diagnose** mode. With the master chosen: the guide *When something
 goes wrong in a running machine*, the **Event log**, the **Symptoms**,
-*Examine all*, *Save report...* and *Save capture...*. With a slave chosen:
-*Examine again*; the page shows a series of steps (each ok, warning or
+*Examine all*, *Save report...* and *Save capture...*. With a slave chosen
+it is examined by itself the first time (only reads, about 2 s, when a
+master answers); *Examine again* reads again. The page shows a series of steps (each ok, warning or
 failed), what the slave says (AL state and status code), the cable and
 link (port error counters), the slave's own processor (whether it runs
 behind the EtherCAT chip, and its synchronisation; see
