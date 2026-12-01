@@ -177,8 +177,8 @@ class TestSession(BusTest):
                 notes = s.new()
                 self.assertEqual((s.cfg["master"]["interface"], s.cfg["master"]["transport"]),
                                  ("enp1s0", transport))
-                self.assertIn("interface enp1s0", notes[0])
-                self.assertEqual("xdp-native, as igb can do it" in notes[0], native is True)
+                self.assertIn("network card enp1s0", notes[0])
+                self.assertEqual("xdp-native (igb can do it)" in notes[0], native is True)
                 # given in the file: kept
                 s.cfg["master"].update(interface="eth7", transport="raw")
                 self.assertEqual(s.update_from_bus(), [])

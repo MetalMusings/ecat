@@ -131,8 +131,8 @@ def fill_master(cfg, interface, keep_transport=False):
     if master.get("interface") or not interface:
         return []
     master["interface"] = interface
-    note = "master: interface %s, as the bus was read through it" % interface
+    note = "network card %s (the bus was read through it)" % interface
     if not keep_transport and master.get("transport", "raw") == "raw" and xdp_native(interface):
         master["transport"] = "xdp-native"
-        note += "; transport xdp-native, as %s can do it" % (driver(interface) or interface)
+        note += ", transport xdp-native (%s can do it)" % (driver(interface) or interface)
     return [note]

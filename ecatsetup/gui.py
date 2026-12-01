@@ -491,10 +491,9 @@ def pdo_set_in_use(slave, proposal):
 
 # The Process data card's line for a slave without its ESI file (the user, 2026-11-22: the
 # file is not required, but helps a lot; without it the PDO boxes looked empty).
-NO_ESI_PDO_TEXT = ("No ESI file for this device: the PDOs to choose from, the vendor's PDO sets, the DC "
-                   "modes, and the names, units and ranges of its settings come from it. EtherCAT Setup "
-                   "works without it (the slave's own data), but with it is much easier: get the "
-                   "vendor's XML file and choose its folder.")
+NO_ESI_PDO_TEXT = ("No ESI file for this device. It works without one; the vendor's XML file adds the "
+                   "PDO sets to choose from, the DC modes and the names and units of settings "
+                   "(Choose ESI files...).")
 
 
 class QuietCombo(QComboBox):
@@ -7125,14 +7124,11 @@ class TestPage(QWidget):
 
         self.start_card = Card("The workbench")
         self.start_card.add(label(
-            "Runs the bus from this window, without LinuxCNC: the ecat component runs this "
-            "configuration (as edited, saved or not) in halrun with a servo thread and takes the "
-            "slaves to OP. Here you then set outputs of I/O slaves, read and write SDOs, and move, "
-            "home and tune a drive: only after limits are written to it, and only while a button "
-            "is held. Outputs set here go back to 0 when the workbench stops. Meanwhile Run of "
-            "the master shows the synchronisation and every slave's state.\n\n"
-            "Before starting: stop LinuxCNC (it cannot run while the workbench runs), and make "
-            "sure nothing wired to the outputs can do harm.", wrap=True))
+            "Runs this configuration (as edited, saved or not) without LinuxCNC and takes the "
+            "slaves to OP. Then set outputs, read inputs, and move a drive: only after limits are "
+            "written to it, and only while a button is held. Outputs go back to 0 when it stops.\n\n"
+            "Before starting: LinuxCNC stopped, and nothing wired to the outputs that can do harm.",
+            wrap=True))
         self.start = QPushButton("Start the workbench")
         self.start.setObjectName("primary")
         self.start.clicked.connect(win.start_test)
@@ -10835,7 +10831,6 @@ class MainWindow(QMainWindow):
             notes = []
             if self.session.cfg is None:
                 notes += self.session.new()
-                notes.append("A new configuration proposed from the bus; save it to keep it")
             self.master_just_started = False
             self.status("Read %d slaves" % len(bus))
             self.check(extra=notes)
@@ -10969,7 +10964,8 @@ class MainWindow(QMainWindow):
                 groups.append((GREY, "", ["No errors in the file itself: it can be saved; the ESI "
                                           "file's objections above are what the device may refuse"]))
             self.status("%d errors" % len(errors + problems + esi_errors)
-                        if errors or problems or esi_errors else "Checked")
+                        if errors or problems or esi_errors else
+                        "Checked: no errors" if self.session.cfg is not None else "")
         self.set_messages(groups)
         if not quiet:
             self.refresh(keep_page=True)
