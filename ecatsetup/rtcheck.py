@@ -1942,7 +1942,7 @@ class Run:
         elif self.way == "threads" and self.inventory is not None and \
                 any("EtherCAT" in x for x in self.inventory.data.get("io") or []):
             out.append("EtherCAT frames: not measured (threads only, no I/O); measure beside the running "
-                       "HAL (LinuxCNC, or the Workbench's I/O test) to count late and lost frames")
+                       "HAL (LinuxCNC, or the workbench) to count late and lost frames")
         for g, r in sorted(self.gpe_rates.items(), key=lambda x: -x[1]):
             out.append("ACPI %s fired %s times a second" % (g, number_text(r)))
         for n in self.notes:
@@ -2153,7 +2153,7 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None, ro
     rt_on = False
     if roundtrip and run.way != "attach":
         run.roundtrip = {"error": "threads only, no I/O: measure beside the running HAL (LinuxCNC, "
-                         "or the Workbench's I/O test)"}
+                         "or the workbench)"}
     elif roundtrip and not bus0:
         run.roundtrip = {"error": "ecat is not loaded in the running HAL"}
     stress = start_load(seconds, load) if load in LOADS else None

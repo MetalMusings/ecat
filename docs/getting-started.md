@@ -166,7 +166,7 @@ the check of your HAL files works.
 LinuxCNC and shows the slaves' pins live. Its servo period is the INI
 file's `SERVO_PERIOD`; to try slaves without a machine configuration, type
 it on the *Master* page (1 ms until then). The kernel master and LinuxCNC
-must be stopped, and the free-running master hands the bus over to the
+must be stopped, and the free master hands the bus over to the
 workbench; afterwards start the kernel master again as above. Inputs and
 outputs of I/O slaves can be read and set; a drive does not move until
 you hold a button, and the workbench sets limits in the drive (and puts them

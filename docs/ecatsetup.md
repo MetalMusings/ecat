@@ -66,8 +66,23 @@ button. Reading the bus needs a running master: see
 ### The frame
 
 The dark strip on top shows the open configuration (`new`, or the file
-name; `*` means unsaved changes), the transport, the cycle time, and
-whether the bus was read. To the right: the **File** menu and **Save**,
+name; `*` means unsaved changes), the transport and the cycle time. The
+label to the right of them says **who drives the bus**, since what the
+window can do follows from it:
+
+| Label | What runs | What works |
+|---|---|---|
+| *No master* | nothing | the files; reading the bus needs a master first |
+| *Free master* | `ethercat-uspace start` (the slaves wait in PREOP) | reading the bus, Examine, SDOs; the workbench takes the bus over |
+| *Workbench* | ecat in halrun, started from this window (OP) | outputs, drives, SDOs, live values; LinuxCNC cannot start |
+| *LinuxCNC runs* / *Watching LinuxCNC* | LinuxCNC with ecat (OP) | reading the bus, Examine, watching its pins (read only); no SDOs, no workbench |
+
+After it comes what was read from the bus (`4 slaves read`, or how many
+need attention). A click on the label opens a menu with what can be started
+or stopped from here (the master, the workbench, watching), each with the
+reason when it cannot be now, and *Start the free master again after the
+workbench*. A button elsewhere that cannot work in this state says why.
+To the right: the **File** menu and **Save**,
 which is amber and reads *Save changes ●* while there is something not
 written to the file, and grey and reads *Saved* when there is nothing.
 Saving into a folder that does not exist asks whether to create it.
@@ -1208,7 +1223,7 @@ EtherCAT Setup's workbench runs the configuration being edited, saved or
 not, in `halrun` with the `ecat` component and a servo thread, without
 LinuxCNC. It is the same code that runs the machine.
 
-Before starting it, stop LinuxCNC. The free-running master
+Before starting it, stop LinuxCNC. The free master
 (`ethercat-uspace start`) hands the bus over to the workbench by itself and
 does not come back when the workbench stops.
 
@@ -1816,9 +1831,12 @@ and the check refuses what the 2.9 component cannot do. The same
 Reading the bus needs a running master. When none answers (and LinuxCNC is
 not running), EtherCAT Setup offers to start one:
 
-- the window asks at start, after a test has ended (the free-running master
-  does not come back by itself), and when you press *Start the master...* on
-  the Bus card. With `xdp-skb` or `xdp-native` and master package
+- the window asks at start, and when you press *Start the master...* on
+  the Bus card or in the menu of the label at the top right. When the
+  workbench stops, the free master (which does not come back by itself) is
+  started again without a question if sudo needs no password here; untick
+  *Start the free master again after the workbench* in that menu to be asked
+  instead. With `xdp-skb` or `xdp-native` and master package
   1.3+git20261115 or later the master is back in under half a second: the
   XDP program stays on the network card, so the link does not restart
   (before, about 3 s; `sudo ip link set dev <if> xdp off` removes the
@@ -4021,8 +4039,8 @@ shows which.
    the line under it says what a run of that length can show ("no spike in
    15 min means fewer than 12 per hour"). *As root* counts SMIs and runs
    `rtla timerlat` (only when sudo needs no password; otherwise use the
-   command line). Beside a running HAL with ecat (LinuxCNC, or the Workbench's
-   I/O test) the run also counts the **EtherCAT frames**: the cycles with a
+   command line). Beside a running HAL with ecat (LinuxCNC, or the
+   workbench) the run also counts the **EtherCAT frames**: the cycles with a
    wrong working counter (a frame late or lost), the frames lost, and the
    turn-around once a second; a tried change is judged by them too (halved is
    better). A network card that lost its link during the run is named (the
@@ -4113,7 +4131,7 @@ the rules for unused isolated CPUs and the Mesa card's interrupt.
 ### The frames' round trip
 
 With *Measure the frames' round trip* ticked (under *Measure*; beside a
-running HAL with ecat only: LinuxCNC, or the Workbench's I/O test), the
+running HAL with ecat only: LinuxCNC, or the workbench), the
 EtherCAT master stamps every frame during the run and *The latest run*
 shows a figure: for each frame the time from when the master sent it until
 its answer was back, as the share of frames per microsecond on a
@@ -4172,7 +4190,7 @@ comparison:
 | Interrupts where the system put them | about 50 a second | often 3 |
 | *Network card's interrupts* on a CPU that is not isolated | about 50 a second | often 3 |
 | Threaded NAPI at FIFO 50, no isolated CPU (bare `halrun`) | 0.3 a second | 3 |
-| The same, from the Timing tab's *Try it* beside the Workbench's I/O test (before: 10.8 a second) | none | 2 |
+| The same, from the Timing tab's *Try it* beside the workbench (before: 10.8 a second) | none | 2 |
 | *Network card's interrupts* on the CPU isolated for the servo thread | none | 2 |
 | (the Intel card, igc, with `xdp-native`) | none | 2 |
 
@@ -4479,13 +4497,13 @@ ecat](development.md#build-and-test)).
 
 ### Tried (event log and report)
 
-Capture on the plasma cutter's bus (2026-11-14, free-running master,
+Capture on the plasma cutter's bus (2026-11-14, free master,
 PREOP, ESI folder given, no tcpdump): 4 slaves, 1029 tool calls in 73 s,
 42 kB; 21 of each ECT60's 271 readable objects refused an upload. Read back
 with `--from-capture`, the proposal, `--diagnose` and `--check` gave what
 they give against the bus; the window (offscreen) read the four slaves
 from it. Frames, with tcpdump installed and the master on `raw`: 497 frames
-sent and 497 back in 3 s from the idle master, 76 kB. In OP (ecat in
+sent and 497 back in 3 s from the free master, 76 kB. In OP (ecat in
 halrun with the plasma cutter's configuration on `raw`, drives not
 enabled): 1029 calls, 1.2 MB of frames in 3 s, decoded into each slave's
 process data per cycle. *Save capture...* in the window (offscreen, the

@@ -44,7 +44,7 @@ from PyQt5.QtWidgets import (
     QProxyStyle, QSizePolicy, QSpinBox, QStackedWidget, QStyle, QStyledItemDelegate, QTabBar, QTableWidget,
     QTableWidgetItem, QToolButton, QVBoxLayout, QWidget, QCompleter, QShortcut)
 
-from . import (config, dcinfo, helpdocs, diagnose, drivetest, esi, events, explain, fromlcec, guidance, halcheck, halpins, pdoedit, pdoreq,
+from . import (busowner, config, dcinfo, helpdocs, diagnose, drivetest, esi, events, explain, fromlcec, guidance, halcheck, halpins, pdoedit, pdoreq,
                homing,
                integrate, lcnc_env, masterlog, masterstart, measured,
                netif, pindocs, propose, quirks, response, sdowatch, settings, switches, symptoms, tasks, testmode, tool,
@@ -188,6 +188,24 @@ def style(theme="light"):
 STYLE = style()
 _default_style = None   # (style name, palette) of the application before any mode
 _current = {"theme": "light"}
+
+
+def master_back_wanted():
+    """settings.yaml `master-after-workbench` (default on): start the free
+    master again when the workbench stops."""
+    try:
+        return settings.load().get("master-after-workbench", True) is not False
+    except Exception:
+        return True
+
+
+def set_master_back(on):
+    try:
+        data = settings.load()
+        data["master-after-workbench"] = bool(on)
+        settings.save(data)
+    except OSError:
+        pass
 
 
 def theme_setting():
@@ -378,6 +396,22 @@ def pill(text="", kind="grey"):
     if not text:
         lab.hide()
     return lab
+
+
+class OwnerPill(QLabel):
+    """The header's bus-owner label: who drives the bus, and a click opens
+    what can be switched from here (MainWindow.owner_menu)."""
+
+    def __init__(self, on_click):
+        super().__init__("")
+        self.on_click = on_click
+        self.setProperty("pill", "grey")
+        self.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        self.setCursor(Qt.PointingHandCursor)
+        self.hide()
+
+    def mousePressEvent(self, e):
+        self.on_click(self.mapToGlobal(self.rect().bottomLeft()))
 
 
 def set_pill(lab, text, kind):
@@ -723,7 +757,7 @@ class Header(QFrame):
         self.info.setFont(mono())
         lay.addWidget(self.info)
         lay.addStretch(1)
-        self.status = pill("", "grey")
+        self.status = OwnerPill(win.owner_menu)
         lay.addWidget(self.status)
         self.menu_button = QToolButton()
         self.menu_button.setObjectName("menu")
@@ -3885,19 +3919,11 @@ class LivePage(QWidget):
         win, run = self.win, self.win.test
         running = run is not None and run.running
         watching = running and run.watching
-        if watching:
-            text = ("<b>Watching LinuxCNC</b> &nbsp; The values below are read from its HAL; "
-                    "nothing is set, started or stopped from here.")
-        elif running:
-            text = ("<b>The workbench runs</b> &nbsp; The values below are the workbench's. "
-                    "LinuxCNC cannot run while the workbench has the bus.")
-        elif getattr(win.master_log, "pid", None):
-            text = ("<b>The free master runs</b> &nbsp; The slaves wait in PREOP: Examine reads "
-                    "them, and the event log has the master's messages. Live values need the bus "
-                    "in OP: start LinuxCNC and watch it, or start the workbench.")
-        else:
-            text = ("<b>No master runs here</b> &nbsp; Start LinuxCNC and watch it, or the I/O "
-                    "test on the Workbench; the event log keeps the last runs.")
+        win.update_owner(refresh=False)
+        title, _ = busowner.LABELS[win.owner]
+        text = "<b>%s</b> &nbsp; %s" % (title, busowner.EXPLAIN[win.owner])
+        if not running:
+            text += " Live values need the bus in OP: watch LinuxCNC, or start the workbench."
         self.source_text.setTextFormat(Qt.RichText)
         self.source_text.setText(text)
         self.source_watch.setVisible(not running)
@@ -4442,7 +4468,7 @@ class TroubleshootPage(QWidget):
         for card, (value, step, desc) in zip(self.steps, STEPS):
             card.show_step(step, desc, step_status(r, value))
         self.step_note.setText("\n".join(x for x in (
-            "The slave waits in PREOP: normal while only the free-running master runs "
+            "The slave waits in PREOP: normal while only the free master runs "
             "(ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP."
             if r.state == 2 and not r.error and not r.last_code else "",
             diagnose.mailbox_note(r) + "." if r.mailbox_pdos else "") if x))
@@ -6594,7 +6620,7 @@ class TestPage(QWidget):
 
         # SDOs
         sdo = self.sdo_card = Card("SDO (CoE object)", "Read and write whenever a master runs: "
-                                   "the workbench, or the free-running master.")
+                                   "the workbench, or the free master.")
         form = QHBoxLayout()
         self.sdo_obj = QLineEdit()
         self.sdo_obj.setPlaceholderText("0x2000:01")
@@ -6733,10 +6759,11 @@ class TestPage(QWidget):
         self.start_card.setVisible(not running)
         # while watching, LinuxCNC's master owns the bus: nothing is read or written from here
         watching = running and run.watching
-        self.sdo_card.setEnabled(not watching)
-        self.sdo_card.hint.setText("Not while watching: LinuxCNC's master owns the bus."
-                                   if watching else "Read and write whenever a master runs: "
-                                   "the workbench, or the free-running master.")
+        win.update_owner(refresh=False)
+        why = busowner.why_not("sdo", win.owner)
+        self.sdo_card.setEnabled(why is None)
+        self.sdo_card.hint.setText("Not now: %s." % why if why else
+                                   "Read and write while the free master or the workbench runs.")
         if running and run.watching:
             self.banner_text.setText(
                 "<b>LinuxCNC runs and owns the bus</b> &nbsp; Nothing can be done here while it "
@@ -9162,6 +9189,7 @@ class MainWindow(QMainWindow):
         self.bringup_seen = {}  # position -> bringup.Seen: what the workbench saw (this session)
         self.current = None     # the chosen slave's position, MASTER_ITEM, or None
         self.messages_by_slave = {}
+        self.owner = busowner.NONE          # who drives the bus (busowner), set by update_owner
         self.master_offer_off = False       # "Don't ask again this session"
         self.master_restart_asked = False   # a master that does not fit was offered a restart
         self.master_just_started = False    # a failed read after a start is not offered again
@@ -9425,21 +9453,29 @@ class MainWindow(QMainWindow):
                                                 " (from INI)" if s.period_from_ini else
                                                 "" if s.period else " (default)")) if x))
         testing = self.test is not None
+        self.update_owner(refresh=False)
         if testing:
-            if not self.header.status.text().startswith(("● WORKBENCH", "● WATCH")):
-                set_pill(self.header.status, "● WATCHING LinuxCNC" if self.test.watching
-                         else "● WORKBENCH · I/O", "blue" if self.test.watching else "amber")
-        elif s.bus_error and not s.bus:
-            set_pill(self.header.status, "● No master", "grey")
-        elif s.bus:
-            bad = {p for p in self.positions() if self.file_problem(p)}
-            bad |= {p for p, b in s.bus.items() if b.info.get("state") not in ("OP", "PREOP")}
-            n = len(bad)
-            set_pill(self.header.status, "● %d slave%s need%s attention" % (
-                n, "" if n == 1 else "s", "s" if n == 1 else "") if n else
-                "● Bus read · %d slaves" % len(s.bus), "amber" if n else "green")
+            if not self.header.status.text().startswith(("● Workbench", "● Watching")):
+                set_pill(self.header.status, busowner.label(self.owner, "starting" if
+                                                            self.owner == busowner.WORKBENCH else ""),
+                         busowner.kind(self.owner))
         else:
-            set_pill(self.header.status, "● Bus not read", "grey")
+            # who drives the bus, and what was read from it
+            kind = busowner.kind(self.owner)
+            if s.bus:
+                bad = {p for p in self.positions() if self.file_problem(p)}
+                bad |= {p for p, b in s.bus.items() if b.info.get("state") not in ("OP", "PREOP")}
+                n = len(bad)
+                detail = ("%d slave%s need%s attention" % (n, "" if n == 1 else "s",
+                                                           "s" if n == 1 else "") if n else
+                          "%d slaves read" % len(s.bus))
+                if n:
+                    kind = "amber"
+            else:
+                detail = "bus not read" if self.owner != busowner.NONE else ""
+            set_pill(self.header.status, busowner.label(self.owner, detail), kind)
+        self.header.status.setToolTip(busowner.EXPLAIN[self.owner] + "\nClick for what can be "
+                                      "started or stopped from here.")
         has_cfg = s.cfg is not None
         self.header.mark_dirty(has_cfg and s.dirty)
         self.header.save.setEnabled(has_cfg and not self.busy)
@@ -9451,7 +9487,8 @@ class MainWindow(QMainWindow):
         self.a_update.setEnabled(bool(s.bus) and not self.busy)
         for a in (self.a_read, self.a_import, self.a_open, self.a_esi):
             a.setEnabled(not self.busy)
-        self.a_test.setEnabled(has_cfg and not self.busy and not testing)
+        self.a_test.setEnabled(has_cfg and not self.busy and not testing and
+                               busowner.why_not("workbench", self.owner) is None)
         self.a_watch.setEnabled(has_cfg and not self.busy and not testing)
         self.a_test_stop.setEnabled(testing and not self.busy)
         if self.current is None or (self.current != MASTER_ITEM and
@@ -10107,13 +10144,11 @@ class MainWindow(QMainWindow):
                 self.set_messages([(GREY, "", ["Stopped watching; LinuxCNC was not touched."])])
                 self.refresh()
                 return
-            self.set_messages([(GREY, "", [
-                "Test stopped. The free-running master does not come back by itself: to read "
-                "the bus again, start it (Start the master... on the Bus card)"])])
+            self.set_messages([(GREY, "", ["The workbench stopped."])])
             try:
                 tool.master_mac()
             except tool.ToolError:
-                QTimer.singleShot(0, self.offer_master_start)
+                self.master_back()
         self.run("Stopping the workbench...", work, stopped)
 
     def set_pin(self, pin, value):
@@ -10259,7 +10294,7 @@ class MainWindow(QMainWindow):
             responding = "?"
         all_op = get("all-op") == "TRUE"
         set_pill(self.header.status, "● %s · %s · %s, %s slaves%s" % (
-            "WATCHING" if run.watching else "WORKBENCH",
+            "Watching LinuxCNC" if run.watching else "Workbench",
             "read only" if run.watching else
             "drive can move" if any(dt.prepared for dt in self.drive_tests.values()) else "I/O",
             "all OP" if all_op else "NOT all OP", responding,
@@ -10441,9 +10476,99 @@ class MainWindow(QMainWindow):
         first = "%s %s" % (events.stamp(new[0][0])[11:], new[0][2]) if new else None
         return sevs.count("error"), sevs.count("warn"), first
 
+    def update_owner(self, refresh=True):
+        """Who drives the bus now (busowner); the window is laid out again when
+        that changed."""
+        log = getattr(self, "master_log", None)
+        pid, lcnc = self.processes()
+        pid = (log.pid if log else None) or pid
+        if not pid and not lcnc and self.test is None and not self.busy:
+            # another master that answers (the kernel's, or one this process
+            # cannot see) counts as the free master
+            try:
+                tool.master_mac()
+                pid = -1
+            except tool.ToolError:
+                pass
+        state = busowner.owner(self.test, pid, lcnc)
+        if state == self.owner:
+            return
+        self.owner = state
+        if refresh and not self.busy:
+            self.refresh(keep_page=True)
+
+    @staticmethod
+    def processes():
+        """(the free master's pid or None, whether LinuxCNC runs): what
+        update_owner sees of this computer (the tests give their own)."""
+        return masterlog.free_master_pid(), masterstart.linuxcnc_running()
+
+    def owner_menu(self, where):
+        """The header label's menu: what runs, and what can be started or
+        stopped from here."""
+        self.update_owner()
+        menu = QMenu(self)
+        info = menu.addAction(busowner.EXPLAIN[self.owner])
+        info.setEnabled(False)
+        menu.addSeparator()
+
+        def item(text, slot, action=None, enabled=True):
+            a = menu.addAction(text)
+            why = busowner.why_not(action, self.owner) if action else None
+            a.setEnabled(enabled and why is None and not self.busy)
+            if why:
+                a.setText("%s  (%s)" % (text, why))
+            a.triggered.connect(slot)
+            return a
+        if self.owner == busowner.WORKBENCH:
+            item("Stop the workbench", self.stop_test)
+        elif self.owner == busowner.WATCHING:
+            item("Stop watching", self.stop_test)
+        else:
+            item("Start the master...", lambda: self.offer_master_start(force=True), "start-master")
+            item("Start the workbench", self.start_test, "workbench",
+                 enabled=self.session.cfg is not None)
+            item("Watch LinuxCNC (read only)", self.start_watch, "watch",
+                 enabled=self.session.cfg is not None)
+        menu.addSeparator()
+        again = menu.addAction("Start the free master again after the workbench")
+        again.setCheckable(True)
+        again.setChecked(master_back_wanted())
+        again.toggled.connect(set_master_back)
+        menu.exec_(where)
+
+    def master_back(self):
+        """After the workbench: the free master does not come back by itself.
+        Start it again without asking when that is wanted and sudo needs no
+        password; otherwise offer it."""
+        if not master_back_wanted() or masterstart.linuxcnc_running():
+            QTimer.singleShot(0, self.offer_master_start)
+            return
+        p = masterstart.plan(self.session.cfg)
+        if p.needs_interface:
+            QTimer.singleShot(0, self.offer_master_start)
+            return
+
+        def work(progress):
+            progress("Starting the free master again...")
+            return masterstart.run(p, noninteractive=True)
+
+        def done(result):
+            ok, message = result
+            if not ok:
+                self.set_messages([(AMBER, "", ["The free master could not be started again "
+                                                "by itself:"] + message.splitlines())])
+                QTimer.singleShot(0, lambda: self.offer_master_start(force=True))
+                return
+            self.status("The free master runs again: the slaves wait in PREOP")
+            self.update_owner()
+        self.run("Starting the free master again...", work, done)
+
     def check_news(self):
-        """Every 2 s: follow the free master, and mark the Diagnose tab."""
+        """Every 2 s: follow the free master, see who drives the bus, and
+        mark the Diagnose tab."""
         self.master_log.poll()
+        self.update_owner()
         if self.tabs.currentWidget() is self.trouble_page:
             self.seen_news()
         else:

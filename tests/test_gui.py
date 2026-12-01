@@ -36,6 +36,14 @@ from ecatsetup import coe, config, guidance, session, tool  # noqa: E402
 
 DATA = os.path.join(os.path.dirname(__file__), "data")
 
+# who drives the bus is read from this computer's processes: the tests see none
+# (a LinuxCNC or free master running beside them must not change the window)
+try:
+    from ecatsetup import gui as _gui
+    _gui.MainWindow.processes = staticmethod(lambda: (None, False))
+except ImportError:
+    pass
+
 
 class FakeTool:
     """The ethercat tool for a bus with EaserCAT 7000 slaves at the given positions."""
@@ -410,7 +418,7 @@ class TestWindow(WindowBase):
         self.assertGreater(w.slave_page.pd.rowCount(), 0)
         self.assertEqual(w.slave_page.title.text(), "Slave 1 · MetalMusings EaserCAT 7000")
         self.assertIn("io-1", self.hal(w).yaml.toPlainText())
-        self.assertIn("Bus read · 2 slaves", w.header.status.text())
+        self.assertIn("Free master · 2 slaves read", w.header.status.text())
 
     def test_pdo_assignment_box(self):
         # the box shows the ESI's predefined assignment the file uses, and choosing
@@ -956,8 +964,9 @@ class TestWindow(WindowBase):
     def test_live_tab_says_what_runs(self):
         w = self.window()
         live = w.live_page
-        live.show_source()
-        self.assertIn("No master runs here", live.source_text.text())
+        with mock.patch.object(tool, "master_mac", side_effect=tool.ToolError("no master")):
+            live.show_source()
+        self.assertIn("No master runs", live.source_text.text())
         self.assertFalse(live.source_watch.isHidden())
         self.assertTrue(live.source_stop.isHidden())
         w.master_log.pid = 7
@@ -1123,9 +1132,55 @@ class TestWindow(WindowBase):
         try:
             w.test_page.show_slave()
             self.assertFalse(w.test_page.sdo_card.isEnabled())
-            self.assertIn("Not while watching", w.test_page.sdo_card.hint.text())
+            self.assertIn("not while LinuxCNC runs", w.test_page.sdo_card.hint.text())
         finally:
             w.test = None
+
+    def test_the_header_says_who_drives_the_bus(self):
+        # the header's label follows the bus owner; the SDO card and the
+        # workbench say why they cannot work in a state that does not fit
+        w = self.window()
+        self.assertTrue(w.header.status.text().startswith("● Free master"))
+        with mock.patch.object(gui.MainWindow, "processes", staticmethod(lambda: (None, True))):
+            w.update_owner()
+            self.assertEqual(w.owner, "linuxcnc")
+            self.assertTrue(w.header.status.text().startswith("● LinuxCNC runs"))
+            self.assertFalse(w.a_test.isEnabled())
+            w.test_page.show_slave()
+            self.assertFalse(w.test_page.sdo_card.isEnabled())
+        with mock.patch.object(gui.MainWindow, "processes", staticmethod(lambda: (None, False))), \
+                mock.patch.object(tool, "master_mac", side_effect=tool.ToolError("no master")):
+            w.update_owner()
+            self.assertEqual(w.owner, "none")
+            self.assertTrue(w.header.status.text().startswith("● No master"))
+            w.test_page.show_slave()
+            self.assertIn("needs a master", w.test_page.sdo_card.hint.text())
+        w.update_owner()
+        self.assertEqual(w.owner, "master")
+        self.assertTrue(w.a_test.isEnabled())
+
+    def test_the_free_master_comes_back_after_the_workbench(self):
+        w = self.window()
+        plan = types.SimpleNamespace(needs_interface=False)
+        with mock.patch.object(gui, "master_back_wanted", return_value=True), \
+                mock.patch.object(gui.masterstart, "linuxcnc_running", return_value=False), \
+                mock.patch.object(gui.masterstart, "plan", return_value=plan), \
+                mock.patch.object(gui.masterstart, "run", return_value=(True, "")) as run, \
+                mock.patch.object(w, "offer_master_start") as offer:
+            w.master_back()
+            while w.busy:
+                QApplication.processEvents()
+            run.assert_called_once_with(plan, noninteractive=True)
+            QApplication.processEvents()
+            offer.assert_not_called()
+        # not wanted: offered, as before
+        with mock.patch.object(gui, "master_back_wanted", return_value=False), \
+                mock.patch.object(gui.masterstart, "run") as run, \
+                mock.patch.object(w, "offer_master_start") as offer:
+            w.master_back()
+            QApplication.processEvents()
+            run.assert_not_called()
+            offer.assert_called_once()
 
     def test_progress_shows_while_a_test_starts(self):
         w = self.window()
