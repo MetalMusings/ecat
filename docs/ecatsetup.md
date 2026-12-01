@@ -289,6 +289,9 @@ Choosing a slave shows:
   drive's digital inputs where HAL uses the word and some bits; *bit
   field* in the type list then keeps the bits only. An output has one or
   the other, since both would write the same bits.
+
+  ![The Bit pins dialog](images/gui-bitpins.png)
+
   An object listed several times in one PDO is oversampling: several
   samples of a value in one cycle (Beckhoff's MO1008, an EL5101's "4
   Samples Counter value"). Each sample is its own row with its own pin,

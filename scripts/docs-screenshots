@@ -7,7 +7,7 @@ program. Usage:
     scripts/docs-screenshots [--out DIR] [NAME ...]
 
 NAME is a file name without .png (gui-start, gui-bus, gui-slave, gui-workbench, gui-response,
-gui-live, gui-diagnose, gui-settings, gui-settings-picker, gui-hal, gui-hal-apply, gui-timing, gui-help);
+gui-live, gui-diagnose, gui-settings, gui-settings-picker, gui-bitpins, gui-hal, gui-hal-apply, gui-timing, gui-help);
 without names all are taken. Look at them before committing: a change in
 the window can need another state than the one shown here.
 """
@@ -22,7 +22,8 @@ from unittest import mock
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 NAMES = ["gui-start", "gui-bus", "gui-slave", "gui-workbench", "gui-sync", "gui-response", "gui-live", "gui-diagnose",
-         "gui-settings", "gui-settings-picker", "gui-hal", "gui-hal-apply", "gui-timing", "gui-help"]
+         "gui-settings", "gui-settings-picker", "gui-bitpins", "gui-hal", "gui-hal-apply", "gui-timing",
+         "gui-help"]
 
 # English system messages (strerror) and no display: set before anything loads
 if os.environ.get("LC_ALL") != "C":
@@ -136,6 +137,8 @@ class Shots:
             self.response(w)
         if self.want("gui-settings") or self.want("gui-settings-picker"):
             self.settings(w)
+        if self.want("gui-bitpins"):
+            self.bitpins(w)
         if self.want("gui-timing"):
             self.timing(w)
         if self.want("gui-help"):
@@ -146,6 +149,16 @@ class Shots:
             w.status("Help")
             self.save(w, "gui-help")
         self.close(w)
+
+    def bitpins(self, w):
+        """The Bit pins dialog for a drive's digital inputs (0x60FD, 32 bits): the
+        word kept, the switches on bits 0-2, one inverted."""
+        dlg = gui.BitFieldDialog(w, "Bit pins of 0x60FD:00 Digital inputs (32 bits)", 32,
+                                 ["neg-limit", "pos-limit", "home"], ["home"], "x.",
+                                 "digital-inputs", {"digital-inputs"}, "digital-inputs")
+        dlg.show()
+        self.save(dlg, "gui-bitpins")
+        dlg.close()
 
     def timing(self, w):
         """The Timing page after a baseline of two runs: the recorded run of
