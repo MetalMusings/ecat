@@ -66,20 +66,6 @@
 /// then jumps to the drive's new position, as an encoder's count does at
 /// its index. A homing error or timeout shuts the drive down.
 ///
-/// A gantry (`home-group`): drives with the same group number, not 0, are
-/// the sides of one axis that LinuxCNC homes together (one negative
-/// HOME_SEQUENCE). Their homing is coupled as LinuxCNC couples a sequence's
-/// joints, as far as it can be while each drive moves on its own: a side in
-/// HM waits until all are (at most PEER_WAIT_NS), so that they start in the
-/// same cycle or the next; a side whose homing fails, or that is shut down
-/// or disabled while it homes, stops the others' homing (`fault-reason` 15);
-/// and with `home-max-twist` the sides are stopped when they are further
-/// apart than that, each counted from where its homing began (`home-moved`,
-/// signed, in machine units; `fault-reason` 14). The sides are searched
-/// among the master's slaves, so they may be axes of one drive or of
-/// several. What LinuxCNC does and this cannot: slow the other sides down
-/// when the first finds its switch.
-///
 /// Zero at start (`cia402.zero-at-start`): positions count from where the
 /// drive stands when the bus first reaches OP, for drives that keep their
 /// position from an earlier run. The drive's position at that moment is
@@ -194,8 +180,6 @@ enum {
   WHY_DC_SYNC,           // the master's DC sync check timed out: SYNC0 on an unsynchronized clock
   WHY_HOMING_TRAVEL,     // the drive moved more than home-max-travel while homing
   WHY_FOLLOWING_ERROR,   // CSP: |pos-cmd - pos-fb| above ferror-max (the workbench's check)
-  WHY_HOMING_TWIST,      // home-group: the sides moved apart by more than home-max-twist while homing
-  WHY_HOMING_PEER,       // home-group: another side's homing failed, or it did not start
 };
 
 // Profile position (PP): the set-point handshake.
@@ -226,8 +210,6 @@ enum {
 
 #define MODE_CHANGE_NS 1000000000LL  // a mode change must be done within this
 #define HOMING_SETTLE_NS 20000000LL  // see the homing result no earlier, unless homing was seen
-#define PEER_WAIT_NS 2000000000LL    // home-group: how long a side in HM waits for the others to start
-#define MAX_PEERS 8                  // home-group: the other sides counted
 #define SW_TARGET_REACHED 0x0400
 #define SW_HOMING_ATTAINED 0x1000
 #define SW_HOMING_ERROR 0x2000
@@ -284,7 +266,6 @@ typedef struct {
   hal_bool_t home_error;
   hal_real_t pos_actual;     // the drive's position, also while pos-fb follows pos-cmd
   hal_real_t home_travel;    // distance covered in this homing, machine units
-  hal_real_t home_moved;     // where the drive is from where this homing began, machine units (signed)
   // PV only
   hal_bool_t at_speed;
   hal_bool_t zero_speed;
@@ -316,8 +297,6 @@ typedef struct {
   hal_uint_t home_timeout_ms;
   hal_real_t home_max_travel;  // 0: no limit
   hal_bool_t home_hold;
-  hal_uint_t home_group;     // drives with the same number (not 0) are the sides of one axis: they home together
-  hal_real_t home_max_twist; // home-group: the most the sides may move apart while homing; 0: no limit
   hal_uint_t home_again_ms;  // home-enable-again: time enabled again, target held, before homing is done  // homing by `home` runs only while it stays true (a homing module's request)
   hal_uint_t stop_timeout_ms;
   hal_uint_t pp_timeout_ms;
@@ -362,10 +341,6 @@ typedef struct {
   int again_ready;      // HS_AGAIN: enabled again, holding for home-again-ms
   double home_speed;    // cia402.home-speed, counts/s; 0: not known
   int index_old, home_old;
-  int hm_ready;         // home-group: in HM, waiting for the other sides to be so too
-  int hs_failed;        // this homing failed (the other sides of its home-group are told once)
-  int peer_failed;      // home-group: another side's homing failed
-  lcec_slave_t *slave;  // home-group: the master's slaves are searched for the other sides
   long long stop_ns;    // PV, PP: time halting before switching off
   int stop_cycles;      // PV, PP: cycles halting
   int pp;               // PP_*
@@ -437,7 +412,6 @@ static const lcec_pindesc_t homing_pins[] = {
     {HAL_BOOL, HAL_OUT, offsetof(cia402_t, home_error), "%s.home-error"},
     {HAL_REAL, HAL_OUT, offsetof(cia402_t, pos_actual), "%s.pos-actual"},
     {HAL_REAL, HAL_OUT, offsetof(cia402_t, home_travel), "%s.home-travel"},
-    {HAL_REAL, HAL_OUT, offsetof(cia402_t, home_moved), "%s.home-moved"},
     {HAL_TYPE_UNSPECIFIED, HAL_DIR_UNSPECIFIED, -1, NULL},
 };
 
@@ -446,8 +420,6 @@ static const lcec_paramdesc_t homing_params[] = {
     {HAL_REAL, HAL_RW, offsetof(cia402_t, home_max_travel), "%s.home-max-travel"},
     {HAL_BOOL, HAL_RW, offsetof(cia402_t, home_hold), "%s.home-hold"},
     {HAL_UINT, HAL_RW, offsetof(cia402_t, home_again_ms), "%s.home-again-ms"},
-    {HAL_UINT, HAL_RW, offsetof(cia402_t, home_group), "%s.home-group"},
-    {HAL_REAL, HAL_RW, offsetof(cia402_t, home_max_twist), "%s.home-max-twist"},
     {HAL_TYPE_UNSPECIFIED, HAL_DIR_UNSPECIFIED, -1, NULL},
 };
 
@@ -699,7 +671,6 @@ int ecat_cia402_init(int comp_id, lcec_slave_t *slave) {
     d->enable_again = again;
     d->home_speed = home_speed;
     d->axis = a;
-    d->slave = slave;
     d->ff_v0 = ff_v;
     d->ff_t0 = ff_t;
     d->ff_tmax = ff_tmax;
@@ -731,7 +702,6 @@ static int32_t clamp_s32(double v) {
 // as when they were plain values that nothing set.
 static rtapi_uint opt_uint(hal_uint_t p) { return p ? hal_get_uint(p) : 0; }
 static rtapi_bool opt_bool(hal_bool_t p) { return p ? hal_get_bool(p) : 0; }
-static double opt_real(hal_real_t p) { return p ? hal_get_real(p) : 0; }
 static double scale_or_one(double s) { return (s > -1e-20 && s < 1e-20) ? 1.0 : s; }
 
 // Positions with pos-zero: wrapping as the drive's 32-bit counter does.
@@ -838,70 +808,14 @@ static void block(cia402_t *d, int why) {
 /// the limit. Returns 1 when the limit is passed.
 static int homing_travel(cia402_t *d, long period) {
   int32_t now = hal_get_sint(d->drv_actual_position);
-  double max = opt_real(d->home_max_travel), twist = opt_real(d->home_max_twist);
-  int32_t diff = (int32_t)((uint32_t)now - (uint32_t)d->hs_last);
-  double counts = fabs((double)diff);
-  double scale = scale_or_one(hal_get_real(d->pos_scale));
-  double step = counts / fabs(scale);
+  double max = d->home_max_travel ? hal_get_real(d->home_max_travel) : 0;
+  double counts = fabs((double)(int32_t)((uint32_t)now - (uint32_t)d->hs_last));
+  double step = counts / fabs(scale_or_one(hal_get_real(d->pos_scale)));
 
   d->hs_last = now;
-  if (d->home_speed > 0 ? counts > 2.0 * d->home_speed * (double)period * 1e-9 + 2.0
-                        : ((max > 0 && step > max / 2) || (twist > 0 && step > twist / 2))) {
-    return 0;
-  }
+  if (d->home_speed > 0 ? counts > 2.0 * d->home_speed * (double)period * 1e-9 + 2.0 : (max > 0 && step > max / 2)) return 0;
   hal_set_real(d->home_travel, hal_get_real(d->home_travel) + step);
-  // home-moved: signed and in machine units, so that the sides of a gantry
-  // (one of them perhaps with a negative pos-scale) compare
-  hal_set_real(d->home_moved, hal_get_real(d->home_moved) + diff / scale);
   return max > 0 && hal_get_real(d->home_travel) > max;
-}
-
-/// The other sides of this axis's home-group (the drives of a gantry's
-/// joints, which LinuxCNC homes together: the same negative HOME_SEQUENCE),
-/// among the master's slaves. Returns how many; none without a group.
-static int home_peers(cia402_t *d, cia402_t **out) {
-  rtapi_uint g = opt_uint(d->home_group);
-  lcec_slave_t *s;
-  int n = 0, a;
-
-  if (g == 0) return 0;
-  for (s = d->slave->master->first_slave; s != NULL; s = s->next) {
-    cia402_dev_t *dev;
-    if (s->proc_read != cia402_read || s->profile_data == NULL) continue;
-    dev = s->profile_data;
-    for (a = 0; a < dev->n; a++) {
-      cia402_t *p = dev->axis[a];
-      if (p != d && p->can_home && opt_uint(p->home_group) == g && n < MAX_PEERS) out[n++] = p;
-    }
-  }
-  return n;
-}
-
-/// Homing of one side of a home-group failed or was abandoned: the other
-/// sides are told once, and stop their homing too (as LinuxCNC aborts every
-/// joint of a sequence).
-static void homing_lost(cia402_t *d) {
-  cia402_t *peers[MAX_PEERS];
-  int i, n;
-
-  if (d->hs_failed) return;
-  d->hs_failed = 1;
-  n = home_peers(d, peers);
-  for (i = 0; i < n; i++) peers[i]->peer_failed = 1;
-}
-
-/// home-group: whether the sides are further apart than home-max-twist,
-/// each measured from where its homing began (home-moved). A side that is
-/// done keeps its home-moved, so a side that goes on alone is stopped too.
-static int homing_twisted(cia402_t *d, cia402_t **peers, int n) {
-  double max = opt_real(d->home_max_twist);
-  int i;
-
-  if (max <= 0) return 0;
-  for (i = 0; i < n; i++) {
-    if (fabs(hal_get_real(d->home_moved) - hal_get_real(peers[i]->home_moved)) > max) return 1;
-  }
-  return 0;
 }
 
 /// Homing failed (a homing error, home-timeout-ms, home-max-travel).
@@ -911,7 +825,6 @@ static int homing_twisted(cia402_t *d, cia402_t **peers, int n) {
 /// down: motion, waiting on index-enable, learns of it only by the fault.
 static void homing_failed(cia402_t *d, int why) {
   hal_set_bool(d->home_error, 1);
-  homing_lost(d);
   if (!d->hs_index && opt_bool(d->home_hold)) {
     d->hs = HS_BACK;
     d->hs_ns = 0;
@@ -944,17 +857,14 @@ static uint16_t homing(cia402_t *d, int run, uint16_t sw, long period) {
   int index_edge = index && !d->index_old;
   int home_edge = home && !d->home_old;
   uint16_t bits = 0;
-  int gave_up, n, i;
-  cia402_t *peers[MAX_PEERS];
+  int gave_up;
 
   d->index_old = index;
   d->home_old = home;
   if (!run || (d->state != ST_OPERATION_ENABLED &&
                !(d->hs == HS_AGAIN && (d->state == ST_SWITCHED_ON || d->state == ST_READY_TO_SWITCH_ON)))) {
     // disabled or shut down: homing is abandoned, the mode goes back
-    if (d->hs != HS_IDLE) homing_lost(d);
     d->hs = HS_IDLE;
-    d->hm_ready = 0;
     d->hs_ok = 0;
     hal_set_bool(d->stat_homing, 0);
     return 0;
@@ -966,16 +876,6 @@ static uint16_t homing(cia402_t *d, int run, uint16_t sw, long period) {
   // the starter gave up: motion cleared index-enable, or with home-hold
   // a homing module dropped home (it aborted)
   gave_up = d->hs_index ? !index : (opt_bool(d->home_hold) && !home);
-  n = home_peers(d, peers);
-  // home-group: another side failed; or, once the sides have all started,
-  // they moved too far apart
-  if (!d->blocked && d->hs != HS_IDLE && !d->hs_failed) {
-    if (d->peer_failed) {
-      homing_failed(d, WHY_HOMING_PEER);
-    } else if (d->hs >= HS_HOMING && homing_twisted(d, peers, n)) {
-      homing_failed(d, WHY_HOMING_TWIST);
-    }
-  }
   if (!d->blocked) switch (d->hs) {
     case HS_IDLE:
       if (index_edge || home_edge) {
@@ -988,11 +888,7 @@ static uint16_t homing(cia402_t *d, int run, uint16_t sw, long period) {
         hal_set_bool(d->stat_homed, 0);
         hal_set_bool(d->home_error, 0);
         hal_set_real(d->home_travel, 0);
-        hal_set_real(d->home_moved, 0);
         d->hs_last = hal_get_sint(d->drv_actual_position);
-        d->hs_failed = 0;
-        d->peer_failed = 0;
-        d->hm_ready = 0;
       }
       if (d->hs != HS_STOP) break;
       // fall through
@@ -1016,19 +912,10 @@ static uint16_t homing(cia402_t *d, int run, uint16_t sw, long period) {
         d->hs = HS_BACK;  // the starter gave up
         d->hs_ns = 0;
       } else if (hal_get_sint(d->opmode_display) == MODE_HOMING) {
-        // home-group: the sides start together, once each is in HM (or
-        // has started this cycle), as LinuxCNC starts a sequence's joints
-        int all = 1;
-        d->hm_ready = 1;
-        for (i = 0; i < n; i++) all = all && (peers[i]->hm_ready || peers[i]->hs == HS_HOMING);
-        if (all) {
-          d->hs = HS_HOMING;
-          d->hs_ns = 0;
-          d->hs_seen = 0;
-          bits = CW_HOMING_START;
-        } else if (d->hs_ns > PEER_WAIT_NS) {
-          homing_failed(d, WHY_HOMING_PEER);
-        }
+        d->hs = HS_HOMING;
+        d->hs_ns = 0;
+        d->hs_seen = 0;
+        bits = CW_HOMING_START;
       } else if (d->hs_ns > MODE_CHANGE_NS) {
         block(d, WHY_WRONG_MODE);
       }
@@ -1096,10 +983,8 @@ static uint16_t homing(cia402_t *d, int run, uint16_t sw, long period) {
       }
       break;
   }
-  if (d->hs != HS_TO_HM) d->hm_ready = 0;
   if (d->blocked) {
     // shut down by homing: the mode goes back in this cycle
-    if (d->hs != HS_IDLE) homing_lost(d);
     d->hs = HS_IDLE;
     d->hs_ok = 0;
     bits = 0;

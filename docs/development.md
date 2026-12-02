@@ -3956,12 +3956,8 @@ test above, 4 and 5 are not tried. For our own decisions, not posted.
    pair (one drive-homed, one standard joint) in a negative sequence, in
    simulation; two drive-homed joints in one negative sequence are not
    tested. This cannot be fixed inside homecomp while the drive owns the
-   motion; for a rigid gantry, homing through LinuxCNC's switches keeps the
-   sides together. Since 2026-12-02 ecat's profile couples such drives
-   itself, through `index-enable` or homecomp alike (`home-group`, written
-   by Apply): they start together, all stop when one fails, and
-   `home-max-twist` stops them when they drift apart (docs/ecatsetup.md,
-   "A gantry: two drives that home by themselves"). Not tried on a gantry.
+   motion; for a rigid gantry, homing through LinuxCNC (`index-enable` or
+   LinuxCNC's switches) keeps the sides together.
 
 ## Shared device data (assignment 2026-11-26)
 

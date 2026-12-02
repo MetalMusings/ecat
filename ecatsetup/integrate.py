@@ -636,32 +636,6 @@ def set_joint_homing(cfg, joint, way):
                 j.pop("homing", None)
 
 
-def home_groups(cfg, ini_path):
-    """The gantries among the joints that home by their drive: {drive: group}.
-    Joints that LinuxCNC homes together (the same negative [JOINT_N]
-    HOME_SEQUENCE), two or more whose drives home by themselves, get the
-    sequence's number without its sign as their drives' home-group: the
-    profile then starts them together, stops all when one fails and guards
-    home-max-twist (docs/ecatsetup.md, "A gantry: two drives that home by
-    themselves")."""
-    try:
-        entries = read_ini(ini_path) if ini_path else []
-    except (OSError, ValueError):
-        return {}
-    seqs = {}
-    for j in joints(cfg):
-        name = j.get("slave")
-        if name is None or j.get("joint") is None or not homes_by_drive(cfg, name):
-            continue
-        try:
-            seq = int(float(ini_get(entries, "JOINT_%s" % j["joint"], "HOME_SEQUENCE")))
-        except (TypeError, ValueError):
-            continue
-        if seq < 0:
-            seqs.setdefault(-seq, []).append(name)
-    return {n: g for g, names in seqs.items() if len(names) > 1 for n in names}
-
-
 def uses_homecomp(cfg):
     """Whether a joint of the configuration homes through cia402_homecomp."""
     return any(j.get("homing") == "homecomp" for j in joints(cfg))
@@ -1603,7 +1577,6 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
     driven = set()           # signals ecatsetup.hal gives a writer
     io_signals = set()       # signals ecatsetup.hal gives a handshake pin (index-enable)
     body = ["addf ecat.read-all  servo-thread 1", "addf ecat.write-all servo-thread", ""]
-    groups = home_groups(cfg, ini_path)
     for n, name, scale, conns in managed:
         letter = letters.get(n, "")
         base = letter.lower() if letter and count.get(letter) == 1 else \
@@ -1655,9 +1628,6 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
         if any(c[1] == "joint.%d.cia-pos-fb-out" % n for c in conns):
             body.append("setp joint.%d.request-custom-homing 1" % n)
             body.append("setp %s.home-hold 1" % name)
-        if name in groups:
-            # a gantry's side: homes together with the others of its sequence
-            body.append("setp %s.home-group %d" % (name, groups[name]))
         body.append("")
     prm = params(cfg)
     if prm:

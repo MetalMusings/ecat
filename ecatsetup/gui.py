@@ -2361,9 +2361,6 @@ class SlaveView(QWidget):
         self.home_hform = hform
         self.homing_card.add(self.home_text)
         self.homing_card.add(hform)
-        # a side of a gantry (a negative HOME_SEQUENCE shared with other joints)
-        self.home_gantry_text = label("", "warnText", wrap=True)
-        self.homing_card.add(self.home_gantry_text)
         # a method that needs switches: how a drive is told which input is which
         self.home_switch_text = label("", "hint", wrap=True)
         self.homing_card.add(self.home_switch_text)
@@ -3206,11 +3203,6 @@ class SlaveView(QWidget):
             "%s (from the %s)" % (", ".join(map(str, nums)), where)
             if nums else "not known for this drive, every method of the standard is offered"))
         self.home_text.setText(" ".join(parts))
-        names = config.axes(s)
-        drive = names[self.home_axis_number()] if self.home_axis_number() < len(names) else s.get("name")
-        gantry = homing.gantry_text(self.win.session.cfg, drive, self.win.session.ini_path) if chosen else ""
-        self.home_gantry_text.setText(gantry)
-        self.home_gantry_text.setVisible(bool(gantry))
         need = switches.needed(s, self.home_axis_number())
         self.home_switch_text.setText(switches.guide(need) if need else "")
         self.home_switch_text.setVisible(bool(need))
