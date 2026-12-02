@@ -1812,7 +1812,8 @@ class TestWindow(WindowBase):
     def test_homing_card_started_by(self):
         # the joint's choice between index-enable and cia402_homecomp: a choice only
         # for a joint, and only when LinuxCNC has the module (or the joint uses it);
-        # otherwise shown greyed with the reason (the user, 2026-12-02)
+        # otherwise the module is in the list greyed, its tooltip the reason (the user,
+        # 2026-12-02)
         from ecatsetup import integrate
         w = self.window()
         s = w.session.slave(0)
@@ -1824,18 +1825,20 @@ class TestWindow(WindowBase):
         with tempfile.TemporaryDirectory() as d, \
                 mock.patch.dict(os.environ, {"ECATSETUP_MODULE_DIR": d}):
             page.show_homing(s)
-            self.assertFalse(page.home_way.isHidden())        # not a joint: shown, greyed
-            self.assertFalse(page.home_way.isEnabled())
-            self.assertFalse(page.home_way_why.isHidden())
-            self.assertIn("Drives to joints", page.home_way_why.text())
+            hc = page.home_way.findData("homecomp")
+            item = page.home_way.model().item(hc)
+            tip = lambda: page.home_way.itemData(hc, gui.Qt.ToolTipRole) or ""
+            self.assertFalse(page.home_way.isHidden())        # not a joint: listed, greyed
+            self.assertFalse(item.isEnabled())
+            self.assertIn("Drives to joints", tip())
             integrate.set_joint(w.session.cfg, 0, s["name"], 100.0)
             page.show_homing(s)
-            self.assertFalse(page.home_way.isEnabled())       # no module
-            self.assertIn("no cia402_homecomp", page.home_way_why.text())
+            self.assertFalse(item.isEnabled())                # no module
+            self.assertIn("no cia402_homecomp", tip())
             open(os.path.join(d, "cia402_homecomp.so"), "w").close()
             page.show_homing(s)
-            self.assertTrue(page.home_way.isEnabled())
-            self.assertTrue(page.home_way_why.isHidden())
+            self.assertTrue(item.isEnabled())
+            self.assertEqual(tip(), "")
             self.assertEqual(page.home_way.currentData(), "index")
             page.home_way.setCurrentIndex(page.home_way.findData("homecomp"))
             page.home_way_edited()
@@ -1844,7 +1847,7 @@ class TestWindow(WindowBase):
             self.assertIn("request-custom-homing", page.home_hal.toPlainText())
             os.remove(os.path.join(d, "cia402_homecomp.so"))
             page.show_homing(s)
-            self.assertTrue(page.home_way.isEnabled())        # in use: still a choice
+            self.assertTrue(item.isEnabled())                 # in use: still a choice
             page.home_way.setCurrentIndex(page.home_way.findData("index"))
             page.home_way_edited()
             self.assertEqual(integrate.joint_homing(w.session.cfg, 0), "index")
@@ -1871,7 +1874,6 @@ class TestWindow(WindowBase):
             page.home_method.setCurrentIndex(0)
             page.homing_edited()
             self.assertTrue(page.home_way.isHidden())
-            self.assertTrue(page.home_way_why.isHidden())
 
     def test_homing_card_switches(self):
         w = self.window()
