@@ -801,6 +801,19 @@ EXPERT_TIP = ("The expert view shows everything: process data, DC and sync, sett
               "simple view shows what a new machine needs; nothing in the file changes.")
 
 
+# an object number in brackets, "(0x6060:00)", "(SDO 0x6098:00)", "(0x6060 mapped)"
+_OBJECT_IN_BRACKETS = re.compile(r"\s*\([^()]*\b0x[0-9A-Fa-f]{4}(?::[0-9A-Fa-f]{1,2})?\b[^()]*\)")
+
+
+def view_text(win, text):
+    """A text as the view shows it: whole in the expert view; in the simple view
+    without object numbers in brackets, which say nothing to a new user (the user,
+    2026-12-02: "CSP, set once at start (0x6060:00)")."""
+    if getattr(win, "expert", True) or not text:
+        return text
+    return _OBJECT_IN_BRACKETS.sub("", text)
+
+
 class ExpertBox(QWidget):
     """A widget that only the expert view shows. The box is shown when the
     view is expert and the widget wants to be (its page shows and hides it by
@@ -3374,7 +3387,9 @@ class SlaveView(QWidget):
                                     "Read the bus to change the profile: the slave's PDOs are proposed again")
         hint = ""
         if recognised:
-            where = "the slave's 0x1000" if p is not None and p.profile_source == "CoE 0x1000" else "its ESI file"
+            # the object only in the expert view
+            where = ("the slave's 0x1000" if self.win.expert else "the slave") \
+                if p is not None and p.profile_source == "CoE 0x1000" else "its ESI file"
             hint = "recognised as %s from %s" % (PROFILE_TEXT[recognised], where)
             if s.get("profile") != recognised:
                 hint += "; %s chosen" % PROFILE_TEXT.get(s.get("profile"), s.get("profile"))
@@ -4421,7 +4436,7 @@ class SlaveView(QWidget):
                 continue
             set_pill(mark, bringup.MARKS[r.state], kinds[r.state])
             what.setText("<b>%s</b>" % r.what)
-            text.setText(r.text)
+            text.setText(view_text(self.win, r.text))
             go.setVisible(bool(r.card))
             go.setText("%s →" % CARD_NAMES.get(r.card, r.card or ""))
 
@@ -10966,6 +10981,10 @@ class MainWindow(QMainWindow):
             except OSError as e:
                 self.status("Could not save the view: %s" % e)
         self.refresh(keep_page=True)
+        # texts that differ between the views (view_text, the profile's hint)
+        page = getattr(self, "slave_page", None)
+        if page is not None and isinstance(page.position, int):
+            page.show_slave(page.position)
 
     def set_theme(self, theme, save=True):
         """Light or dark mode, at once, and kept in settings.yaml."""

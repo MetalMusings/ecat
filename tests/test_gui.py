@@ -4654,6 +4654,25 @@ class TestNewUser(WindowBase):
         self.addCleanup(p.stop)
         return os.path.join(d, "s.yaml")
 
+    def test_the_simple_view_leaves_object_numbers_out(self):
+        # the user, 2026-12-02: "CSP, set once at start (0x6060:00)" and "recognised as
+        # ... from the slave's 0x1000" without the objects in the simple view
+        self.settings_here()
+        w = self.window()
+        w.set_expert(False, save=False)
+        self.assertEqual(gui.view_text(w, "CSP, set once at start (0x6060:00)"), "CSP, set once at start")
+        self.assertEqual(gui.view_text(w, "Method (SDO 0x6098:00)"), "Method")
+        self.assertEqual(gui.view_text(w, "set every cycle (0x6060 mapped), more"), "set every cycle, more")
+        self.assertEqual(gui.view_text(w, "a choice (the first)"), "a choice (the first)")
+        w.select_slave(0)
+        hint = w.slave_page.profile_hint.text()
+        self.assertIn("from the slave", hint)
+        self.assertNotIn("0x1000", hint)
+        w.set_expert(True, save=False)
+        self.assertEqual(gui.view_text(w, "CSP, set once at start (0x6060:00)"),
+                         "CSP, set once at start (0x6060:00)")
+        self.assertIn("from the slave's 0x1000", w.slave_page.profile_hint.text())
+
     def test_the_simple_view_hides_the_experts_cards(self):
         path = self.settings_here()
         w = self.window()
