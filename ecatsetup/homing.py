@@ -288,6 +288,63 @@ def ini_help(cfg, slave, axis=0):
     return out
 
 
+def gantry(cfg, drive, ini_path):
+    """The joint of `drive` as a side of a gantry: joints that LinuxCNC homes
+    together, the same negative [JOINT_N]HOME_SEQUENCE in the INI file.
+    (sequence, joint, [(other joint, its drive or None, homes by its drive)]),
+    or None when the joint has no such partners (or there is no INI file)."""
+    from . import integrate
+    joints = integrate.joints(cfg)
+    mine = next((j for j in joints if j.get("slave") == drive), None)
+    if mine is None or mine.get("joint") is None or not ini_path:
+        return None
+    try:
+        entries = integrate.read_ini(ini_path)
+        numbers = [n for n, _, _ in integrate.ini_joints(ini_path)]
+    except (OSError, ValueError):
+        return None
+
+    def sequence(n):
+        try:
+            return int(float(integrate.ini_get(entries, "JOINT_%s" % n, "HOME_SEQUENCE")))
+        except (TypeError, ValueError):
+            return None
+    seq = sequence(mine["joint"])
+    if seq is None or seq >= 0:
+        return None
+    others = []
+    for n in numbers:
+        if n == mine["joint"] or sequence(n) != seq:
+            continue
+        d = next((j.get("slave") for j in joints if j.get("joint") == n), None)
+        others.append((n, d, bool(d) and integrate.homes_by_drive(cfg, d)))
+    return (seq, mine["joint"], others) if others else None
+
+
+def gantry_text(cfg, drive, ini_path):
+    """What the homing card says about a joint that is a side of a gantry:
+    home it through LinuxCNC (docs/ecatsetup.md, "A gantry: home it through
+    LinuxCNC"), or ""."""
+    g = gantry(cfg, drive, ini_path)
+    if not g:
+        return ""
+    seq, n, others = g
+    name = lambda j, d: "joint %s%s" % (j, " (%s)" % d if d else "")
+    alone = [name(j, d) for j, d, by in others if not by]
+    text = ("Joint %s is a side of a gantry: LinuxCNC homes it together with %s (HOME_SEQUENCE %d). "
+            "LinuxCNC keeps the sides together only when it homes them itself, with home switches. "
+            "When the drives home, each searches on its own and the sides may drift apart until "
+            "both are done, with no following-error check; only the final move is together. "
+            % (n, ", ".join(name(j, d) for j, d, _ in others), seq))
+    if alone:
+        both = ", ".join(alone)
+        text += ("%s home%s through LinuxCNC: the drive's side searches on its own while LinuxCNC "
+                 "moves the other. " % (both[:1].upper() + both[1:], "s" if len(alone) == 1 else ""))
+    text += ("Home a gantry through LinuxCNC with the switches (on the drives' inputs or an I/O "
+             "terminal), not by the drives.")
+    return text
+
+
 def _homecomp(cfg, joint):
     """Whether the joint (number or None) homes through cia402_homecomp."""
     from . import integrate

@@ -301,7 +301,10 @@ Choosing a slave shows:
   *Copy the INI lines* and the HAL lines with *Copy the HAL lines*: the
   `index-enable` net Apply writes, and the guards `home-max-travel` and
   `home-timeout-ms` with values worked out from the axis limits in the INI
-  file and the homing speed. The choice goes to
+  file and the homing speed. For a joint that is a side of a gantry (a
+  negative `HOME_SEQUENCE` shared with other joints), the card warns that a
+  gantry is better homed through LinuxCNC
+  ([A gantry](#a-gantry-home-it-through-linuxcnc)). The choice goes to
   Settings. Switching modes is
   built and unit-tested but not yet tried on a drive
   ([Changing modes](#changing-modes));
@@ -3559,6 +3562,30 @@ its abort, the final move to `HOME`) is tried only in LinuxCNC: the workbench
 runs no motion.
 
 Not tried on a machine yet.
+
+#### A gantry: home it through LinuxCNC
+
+A gantry has two joints on one axis, one per side, which LinuxCNC homes
+together: the same negative `HOME_SEQUENCE` in both `[JOINT_N]` sections.
+When LinuxCNC homes them itself, on home switches, it runs every step of
+the two together: they back off, search and latch together, and slow
+down when the first side finds its switch, so the sides never get further
+apart than their switches are, and motion's following-error check
+applies all the way.
+
+When the drives home by themselves (through `index-enable` or
+`cia402_homecomp`), each searches on its own, at its own speed, and stops
+on its own switch. LinuxCNC only waits, and moves the sides together
+again in the final move to `HOME`. Each side still ends where its own
+switch says (its own `HOME_OFFSET`), so the gantry is square afterwards,
+but on the way the sides may drift apart, and motion sees no following
+error while the drives move. Nothing in ecat can keep them together while
+each drive owns its motion.
+
+So home a gantry through LinuxCNC, with home switches on the drives'
+inputs or on an I/O terminal. The homing card warns for a joint that is a
+side of a gantry once a method is chosen, also when only one side homes
+by its drive.
 
 #### From LinuxCNC's homing to the drive's
 

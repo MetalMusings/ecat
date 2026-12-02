@@ -1853,6 +1853,37 @@ class TestWindow(WindowBase):
             page.home_way_edited()
             self.assertEqual(integrate.joint_homing(w.session.cfg, 0), "index")
 
+    def test_homing_card_gantry(self):
+        # a joint that LinuxCNC homes together with another (one negative
+        # HOME_SEQUENCE): once a method is chosen, the card says it is a side of a
+        # gantry, to be homed through LinuxCNC
+        from ecatsetup import integrate
+        w = self.window()
+        s = w.session.slave(0)
+        s["profile"] = "cia402"
+        s["cia402"] = {"mode": "csp", "modes": ["hm"]}
+        integrate.set_joint(w.session.cfg, 0, s["name"], 100.0)
+        w.select_slave(0)
+        page = w.slave_page
+        with tempfile.TemporaryDirectory() as d:
+            ini = os.path.join(d, "m.ini")
+            with open(ini, "w") as f:
+                f.write("[KINS]\nJOINTS = 2\nKINEMATICS = trivkins coordinates=XX\n"
+                        "[JOINT_0]\nHOME_SEQUENCE = -1\n[JOINT_1]\nHOME_SEQUENCE = -1\n")
+            w.session.ini_path = ini
+            page.show_homing(s)
+            self.assertTrue(page.home_gantry_text.isHidden())      # no method yet
+            page.home_method.setCurrentIndex(page.home_method.findData(21))
+            page.homing_edited()
+            self.assertFalse(page.home_gantry_text.isHidden())
+            self.assertIn("Joint 0 is a side of a gantry", page.home_gantry_text.text())
+            self.assertIn("Home a gantry through LinuxCNC", page.home_gantry_text.text())
+            with open(ini, "w") as f:
+                f.write("[KINS]\nJOINTS = 2\nKINEMATICS = trivkins coordinates=XY\n"
+                        "[JOINT_0]\nHOME_SEQUENCE = 0\n[JOINT_1]\nHOME_SEQUENCE = 1\n")
+            page.show_homing(s)
+            self.assertTrue(page.home_gantry_text.isHidden())
+
     def test_homing_card_started_by_follows_the_method(self):
         # the row comes and goes as the method is chosen, not at the page's next
         # redraw (the user, 2026-12-01: it came only after the limits were written)
