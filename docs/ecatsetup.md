@@ -127,7 +127,11 @@ workbench the drive's CiA 402 state and status word, the response
 measurement, every pin and the SDO card; in Diagnose the slave's own
 processor, its and the master's messages, the long-term history and the
 event log; on the LinuxCNC page the pin table *Inputs and outputs* and the
-parameters; in the strip on top the file, transport and cycle. Nothing in
+parameters; in the strip on top the file, transport and cycle. Object
+numbers are the expert view's too: a slave's vendor, product and revision,
+and an object named in brackets in a text, such as the mode's "(0x6060:00)"
+or the homing fields' "(SDO 0x6098:00)"; the simple view says the same in
+words. Nothing in
 the configuration changes with the view; it is kept in
 `~/.config/ecatsetup/settings.yaml` (`expert: true` or `false`). A link to
 a card of the expert view (a row of *Bringing it up*, a device note) turns

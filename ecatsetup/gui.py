@@ -814,6 +814,15 @@ def view_text(win, text):
     return _OBJECT_IN_BRACKETS.sub("", text)
 
 
+def set_view_text(win, widget, text):
+    """widget's text through view_text, and again whenever the view changes
+    (MainWindow.set_expert)."""
+    widget.setProperty("view_source", text)
+    widget.setText(view_text(win, text))
+    if widget not in getattr(win, "view_widgets", []):
+        win.view_widgets = getattr(win, "view_widgets", []) + [widget]
+
+
 class ExpertBox(QWidget):
     """A widget that only the expert view shows. The box is shown when the
     view is expert and the widget wants to be (its page shows and hides it by
@@ -1987,12 +1996,18 @@ class SlaveView(QWidget):
         grid.setHorizontalSpacing(24)
         self.fields = {}
         for c, name in enumerate(("Vendor", "Product", "Revision", "Clock")):
-            grid.addWidget(label(name.upper(), "fieldName"), 0, c)
+            head_label = label(name.upper(), "fieldName")
             v = label()
             v.setFont(mono())
             v.setTextInteractionFlags(Qt.TextSelectableByMouse)
-            grid.addWidget(v, 1, c)
             self.fields[name] = v
+            if name == "Clock":
+                grid.addWidget(head_label, 0, c)
+                grid.addWidget(v, 1, c)
+            else:
+                # the device's numbers: the expert view's (the title and What it is name it)
+                grid.addWidget(expert_only(win, head_label), 0, c)
+                grid.addWidget(expert_only(win, v), 1, c)
         grid.addWidget(label("NAME (PIN PREFIX)", "fieldName"), 0, 4)
         self.name = QLineEdit()
         self.name.setToolTip("The start of the slave's HAL pin names: <name>.<pin>")
@@ -2301,10 +2316,11 @@ class SlaveView(QWidget):
         lay.addWidget(op)
 
         # homing (CiA 402 hm)
-        self.homing_card = Card("Homing by the drive",
-                                "The drive's own homing (0x6098), used by the workbench's Home button "
-                                "and by LinuxCNC when the joint homes through the drive. The "
-                                "choice is written to Settings.")
+        self.homing_card = Card("Homing by the drive")
+        set_view_text(win, self.homing_card.hint,
+                      "The drive's own homing (0x6098), used by the workbench's Home button "
+                      "and by LinuxCNC when the joint homes through the drive. The "
+                      "choice is written to Settings.")
         hform = QFormLayout()
         hform.setContentsMargins(0, 0, 0, 0)
         self.home_axis = QuietCombo()
@@ -3215,10 +3231,12 @@ class SlaveView(QWidget):
         def where(index, sub):
             index += axis * config.AXIS_OFFSET
             return "%s 0x%04X:%02X" % ("PDO" if (index, sub) in mapped else "SDO", index, sub)
-        self.home_hform.labelForField(self.home_method).setText("Method (%s)" % where(0x6098, 0))
+        self.home_hform.labelForField(self.home_method).setText(
+            view_text(self.win, "Method (%s)" % where(0x6098, 0)))
         for key, i, sub, _t, text in homing.PARAMS:
             box = self.home_fields[key]
-            self.home_hform.labelForField(box).setText("%s%s (%s)" % (text[0].upper(), text[1:], where(i, sub)))
+            self.home_hform.labelForField(box).setText(
+                view_text(self.win, "%s%s (%s)" % (text[0].upper(), text[1:], where(i, sub))))
             self.home_hform.labelForField(box).setVisible(key in used)
             box.setVisible(key in used)
 
@@ -4436,7 +4454,7 @@ class SlaveView(QWidget):
                 continue
             set_pill(mark, bringup.MARKS[r.state], kinds[r.state])
             what.setText("<b>%s</b>" % r.what)
-            text.setText(view_text(self.win, r.text))
+            text.setText(r.plain if r.plain and not self.win.expert else view_text(self.win, r.text))
             go.setVisible(bool(r.card))
             go.setText("%s →" % CARD_NAMES.get(r.card, r.card or ""))
 
@@ -5125,13 +5143,13 @@ class TroubleshootPage(QWidget):
         self.scope = "slave"
 
         self.waiting = Card("Not examined yet")
-        self.waiting.add(label("Examining only reads: the slave's state (INIT, PREOP, SAFEOP, OP) "
-                               "and AL status code, the error counters per port while they are "
-                               "watched for 2 s, whether its own processor runs (PDI watchdog "
-                               "and errors) and its synchronisation (0x1C32/0x1C33), the slave's "
-                               "own diagnosis history, and for a CiA 402 drive its state and "
-                               "error code. It starts by itself when a master answers; Examine again reads again.",
-                               "hint", wrap=True))
+        set_view_text(win, self.waiting.add(label("", "hint", wrap=True)),
+                      "Examining only reads: the slave's state (INIT, PREOP, SAFEOP, OP) "
+                      "and AL status code, the error counters per port while they are "
+                      "watched for 2 s, whether its own processor runs (PDI watchdog "
+                      "and errors) and its synchronisation (0x1C32/0x1C33), the slave's "
+                      "own diagnosis history, and for a CiA 402 drive its state and "
+                      "error code. It starts by itself when a master answers; Examine again reads again.")
         lay.addWidget(self.waiting)
 
         self.body = QWidget()
@@ -10982,6 +11000,11 @@ class MainWindow(QMainWindow):
                 self.status("Could not save the view: %s" % e)
         self.refresh(keep_page=True)
         # texts that differ between the views (view_text, the profile's hint)
+        for widget in getattr(self, "view_widgets", []):
+            try:
+                widget.setText(view_text(self, widget.property("view_source")))
+            except RuntimeError:        # deleted
+                pass
         page = getattr(self, "slave_page", None)
         if page is not None and isinstance(page.position, int):
             page.show_slave(page.position)

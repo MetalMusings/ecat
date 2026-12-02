@@ -32,6 +32,7 @@ class Row:
     what: str           # the row's name
     text: str           # what is known, or how the gap is filled
     card: str = None    # devicedataview.CARDS: where it is filled
+    plain: str = None   # the text for the window's simple view, when it differs
 
 
 @dataclass
@@ -197,10 +198,12 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
                        "operation"))
     elif (0x6061, 0) in inputs:
         out.append(Row("mode", OK, "Mode", "%s, seen in 0x6061: the drive must be in it already" % mode.upper(),
-                       "operation"))
+                       "operation", plain="%s, seen in the drive's status: the drive must be in it "
+                       "already" % mode.upper()))
     else:
         out.append(Row("mode", BAD, "Mode", "neither set nor seen: map 0x6060 or 0x6061, or set "
-                       "0x6060:00", "process-data"))
+                       "0x6060:00", "process-data",
+                       plain="neither set nor seen: put it right in the expert view (Process data)"))
 
     # sync
     dc = slave.get("dc") or {}

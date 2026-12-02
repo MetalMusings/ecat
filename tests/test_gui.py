@@ -1730,6 +1730,7 @@ class TestWindow(WindowBase):
 
     def test_homing_card(self):
         w = self.window()
+        w.set_expert(True, save=False)     # the fields' objects show in the expert view
         s = w.session.slave(0)
         s["profile"] = "cia402"
         s["cia402"] = {"mode": "csp"}
@@ -4672,6 +4673,36 @@ class TestNewUser(WindowBase):
         self.assertEqual(gui.view_text(w, "CSP, set once at start (0x6060:00)"),
                          "CSP, set once at start (0x6060:00)")
         self.assertIn("from the slave's 0x1000", w.slave_page.profile_hint.text())
+
+    def test_the_simple_view_leaves_object_numbers_out_of_cards(self):
+        # the homing card, the examine text, the slave's numbers and the mode row
+        # (the user, 2026-12-02)
+        self.settings_here()
+        w = self.window()
+        w.show()
+        w.set_expert(False, save=False)
+        s = w.session.slave(1)
+        s["profile"] = "cia402"
+        s["cia402"] = {"mode": "csp", "modes": ["hm"]}
+        s["homing"] = {"method": 35}
+        w.check()
+        w.select_slave(1)
+        page = w.slave_page
+        method = page.home_hform.labelForField(page.home_method).text()
+        self.assertEqual(method, "Method")
+        self.assertNotIn("0x", page.homing_card.hint.full)
+        self.assertNotIn("0x", "".join(x.text() for x in w.trouble_page.waiting.findChildren(gui.QLabel)))
+        self.assertFalse(page.fields["Vendor"].isVisible())
+        self.assertTrue(page.fields["Clock"].isVisible())
+        mode = [t.text() for _, what, t, _ in page.bringup_rows if "Mode" in what.text()]
+        self.assertTrue(mode and "expert view" in mode[0] and "0x" not in mode[0], mode)
+        w.set_expert(True, save=False)
+        self.assertIn("SDO 0x6098:00", page.home_hform.labelForField(page.home_method).text())
+        self.assertIn("(0x6098)", page.homing_card.hint.full)
+        self.assertIn("0x1C32", "".join(x.text() for x in w.trouble_page.waiting.findChildren(gui.QLabel)))
+        self.assertTrue(page.fields["Vendor"].isVisible())
+        mode = [t.text() for _, what, t, _ in page.bringup_rows if "Mode" in what.text()]
+        self.assertIn("0x6060", mode[0])
 
     def test_the_simple_view_hides_the_experts_cards(self):
         path = self.settings_here()
