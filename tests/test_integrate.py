@@ -1011,6 +1011,50 @@ class TestHomingIni(Folder):
         self.assertEqual(len(integrate.joint_checks(self.ini, c)), 1)
 
 
+class TestGantryHoming(Folder):
+    """Two drives that home by themselves on joints of one negative
+    HOME_SEQUENCE (a gantry): Apply gives them one home-group."""
+
+    def gantry_cfg(self):
+        c = cfg()
+        for d in c["slaves"]:
+            if "cia402" in d:
+                d["cia402"]["modes"] = ["hm"]
+        integrate.set_joint(c, 0, "x", 100.0)
+        integrate.set_joint(c, 1, "y", 100.0)
+        return c
+
+    def gantry_ini(self, seq0, seq1):
+        self.write("machine.ini", INI + "HOME_SEQUENCE = %s\n[JOINT_1]\nTYPE = LINEAR\nSCALE = 100\n"
+                   "HOME_SEQUENCE = %s\n" % (seq0, seq1))
+
+    def test_groups(self):
+        c = self.gantry_cfg()
+        self.gantry_ini(-2, -2)
+        self.assertEqual(integrate.home_groups(c, self.ini), {"x": 2, "y": 2})
+        self.gantry_ini(2, 2)        # positive: one after the other's start, not coupled
+        self.assertEqual(integrate.home_groups(c, self.ini), {})
+        self.gantry_ini(-1, -2)      # two sequences of one joint each
+        self.assertEqual(integrate.home_groups(c, self.ini), {})
+        self.gantry_ini(-1, -1)
+        c["slaves"][2]["cia402"]["modes"] = []   # y homes through LinuxCNC: x alone
+        self.assertEqual(integrate.home_groups(c, self.ini), {})
+        self.assertEqual(integrate.home_groups(c, None), {})
+
+    def test_apply_writes_the_group(self):
+        c = self.gantry_cfg()
+        self.gantry_ini(-1, -1)
+        p = integrate.plan(self.ini, c)
+        self.assertEqual(p.errors, [])
+        integrate.apply(p)
+        main = self.read("ecatsetup.hal")
+        self.assertIn("setp x.home-group 1\n", main)
+        self.assertIn("setp y.home-group 1\n", main)
+        self.gantry_ini(1, 1)
+        integrate.apply(integrate.plan(self.ini, c))
+        self.assertNotIn("home-group", self.read("ecatsetup.hal"))
+
+
 class TestHomecomp(Folder):
     """Homing through cia402_homecomp, chosen per joint beside index-enable."""
 

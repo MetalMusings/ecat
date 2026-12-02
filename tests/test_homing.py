@@ -127,6 +127,52 @@ class TestHoming(unittest.TestCase):
         self.assertFalse([t for t, setting in lines if setting])
         self.assertIn("does not move", lines[-1][0])
 
+    def test_gantry(self):
+        import tempfile
+        x = dict(ECT, name="X1", profile="cia402", cia402={"mode": "csp", "modes": ["hm"]})
+        x2 = dict(ECT, name="X2", profile="cia402", cia402={"mode": "csp", "modes": ["hm"]})
+        cfg = {"slaves": [x, x2],
+               "linuxcnc": {"joints": [{"joint": 0, "slave": "X1", "scale": 100.0},
+                                       {"joint": 1, "slave": "X2", "scale": 100.0}]}}
+        homing.apply(x, 0, {"method": 21, "fast": 3000})
+        with tempfile.TemporaryDirectory() as d:
+            ini = os.path.join(d, "m.ini")
+
+            def write(s0, s1, s2=0):
+                with open(ini, "w") as f:
+                    f.write("[KINS]\nJOINTS = 3\nKINEMATICS = trivkins coordinates=XXY\n"
+                            "[JOINT_0]\nHOME_SEQUENCE = %s\n[JOINT_1]\nHOME_SEQUENCE = %s\n"
+                            "[JOINT_2]\nHOME_SEQUENCE = %s\n" % (s0, s1, s2))
+            write(-1, -1)
+            self.assertEqual(homing.gantry(cfg, "X1", ini), (-1, 0, [(1, "X2", True)]))
+            text = homing.gantry_text(cfg, "X1", ini)
+            self.assertIn("Joint 0 is a side of a gantry", text)
+            self.assertIn("joint 1 (X2)", text)
+            self.assertIn("home-group 1", text)
+            self.assertIn("home-max-twist", text)
+            self.assertNotIn("through LinuxCNC's own homing", text)
+            lines = [t for t, _ in homing.hal_help(cfg, x, 0, ini)]
+            self.assertIn("#   setp X1.home-group 1", lines)
+            self.assertIn("setp X1.home-max-twist <how far apart the switches are + a margin>", lines)
+            # the other side homes through LinuxCNC: not coupled, said so
+            x2["cia402"]["modes"] = []
+            text = homing.gantry_text(cfg, "X1", ini)
+            self.assertIn("Joint 1 (X2) homes through LinuxCNC's own homing", text)
+            self.assertNotIn("home-group", text)
+            self.assertFalse([t for t, _ in homing.hal_help(cfg, x, 0, ini) if "home-group" in t
+                              or "home-max-twist" in t])
+            x2["cia402"]["modes"] = ["hm"]
+            # not a gantry: a positive sequence, or other numbers
+            for seqs in ((1, 1), (-1, -2), (0, 0)):
+                write(*seqs)
+                self.assertIsNone(homing.gantry(cfg, "X1", ini), seqs)
+                self.assertEqual(homing.gantry_text(cfg, "X1", ini), "")
+            # a third joint without a drive in the sequence
+            write(-2, 3, -2)
+            self.assertEqual(homing.gantry(cfg, "X1", ini), (-2, 0, [(2, None, False)]))
+        self.assertIsNone(homing.gantry(cfg, "X1", None))
+        self.assertIsNone(homing.gantry(cfg, "nobody", ini))
+
     def test_plan(self):
         p = homing.plan(OTHER, 17, {"fast": 3000, "slow": 1000, "accel": 5000, "offset": 0})
         self.assertEqual([(s["object"], s["value"]) for s in p],

@@ -301,7 +301,10 @@ Choosing a slave shows:
   *Copy the INI lines* and the HAL lines with *Copy the HAL lines*: the
   `index-enable` net Apply writes, and the guards `home-max-travel` and
   `home-timeout-ms` with values worked out from the axis limits in the INI
-  file and the homing speed. The choice goes to
+  file and the homing speed. For a joint that is a side of a gantry (a
+  negative `HOME_SEQUENCE` shared with other joints), the card says so in
+  a warning, and the HAL lines add `home-group` and `home-max-twist`
+  ([A gantry](#a-gantry-two-drives-that-home-by-themselves)). The choice goes to
   Settings. Switching modes is
   built and unit-tested but not yet tried on a drive
   ([Changing modes](#changing-modes));
@@ -2849,7 +2852,10 @@ for a mode that is not configured,
 `home-timeout-ms`, 10 a PP move not done within `pp-timeout-ms`, 11 the
 master's DC sync check for the drive timed out (see Behaviour), 12 the
 drive moved more than `home-max-travel` while homing, 13 in CSP the
-following error |`pos-cmd` − `pos-fb`| was above `ferror-max`.
+following error |`pos-cmd` − `pos-fb`| was above `ferror-max`, 14 the
+sides of a gantry (`home-group`) were further apart than `home-max-twist`
+while homing, 15 another side of the gantry failed to home, was shut down
+while homing, or did not start within 2 s.
 
 #### Behaviour (CiA 402)
 
@@ -3236,9 +3242,10 @@ Extra pins and parameter:
 | `home` | bool | in | A rising edge starts homing: for a drive that is not a joint (from an M-code, ladder or a tool changer), or for tests without motion. |
 | `stat-homing` | bool | out | Homing is in progress. |
 | `stat-homed` | bool | out | The drive has homed and follows its command again; until homing starts again. |
-| `home-error` | bool | out | The last homing failed, timed out or went beyond `home-max-travel`. |
+| `home-error` | bool | out | The last homing failed, timed out, went beyond `home-max-travel` or `home-max-twist`, or another side of its gantry failed. |
 | `pos-actual` | real | out | The drive's position, as `pos-fb` but also while `pos-fb` follows `pos-cmd` during homing: what the axis really does. |
 | `home-travel` | real | out | The distance the drive has covered in this homing, both ways counted, in machine units; 0 when the next homing starts. |
+| `home-moved` | real | out | Where the drive is from where this homing began, in machine units, with its sign (a step that is the drive setting its position left out); what `home-max-twist` compares. |
 
 | Parameter | Default | |
 |---|---|---|
@@ -3246,6 +3253,8 @@ Extra pins and parameter:
 | `home-max-travel` | 0 | The longest distance the drive may cover while homing, both ways counted, in machine units; 0 for no limit. |
 | `home-hold` | false | Homing started by `home` runs only while `home` stays true; dropping it stops homing and the drive goes back to its mode. For a homing module that holds its request (`cia402_homecomp`, [below](#homing-with-cia402_homecomp-test)). False: a rising edge is enough. |
 | `home-again-ms` | 200 | With *Enable the drive again after homing*: how long the drive is held where it stands after it is enabled again, before homing is done and it follows `pos-cmd`. |
+| `home-group` | 0 | The sides of a gantry: drives with the same number (not 0) home together ([below](#a-gantry-two-drives-that-home-by-themselves)). Written by Apply. |
+| `home-max-twist` | 0 | With `home-group`: the most the sides may be apart while they home (`home-moved` compared), in machine units; 0 for no limit. |
 
 Homing is started only while the drive is enabled, in "Operation
 enabled", and only by a new rising edge. The profile then:
@@ -3560,6 +3569,54 @@ runs no motion.
 
 Not tried on a machine yet.
 
+#### A gantry: two drives that home by themselves
+
+A gantry has two joints on one axis, one per side, which LinuxCNC homes
+together: the same negative `HOME_SEQUENCE` in both `[JOINT_N]` sections.
+When LinuxCNC homes them itself, on home switches, it runs every step of
+the two together: they back off, search and latch together, and slow
+down when the first side finds its switch, so the sides never get further
+apart than their switches are. When both drives home by themselves
+(`index-enable` or `cia402_homecomp`), each searches on its own, at its
+own speed, and stops on its own switch; LinuxCNC only waits, and moves
+them together again in the final move to `HOME`. Each side still ends
+where its own switch says (its own `HOME_OFFSET`), so the gantry is
+square afterwards; on the way the sides may drift apart.
+
+The profile couples such drives as far as it can while each moves on its
+own. Apply gives the drives of joints in one negative sequence, two or
+more that home by themselves, the parameter `home-group` (the sequence's
+number without its sign) in `ecatsetup.hal`. Drives of one group:
+
+- **start together**: a side in homing mode waits until all are, and
+  they start their homing in the same cycle (or the next); one that is
+  not there within 2 s fails (`fault-reason` 15);
+- **stop together**: when one side's homing fails (a homing error,
+  `home-timeout-ms`, `home-max-travel`), or it is shut down or disabled
+  while it homes, the others stop at once (`fault-reason` 15). Through
+  `index-enable` all are shut down, so that motion sees the faults and
+  ends the homing; through `cia402_homecomp` (`home-hold`) only the
+  homing stops, with `home-error` for the module, as for one drive;
+- **are kept within `home-max-twist`**: each side counts where it is from
+  where its homing began (`home-moved`, in machine units with their sign,
+  so a mirrored side with a negative `pos-scale` compares right), and
+  when two sides are further apart than `home-max-twist` all are stopped
+  (`fault-reason` 14). A side that has finished keeps its count, so a
+  side that goes on alone, past a switch that did not trip, is stopped
+  too. `home-max-twist` is 0 (off) unless you set it: the homing card's
+  HAL lines show the line. Set it to how far apart the switches are, with
+  a margin; a homing that reads `home-moved` on both sides shows it.
+
+What it cannot do: slow the other side down when the first finds its
+switch, as LinuxCNC does. For a rigid gantry, where a small twist does
+harm, home through LinuxCNC with the switches (on the drives' inputs or
+an I/O terminal): the homing card says so for a joint that is a side of
+a gantry, and also when only one side homes by its drive (then nothing
+is coupled).
+
+Tried in the C tests only (two sides on a simulated drive); not on a
+gantry.
+
 #### From LinuxCNC's homing to the drive's
 
 A joint that LinuxCNC homes itself (a home switch read by motion, a
@@ -3591,8 +3648,8 @@ configuration):
 4. **Write it into LinuxCNC** (*LinuxCNC* tab, *Apply*). It adds
    one line to `ecatsetup.hal`, the `index-enable` handshake between the
    joint and the drive (`net x-index-enable joint.0.index-enable <=>
-   X-drive.index-enable`). Nothing else should change: read the list of
-   changes before writing.
+   X-drive.index-enable`), and for a gantry's sides `setp X-drive.home-group
+   1`. Nothing else should change: read the list of changes before writing.
 5. **Change the joint's homing in the INI file.** *Show the lines for
    LinuxCNC (INI and HAL)* on the homing card has them, with *Copy the INI
    lines*. In the joint's section, replace motion's search and latch:

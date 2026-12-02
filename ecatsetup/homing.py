@@ -288,6 +288,67 @@ def ini_help(cfg, slave, axis=0):
     return out
 
 
+def gantry(cfg, drive, ini_path):
+    """The joint of `drive` as a side of a gantry: joints that LinuxCNC homes
+    together, the same negative [JOINT_N]HOME_SEQUENCE in the INI file.
+    (sequence, joint, [(other joint, its drive or None, homes by its drive)]),
+    or None when the joint has no such partners (or there is no INI file)."""
+    from . import integrate
+    joints = integrate.joints(cfg)
+    mine = next((j for j in joints if j.get("slave") == drive), None)
+    if mine is None or mine.get("joint") is None or not ini_path:
+        return None
+    try:
+        entries = integrate.read_ini(ini_path)
+        numbers = [n for n, _, _ in integrate.ini_joints(ini_path)]
+    except (OSError, ValueError):
+        return None
+
+    def sequence(n):
+        try:
+            return int(float(integrate.ini_get(entries, "JOINT_%s" % n, "HOME_SEQUENCE")))
+        except (TypeError, ValueError):
+            return None
+    seq = sequence(mine["joint"])
+    if seq is None or seq >= 0:
+        return None
+    others = []
+    for n in numbers:
+        if n == mine["joint"] or sequence(n) != seq:
+            continue
+        d = next((j.get("slave") for j in joints if j.get("joint") == n), None)
+        others.append((n, d, bool(d) and integrate.homes_by_drive(cfg, d)))
+    return (seq, mine["joint"], others) if others else None
+
+
+def gantry_text(cfg, drive, ini_path):
+    """What the homing card says about a joint that is a side of a gantry
+    (docs/ecatsetup.md, "A gantry: two drives that home by themselves"), or ""."""
+    g = gantry(cfg, drive, ini_path)
+    if not g:
+        return ""
+    seq, n, others = g
+    name = lambda j, d: "joint %s%s" % (j, " (%s)" % d if d else "")
+    coupled = [name(j, d) for j, d, by in others if by]
+    alone = [name(j, d) for j, d, by in others if not by]
+    text = ("Joint %s is a side of a gantry: LinuxCNC homes it together with %s (HOME_SEQUENCE %d). "
+            % (n, ", ".join(name(j, d) for j, d, _ in others), seq))
+    if coupled:
+        text += ("Each drive searches on its own, so the sides are not kept together all the way, "
+                 "as LinuxCNC keeps them when it homes with switches. Apply couples the drives "
+                 "(home-group %d): they start together, and when one fails or stops the others "
+                 "stop too. Set home-max-twist (the HAL lines below) so that both stop when they "
+                 "are further apart than that. " % -seq)
+    if alone:
+        text += ("%s home%s through LinuxCNC's own homing: the drive's side is not coupled to %s, "
+                 "it searches on its own while LinuxCNC moves the other. Home all sides by their "
+                 "drives, or all through LinuxCNC. " % (", ".join(alone)[:1].upper() + ", ".join(alone)[1:],
+                                                       "s" if len(alone) == 1 else "",
+                                                       "it" if len(alone) == 1 else "them"))
+    text += "For a rigid gantry, homing through LinuxCNC with the switches keeps the sides together."
+    return text
+
+
 def _homecomp(cfg, joint):
     """Whether the joint (number or None) homes through cia402_homecomp."""
     from . import integrate
@@ -340,9 +401,19 @@ def hal_help(cfg, slave, axis=0, ini_path=None):
         out = [("# Written by Apply into ecatsetup.hal (nothing to do here):", False),
                ("#   net %s joint.%s.index-enable <=> %s.index-enable" % (sig, n, drive), False)]
     m = method(chosen["method"], slave)
+    g = gantry(cfg, drive, ini_path)
+    coupled = [d for _, d, by in (g[2] if g else []) if by]
+    if coupled:
+        out.append(("# A side of a gantry (HOME_SEQUENCE %d) with %s; written by Apply too:"
+                    % (g[0], ", ".join(coupled)), False))
+        out.append(("#   setp %s.home-group %d" % (drive, -g[0]), False))
     if not m.moves:
         out.append(("# Method %d does not move the axis: no guard is needed." % m.number, False))
         return out
+    if coupled:
+        out.append(("# Recommended for a gantry: the most the sides may be apart while their drives", False))
+        out.append(("# home, in machine units (how far apart their switches are, and a margin):", False))
+        out.append(("setp %s.home-max-twist <how far apart the switches are + a margin>" % drive, True))
     length = None
     if letter and ini_path:
         try:

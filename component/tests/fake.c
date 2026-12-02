@@ -98,6 +98,7 @@ lcec_slave_t *fake_slave(const char *name, const fake_entry_t *entries, const lc
   m->process_data_len = PD_SIZE;
   strncpy(s->name, name, sizeof(s->name) - 1);
   s->master = m;
+  LCEC_LIST_APPEND(m->first_slave, m->last_slave, s);
   s->generic_sync_managers = sm;
   if (modparams != NULL) {
     for (n = 0; modparams[n].id != -1; n++) {

@@ -68,7 +68,9 @@ FAULT_REASONS = {
     8: "homing error", 9: "homing not done in time", 10: "PP move not done in time",
     11: "the master's DC sync check timed out",
     12: "moved more than home-max-travel while homing",
-    13: "following error above ferror-max (the workbench's check)"}
+    13: "following error above ferror-max (the workbench's check)",
+    14: "the sides of a gantry (home-group) moved apart by more than home-max-twist while homing",
+    15: "another side of the gantry (home-group) failed to home, or did not start"}
 
 
 class EventsError(Exception):

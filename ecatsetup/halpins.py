@@ -56,8 +56,9 @@ CIA402 = [
 CIA402_HOMING = [
     ("index-enable", "bool", "io"), ("home", "bool", "in"), ("stat-homing", "bool", "out"),
     ("stat-homed", "bool", "out"), ("home-error", "bool", "out"), ("pos-actual", "real", "out"),
-    ("home-travel", "real", "out"), ("home-timeout-ms", "uint", "rw"), ("home-max-travel", "real", "rw"),
-    ("home-hold", "bool", "rw"), ("home-again-ms", "uint", "rw"),
+    ("home-travel", "real", "out"), ("home-moved", "real", "out"), ("home-timeout-ms", "uint", "rw"),
+    ("home-max-travel", "real", "rw"), ("home-hold", "bool", "rw"), ("home-again-ms", "uint", "rw"),
+    ("home-group", "uint", "rw"), ("home-max-twist", "real", "rw"),
 ]
 CIA402_PV = [("at-speed", "bool", "out"), ("zero-speed", "bool", "out")]
 CIA402_PP = [
@@ -94,7 +95,7 @@ DEFAULTS = {
     "pos-scale": 1.0, "velo-scale": 1.0, "auto-fault-reset": True,
     "enable-timeout-ms": 2000, "watchdog-ms": 0, "ferror-max": 0.0, "stop-timeout-ms": 10000,
     "pp-timeout-ms": 60000, "pp-immediate": False, "home-timeout-ms": 60000, "home-max-travel": 0.0,
-    "home-hold": False, "home-again-ms": 200,
+    "home-hold": False, "home-again-ms": 200, "home-group": 0, "home-max-twist": 0.0,
     "velocity-window-ms": 10,
     "ff-torque-max": 30.0,
 }
