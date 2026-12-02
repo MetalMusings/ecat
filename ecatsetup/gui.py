@@ -2301,6 +2301,9 @@ class SlaveView(QWidget):
             "offered only when LinuxCNC has it. Apply writes the nets and the INI line.")
         self.home_way.activated.connect(self.home_way_edited)
         hform.addRow("Started by", self.home_way)
+        # why cia402_homecomp cannot be chosen (no joint, no module): shown, not hidden
+        self.home_way_why = label("", "hint", wrap=True)
+        hform.addRow("", self.home_way_why)
         self.home_text = label("", "hint", wrap=True)
         self.home_fields = {}
         for key, _i, _s, _t, text in homing.PARAMS:
@@ -3229,15 +3232,28 @@ class SlaveView(QWidget):
                      if j.get("slave") == drive), None)
 
     def show_home_way(self, s, chosen):
-        """The "Started by" row: for a joint, when LinuxCNC has cia402_homecomp
-        or the joint already uses it."""
+        """The "Started by" row, whenever a method is chosen: a choice for a joint
+        when LinuxCNC has cia402_homecomp (or the joint already uses it); else
+        index-enable, greyed, with the reason under it (the user, 2026-12-02: a
+        hidden row could not be found)."""
         joint = self.home_joint(s)
         way = integrate.joint_homing(self.win.session.cfg, joint) if joint is not None else "index"
-        shown = bool(chosen) and joint is not None and (
-            way == "homecomp" or lcnc_env.has_module(integrate.HOMECOMP))
+        if joint is None:
+            why = ("cia402_homecomp is chosen per joint: give this drive a joint first "
+                   "(LinuxCNC tab, Drives to joints).")
+        elif way != "homecomp" and not lcnc_env.has_module(integrate.HOMECOMP):
+            why = ("This LinuxCNC has no cia402_homecomp (%s not found): it comes with "
+                   "linuxcnc-ethercat's homing module, not with LinuxCNC itself."
+                   % os.path.join(lcnc_env.module_dir(), integrate.HOMECOMP + ".so"))
+        else:
+            why = ""
+        shown = bool(chosen)
         self.home_way.setCurrentIndex(max(self.home_way.findData(way), 0))
+        self.home_way.setEnabled(not why)
         self.home_way.setVisible(shown)
         self.home_hform.labelForField(self.home_way).setVisible(shown)
+        self.home_way_why.setText(why)
+        self.home_way_why.setVisible(shown and bool(why))
 
     def home_way_edited(self, *_):
         if self.loading:

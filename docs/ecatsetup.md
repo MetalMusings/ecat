@@ -3497,10 +3497,12 @@ not released yet, and it must be built for the exact LinuxCNC that runs
 (it includes LinuxCNC's `homing.c`). EtherCAT Setup does not build or
 install it.
 
-When LinuxCNC has the module (`cia402_homecomp.so` among its realtime
-modules), the homing card has a row *Started by* for a drive that is a
-joint: *LinuxCNC's index-enable (standard)* or *The homing module
-cia402_homecomp (test)*. With the module chosen, Apply:
+Once a homing method is chosen, the homing card has a row *Started by*:
+*LinuxCNC's index-enable (standard)* or *The homing module cia402_homecomp
+(test)*. It is a choice for a drive that is a joint (*Drives to joints* on
+the LinuxCNC tab) when LinuxCNC has the module (`cia402_homecomp.so` among
+its realtime modules); otherwise it shows index-enable, greyed, and says
+which of the two is missing. With the module chosen, Apply:
 
 - sets `[EMCMOT]HOMEMOD = cia402_homecomp` in the INI file (and takes it
   out again when no joint uses the module);
