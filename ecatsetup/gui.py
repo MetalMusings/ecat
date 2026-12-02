@@ -2158,8 +2158,14 @@ class SlaveView(QWidget):
         self.zero_at_start.toggled.connect(self.general_edited)
         cform.addRow("Start position", self.zero_at_start)
         cform.setRowWrapPolicy(QFormLayout.WrapLongRows)
+        cform.setHorizontalSpacing(self.OP_GAP)
+        self.cform = cform
         prof = QHBoxLayout()
-        prof.addWidget(label("Profile:"))
+        prof.setSpacing(self.OP_GAP)
+        # one column of names for the card's rows, without colons, as the drive's rows
+        # (align_op_labels; the user, 2026-12-02)
+        self.op_labels = [label("Profile")]
+        prof.addWidget(self.op_labels[0])
         self.profile_box = QuietCombo()
         self.profile_box.setToolTip(self.PROFILE_TIP)
         self.profile_box.activated.connect(self.profile_chosen)
@@ -2177,8 +2183,7 @@ class SlaveView(QWidget):
         self.pdo_set.activated.connect(self.pdo_set_chosen)
         again.addWidget(expert_only(win, self.pdo_set), 1)
         op.add(again)
-        # the text on the left and the box after it, as the card's other rows (Profile:,
-        # Sync:) and the form rows elsewhere (the user, 2026-12-02)
+        # the name on the left and the box in the column of the other rows' fields
         self.used = QCheckBox()
         self.used.setToolTip("Untick for a slave that is only on the bus: ecat checks that it is the slave "
                              "the file says (at start), and then leaves it alone (no configuration, no pins, "
@@ -2186,7 +2191,9 @@ class SlaveView(QWidget):
                              "A slave with a network address (EoE) is used.")
         self.used.toggled.connect(self.general_edited)
         used_row = QHBoxLayout()
-        used_label = label("Used by LinuxCNC:")
+        used_row.setSpacing(self.OP_GAP)
+        used_label = label("Used by LinuxCNC")
+        self.op_labels.append(used_label)
         used_label.setToolTip(self.used.toolTip())
         used_row.addWidget(used_label)
         used_row.addWidget(self.used)
@@ -2208,7 +2215,9 @@ class SlaveView(QWidget):
         sync_lay.setContentsMargins(0, 0, 0, 0)
         sync_lay.setSpacing(8)
         sync = QHBoxLayout()
-        sync.addWidget(label("Sync:"))
+        sync.setSpacing(self.OP_GAP)
+        self.op_labels.append(label("Sync"))
+        sync.addWidget(self.op_labels[-1])
         self.dc_mode = QuietCombo()
         self.dc_mode_tip = (
             "Free run, one of the slave's DC modes (from its ESI file or SII, with the "
@@ -2244,7 +2253,9 @@ class SlaveView(QWidget):
         sync_lay.addLayout(sync)
         # SYNC1, for DC modes that use it (AssignActivate bit 0x0400)
         sync1 = QHBoxLayout()
-        self.sync1_label = label("SYNC1:")
+        sync1.setSpacing(self.OP_GAP)
+        self.sync1_label = label("SYNC1")
+        self.op_labels.append(self.sync1_label)
         sync1.addWidget(self.sync1_label)
         self.sync1_cycles = QSpinBox()
         self.sync1_cycles.setRange(0, 65535)
@@ -2720,6 +2731,7 @@ class SlaveView(QWidget):
             self.zero_at_start.setChecked(bool(c.get("zero-at-start")))
 
         self.used.setChecked(s.get("unused") is not True)
+        self.align_op_labels()
         self.pdo_set.clear()
         self.pdo_set.addItem("PDO assignment: the ESI file's default" if p and p.pdo_sets
                              else "PDO assignment: the slave's own", None)
@@ -3085,6 +3097,8 @@ class SlaveView(QWidget):
     def show_opmode_hint(self, c):
         """What opmode-cmd takes, for the modes chosen (the same numbers as the profile)."""
         others = [m for m in (c.get("modes") or []) if m in self.OPMODE_NUMBER]
+        # an empty row would leave a gap in the card
+        self.opmode_hint.setVisible(bool(others))
         if not others:
             self.opmode_hint.setText("")
             return
@@ -3235,6 +3249,22 @@ class SlaveView(QWidget):
         drive = names[axis] if axis < len(names) else (s or {}).get("name")
         return next((j.get("joint") for j in integrate.joints(self.win.session.cfg)
                      if j.get("slave") == drive), None)
+
+    OP_GAP = 8      # between a row's name and its field, in the Operation and sync card
+
+    def align_op_labels(self):
+        """The names of the Operation and sync card's rows (Profile, the drive's rows, Used
+        by LinuxCNC, Sync) as one column, so that their fields and boxes line up."""
+        labels = list(self.op_labels)
+        for i in range(self.cform.rowCount()):
+            item = self.cform.itemAt(i, QFormLayout.LabelRole)
+            if item is not None and item.widget() is not None:
+                labels.append(item.widget())
+        for w in labels:
+            w.setMinimumWidth(0)
+        width = max(w.sizeHint().width() for w in labels)
+        for w in labels:
+            w.setMinimumWidth(width)
 
     def show_home_way(self, s, chosen):
         """The "Started by" row, whenever a method is chosen: a choice for a joint
