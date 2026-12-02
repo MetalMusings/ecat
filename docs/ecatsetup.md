@@ -4734,7 +4734,7 @@ and the notes are where the practical part of it is kept.
 *Notes* at the top of a slave's page shows the card *Notes on this device*
 (*Hide* puts it away again): the notes
 that came with the program first, then yours. A sentence that names an
-object (`0x2010`, `0x2007:03`, or a range `0x2007:03-06`) also shows as the
+object (`0x2010`, `0x2007:03`, a range `0x2007:03-06`, or `0x2510-0x2515`) also shows as the
 tooltip of that object on the Settings and Process data cards, in the
 workbench's watch list and on *From lcec*.
 

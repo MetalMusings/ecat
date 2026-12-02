@@ -196,8 +196,9 @@ def notes(slave):
     return list(of(slave).get("notes") or [])
 
 
-# 0x2010, 0x2007:03, or a range of subindexes 0x2007:03-06
-_OBJECT = re.compile(r"\b0x([0-9A-Fa-f]{4})(?::([0-9A-Fa-f]{1,2})(?:-([0-9A-Fa-f]{1,2}))?)?\b")
+# 0x2010, 0x2007:03, a range of subindexes 0x2007:03-06, or of objects 0x2510-0x2515
+_OBJECT = re.compile(r"\b0x([0-9A-Fa-f]{4})(?::([0-9A-Fa-f]{1,2})(?:-([0-9A-Fa-f]{1,2}))?"
+                     r"|-0x([0-9A-Fa-f]{4}))?\b")
 _SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9(\"'])")
 
 
@@ -211,13 +212,14 @@ def sentences(text):
 
 
 def object_notes(slave, index, subindex=None):
-    """The notes' sentences that name this object (0x2010, or 0x2010:01 for that
-    subindex only), in order; [] when none does."""
+    """The notes' sentences that name this object (0x2010, 0x2010:01 for that
+    subindex only, or a range 0x2510-0x2515), in order; [] when none does."""
     out = []
     for _path, text in notes(slave):
         for x in sentences(text):
             for m in _OBJECT.finditer(x):
-                if int(m.group(1), 16) != index:
+                first = int(m.group(1), 16)
+                if not first <= index <= (int(m.group(4), 16) if m.group(4) else first):
                     continue
                 if m.group(2) is not None and subindex is not None:
                     lo = int(m.group(2), 16)

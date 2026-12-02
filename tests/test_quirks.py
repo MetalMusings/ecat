@@ -139,10 +139,11 @@ class TestNotes(unittest.TestCase):
     def test_sentences_and_objects(self):
         q = quirks.parse({"name": "t", "match": {"vendor": "0x2", "product": "0x1"}, "notes":
                           "Inputs: 0x2007:03-06 set the function. Polarity\nis 0x2008, bits 2-5.\n\n"
-                          "Error 0x8611 (0x603F) is a following error. 0x2023:01 is Kp."})
+                          "Error 0x8611 (0x603F) is a following error. 0x2023:01 is Kp. DI: 0x2510-0x2515."})
         self.assertEqual(quirks.sentences(q["notes"][0][1]),
                          ["Inputs: 0x2007:03-06 set the function.", "Polarity is 0x2008, bits 2-5.",
-                          "Error 0x8611 (0x603F) is a following error.", "0x2023:01 is Kp."])
+                          "Error 0x8611 (0x603F) is a following error.", "0x2023:01 is Kp.",
+                          "DI: 0x2510-0x2515."])
         orig = quirks._cache
         quirks._cache = [q]
         try:
@@ -154,6 +155,11 @@ class TestNotes(unittest.TestCase):
             self.assertEqual(n((2, 1), 0x2023, 2), [])
             self.assertEqual(n((2, 1), 0x603F, 0), ["Error 0x8611 (0x603F) is a following error."])
             self.assertEqual(quirks.object_tip((2, 1), 0x9999, 0), "")
+            # a range of objects: each one in it, not those around it
+            for i in (0x2510, 0x2512, 0x2515):
+                self.assertEqual(n((2, 1), i, 0), ["DI: 0x2510-0x2515."])
+            self.assertEqual(n((2, 1), 0x2516, 0), [])
+            self.assertEqual(n((2, 1), 0x250F, 0), [])
         finally:
             quirks._cache = orig
 

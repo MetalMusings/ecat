@@ -25,8 +25,13 @@ notes: |
   limit, 3 negative limit, 4 Stop, 5 E-stop, 6 Release, 7-8 Probe 1-2, 9-14 User
   1-6, 0 none. 0x2100 also shows the inputs.
 
-  Written as settings at each start, 0x2510-0x2515 read back right but the drive
-  went on using its factory functions: an input it still took as a limit stopped it,
-  and LinuxCNC gave a following error. Saved in the drive (and the drive switched off
-  and on) they worked. A forum user's experience with this product (2026-12-01), not
-  from the manual.
+  Keep 0x2510-0x2515 out of the settings (written at every start): write them
+  once on the SDO card, save them in the drive and switch it off and on. Written at
+  each start they read back right, but the drive went on using the functions it had
+  stored: an input it still took as a limit stopped it, and LinuxCNC gave a
+  following error. Worse, with a limit switch active while they were written (at the
+  first start after power-on), the drive went into a fault when the switch was
+  released, which only switching it off and on cleared; until then it stayed in
+  PREOP, and the drive behind it too. Saved in the drive, and kept out of the
+  settings, they worked. A forum user's experience with this product (2026-12-01
+  and 2026-12-02), not from the manual; why the drive faults is not known.
