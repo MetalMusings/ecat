@@ -2177,13 +2177,21 @@ class SlaveView(QWidget):
         self.pdo_set.activated.connect(self.pdo_set_chosen)
         again.addWidget(expert_only(win, self.pdo_set), 1)
         op.add(again)
-        self.used = QCheckBox("Used by LinuxCNC")
+        # the text on the left and the box after it, as the card's other rows (Profile:,
+        # Sync:) and the form rows elsewhere (the user, 2026-12-02)
+        self.used = QCheckBox()
         self.used.setToolTip("Untick for a slave that is only on the bus: ecat checks that it is the slave "
                              "the file says (at start), and then leaves it alone (no configuration, no pins, "
                              "it stays in PREOP). What the entry holds is kept for when you tick this again. "
                              "A slave with a network address (EoE) is used.")
         self.used.toggled.connect(self.general_edited)
-        op.add(self.used)
+        used_row = QHBoxLayout()
+        used_label = label("Used by LinuxCNC:")
+        used_label.setToolTip(self.used.toolTip())
+        used_row.addWidget(used_label)
+        used_row.addWidget(self.used)
+        used_row.addStretch(1)
+        op.add(used_row)
         # configure-pdos is chosen in the Process data card's PDO boxes: the slave's own
         # mapping (way A, not advised) is their last choice, with why and a question
         # starting a slave over is rare: the button is on About the proposal (Details)
