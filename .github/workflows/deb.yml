@@ -42,7 +42,7 @@ permissions:
 
 env:
   MASTER_RELEASE: ${{ inputs.master_release || 'uspace-v1.8' }}
-  LINUXCNC_COMMIT: b0e7b191b92066c771f2063714dc00736899ec95  # 2.10.0~pre2-436, 2026-11-12
+  LINUXCNC_COMMIT: 412091e3c2301515101227ea001925eeca0578f1  # 2.10.0~pre2-673, 2026-12-02
 
 jobs:
   deb:
@@ -214,4 +214,4 @@ jobs:
           gh release create "${{ github.ref_name }}" out/*.deb out/*.tar.gz \
             --repo "${{ github.repository }}" --prerelease \
             --title "ecat ${{ github.ref_name }}" \
-            --notes "ecat for LinuxCNC 2.10 and 2.9. **Run-in-place LinuxCNC** (there are no 2.10 packages yet): unpack ecat-rip-*-debian12 or -debian13.tar.gz and run ./install. It installs ecat.so for LinuxCNC ${{ env.LINUXCNC_COMMIT }} (2.10.0~pre2-436) and EtherCAT Setup, and refuses another LinuxCNC (see docs/development.md for building ecat for it). **With a LinuxCNC 2.10 package:** the linuxcnc-ecat .deb without +lcnc2.9. **LinuxCNC 2.9 (2.9.4 or newer, Debian's or linuxcnc.org's packages):** the linuxcnc-ecat .deb with +lcnc2.9 in its name, for Debian 12 or 13. All need linuxcnc-ethercat-uspace 1.7 or newer (the .deb requires it; ecat.so still loads with 1.5 and 1.6, without what they lack) from [MetalMusings/ethercat](https://github.com/MetalMusings/ethercat/releases); built against ${{ env.MASTER_RELEASE }}. The window, ecatsetup --gui, needs python3-pyqt5. To try ecat without disturbing your setup: [getting started](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/docs/getting-started.md). See the [README](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/README.md)."
+            --notes "ecat for LinuxCNC 2.10 and 2.9. **Run-in-place LinuxCNC** (there are no 2.10 packages yet): unpack ecat-rip-*-debian12 or -debian13.tar.gz and run ./install. It installs ecat.so for LinuxCNC ${{ env.LINUXCNC_COMMIT }} (2.10.0~pre2-673) and EtherCAT Setup, and refuses another LinuxCNC (see docs/development.md for building ecat for it). **With a LinuxCNC 2.10 package:** the linuxcnc-ecat .deb without +lcnc2.9. **LinuxCNC 2.9 (2.9.4 or newer, Debian's or linuxcnc.org's packages):** the linuxcnc-ecat .deb with +lcnc2.9 in its name, for Debian 12 or 13. All need linuxcnc-ethercat-uspace 1.7 or newer (the .deb requires it; ecat.so still loads with 1.5 and 1.6, without what they lack) from [MetalMusings/ethercat](https://github.com/MetalMusings/ethercat/releases); built against ${{ env.MASTER_RELEASE }}. The window, ecatsetup --gui, needs python3-pyqt5. To try ecat without disturbing your setup: [getting started](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/docs/getting-started.md). See the [README](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/README.md)."
