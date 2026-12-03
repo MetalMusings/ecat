@@ -1372,10 +1372,11 @@ class MasterView(QWidget):
         lay.addWidget(card)
 
         self.dc = Card("Distributed clocks", "Keep the slaves' clocks in step with the servo thread.")
-        self.dc_on = QCheckBox("Use distributed clocks")
+        # the name on the left and the box in the column of the other rows' fields
+        self.dc_on = QCheckBox()
         self.dc_on.toggled.connect(self.edited)
-        self.dc.add(self.dc_on)
         dform = QFormLayout()
+        dform.addRow("Use distributed clocks", self.dc_on)
         self.ref_cycles = QSpinBox()
         self.ref_cycles.setRange(0, 1000000)
         self.ref_cycles.valueChanged.connect(self.edited)
