@@ -4352,6 +4352,18 @@ a cycle), and the findings use them. From a terminal: `ethercat-uspace
 roundtrip start`, then `ethercat-uspace roundtrip show` (or `bins`, one line
 per microsecond) and `stop`, beside any running master.
 
+### The master's own traffic at short periods
+
+A few seconds after start the EtherCAT master reads every slave's object
+dictionary by itself, and it sends SDOs (the window's, the start settings) in
+the same frames as the process data. It may put only as much into a cycle as
+the frames have time for: ecat tells it half the servo period. With an older
+master (linuxcnc-ethercat-uspace before 1.9) it cannot be told and assumes
+4 ms; at a servo period of 125 us that gave over a hundred cycles with the
+working counter zero about 3 s after every start (the plasma cutter, five
+slaves), while the master read the dictionaries. A drive enabled in those
+seconds is shut down. Nothing is lost at 500 us or more.
+
 ### A card whose interrupt has no thread
 
 On a PREEMPT_RT kernel every interrupt gets a thread of its own, at

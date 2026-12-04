@@ -55,6 +55,9 @@ static void lcec_guard_event(struct lcec_master *master, int state, unsigned al_
 #ifdef EC_HAVE_FRAME_STATS
 #pragma weak ecrt_master_frame_stats
 #endif
+// Declared by every master, implemented in the userspace master from 1.9;
+// without it the master assumes a cycle of 4 ms (see lcec_activator_main).
+#pragma weak ecrt_master_set_send_interval
 #include "lcec.h"
 #include "rtapi_app.h"
 //#include <linuxcnc/rtapi_mutex.h>
@@ -675,6 +678,25 @@ static void *lcec_activator_main(void *arg) {
   }
 
   t0 = rtapi_get_time();
+  // The master adds its own datagrams (mailbox transfers: SDOs, the object
+  // dictionaries it reads by itself a few seconds after start) to each
+  // cycle's frames up to what the send interval leaves wire time for. Not
+  // told, it assumes 4 ms: at 125 us it put several 512-byte mailbox reads
+  // into one cycle and the frames came back after the next cycle had started
+  // (working counter zero for ~1.5 s, 3 s after start). The frames are sent
+  // partway into the cycle and must be back when the next one starts, so the
+  // whole period is too much (still ~115 lost cycles at 125 us, 2026-12-04);
+  // half of it lost none and still read every dictionary.
+  if (ecrt_master_set_send_interval == NULL) {
+    if (master->app_time_period < 4000000) {
+      rtapi_print_msg(RTAPI_MSG_WARN,
+                      LCEC_MSG_PFX "master %s: this EtherCAT master cannot be told the servo period; "
+                                   "its own SDO traffic may make frames late (linuxcnc-ethercat-uspace 1.9 can)\n",
+                      master->name);
+    }
+  } else if (ecrt_master_set_send_interval(master->master, master->app_time_period / 2000)) {
+    rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX "master %s: could not set the send interval\n", master->name);
+  }
   if (ecrt_master_activate(master->master)) {
     rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failed to activate master %s\n", master->name);
     return NULL;  // activated stays 0, so the servo thread keeps skipping this master
