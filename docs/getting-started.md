@@ -47,7 +47,9 @@ ecat needs LinuxCNC 2.9 (2.9.4 or newer) or 2.10 (2.10.0~pre2 or newer: a
 `2.10.0~pre1` is from before 2.10's HAL API change, and ecat does not load in
 it, "HAL: ERROR: component -1 not found"), and the userspace master
 `linuxcnc-ethercat-uspace` (1.7 or newer, from the
-[releases](https://github.com/MetalMusings/ethercat/releases) of the master).
+[releases](https://github.com/MetalMusings/ethercat/releases) of the master;
+1.9 or newer at a servo period under 1 ms, see
+[The master's own traffic at short periods](ecatsetup.md#the-masters-own-traffic-at-short-periods)).
 Both are for Debian 12 or 13. Install the master first:
 
 ```

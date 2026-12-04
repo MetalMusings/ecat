@@ -33,7 +33,7 @@ on:
     inputs:
       master_release:
         description: uspace-v* release of MetalMusings/ethercat with the master package (1.7 or later)
-        default: uspace-v1.8
+        default: uspace-v1.9
   push:
     tags: ['ecat-v*']
 
@@ -41,7 +41,7 @@ permissions:
   contents: read
 
 env:
-  MASTER_RELEASE: ${{ inputs.master_release || 'uspace-v1.8' }}
+  MASTER_RELEASE: ${{ inputs.master_release || 'uspace-v1.9' }}
   LINUXCNC_COMMIT: 412091e3c2301515101227ea001925eeca0578f1  # 2.10.0~pre2-673, 2026-12-02
 
 jobs:
