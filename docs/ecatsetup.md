@@ -4379,9 +4379,12 @@ answers whether the servo period LinuxCNC runs now suits this computer, with
 this bus and your LinuxCNC configuration, and estimates a longer or a shorter
 one. Start LinuxCNC as usual and, best, run a program with
 the tool off (torch off, spindle off): what LinuxCNC does in a cycle while the
-machine moves is part of what is measured. Then *Measure*.
+machine moves is part of what is measured. The card's *LinuxCNC* line names
+the configuration it measures beside (the INI's `[EMC]MACHINE` and its path,
+from the running LinuxCNC); with no LinuxCNC running it says so and the card
+is grey until one starts. Choose the *Loads* and the *Length*, then *Measure*.
 
-For each of three loads in turn (30 s, 1 or 2 minutes each) it reads how late
+For each of the loads in turn in turn (30 s, 1 or 2 minutes each) it reads how late
 in the cycle ecat sent its frame at the latest (`ecat.N.send-offset-max`, set
 to 0 at the start of each load), the lost cycles and how much of the time the
 machine moved:
