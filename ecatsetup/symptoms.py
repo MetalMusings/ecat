@@ -29,7 +29,8 @@ SYMPTOMS = [
     ("A drive reaches \"Operation enabled\" and falls back at once; the event log has working "
      "counter zero, or the master's skipped, unmatched or timed-out datagrams",
      "Frames come back too late: the servo thread running late, or the card (EEE, shared with the LAN, a "
-     "Realtek card); seldom the cable. ecat shuts every drive down in such a cycle.",
+     "Realtek card); seldom the cable. ecat holds a single such cycle (the drives keep running, "
+     "LinuxCNC shows a message) and shuts every drive down on two in a row.",
      "Event log: the box \"What this means\" above the events judges each cause on this "
      "computer; the Computer tab measures the servo thread."),
     ("Slaves drop out for a moment (working counter incomplete)",

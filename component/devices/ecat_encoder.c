@@ -228,7 +228,7 @@ static double scale_or_one(double s) { return (s > -1e-20 && s < 1e-20) ? 1.0 : 
 
 static void channel_read(lcec_slave_t *slave, channel_t *c, long period) {
   uint8_t *pd = slave->master->process_data;
-  int bus_ok = slave->master->domain_state.wc_state == EC_WC_COMPLETE && slave->state.operational;
+  int bus_ok = lcec_pd_valid(slave);
   double scale = scale_or_one(hal_get_real(c->pos_scale));
   uint32_t raw;
   int n, back;

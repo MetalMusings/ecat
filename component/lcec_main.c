@@ -1215,6 +1215,18 @@ static void ecat_monitor(lcec_master_t *master) {
       ecat_mon_slave_init(&slave->mon, slave->index, dc, now);
     }
   }
+  // the single-miss rule: tell the operator, the first at once, then at most once a minute
+  {
+    uint32_t n = ecat_hold_report(&master->hold, now);
+    if (n && n == master->hold.held_all) {
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: a servo cycle without valid process data (its frame came back "
+          "too late); the drives kept running. The servo thread is at times too slow for its period: see the event "
+          "log in EtherCAT Setup.\n", master->name);
+    } else if (n) {
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: %u more servo cycles without valid process data (%u since the "
+          "start); the drives kept running.\n", master->name, (unsigned)n, (unsigned)master->hold.held_all);
+    }
+  }
   // the cycles whose frame came back incomplete, while every slave of the file is in OP
   if (master->all_op) {
     ecat_mon_wc(&master->mon, master->domain_state.wc_state);
@@ -1641,6 +1653,11 @@ void rtapi_app_exit(void) {
 
   for (master = first_master; master != NULL; master = master->next) {
     ecat_events_add(master->events, ECAT_EV_STOP, -1, 0, 0);
+    if (master->hold.held_all) {
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: %u servo cycles without valid process data were held during "
+          "the run; the servo thread is at times too slow for its period.\n", master->name,
+          (unsigned)master->hold.held_all);
+    }
   }
 
   // deactivate all masters
@@ -2580,6 +2597,8 @@ void lcec_read_master(void *arg, long period) {
   ecrt_master_receive(master->master);
   ecrt_domain_process(master->domain);
   ecrt_domain_state(master->domain, &master->domain_state);
+  // the single-miss rule: one cycle without valid process data is held
+  ecat_hold_cycle(&master->hold, master->domain_state.wc_state, master->all_op);
   if (check_states) {
     ecrt_master_state(master->master, &master->ms);
   }

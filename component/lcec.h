@@ -296,6 +296,7 @@ typedef struct lcec_master {
   ecat_events_t *events;            ///< The flight recorder, or NULL (ecat_events.h).
   ecat_events_master_t ev_last;     ///< What the recorder last saw of the master.
   ecat_mon_master_t mon;            ///< Long-term monitoring (ecat_monitor_core.h).
+  ecat_hold_t hold;                 ///< The single-miss rule (ecat_monitor_core.h).
   int mon_started;                  ///< mon set up after activation
   int ref_clock_index;              ///< Position of the DC reference clock chosen, -1: none
   uint64_t mon_frames_ns;           ///< when the master's frame statistics were last read
@@ -506,5 +507,12 @@ int lcec_append_pdo_entry_reg(lcec_pdo_entry_reg_t *dest, lcec_pdo_entry_reg_t *
 
 void *lcec_hal_malloc(size_t size, const char *file, const char *func, int line);
 void *lcec_malloc(size_t size, const char *file, const char *func, int line);
+
+/// Whether the slave's process data of this cycle can be used: the working
+/// counter complete, or a single cycle held by the single-miss rule (the
+/// last valid inputs are still in the domain), and the slave in OP.
+static inline int lcec_pd_valid(const lcec_slave_t *slave) {
+  return (slave->master->domain_state.wc_state == EC_WC_COMPLETE || slave->master->hold.held) && slave->state.operational;
+}
 
 #endif

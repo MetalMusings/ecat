@@ -177,5 +177,31 @@ static void test_monitor_frames_lost(void) {
   CHECK_EQ((int)last(0)->b, 4);
 }
 
-RUN_TESTS("monitor", test_monitor_counters, test_monitor_watchdogs_and_sync, test_monitor_dc, test_monitor_wc,
+static void test_single_miss_rule(void) {
+  ecat_hold_t h;
+  uint64_t s = 1000000000ull;
+  memset(&h, 0, sizeof(h));
+  // not held before the bus has had a complete cycle, nor outside OP
+  CHECK_EQ(ecat_hold_cycle(&h, 0, 1), 0);
+  CHECK_EQ(ecat_hold_cycle(&h, 2, 1), 0);
+  CHECK_EQ(ecat_hold_cycle(&h, 0, 0), 0);
+  CHECK_EQ(ecat_hold_cycle(&h, 2, 1), 0);
+  // one alone is held; the second in a row is not
+  CHECK_EQ(ecat_hold_cycle(&h, 0, 1), 1);
+  CHECK_EQ(ecat_hold_cycle(&h, 1, 1), 0);
+  CHECK_EQ(ecat_hold_cycle(&h, 2, 1), 0);
+  CHECK_EQ(ecat_hold_cycle(&h, 1, 1), 1);
+  CHECK_EQ((int)h.held_all, 2);
+  // the first message at once with both, then at most one a minute
+  CHECK_EQ((int)ecat_hold_report(&h, 10 * s), 2);
+  CHECK_EQ((int)ecat_hold_report(&h, 11 * s), 0);
+  ecat_hold_cycle(&h, 2, 1);
+  ecat_hold_cycle(&h, 0, 1);
+  CHECK_EQ((int)ecat_hold_report(&h, 69 * s), 0);
+  CHECK_EQ((int)ecat_hold_report(&h, 70 * s), 1);
+  CHECK_EQ((int)ecat_hold_report(&h, 200 * s), 0);  // nothing new
+  CHECK_EQ((int)h.held_all, 3);
+}
+
+RUN_TESTS("monitor", test_single_miss_rule, test_monitor_counters, test_monitor_watchdogs_and_sync, test_monitor_dc, test_monitor_wc,
           test_monitor_frames_lost)

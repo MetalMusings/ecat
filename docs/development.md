@@ -1587,6 +1587,48 @@ the 250 us run.
   same thread, 67 us at most, a period below about 150 us would leave little margin
   in any case.
 
+### A late frame (2026-12-05)
+
+At 125 us in QtPlasmaC (S-curve on, the plasma test program ten times over, torch off) the drives
+were shut down now and then with `fault-reason` 2: one cycle with working counter 0, the master
+counting one datagram skipped and two unmatched, none lost. What it was:
+
+- The frame came back after the next cycle's read. That happens when the servo thread runs so long
+  that it sends late: send time plus the frame's round trip is more than the period. Where SYNC0 sits
+  does not matter for it, so three cycles of turn-around do not help: after the automatic shift went
+  to three cycles, the misses went on.
+- The thread ran long because the computer's memory was busy. A browser with animated pages,
+  Firefox starting, windows coming forward: each miss came in a 100 ms interval with 5-17 times the
+  median memory traffic (`perf`, `uncore_imc_free_running/data_total`, 4-13 GB/s) and the real-time
+  CPU waiting 2-3 times longer on memory (`mem_bound_stalls`). It needs a long cycle as well (the
+  machine moving: motion and the S-curve planner take 30-40 us of it): standing still, `stress-ng`
+  at 20 GB/s gave none.
+- Not SMIs (0 in 20 minutes), not the CPU frequency, not the S-curve's own work, not x11vnc, not
+  compositing. Splitting the L2 cache (Intel CAT, 4 of 16 ways for the real-time CPU) did not help.
+  An isolated CPU still shares the caches and the memory controller with the others and the
+  integrated graphics; the N100 has no way to limit that (no L3 CAT, no MBA). It is near the worst
+  case: four small cores sharing one 2 MB L2. Other processors should see less of it; not measured.
+
+What ecat does with it (the user's decision: a missed cycle is a misconfiguration to fix, not to
+normalise, but stopping the job for it is too harsh):
+
+- **The single-miss rule** (`ecat_hold_cycle()`, `lcec_pd_valid()`): a slave must get valid
+  process data at least every second cycle. One cycle whose working counter is not complete, after a
+  complete one and with every slave in OP, is held: the profiles go on with the last valid inputs,
+  which the master leaves in the domain when a frame is not matched. Two in a row are bus loss and
+  shut the drives down as before. The cia402 profile, the encoder function and the serial channels
+  all use it. `wc-bad-cycles` counts every such cycle.
+- **Told to the operator** through LinuxCNC (`rtapi_print_msg` at the error level, which the GUIs
+  show): the first held cycle of a run at once, then at most one message a minute with the count,
+  and a summary when ecat stops.
+- **The automatic SYNC0 shift ignores a single late frame** (`LCEC_AUTOSHIFT_OUTLIERS` 3 within
+  `LCEC_AUTOSHIFT_OUTLIER_NS` 10 s): before, one late frame widened the measured send-offset range
+  for good and could put SYNC0 at three cycles for the rest of the run. Frames outside the range that
+  still leave half the margins are taken in as before.
+
+The way to a period that fits is to measure the servo thread's send time under memory load while
+the machine moves; that is a proposal (the fastest suitable servo period), not built.
+
 ### Device data: making and keeping it (2026-11-16)
 
 What EtherCAT Setup knows about a device beyond its ESI file, SII and dictionary is in

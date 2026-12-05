@@ -30,7 +30,8 @@
 ///   actual position (CSP) or the target velocity 0 (CSV), so it does not
 ///   move when it is enabled.
 /// - If the drive faults, leaves "Operation enabled" by itself, does not
-///   get there within `enable-timeout-ms`, the bus stops exchanging data,
+///   get there within `enable-timeout-ms`, the bus stops exchanging data
+///   (two cycles in a row: a single one is held, lcec_pd_valid()),
 ///   the master's DC sync check for the drive timed out (its SYNC0 runs on
 ///   an unsynchronized clock), the `watchdog` pin stops changing, or the
 ///   command is not a finite
@@ -713,7 +714,7 @@ static void axis_read(lcec_slave_t *slave, cia402_t *d) {
   uint16_t sw;
   int8_t md = 0;
 
-  d->bus_ok = slave->master->domain_state.wc_state == EC_WC_COMPLETE && slave->state.operational;
+  d->bus_ok = lcec_pd_valid(slave);
   sw = EC_READ_U16(&pd[d->statusword_o.os]);
   d->state = d->bus_ok ? decode_state(sw) : ST_UNKNOWN;
 

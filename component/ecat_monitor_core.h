@@ -91,6 +91,32 @@ typedef struct {
   uint32_t lost_all;                        // since activation
 } ecat_mon_master_t;
 
+/// The single-miss rule. A slave must get valid process data at least every
+/// second cycle: one cycle whose working counter is not complete, after a
+/// complete one, is held (the profiles go on with the last valid inputs,
+/// which the master leaves in the domain when a frame is not matched). A
+/// second one in a row is bus loss, as before. Such a cycle is a frame that
+/// came back after the next cycle's read: the servo thread ran too long at
+/// times for its period (docs/development.md "A late frame"). It is to be
+/// fixed, not normal: each is counted and reported.
+#define ECAT_HOLD_REPORT_S 60   ///< at most one message a minute after the first
+
+typedef struct {
+  int complete_last;            ///< the last cycle's working counter was complete
+  int held;                     ///< this cycle is held
+  uint32_t held_all;            ///< cycles held since loading
+  uint32_t unreported;          ///< ... not yet in a message
+  uint64_t reported_ns;         ///< the last message; 0: none yet
+} ecat_hold_t;
+
+/// Every cycle, after the receive: wc_state as ecat_mon_wc; all_op: every
+/// slave of the file in OP. Returns 1 when this cycle is held.
+int ecat_hold_cycle(ecat_hold_t *h, unsigned wc_state, int all_op);
+/// Whether to tell the operator now: the number of held cycles to report
+/// (and they count as reported), or 0. The first at once, then at most once
+/// in ECAT_HOLD_REPORT_S.
+uint32_t ecat_hold_report(ecat_hold_t *h, uint64_t now_ns);
+
 /// The code of a counter: kind << 8 | port (port 0 for those of the chip).
 static inline uint32_t ecat_mon_code(int kind, int port) { return ((uint32_t)kind << 8) | (uint32_t)port; }
 

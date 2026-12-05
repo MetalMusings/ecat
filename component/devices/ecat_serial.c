@@ -216,7 +216,7 @@ int ecat_serial_init(int comp_id, lcec_slave_t *slave) {
 
 static void channel_cycle(lcec_slave_t *slave, chan_t *c, long period) {
   uint8_t *pd = slave->master->process_data;
-  int bus_ok = slave->master->domain_state.wc_state == EC_WC_COMPLETE && slave->state.operational;
+  int bus_ok = lcec_pd_valid(slave);
   ecat_ser_t *s = &c->ch->core;
   ecat_ser_cycle(s, pd + c->in_os, pd + c->out_os, bus_ok, period);
   hal_set_uint(c->state, s->state);

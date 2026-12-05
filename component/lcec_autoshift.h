@@ -42,7 +42,11 @@
 /// In both it takes the middle of the window, as far as possible from
 /// both edges. It measures for a while after the bus is up, then keeps
 /// watching: a send-offset outside what was measured that leaves less
-/// than half the margins makes it choose again.
+/// than half the margins makes it choose again, but only when such
+/// frames repeat (LCEC_AUTOSHIFT_OUTLIERS within LCEC_AUTOSHIFT_OUTLIER_NS).
+/// A single late frame is a servo cycle that ran long once: moving SYNC0
+/// gains nothing for it, and the choice stayed at three cycles for the rest
+/// of the run (QtPlasma, 2026-12-04).
 ///
 /// This file has no HAL or RTAPI dependencies, so that it can be unit
 /// tested.
@@ -60,6 +64,8 @@ extern "C" {
 #define LCEC_AUTOSHIFT_INPUT_MARGIN_DEFAULT 50000   ///< ns from SYNC0 until the inputs are ready
 #define LCEC_AUTOSHIFT_MEASURE_NS 2000000000LL      ///< time to measure before the first choice
 #define LCEC_AUTOSHIFT_MARGIN_FRACTION 6            ///< at short periods the margins are period / this
+#define LCEC_AUTOSHIFT_OUTLIERS 3                   ///< frames that call for a new choice before one is made ...
+#define LCEC_AUTOSHIFT_OUTLIER_NS 10000000000LL     ///< ... within this time from the first of them
 
 /// The margins the choice starts from for a servo period: 50 us, and no more
 /// than a sixth of the period. Both margins together took 100 us of a 125 us
@@ -90,6 +96,11 @@ typedef struct {
   int fits;            ///< the chosen window was not empty
   int64_t pos;         ///< SYNC0 from the nominal thread start, may be outside 0..period
   uint32_t shift;      ///< pos as a globalShiftTime, 0 <= shift < period
+  int outliers;        ///< frames that called for a new choice, since out_ns started
+  long long out_ns;    ///< ns since the first of them
+  int64_t out_min;     ///< their smallest send-offset
+  int64_t out_max;     ///< their largest
+  uint32_t ignored;    ///< such frames that made no new choice, since loading
 } lcec_autoshift_t;
 
 /// Start: shift is the globalShiftTime to use until the first choice.

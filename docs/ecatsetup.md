@@ -2731,6 +2731,14 @@ What to expect from it:
 - **The thread's own time grows with the machine.** Alone, `ecat` takes 4-5 us per
   cycle here; with LinuxCNC's motion code and QtPlasmaC in the same thread, 9-13 us on
   average and 60-85 us at most. At 125 us that is up to two thirds of the period.
+- **A single lost cycle does not stop the machine.** A frame that comes back too late
+  (the servo thread ran long, for instance while a browser keeps the computer's memory
+  busy) leaves one cycle without valid data. ecat holds that cycle: the drives keep
+  running on the last values, and LinuxCNC shows a message (the first at once, then at
+  most one a minute with the count). Two such cycles in a row shut the drives down. Each
+  one means the period is too short for this computer at times: lengthen it, or keep
+  other heavy programs off the computer while the machine runs. A single late frame does
+  not move SYNC0 any more; only repeated ones do.
 - **The automatic SYNC0 shift keeps two cycles of turn-around** only while the
   period has room: the two margins and the spread of the frames' send time have to
   fit. The margins are 50 us, and a sixth of the period when that is less, so 125 us
@@ -2747,7 +2755,7 @@ Measure your own:
    spread, the room for two cycles, where the interrupts are.
 3. Load the computer as you will (a running program, the GUI, `stress-ng`) for ten
    minutes, jog and cut, and read the event log: `working counter zero` is a lost
-   cycle. `latency-histogram --nox --base N --servo N` (LinuxCNC's own tool) shows the
+   cycle (a single one is held, two in a row shut the drives down). `latency-histogram --nox --base N --servo N` (LinuxCNC's own tool) shows the
    thread's latency without the bus.
 4. Shorten the period in steps. When a drive refuses OP, or cycles are lost, go back
    one step. Use *Remember this period for the drives...* in the master's *Run* after a
@@ -2840,8 +2848,9 @@ Parameters:
 switch on, 3 switched on, 4 operation enabled, 5 quick stop active,
 6 fault reaction active, 7 fault, -1 unknown (no valid process data).
 
-`fault-reason`: 0 none, 1 drive fault, 2 no valid process data (working
-counter or slave not in OP), 3 "Operation enabled" not reached in time,
+`fault-reason`: 0 none, 1 drive fault, 2 no valid process data (the working
+counter not complete in two cycles in a row, or the slave not in OP; a single
+such cycle is held and the drive keeps running), 3 "Operation enabled" not reached in time,
 4 the drive left "Operation enabled" by itself, 5 watchdog, 6 the drive
 does not report the configured mode, does not change mode within 1 s,
 or does not stop for a mode change within `stop-timeout-ms`, 7 `pos-cmd`

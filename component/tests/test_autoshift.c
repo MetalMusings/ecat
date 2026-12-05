@@ -149,9 +149,9 @@ static void test_autoshift_input_side(void) {
   measure(&a, 1000000, 400000, 420000);
   CHECK_EQ((int)a.shift, 910000);
   a.input_margin = 200000;
-  // a frame at 0 us leaves the inputs 90 us, they need 200: 910 > 1000 + 0
-  // - 200 + 100, a new choice
-  CHECK_EQ(feed(&a, 1, early, 1, 1), 1);
+  // frames at 0 us leave the inputs 90 us, they need 200: 910 > 1000 + 0
+  // - 200 + 100, a new choice once they repeat
+  CHECK_EQ(feed(&a, 1, early, 1, LCEC_AUTOSHIFT_OUTLIERS), 1);
   CHECK_EQ(a.state, LCEC_AUTOSHIFT_TWO);
   // 470 .. 800 us
   CHECK_EQ((int)a.shift, 635000);
@@ -171,7 +171,7 @@ static void test_autoshift_two_to_three(void) {
   CHECK_EQ((int)a.shift, 175000);
   // the frames now spread 50..160 us: two cycles no longer fit, three at
   // -40 .. 0 us
-  CHECK_EQ(feed(&a, 1, late, 1, 1), 1);
+  CHECK_EQ(feed(&a, 1, late, 1, LCEC_AUTOSHIFT_OUTLIERS), 1);
   CHECK_EQ(a.state, LCEC_AUTOSHIFT_THREE);
   CHECK_EQ(a.fits, 1);
   CHECK_EQ((int)a.shift, 230000);
@@ -192,7 +192,7 @@ static void test_autoshift_keeps_half_the_margins(void) {
   measure(&a, 1000000, 50000, 80000);
   CHECK_EQ(feed(&a, 1, later, 1, 1), 0);
   CHECK_EQ((int)a.shift, 565000);
-  CHECK_EQ(feed(&a, 1, too_late, 1, 1), 1);  // 20 us left
+  CHECK_EQ(feed(&a, 1, too_late, 1, LCEC_AUTOSHIFT_OUTLIERS), 1);  // 20 us left
 
   // the input side: SYNC0 at 910 us, inputs need 100 us; a frame at 0 us
   // leaves them 90 us, more than half: kept
@@ -244,4 +244,39 @@ static void test_autoshift_margins_follow_a_short_period(void) {
   CHECK_EQ(a.state, LCEC_AUTOSHIFT_THREE);
 }
 
-RUN_TESTS("autoshift", test_autoshift_waits_for_the_bus, test_autoshift_two_cycles_in_the_middle, test_autoshift_wraps_into_the_period, test_autoshift_three_cycles_when_two_do_not_fit, test_autoshift_nothing_fits, test_autoshift_follows_later_frames, test_autoshift_input_side, test_autoshift_two_to_three, test_autoshift_keeps_half_the_margins, test_autoshift_margins_follow_a_short_period)
+static void test_autoshift_a_single_late_frame(void) {
+  lcec_autoshift_t a;
+  int32_t late[] = {100000};
+  int32_t usual[] = {50000};
+  int cycles_10s = (int)(LCEC_AUTOSHIFT_OUTLIER_NS / 125000);
+
+  // 125 us, frames 8..51 us: two cycles at 92 us (as test_autoshift_margins_follow_a_short_period, test_autoshift_a_single_late_frame)
+  lcec_autoshift_init(&a, 125000, 70000);
+  measure(&a, 125000, 8000, 51000);
+  CHECK_EQ(a.state, LCEC_AUTOSHIFT_TWO);
+  CHECK_EQ((int)a.shift, 92000);
+  // one frame at 100 us (a servo cycle that ran long once): no new choice,
+  // and what was measured stays as it was
+  CHECK_EQ(feed(&a, 1, late, 1, 1), 0);
+  CHECK_EQ(a.state, LCEC_AUTOSHIFT_TWO);
+  CHECK_EQ((int)a.shift, 92000);
+  CHECK_EQ((int)a.send_max, 51000);
+  CHECK_EQ((int)a.ignored, 1);
+  // another 10 s later: they did not repeat within the time, still no choice
+  CHECK_EQ(feed(&a, 1, usual, 1, cycles_10s + 1), 0);
+  CHECK_EQ(feed(&a, 1, late, 1, 1), 0);
+  CHECK_EQ(feed(&a, 1, usual, 1, cycles_10s + 1), 0);
+  CHECK_EQ(feed(&a, 1, late, 1, 1), 0);
+  CHECK_EQ(a.state, LCEC_AUTOSHIFT_TWO);
+  CHECK_EQ((int)a.ignored, 3);
+  // three within 10 s: they repeat, a new choice (three cycles: 8..100 us does not fit two)
+  CHECK_EQ(feed(&a, 1, usual, 1, cycles_10s / 2), 0);
+  CHECK_EQ(feed(&a, 1, late, 1, 1), 0);
+  CHECK_EQ(feed(&a, 1, usual, 1, cycles_10s / 4), 0);
+  CHECK_EQ(feed(&a, 1, late, 1, 1), 1);
+  CHECK_EQ(a.state, LCEC_AUTOSHIFT_THREE);
+  CHECK_EQ((int)a.send_max, 100000);
+  CHECK_EQ(a.outliers, 0);
+}
+
+RUN_TESTS("autoshift", test_autoshift_waits_for_the_bus, test_autoshift_two_cycles_in_the_middle, test_autoshift_wraps_into_the_period, test_autoshift_three_cycles_when_two_do_not_fit, test_autoshift_nothing_fits, test_autoshift_follows_later_frames, test_autoshift_input_side, test_autoshift_two_to_three, test_autoshift_keeps_half_the_margins, test_autoshift_margins_follow_a_short_period, test_autoshift_a_single_late_frame)

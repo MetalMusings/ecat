@@ -128,6 +128,26 @@ void ecat_mon_wc(ecat_mon_master_t *m, unsigned wc_state) {
   }
 }
 
+int ecat_hold_cycle(ecat_hold_t *h, unsigned wc_state, int all_op) {
+  int complete = wc_state == 2;
+  h->held = !complete && h->complete_last && all_op;
+  h->complete_last = complete;
+  if (h->held) {
+    h->held_all++;
+    h->unreported++;
+  }
+  return h->held;
+}
+
+uint32_t ecat_hold_report(ecat_hold_t *h, uint64_t now_ns) {
+  uint32_t n = h->unreported;
+  if (!n) return 0;
+  if (h->reported_ns && now_ns - h->reported_ns < (uint64_t)ECAT_HOLD_REPORT_S * NS_PER_S) return 0;
+  h->reported_ns = now_ns ? now_ns : 1;
+  h->unreported = 0;
+  return n;
+}
+
 void ecat_mon_master_period(ecat_events_t *log, ecat_mon_master_t *m, uint64_t now_ns) {
   if (now_ns - m->period_ns < (uint64_t)ECAT_MON_PERIOD_S * NS_PER_S) return;
   if (m->wc_zero || m->wc_incomplete) ecat_events_add(log, ECAT_EV_MON_WC, -1, m->wc_zero, m->wc_incomplete);

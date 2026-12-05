@@ -32,6 +32,11 @@ void lcec_autoshift_init(lcec_autoshift_t *a, uint32_t period, uint32_t shift) {
   a->fits = 0;
   a->pos = shift;
   a->shift = shift;
+  a->outliers = 0;
+  a->out_ns = 0;
+  a->out_min = 0;
+  a->out_max = 0;
+  a->ignored = 0;
 }
 
 /// The window for two cycles: SYNC0 after every frame, and early enough
@@ -105,12 +110,40 @@ int lcec_autoshift_update(lcec_autoshift_t *a, int ready, int32_t send_offset) {
       if (a->measured < LCEC_AUTOSHIFT_MEASURE_NS) return 0;
       choose(a);
       return 1;
-    default:
+    default: {
+      lcec_autoshift_t t;
+      if (a->outliers) {
+        a->out_ns += a->period;
+        if (a->out_ns > LCEC_AUTOSHIFT_OUTLIER_NS) a->outliers = 0;  // they did not repeat
+      }
       if (s >= a->send_min && s <= a->send_max) return 0;
-      if (s < a->send_min) a->send_min = s;
-      if (s > a->send_max) a->send_max = s;
-      if (still_good(a)) return 0;
+      // what was measured, with this frame
+      t = *a;
+      if (s < t.send_min) t.send_min = s;
+      if (s > t.send_max) t.send_max = s;
+      if (still_good(&t)) {
+        a->send_min = t.send_min;
+        a->send_max = t.send_max;
+        return 0;
+      }
+      // a frame that calls for a new choice: only when such frames repeat
+      if (!a->outliers) {
+        a->out_ns = 0;
+        a->out_min = s;
+        a->out_max = s;
+      }
+      a->outliers++;
+      if (s < a->out_min) a->out_min = s;
+      if (s > a->out_max) a->out_max = s;
+      if (a->outliers < LCEC_AUTOSHIFT_OUTLIERS) {
+        a->ignored++;
+        return 0;
+      }
+      if (a->out_min < a->send_min) a->send_min = a->out_min;
+      if (a->out_max > a->send_max) a->send_max = a->out_max;
+      a->outliers = 0;
       choose(a);
       return 1;
+    }
   }
 }

@@ -86,7 +86,7 @@ ecat_rtprobe.so: $(probe_objs)
 # (tests/fake.c), so that its read and write functions run without a bus.
 tests := tests/test_generic tests/test_cia402 tests/test_encoder tests/test_config tests/test_autoshift tests/test_startcheck tests/test_int64 tests/test_events tests/test_bits tests/test_captured tests/test_serial tests/test_serial_bridge tests/test_hal29 tests/test_rtprobe tests/test_monitor tests/test_syncs
 tests/test_generic: tests/test_generic.o tests/fake.o devices/lcec_generic.o
-tests/test_cia402: tests/test_cia402.o tests/fake.o tests/fake_generic.o devices/ecat_cia402.o
+tests/test_cia402: tests/test_cia402.o tests/fake.o tests/fake_generic.o devices/ecat_cia402.o ecat_events.o ecat_monitor_core.o
 tests/test_encoder: tests/test_encoder.o tests/fake.o tests/fake_generic.o devices/ecat_encoder.o
 tests/test_config: tests/test_config.o tests/fake.o tests/fake_generic.o ecat_config.o devices/ecat_serial_core.o
 tests/test_autoshift: tests/test_autoshift.o tests/fake.o tests/fake_generic.o lcec_autoshift.o
