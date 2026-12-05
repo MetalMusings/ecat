@@ -34,6 +34,7 @@
 #include "ecat_config.h"
 #include "ecat_startcheck.h"
 #include "ecat_syncs.h"
+#include "ecat_irqprio.h"
 
 static void lcec_guard_event(struct lcec_master *master, int state, unsigned al_states);
 
@@ -567,6 +568,35 @@ static int lcec_start_check(lcec_master_t *master) {
   return 0;
 }
 
+/// @brief Raise the network card's interrupt threads above the servo thread.
+///
+/// With irq-cpu the card's interrupts are handled on the servo thread's CPU.
+/// On PREEMPT_RT they run in threads at FIFO 50, below LinuxCNC's servo
+/// thread (the highest RTAPI priority, FIFO 98 in uspace): a frame that comes
+/// back while the servo thread runs then waits until it is done, and at a
+/// short period that is a lost cycle (ecat_irqprio.c). The threads get the
+/// highest FIFO priority, one above the servo thread. rtapi_app's effective
+/// uid is root (setuid), which sched_setscheduler() on a kernel thread needs.
+static void lcec_raise_irq_threads(lcec_master_t *master, const char *interface) {
+  int prio = sched_get_priority_max(SCHED_FIFO);
+  int found = 0;
+  int ret = ecat_irq_raise("/sys", "/proc", interface, prio, ecat_irq_setprio, NULL, &found);
+
+  if (found == 0) {
+    rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX
+        "master %s: %s's interrupts have no threads (not PREEMPT_RT, or the driver asks for none); priority left\n",
+        master->name, interface);
+  } else if (ret < 0) {
+    rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX
+        "master %s: could not raise %s's %d interrupt threads to FIFO %d (%s); a frame can wait behind the servo "
+        "thread\n", master->name, interface, found, prio, strerror(-ret));
+  } else {
+    rtapi_print_msg(ret < found ? RTAPI_MSG_WARN : RTAPI_MSG_INFO, LCEC_MSG_PFX
+        "master %s: %d of %s's %d interrupt threads raised to FIFO %d, above the servo thread\n", master->name, ret,
+        interface, found, prio);
+  }
+}
+
 /// @brief Start a master inside this process (userspace IgH master).
 ///
 /// The kernel master gets its network interface from /etc/ethercat.conf.
@@ -643,6 +673,7 @@ static ec_master_t *lcec_request_master(lcec_master_t *master) {
     return NULL;
   }
   rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "userspace master started on %s (%s)\n", interface, transport_name);
+  if (master->irq_cpu >= 0) lcec_raise_irq_threads(master, interface);
   return ec_master;
 }
 

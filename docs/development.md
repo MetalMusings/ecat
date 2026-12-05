@@ -1630,6 +1630,15 @@ normalise, but stopping the job for it is too harsh):
   `LCEC_AUTOSHIFT_OUTLIER_NS` 10 s): before, one late frame widened the measured send-offset range
   for good and could put SYNC0 at three cycles for the rest of the run. Frames outside the range that
   still leave half the margins are taken in as before.
+- **The card's interrupt threads above the servo thread** (`ecat_irqprio.c`, with `master: irq-cpu`):
+  the interrupts are then handled on the servo thread's CPU, and on PREEMPT_RT in threads
+  `irq/<n>-<card>` at FIFO 50, below the servo thread (FIFO 98). A frame that came back while the
+  servo thread still ran waited for it. Set to FIFO 99 by hand (2026-12-05, *Fastest suitable servo
+  period* at 125 us): no lost cycle in any step (before: 7 / 9 / 3), the longest round trip 89 us
+  (was 143). ecat now does it when the master starts: the card's MSI vectors
+  (`/sys/class/net/<card>/device/msi_irqs`, or its one line) and their threads, with
+  `sched_setscheduler` (rtapi_app's effective uid is root). A card whose interrupt has no thread
+  (r8169, or a kernel without PREEMPT_RT) is left, with a note in the log.
 
 The way to a period that fits is to measure the servo thread's send time under memory load while
 the machine moves: *Fastest suitable servo period* on the Timing tab (`ecatsetup/rtperiod.py`,

@@ -227,7 +227,9 @@ until then: enough to try slaves on their own with the workbench), **Network car
 leaves them where the system put them). The line under them gives the recommendation for this computer,
 with *Use the recommendation*: the interrupts on the CPU isolated for real time (`isolcpus=`, where the
 servo thread runs; marked "recommended" in the list), the master's own threads not bound (they do no
-work in the servo cycle); without an isolated CPU, neither pinned. An amber line under it says when the
+work in the servo cycle); without an isolated CPU, neither pinned. With the interrupts pinned, ecat also
+puts their threads above the servo thread when LinuxCNC starts, so that a frame that comes back is
+handled at once and does not wait until the servo thread is done. An amber line under it says when the
 card's interrupt has **no thread of its own** (a Realtek card with `r8169` on a PREEMPT_RT kernel): its
 frames are then received at normal priority, behind the desktop, and some come back too late. Measured on
 such a card at 500 us: about 50 bad cycles a second; none with the interrupts pinned on the isolated CPU;
