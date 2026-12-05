@@ -13,9 +13,11 @@
     {frames_lost}
   meaning: >
     In those cycles the frame with the process data did not come back before the
-    next one was sent, so no data was exchanged with the slaves. ecat then shuts
-    every drive down (fault-reason 2) and keeps it off until enable drops: that is
-    why a drive reaches "Operation enabled" and falls back at once. Skipped and
+    next one was sent, so no data was exchanged with the slaves. A single such
+    cycle is held: the drives keep their last command and run on, and LinuxCNC
+    shows a message. Two in a row shut every drive down (fault-reason 2), and it
+    stays off until enable drops: that is why a drive reaches "Operation
+    enabled" and falls back at once. Skipped and
     unmatched datagrams mean a frame came back late, not that it was broken: this
     is mostly timing, or a second user of the network card, and seldom the cable.
   causes:
