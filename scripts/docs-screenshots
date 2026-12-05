@@ -170,7 +170,9 @@ class Shots:
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch.dict(os.environ, {"XDG_STATE_HOME": tmp}), \
                 mock.patch.object(rtflow, "can_sudo", return_value=True), \
-                mock.patch.object(rtcheck, "hal_running", return_value=False), \
+                mock.patch.object(rtcheck, "hal_running", return_value=True), \
+                mock.patch.object(rtcheck, "running_linuxcnc",
+                                  return_value=("QtPlasma", "/home/user/linuxcnc/configs/QtPlasma/QtPlasma.ini")), \
                 mock.patch.object(gui.QMessageBox, "question", return_value=gui.QMessageBox.Yes):
             src = os.path.join(ROOT, "tests", "data", "rt", "run-n100-stress-root.json")
             page = w.timing_page

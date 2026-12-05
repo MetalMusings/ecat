@@ -993,6 +993,16 @@ def table(columns, stretch=None):
     return t
 
 
+def rtcheck_running_linuxcnc():
+    from . import rtcheck
+    return rtcheck.running_linuxcnc()
+
+
+def html_escape(text):
+    from html import escape
+    return escape(str(text))
+
+
 def rtperiod_head():
     from . import rtperiod
     return rtperiod.TABLE_HEAD
@@ -9684,26 +9694,36 @@ class TimingPage(QWidget):
         self.answer = label("", wrap=True)
         self.answer.setTextFormat(Qt.RichText)
         self.period_card.add(self.answer)
-        lrow = QHBoxLayout()
-        self.period_memory = QCheckBox("Memory load")
+        # laid out as the Measure card below: a form, then the blue Measure, Stop and the progress
+        pform = QFormLayout()
+        self.period_target = label("", wrap=True)
+        self.period_target.setTextFormat(Qt.RichText)
+        pform.addRow("LinuxCNC", self.period_target)
+        loads = QVBoxLayout()
+        loads.setSpacing(4)
+        self.period_rest = QCheckBox("No added load (always measured)")
+        self.period_rest.setChecked(True)
+        self.period_rest.setEnabled(False)
+        self.period_memory = QCheckBox("Memory load: stress-ng on the CPUs that are not isolated")
         self.period_memory.setToolTip("stress-ng --stream on the CPUs that are not isolated, for one step.")
         self.period_graphics = QCheckBox("Memory and graphics load: glxgears covers the whole screen")
         self.period_graphics.setToolTip(
             "For one step a window with spinning gears (glxgears) covers the whole screen, with stress-ng "
             "beside it; it closes by itself at the end of the step or at the first lost cycle. Like a browser "
             "with moving pages, but harder. Needs the package mesa-utils.")
-        for c in (self.period_memory, self.period_graphics):
+        for c in (self.period_rest, self.period_memory, self.period_graphics):
             c.setChecked(True)
-            lrow.addWidget(c)
-        lrow.addStretch(1)
-        self.period_card.add(lrow)
-        prow = QHBoxLayout()
+            loads.addWidget(c)
+        pform.addRow("Loads", loads)
         self.period_length = QuietCombo()
-        for secs, text in ((30, "30 s per load"), (60, "1 minute per load"), (120, "2 minutes per load")):
+        for secs, text in ((30, "30 s per load"), (60, "1 min per load"), (120, "2 min per load")):
             self.period_length.addItem(text, secs)
         self.period_length.setCurrentIndex(1)
-        prow.addWidget(self.period_length)
+        pform.addRow("Length", self.period_length)
+        self.period_card.add(pform)
+        prow = QHBoxLayout()
         self.period_button = QPushButton("Measure")
+        self.period_button.setObjectName("primary")
         self.period_button.setToolTip(
             "The load runs on the CPUs that are not isolated. It is stopped at the first lost cycle (a single "
             "one is held), so that it does not stop a machine that moves.")
@@ -9928,6 +9948,13 @@ class TimingPage(QWidget):
         lay.addStretch(1)
         self.finding_views = []
         self.show_bound()
+        # LinuxCNC started or stopped while the page is shown: the top card follows (a look at /proc
+        # every 2 s; refresh only when it changed)
+        self.lcnc_seen = None
+        self.lcnc_timer = QTimer(self)
+        self.lcnc_timer.setInterval(2000)
+        self.lcnc_timer.timeout.connect(self.watch_linuxcnc)
+        self.lcnc_timer.start()
         self.show_last_period_run()
         if not self.period_result.isVisibleTo(self):
             self.show_answer(None)
@@ -9990,6 +10017,19 @@ class TimingPage(QWidget):
                                  "use ecatsetup --rt-check --rt-root in a terminal")
         self.measure_button.setEnabled(not running and f.inventory is not None)
         self.stop_button.setEnabled(running)
+        lcnc = rtcheck_running_linuxcnc()
+        self.lcnc_seen = self.lcnc_state()
+        if lcnc:
+            self.period_target.setText("Measures beside <b>%s</b> (%s), which runs now." % (
+                html_escape(lcnc[0]), html_escape(lcnc[1])))
+        elif hal:
+            self.period_target.setText("A HAL without LinuxCNC runs now (halrun): it is measured, but LinuxCNC "
+                                       "itself does more in a cycle.")
+        else:
+            self.period_target.setText("No LinuxCNC is running: start it, best with a program running and the "
+                                       "tool off, to measure here.")
+        # nothing to measure beside: the whole card grey, the target line still says why
+        self.period_card.setEnabled(bool(hal) or self.period_running)
         self.period_button.setEnabled(not running and hal)
         self.period_button.setToolTip(
             "The load runs on the CPUs that are not isolated. It is stopped at the first lost cycle (a single "
@@ -10301,6 +10341,15 @@ class TimingPage(QWidget):
         self.period_notes.setText(self.period_notes.text() + "\n" + saved)
         self.period_result.show()
         self.refresh()
+
+    @staticmethod
+    def lcnc_state():
+        from . import rtcheck
+        return rtcheck.running_linuxcnc(), rtcheck.rtapi_app_running()
+
+    def watch_linuxcnc(self):
+        if self.isVisible() and self.worker is None and self.lcnc_state() != self.lcnc_seen:
+            self.refresh()
 
     def show_answer(self, latest=None):
         """The top card's line from the threads' measurement, when there is no period test to show."""

@@ -1502,6 +1502,58 @@ def comps(run=None):
     return out
 
 
+def running_linuxcnc(proc="/proc"):
+    """The running LinuxCNC: (its name, the INI's path), or None. The INI is
+    on the command line of its server or task (linuxcncsvr / milltask -ini
+    <path>); the name is the INI's [EMC]MACHINE, else its file name."""
+    try:
+        pids = [p for p in os.listdir(proc) if p.isdigit()]
+    except OSError:
+        return None
+    for pid in pids:
+        try:
+            with open(os.path.join(proc, pid, "comm")) as f:
+                if f.read().strip() not in ("linuxcncsvr", "milltask"):
+                    continue
+            with open(os.path.join(proc, pid, "cmdline"), "rb") as f:
+                args = f.read().decode("utf-8", "replace").split("\0")
+        except OSError:
+            continue
+        if "-ini" in args and args.index("-ini") + 1 < len(args):
+            ini = args[args.index("-ini") + 1]
+            name = None
+            try:
+                with open(ini, errors="replace") as f:
+                    section = None
+                    for line in f:
+                        line = line.strip()
+                        if line.startswith("["):
+                            section = line.strip("[]").strip()
+                        elif section == "EMC" and line.split("=")[0].strip() == "MACHINE" and "=" in line:
+                            name = line.split("=", 1)[1].strip() or None
+                            break
+            except OSError:
+                pass
+            return name or os.path.splitext(os.path.basename(ini))[0], ini
+    return None
+
+
+def rtapi_app_running(proc="/proc"):
+    """Whether an rtapi_app (a HAL with real-time threads) runs: /proc only, cheap enough to poll."""
+    try:
+        pids = [p for p in os.listdir(proc) if p.isdigit()]
+    except OSError:
+        return False
+    for pid in pids:
+        try:
+            with open(os.path.join(proc, pid, "comm")) as f:
+                if f.read().strip() == "rtapi_app":
+                    return True
+        except OSError:
+            continue
+    return False
+
+
 def hal_running(run=None):
     try:
         return any(not c.startswith("halcmd") for c in comps(run))

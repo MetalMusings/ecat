@@ -3898,12 +3898,37 @@ class TestTimingPage(WindowBase):
         w = self.window()
         tp = self.page(w)
         tp.refresh()
-        # without LinuxCNC there is nothing to measure beside
-        with mock.patch("ecatsetup.rtcheck.hal_running", return_value=False):
+        # without LinuxCNC there is nothing to measure beside: the card grey, and it says why
+        with mock.patch("ecatsetup.rtcheck.hal_running", return_value=False), \
+                mock.patch("ecatsetup.rtcheck.running_linuxcnc", return_value=None):
             tp.refresh()
             self.assertFalse(tp.period_button.isEnabled())
+            self.assertFalse(tp.period_card.isEnabled())
+            self.assertIn("No LinuxCNC is running", tp.period_target.text())
             self.assertIn("Start LinuxCNC first", tp.period_button.toolTip())
-        with mock.patch("ecatsetup.rtcheck.hal_running", return_value=True):
+        # laid out as the Measure card: the blue Measure, the loads stacked, no added load always
+        self.assertEqual(tp.period_button.objectName(), "primary")
+        self.assertTrue(tp.period_rest.isChecked() and not tp.period_rest.isEnabled())
+        with mock.patch("ecatsetup.rtcheck.hal_running", return_value=True), \
+                mock.patch("ecatsetup.rtcheck.running_linuxcnc",
+                           return_value=("QtPlasma", "/home/u/linuxcnc/configs/QtPlasma/QtPlasma.ini")):
+            tp.refresh()
+            self.assertTrue(tp.period_card.isEnabled())
+            self.assertIn("Measures beside <b>QtPlasma</b> (/home/u/linuxcnc/configs/QtPlasma/QtPlasma.ini)",
+                          tp.period_target.text())
+            # LinuxCNC stops while the page is shown: the card follows
+            calls = []
+            with mock.patch.object(tp, "isVisible", return_value=True), \
+                    mock.patch.object(tp, "lcnc_state", return_value=(None, False)), \
+                    mock.patch.object(tp, "refresh", side_effect=lambda: calls.append(1)):
+                tp.watch_linuxcnc()
+            self.assertEqual(calls, [1])
+            tp.lcnc_seen = (None, False)
+            with mock.patch.object(tp, "isVisible", return_value=True), \
+                    mock.patch.object(tp, "lcnc_state", return_value=(None, False)), \
+                    mock.patch.object(tp, "refresh", side_effect=lambda: calls.append(2)):
+                tp.watch_linuxcnc()
+            self.assertEqual(calls, [1])          # no change: no refresh
             tp.refresh()
             self.assertTrue(tp.period_button.isEnabled())
             run = rtperiod.PeriodRun(125)

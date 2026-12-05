@@ -188,6 +188,38 @@ def fake_run(argv):
     return None
 
 
+class TestRunningLinuxCNC(unittest.TestCase):
+
+    def test_found_by_its_ini(self):
+        with tempfile.TemporaryDirectory() as d:
+            proc = os.path.join(d, "proc")
+
+            def process(pid, comm, args):
+                os.makedirs(os.path.join(proc, str(pid)))
+                with open(os.path.join(proc, str(pid), "comm"), "w") as f:
+                    f.write(comm + "\n")
+                with open(os.path.join(proc, str(pid), "cmdline"), "wb") as f:
+                    f.write(b"\0".join(a.encode() for a in args) + b"\0")
+            os.makedirs(proc)
+            self.assertIsNone(rtcheck.running_linuxcnc(proc))
+            self.assertFalse(rtcheck.rtapi_app_running(proc))
+            process(10, "bash", ["bash", "-ini", "/x.ini"])
+            process(11, "rtapi_app", ["rtapi_app"])
+            self.assertIsNone(rtcheck.running_linuxcnc(proc))
+            self.assertTrue(rtcheck.rtapi_app_running(proc))
+            ini = os.path.join(d, "QtPlasma.ini")
+            with open(ini, "w") as f:
+                f.write("[DISPLAY]\nMACHINE = not this one\n[EMC]\nVERSION = 1.1\nMACHINE = Plasma table\n")
+            process(12, "milltask", ["milltask", "-ini", ini])
+            self.assertEqual(rtcheck.running_linuxcnc(proc), ("Plasma table", ini))
+            # no MACHINE, or an INI that cannot be read: the file's name
+            with open(ini, "w") as f:
+                f.write("[EMC]\nVERSION = 1.1\n")
+            self.assertEqual(rtcheck.running_linuxcnc(proc), ("QtPlasma", ini))
+            os.remove(ini)
+            self.assertEqual(rtcheck.running_linuxcnc(proc), ("QtPlasma", ini))
+
+
 class TestParsing(unittest.TestCase):
     def test_cpu_lists(self):
         self.assertEqual(rtcheck.cpu_list("0-2,5\n"), [0, 1, 2, 5])
