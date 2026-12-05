@@ -563,6 +563,37 @@ def inventory(roots=None, ini=None):
                   "max_cstate": {k: v for k, v in params.items()
                                  if k in ("intel_idle.max_cstate", "processor.max_cstate", "idle")}})
 
+    # caches: which a CPU shares with others (an isolated CPU still shares
+    # them, and the memory); and whether the processor can divide them (CAT)
+    # or limit the others' memory bandwidth (MBA)
+    caches = {}
+    for c in online:
+        base = ("devices", "system", "cpu", "cpu%d" % c, "cache")
+        own = []
+        for ix in r.ls(S, *base):
+            if not ix.startswith("index"):
+                continue
+            def g(n):
+                return r.s(*(base + (ix, n)))
+            try:
+                own.append({"level": int(g("level") or 0), "type": g("type") or "", "size": g("size") or "?",
+                            "shared": cpu_list(g("shared_cpu_list"))})
+            except ValueError:
+                pass
+        if own:
+            caches[str(c)] = sorted(own, key=lambda x: (x["level"], x["type"]))
+    if caches:
+        shared = sorted({(x["level"], x["size"], list_text(x["shared"])) for v in caches.values() for x in v
+                         if len(x["shared"]) > 1})
+        inv.add("caches", "Caches shared between CPUs",
+                ", ".join("L%d %s by CPU %s" % x for x in shared) or "none",
+                "/sys/devices/system/cpu/cpu*/cache/index*/{level,type,size,shared_cpu_list}", data=caches)
+    fl = set(flags.split())
+    rdt = {k: k in fl for k in ("cat_l2", "cat_l3", "cdp_l2", "cdp_l3", "mba")}
+    names = {"cat_l2": "L2 CAT", "cat_l3": "L3 CAT", "cdp_l2": "L2 CDP", "cdp_l3": "L3 CDP", "mba": "MBA"}
+    inv.add("rdt", "Cache allocation and memory bandwidth limits (RDT)",
+            ", ".join(names[k] for k in sorted(rdt) if rdt[k]) or "none", "/proc/cpuinfo flags", data=rdt)
+
     # thermal throttling
     thr = {}
     for c in online:

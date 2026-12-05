@@ -82,7 +82,7 @@ def fake_tree(root, isolated="3", smt=False, vm=False):
     write(P, "version", "Linux version 6.12.69 #1 SMP PREEMPT_RT\n")
     write(P, "cmdline", "BOOT_IMAGE=/vmlinuz ro quiet isolcpus=managed_irq,domain,3 nohz_full=3 "
           "rcu_nocbs=3 irqaffinity=0-2 intel_idle.max_cstate=1\n")
-    write(P, "cpuinfo", "processor\t: 0\nmodel name\t: Intel(R) N100\nflags\t\t: fpu vme%s\n"
+    write(P, "cpuinfo", "processor\t: 0\nmodel name\t: Intel(R) N100\nflags\t\t: fpu vme rdt_a cat_l2 cdp_l2%s\n"
           % (" hypervisor" if vm else ""))
     write(P, "interrupts", INTERRUPTS)
     for irq, aff in (("0", "0"), ("9", "1"), ("125", "3"), ("126", "0"), ("127", "1"), ("128", "0")):
@@ -99,6 +99,11 @@ def fake_tree(root, isolated="3", smt=False, vm=False):
         write(S, cpu + "/cpu%d/topology/thread_siblings_list" % c, sib + "\n")
         write(S, cpu + "/cpu%d/cpufreq/scaling_governor" % c, "performance\n" if c == 3 else "powersave\n")
         write(S, cpu + "/cpu%d/thermal_throttle/core_throttle_count" % c, "2\n" if c == 1 else "0\n")
+        # as an N100: L1 per CPU, L2 and L3 shared by all four
+        for i, (lv, ty, size, shared) in enumerate(((1, "Data", "32K", str(c)), (1, "Instruction", "64K", str(c)),
+                                                    (2, "Unified", "2048K", "0-3"), (3, "Unified", "6144K", "0-3"))):
+            for n, v in (("level", lv), ("type", ty), ("size", size), ("shared_cpu_list", shared)):
+                write(S, cpu + "/cpu%d/cache/index%d/%s" % (c, i, n), "%s\n" % v)
         for i, (name, lat, dis) in enumerate((("POLL", 0, 0), ("C1E", 2, 0), ("C6", 170, 1 if c == 3 else 0))):
             base = cpu + "/cpu%d/cpuidle/state%d/" % (c, i)
             write(S, base + "name", name + "\n")
@@ -246,6 +251,24 @@ class TestInventory(unittest.TestCase):
         self.assertIn("C1E (2 us)", inv.fact("cpuidle").value)
         self.assertEqual(d["cpuidle"]["max_cstate"], {"intel_idle.max_cstate": "1"})
         self.assertEqual(inv.fact("throttle").value, "2")
+        self.assertEqual(inv.fact("caches").value, "L2 2048K by CPU 0-3, L3 6144K by CPU 0-3")
+        self.assertEqual(inv.fact("rdt").value, "L2 CAT, L2 CDP")
+        self.assertEqual(d["caches"]["3"][0], {"level": 1, "type": "Data", "size": "32K", "shared": [3]})
+        self.assertFalse(d["rdt"]["mba"])
+        # the real-time CPU (3) shares L2 and L3 with 0-2; CAT for L2 only, no MBA
+        from ecatsetup import rtrules
+        ctx = rtrules.evidence(inv)
+        self.assertEqual(ctx["rt_shared_caches_text"], "L2 (2048K) with CPU 0-2, L3 (6144K) with CPU 0-2")
+        self.assertEqual(ctx["rt_cache_cat"], [2])
+        self.assertIn("can divide L2 between CPUs (CAT)", ctx["rdt_text"])
+        self.assertIn("no MBA", ctx["rdt_text"])
+        # a finding only where it can matter: a short servo period
+        self.assertNotIn("shared-cache", [f.id for f in rtrules.analyse(ctx)])
+        ctx["period_us"] = 125
+        self.assertIn("shared-cache", [f.id for f in rtrules.analyse(ctx)])
+        # or a long period that the servo thread already half uses
+        ctx.update(period_us=1000, left_share=0.4)
+        self.assertIn("shared-cache", [f.id for f in rtrules.analyse(ctx)])
         irqs = {r["irq"]: r for r in d["interrupts"]["rows"]}
         self.assertEqual(irqs["125"]["affinity"], [3])
         self.assertTrue(d["irqbalance"])

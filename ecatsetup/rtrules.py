@@ -367,6 +367,26 @@ def evidence(inv, run=None):
         "echo %s > /sys/devices/system/cpu/cpu%s/cpufreq/scaling_governor" % (g, c)
         for c, g in sorted(govs.items(), key=lambda x: int(x[0])))
 
+    # caches the real-time CPUs share with CPUs that run other programs
+    sh = {}
+    for c in rt_cpus:
+        for x in (d.get("caches") or {}).get(str(c), []):
+            others = [o for o in x["shared"] if o not in rt_cpus]
+            if others:
+                sh[(x["level"], x["size"])] = sorted(set(sh.get((x["level"], x["size"]), [])) | set(others))
+    rdt = d.get("rdt") or {}
+    ctx["rt_shared_caches"] = [{"level": lv, "size": sz, "others": o} for (lv, sz), o in sorted(sh.items())]
+    ctx["rt_shared_caches_text"] = ", ".join("L%d (%s) with CPU %s" % (lv, sz, rtcheck.list_text(o))
+                                            for (lv, sz), o in sorted(sh.items()))
+    cat = sorted(lv for lv, _ in sh if rdt.get("cat_l%d" % lv))
+    ctx["rt_cache_cat"] = cat
+    ctx["mba"] = bool(rdt.get("mba"))
+    ctx["rdt_text"] = "; ".join(
+        ["the processor can divide %s between CPUs (CAT)" % " and ".join("L%d" % lv for lv in cat)
+         if cat else "the processor cannot divide these caches (no CAT for them)",
+         "it can limit the other CPUs' memory bandwidth (MBA)" if rdt.get("mba")
+         else "it cannot limit the other CPUs' memory bandwidth (no MBA)"])
+
     # idle states on the real-time CPUs
     idle = (d.get("cpuidle") or {})
     ctx["idle_driver"] = idle.get("driver")

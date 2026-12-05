@@ -210,3 +210,39 @@
   tests:
     present: {smi_measured: false, cpu_vendor: intel, spikes: 4, late_max_us: 60}
     absent: {smi_measured: true, cpu_vendor: intel, spikes: 4, late_max_us: 60}
+
+- id: shared-cache
+  title: The real-time CPU shares caches and memory with CPUs that run other programs
+  when: "rt_shared_caches and ((period_us is not None and period_us <= 250) or (left_share is not None and left_share < 0.5))"
+  evidence: "CPU {rt_cpus_text} shares {rt_shared_caches_text}; {rdt_text}"
+  gain: low
+  cause: >
+    Isolating a CPU keeps other programs and interrupts off it, not off its
+    caches and the memory: a program that moves much data on the other CPUs (a
+    browser with animated pages, video, the desktop's compositing, the
+    graphics, which share the memory on most small computers) pushes the
+    real-time thread's data out of a shared cache and makes it wait for the
+    memory. The thread then runs longer, not later: the wake-up measurements
+    do not show it, the thread's longest run and ecat's send time do. It is
+    shown when it can matter: at a servo period of 250 us or less, or when the
+    servo thread already uses more than half of its period.
+  action:
+    kind: advice
+    text: >
+      Measure what it costs: Fastest suitable servo period (Timing tab, or
+      ecatsetup --fastest-period) beside the running LinuxCNC with a program
+      running, and choose a servo period from it. Keep programs that move much
+      data off the computer while the machine runs. Where the processor has
+      CAT, a part of the shared cache can be given to the real-time CPU alone
+      (the resctrl file system); on an N100 the 512 kB of L2 that leaves did
+      not help. Where it has MBA, the other CPUs' memory bandwidth can be
+      limited.
+  effect: Nothing changes; this explains a long servo cycle under memory load.
+  check: The fastest suitable servo period with memory load.
+  source:
+    - text: "The kernel's documentation: User Interface for Resource Control feature (resctrl: CAT, CDP, MBA)"
+      url: https://docs.kernel.org/filesystems/resctrl.html
+  seen-here: "N100 (shared 2 MB L2 and 6 MB L3, L2 CAT, no MBA), 2026-12-05: browsing during a program run at 125 us gave lost cycles; L2 CAT for the real-time CPU did not help"
+  tests:
+    present: {rt_shared_caches: [{level: 2, size: 2048K, others: [0, 1, 2]}], period_us: 125}
+    absent: {rt_shared_caches: [{level: 2, size: 2048K, others: [0, 1, 2]}], period_us: 1000, left_share: 0.8}

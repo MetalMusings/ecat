@@ -1631,7 +1631,10 @@ the machine moves: *Fastest suitable servo period* on the Timing tab (`ecatsetup
 `--fastest-period`) does that beside the user's own running LinuxCNC, with no added load, memory load
 and memory and graphics load, and gives the fastest suitable period: send time plus round trip with
 a quarter of the period free (e.g. 211 us); the user chooses the period. It uses `send-offset-max` (a parameter made to be reset) and the
-master's round trip; no change in the component.
+master's round trip; no change in the component. The real-time check's inventory shows the caches each
+CPU shares (`/sys/devices/system/cpu/cpu*/cache`) and CAT/CDP/MBA from the cpuinfo flags; the rule
+`shared-cache` (rtrules/cpu.yaml, advice) points to the measurement when the real-time CPU shares a
+cache with CPUs that run other programs and the period is 250 us or less or half used.
 
 ### Device data: making and keeping it (2026-11-16)
 
