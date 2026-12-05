@@ -3855,6 +3855,33 @@ class TestTimingPage(WindowBase):
         run.bus = {"wc_bad": 3, "wc_bad_per_s": 0.1}
         self.assertIn("Not reliably", gui.timing_answer(run))
 
+    def test_start_again_where_the_hint_names_it(self):
+        from ecatsetup import rtcheck
+        w = self.window()
+        tp = self.page(w)
+        src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "rt", "run-n100-stress-root.json")
+        tp.flow.inventory = rtcheck.Run.load_file(src).inventory
+        asked = mock.patch.object(gui.QMessageBox, "question", return_value=gui.QMessageBox.Yes)
+        asked.start()
+        self.addCleanup(asked.stop)
+        tp.improve.setChecked(False)
+        tp.refresh()
+        self.assertFalse(tp.again_here.isVisibleTo(tp))         # nothing locked yet
+        tp.measured(rtcheck.Run.load_file(src))
+        tp.refresh()
+        # Look mode, the way locked to the baseline: the hint names Start again, and it is on the card
+        self.assertIn("Start again", tp.measure_card.hint.text())
+        self.assertTrue(tp.again_here.isVisibleTo(tp))
+        tp.again_here.click()
+        self.assertEqual(tp.flow.baseline, [])
+        self.assertFalse(tp.again_here.isVisibleTo(tp))
+        # Improve mode: the step card has it
+        tp.measured(rtcheck.Run.load_file(src))
+        tp.improve.setChecked(True)
+        tp.refresh()
+        self.assertFalse(tp.again_here.isVisibleTo(tp))
+        self.assertTrue(tp.again.isVisibleTo(tp))
+
     def test_the_period_answers_first(self):
         from ecatsetup import rtcheck, rtperiod
         w = self.window()

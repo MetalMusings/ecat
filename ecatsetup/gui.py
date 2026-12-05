@@ -9853,6 +9853,12 @@ class TimingPage(QWidget):
         self.stop_button = QPushButton("Stop")
         self.stop_button.clicked.connect(self.stop)
         mrow.addWidget(self.stop_button)
+        # the card's hint names Start again when the way is locked to the baseline's; in Look mode the
+        # step card (and its Start again) is hidden, so the card has its own
+        self.again_here = QPushButton("Start again")
+        self.again_here.setToolTip("A new baseline, to measure another way (the change log stays).")
+        self.again_here.clicked.connect(self.start_again)
+        mrow.addWidget(self.again_here)
         self.progress = label("", "hint", wrap=True)
         mrow.addWidget(self.progress, 1)
         self.measure_card.add(mrow)
@@ -10078,6 +10084,8 @@ class TimingPage(QWidget):
         self.keep_button.setEnabled(ch is not None and ch.run_after is not None and not running)
         self.undo_button.setEnabled(ch is not None and not running)
         self.again.setEnabled(not running)
+        self.again_here.setVisible(lock and not self.improve.isChecked())
+        self.again_here.setEnabled(not running)
 
         inv = f.inventory
         self.inv_table.setRowCount(0)
