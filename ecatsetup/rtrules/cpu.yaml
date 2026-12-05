@@ -232,17 +232,19 @@
       Measure what it costs: Fastest suitable servo period (Timing tab, or
       ecatsetup --fastest-period) beside the running LinuxCNC with a program
       running, and choose a servo period from it. Keep programs that move much
-      data off the computer while the machine runs. Where the processor has
-      CAT, a part of the shared cache can be given to the real-time CPU alone
-      (the resctrl file system); on an N100 the 512 kB of L2 that leaves did
-      not help. Where it has MBA, the other CPUs' memory bandwidth can be
-      limited.
+      data off the computer while the machine runs: that is what helps. Where
+      the processor has CAT, a part of the shared cache can be given to the
+      real-time CPU alone (the resctrl file system), but measure it: on an
+      N100 it made the servo thread slower, with half of L2 as with a quarter,
+      because the real-time CPU then has less cache and the other CPUs miss
+      more and load the memory more. Where it has MBA, the other CPUs' memory
+      bandwidth can be limited.
   effect: Nothing changes; this explains a long servo cycle under memory load.
   check: The fastest suitable servo period with memory load.
   source:
     - text: "The kernel's documentation: User Interface for Resource Control feature (resctrl: CAT, CDP, MBA)"
       url: https://docs.kernel.org/filesystems/resctrl.html
-  seen-here: "N100 (shared 2 MB L2 and 6 MB L3, L2 CAT, no MBA), 2026-12-05: browsing during a program run at 125 us gave lost cycles; L2 CAT for the real-time CPU did not help"
+  seen-here: "N100 (shared 2 MB L2 and 6 MB L3, L2 CAT, no MBA), 2026-12-05: browsing during a program run at 125 us gave lost cycles; L2 CAT for the real-time CPU (4 or 8 of 16 ways) and keeping its memory warm from a low-priority thread both made it worse"
   tests:
     present: {rt_shared_caches: [{level: 2, size: 2048K, others: [0, 1, 2]}], period_us: 125}
     absent: {rt_shared_caches: [{level: 2, size: 2048K, others: [0, 1, 2]}], period_us: 1000, left_share: 0.8}
