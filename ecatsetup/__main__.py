@@ -193,6 +193,10 @@ def main(argv=None):
     ap.add_argument("--rt-todo", metavar="FILE", nargs="?", const="-",
                     help="the real-time check's lasting changes for you to make (kernel parameters, sysctl, a "
                          "start-up service, BIOS), from what was kept and found so far; to FILE, or printed")
+    ap.add_argument("--fastest-period", action="store_true",
+                    help="beside a running LinuxCNC with ecat (best with a program running, tool off): the "
+                         "fastest suitable servo period, measured with no added load, memory load and memory "
+                         "and graphics load, --rt-seconds each (default 60); a proposal only")
     ap.add_argument("--from-run", metavar="FILE", help="show a saved real-time check run")
     ap.add_argument("--response", metavar="FILE",
                     help="analyse a response recording (the Response card's samples file) again; "
@@ -255,6 +259,8 @@ def main(argv=None):
         sys.exit(rt_todo(args.rt_todo))
     if args.rt_check is not None:
         sys.exit(rt_check(args))
+    if args.fastest_period:
+        sys.exit(fastest_period(args))
     if args.response:
         sys.exit(response_info(args.response, args.ini))
     if args.from_capture:
@@ -454,6 +460,24 @@ def write_report(args):
     with open(path, "w") as f:
         f.write(text)
     print("Wrote %s (%d lines). Look it through before posting it." % (path, text.count("\n")))
+    return 0
+
+
+def fastest_period(args):
+    """--fastest-period: rtperiod.measure() beside the running HAL, printed."""
+    from . import rtcheck, rtperiod
+    secs = int(args.rt_seconds or 60)
+    print("Measuring beside the running LinuxCNC: %d s with each of %s. Ctrl-C ends it." % (
+        secs, ", ".join(rtperiod.STEP_TEXT[s] for s in rtperiod.STEPS)))
+    try:
+        run = rtperiod.measure(secs, progress=lambda t: print("\r" + t + "\033[K", end="", flush=True))
+    except rtcheck.RtError as e:
+        print("Cannot measure: %s" % e)
+        return 1
+    except KeyboardInterrupt:
+        print("\nStopped.")
+        return 1
+    print("\n" + run.text())
     return 0
 
 

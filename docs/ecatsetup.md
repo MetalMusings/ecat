@@ -4361,6 +4361,50 @@ a cycle), and the findings use them. From a terminal: `ethercat-uspace
 roundtrip start`, then `ethercat-uspace roundtrip show` (or `bins`, one line
 per microsecond) and `stop`, beside any running master.
 
+### The fastest suitable servo period
+
+*Fastest suitable servo period* (near the top of the *Timing* tab) answers
+how short the servo period can be on this computer, with this bus and your
+LinuxCNC configuration. Start LinuxCNC as usual and, best, run a program with
+the tool off (torch off, spindle off): what LinuxCNC does in a cycle while the
+machine moves is part of what is measured. Then *Measure*.
+
+For each of three loads in turn (30 s, 1 or 2 minutes each) it reads how late
+in the cycle ecat sent its frame at the latest (`ecat.N.send-offset-max`, set
+to 0 at the start of each load), the lost cycles and how much of the time the
+machine moved:
+
+1. no added load;
+2. memory load: `stress-ng --stream` on the CPUs that are not isolated;
+3. memory and graphics load: the same with `glxgears` full screen (skipped
+   without a screen or without the `mesa-utils` package).
+
+The frames' round trip is measured too (the master 1.8 or newer; otherwise
+40 us is assumed and the result says so). A frame is lost when it is sent so
+late that it is not back before the next cycle reads: so the need is the
+latest send time plus the round trip, and the proposal is the shortest of
+125, 250, 500 and 1000 us that leaves a margin over it (a quarter of the
+period, at least 30 us):
+
+```
+Fastest suitable servo period: 250 us (a proposal: set [EMCMOT]SERVO_PERIOD = 250000 in the INI yourself)
+Need: 138 us (frames sent up to 98 us into the cycle with memory load (stress-ng stream), round trip 40 us, ...)
+Now 125 us: -13 us left, too little (a period needs at least 31 us)
+```
+
+Nothing is changed: you set the period in the INI yourself. The load is
+stopped at once when less than 10 us is left or a cycle is lost, so that it
+does not stop a machine that moves (a single lost cycle only gives a message
+anyway: see [Servo period and performance](#servo-period-and-performance)). Measured mostly standing
+still, the result says that the need is too low: LinuxCNC's planner had
+little to do.
+
+Why memory: an isolated CPU keeps other programs and interrupts away, but it
+still shares the caches and the memory with the other CPUs and the graphics.
+A browser with animated pages can make the servo thread run tens of
+microseconds longer, which matters at 125 us and not at 1 ms. From a
+terminal: `ecatsetup --fastest-period [--rt-seconds 60]`.
+
 ### The master's own traffic at short periods
 
 A few seconds after start the EtherCAT master reads every slave's object

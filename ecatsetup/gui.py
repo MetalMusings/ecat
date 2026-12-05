@@ -9636,6 +9636,7 @@ class TimingPage(QWidget):
         self.flow = rtflow.Flow()
         self.worker = None
         self.cancel = None
+        self.period_running = False
         self.sudo_ok = None
         self.last_result = None
         outer = QVBoxLayout(self)
@@ -9667,6 +9668,38 @@ class TimingPage(QWidget):
         self.answer.setTextFormat(Qt.RichText)
         self.answer_card.add(self.answer)
         lay.addWidget(self.answer_card)
+
+        # the fastest suitable servo period: beside the running LinuxCNC, with load added
+        self.period_card = Card(
+            "Fastest suitable servo period",
+            "Beside your running LinuxCNC, best with a program running and the tool off (torch off, "
+            "spindle off): how late in the cycle the frames are sent with no added load, with memory "
+            "load and with memory and graphics load, and the shortest servo period that leaves room for "
+            "that. A proposal: you set it in the INI yourself.")
+        prow = QHBoxLayout()
+        self.period_length = QuietCombo()
+        for secs, text in ((30, "30 s per load"), (60, "1 minute per load"), (120, "2 minutes per load")):
+            self.period_length.addItem(text, secs)
+        self.period_length.setCurrentIndex(1)
+        prow.addWidget(self.period_length)
+        self.period_button = QPushButton("Measure")
+        self.period_button.setToolTip(
+            "The load runs on the CPUs that are not isolated. It is stopped at once when little room is left "
+            "or a cycle is lost, so that it does not stop a machine that moves.")
+        self.period_button.clicked.connect(self.measure_period)
+        prow.addWidget(self.period_button)
+        self.period_stop = QPushButton("Stop")
+        self.period_stop.clicked.connect(self.stop)
+        prow.addWidget(self.period_stop)
+        self.period_progress = label("", "hint", wrap=True)
+        prow.addWidget(self.period_progress, 1)
+        self.period_card.add(prow)
+        self.period_result = label("", wrap=True)
+        self.period_result.setFont(mono())
+        self.period_result.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.period_result.hide()
+        self.period_card.add(self.period_result)
+        lay.addWidget(self.period_card)
 
         # the two modes
         self.mode_card = Card("Mode", None)
@@ -9918,6 +9951,13 @@ class TimingPage(QWidget):
                                  "use ecatsetup --rt-check --rt-root in a terminal")
         self.measure_button.setEnabled(not running and f.inventory is not None)
         self.stop_button.setEnabled(running)
+        self.period_button.setEnabled(not running and hal)
+        self.period_button.setToolTip(
+            "The load runs on the CPUs that are not isolated. It is stopped at once when little room is left "
+            "or a cycle is lost, so that it does not stop a machine that moves." if hal or running else
+            "Start LinuxCNC first, best with a program running and the tool off.")
+        self.period_stop.setEnabled(running and self.period_running)
+        self.period_length.setEnabled(not running)
         self.read_button.setEnabled(not running)
         on = self.improve.isChecked()
         set_pill(self.mode, "Improve" if on else "Look", "amber" if on else "grey")
@@ -10182,7 +10222,42 @@ class TimingPage(QWidget):
     def stop(self):
         if self.cancel is not None:
             self.cancel.set()
-            self.progress.setText("Stopping...")
+            (self.period_progress if self.period_running else self.progress).setText("Stopping...")
+
+    def measure_period(self):
+        """The fastest suitable servo period (rtperiod), beside the running LinuxCNC."""
+        import threading
+        from . import rtperiod
+        if self.worker is not None:
+            return
+        secs = self.period_length.currentData()
+        self.cancel = threading.Event()
+        cancel = self.cancel
+
+        def work(progress):
+            return rtperiod.measure(secs, progress, cancel)
+        self.period_running = True
+        self.worker = Worker(work, self)
+        self.worker.progress.connect(self.period_progress.setText)
+        self.worker.done.connect(self.period_measured)
+        self.worker.failed.connect(self.period_failed)
+        self.period_progress.setText("Starting...")
+        self.worker.start()
+        self.refresh()
+
+    def period_measured(self, run):
+        self.worker = None
+        self.period_running = False
+        self.period_progress.setText("Done.")
+        self.period_result.setText(run.text())
+        self.period_result.show()
+        self.refresh()
+
+    def period_failed(self, text):
+        self.worker = None
+        self.period_running = False
+        self.period_progress.setText(text)
+        self.refresh()
 
     def measured(self, run):
         self.worker = None

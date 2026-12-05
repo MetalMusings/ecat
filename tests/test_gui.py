@@ -3855,6 +3855,46 @@ class TestTimingPage(WindowBase):
         run.bus = {"wc_bad": 3, "wc_bad_per_s": 0.1}
         self.assertIn("Not reliably", gui.timing_answer(run))
 
+    def test_fastest_period_card(self):
+        from ecatsetup import rtcheck, rtperiod
+        w = self.window()
+        tp = self.page(w)
+        tp.refresh()
+        # without LinuxCNC there is nothing to measure beside
+        with mock.patch("ecatsetup.rtcheck.hal_running", return_value=False):
+            tp.refresh()
+            self.assertFalse(tp.period_button.isEnabled())
+            self.assertIn("Start LinuxCNC first", tp.period_button.toolTip())
+        with mock.patch("ecatsetup.rtcheck.hal_running", return_value=True):
+            tp.refresh()
+            self.assertTrue(tp.period_button.isEnabled())
+            run = rtperiod.PeriodRun(125)
+            st = rtperiod.Step("memory")
+            st.send_max_us, st.seconds, st.moving = 98, 60, 1.0
+            run.steps.append(st)
+            asked = []
+            with mock.patch.object(rtperiod, "measure", side_effect=lambda *a: asked.append(a) or run), \
+                    mock.patch.object(gui, "Worker", FakeWorker):
+                tp.period_length.setCurrentIndex(0)
+                tp.measure_period()
+                # while it runs: the card's Stop, nothing else to start
+                self.assertTrue(tp.period_running)
+                self.assertTrue(tp.period_stop.isEnabled())
+                self.assertFalse(tp.measure_button.isEnabled())
+                tp.period_measured(tp.worker.result)
+            self.assertEqual(asked[0][0], 30)
+            self.assertIsNone(tp.worker)
+            self.assertFalse(tp.period_running)
+            self.assertTrue(tp.period_result.isVisibleTo(tp))
+            self.assertIn("Fastest suitable servo period: 250 us", tp.period_result.text())
+            # a failure is shown on the card's own line
+            with mock.patch.object(rtperiod, "measure", return_value=run), mock.patch.object(gui, "Worker", FakeWorker):
+                tp.measure_period()
+                tp.period_failed("RtError: ecat is not running")
+            self.assertIn("ecat is not running", tp.period_progress.text())
+            self.assertFalse(tp.period_running)
+            self.assertTrue(tp.period_button.isEnabled())
+
     def test_roundtrip_choice_and_panel(self):
         from ecatsetup import rtcheck
         w = self.window()

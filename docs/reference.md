@@ -727,6 +727,7 @@ ecatsetup --from-capture ecat-capture-<time>.tar.gz --diagnose
 ecatsetup --rt-check <machine>.ini [--rt-seconds 900] [--rt-load stress] [--rt-twice] [--rt-root] [--rt-roundtrip]
 ecatsetup --rt-check <machine>.ini --improve [--rt-report report.md]
 ecatsetup --rt-todo [todo.md]
+ecatsetup --fastest-period [--rt-seconds 60]
 ecatsetup --from-run ~/.local/state/ecatsetup/rt-runs/<file>.json
 ecatsetup --apply ethercat.yaml --ini <machine>.ini
 ecatsetup --gui ethercat.yaml --ini <machine>.ini --esi <ESI folder>
@@ -810,6 +811,11 @@ ecatsetup --gui ethercat.yaml --ini <machine>.ini --esi <ESI folder>
   `--rt-todo [FILE]` writes the lasting changes for you to make (kernel
   parameters, sysctl, a start-up service, the BIOS), from what was kept and
   found so far ([The computer's timing](ecatsetup.md#the-computers-timing), step 7).
+  `--fastest-period`, beside a running LinuxCNC with ecat (best with a
+  program running, the tool off), proposes the fastest suitable servo period:
+  the latest send time with no added load, memory load and memory and
+  graphics load (`--rt-seconds` each), plus the frames' round trip
+  ([The fastest suitable servo period](ecatsetup.md#the-fastest-suitable-servo-period)).
   The rules are data, in `ecatsetup/rtrules/*.yaml`;
   your own go in `~/.config/ecatsetup/rtrules/` (a rule with the same `id`
   replaces the shipped one; the format is at the top of `rtrules.py`).

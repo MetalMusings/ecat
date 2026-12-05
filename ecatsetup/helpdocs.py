@@ -191,6 +191,7 @@ TOPICS = {
     "When something goes wrong in a running machine": ("ecatsetup.md", "diagnose"),
     "Mode": ("ecatsetup.md", "the-computers-timing"),
     "Is this computer fast enough?": ("ecatsetup.md", "the-computers-timing"),
+    "Fastest suitable servo period": ("ecatsetup.md", "the-fastest-suitable-servo-period"),
     "Where you are": ("ecatsetup.md", "the-computers-timing"),
     "The latest run": ("ecatsetup.md", "the-computers-timing"),
     # what the selected slave is
