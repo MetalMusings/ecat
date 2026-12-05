@@ -112,15 +112,22 @@ def run_measure(hal, seconds=4, steps=rtperiod.STEPS, skip=(), cancel_after=None
 
 class TestVerdict(unittest.TestCase):
 
-    def test_margin_and_fastest(self):
-        self.assertEqual(rtperiod.margin_us(125), 31.25)
-        self.assertEqual(rtperiod.margin_us(1000), 250)
-        self.assertEqual(rtperiod.margin_us(100), 30)
-        self.assertEqual(rtperiod.fastest(90), 125)     # 35 us left of 125: enough
-        self.assertEqual(rtperiod.fastest(94), 250)     # 31 us left: just too little
-        self.assertEqual(rtperiod.fastest(121), 250)
-        self.assertEqual(rtperiod.fastest(400), 1000)
-        self.assertIsNone(rtperiod.fastest(800))
+    def test_shortest(self):
+        # the need and a quarter of the period free, whole us rounded up
+        self.assertEqual(rtperiod.shortest(158.25), 211)
+        self.assertEqual(rtperiod.shortest(150), 200)
+        self.assertEqual(rtperiod.shortest(138), 184)
+        self.assertEqual(rtperiod.shortest(75), 100)
+        self.assertEqual(rtperiod.shortest(100), 134)   # 133.3: up, never less free than a quarter
+        # a period over the need but with less than a quarter free is too short
+        run = rtperiod.PeriodRun(125)
+        st = rtperiod.Step("rest")
+        st.send_max_us, st.seconds, st.moving = 60, 10, 1.0
+        run.steps.append(st)
+        self.assertEqual(run.need_us(), 100)               # 60 + 40 assumed
+        self.assertIn("Now 125 us: too short (the need is 100 us; with 25 % free, 134 us)", run.text())
+        run.period_us = 134
+        self.assertIn("Now 134 us: long enough (25 % free)", run.text())
 
     def test_masters_and_free_cpus(self):
         self.assertEqual(rtperiod.masters(PARAMS), ["0"])
@@ -146,18 +153,18 @@ class TestMeasure(unittest.TestCase):
         # the round trip could not be measured: assumed
         self.assertEqual(run.rtt_us(), (rtperiod.RTT_ASSUMED_US, False))
         self.assertEqual(run.need_us(), 138)
-        self.assertEqual(run.proposal(), 250)
+        self.assertEqual(run.proposal(), 184)
         # the guard: 125 - (98 + 40) is less than 10 us left: the memory load was stopped
         self.assertEqual(run.steps[1].stopped, "only -13 us left")
         self.assertIn(("memory", 4.5), stopped)      # the first poll of the step (it starts at 4 s)
         # each step started from a reset maximum
         self.assertEqual(hal.sets.count(("ecat.0.send-offset-max", 0)), 3)
         text = run.text()
-        self.assertIn("Fastest suitable servo period: 250 us (a proposal: set [EMCMOT]SERVO_PERIOD = 250000 "
-                      "in the INI yourself)", text)
+        self.assertIn("Fastest suitable servo period: 184 us (what is needed, 138 us, and 25 % of the period "
+                      "free). Set [EMCMOT]SERVO_PERIOD yourself, to this or longer.", text)
         self.assertIn("Need: 138 us (frames sent up to 98 us into the cycle with memory load", text)
         self.assertIn("assumed: the master could not measure it", text)
-        self.assertIn("Now 125 us: -13 us left, too little", text)
+        self.assertIn("Now 125 us: too short (the need is 138 us; with 25 % free, 184 us)", text)
         self.assertNotIn("standing still", text)
         back = rtperiod.PeriodRun.from_json(run.to_json())
         self.assertEqual(back.text(), text)
@@ -175,8 +182,8 @@ class TestMeasure(unittest.TestCase):
         run, stopped = run_measure(hal)
         self.assertEqual(stopped, [("memory", 8.0), ("graphics", 12.0)])   # only at the end of the steps
         self.assertTrue(all(s.stopped is None for s in run.steps))
-        self.assertEqual(run.proposal(), 125)        # 35 + 40 = 75 us of 125
-        self.assertIn("Now 125 us: 50 us left, enough", run.text())
+        self.assertEqual(run.proposal(), 100)        # 35 + 40 = 75 us, and a quarter free
+        self.assertIn("Now 125 us: long enough (40 % free)", run.text())
 
     def test_standing_still_and_a_skipped_step(self):
         hal = FakeHal({"rest": 20, "memory": 30, "graphics": 35}, vel=0.0)
@@ -236,7 +243,7 @@ class TestCommandLine(unittest.TestCase):
         with mock.patch.object(rtperiod, "measure", return_value=run) as m, redirect_stdout(out):
             self.assertEqual(cli.fastest_period(args), 0)
         self.assertEqual(m.call_args[0][0], 30)
-        self.assertIn("Fastest suitable servo period: 250 us", out.getvalue())
+        self.assertIn("Fastest suitable servo period: 184 us", out.getvalue())
         out = io.StringIO()
         with mock.patch.object(rtperiod, "measure", side_effect=rtcheck.RtError("LinuxCNC is not running")), \
                 redirect_stdout(out):

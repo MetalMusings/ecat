@@ -15,13 +15,14 @@ stream stressor on the CPUs that are not isolated), memory and graphics
 at the start of the step: the pin is made for it), the cycles with a wrong
 working counter and how much of the time the machine moved. The need is the
 latest send time of all steps plus the round trip; the answer is the
-shortest usual period that leaves a margin over it. A proposal only: the
-user puts it into the INI.
+shortest recommended period, the need with a quarter of the period free
+(e.g. 211 us). The user chooses the period and puts it into the INI.
 
 A guard stops a step's load at once when the margin left gets small or a
 cycle is lost, so that the load does not stop a machine that moves.
 """
 
+import math
 import os
 import shutil
 import subprocess
@@ -29,7 +30,7 @@ import time
 
 from . import rtcheck
 
-PERIODS_US = (125, 250, 500, 1000)
+FREE_SHARE = 0.25        # the share of the period left free over the need
 GUARD_US = 10.0          # a step's load is stopped when less than this is left
 RTT_ASSUMED_US = 40.0    # the round trip when the master cannot measure it
 POLL_S = 0.5
@@ -38,18 +39,11 @@ STEP_TEXT = {"rest": "no added load", "memory": "memory load (stress-ng stream)"
              "graphics": "memory and graphics load (stress-ng stream, glxgears)"}
 
 
-def margin_us(period_us):
-    """The margin a period needs over the measured need: a quarter of it, and
-    at least 30 us (the memory's delays can be longer than in a test)."""
-    return max(0.25 * period_us, 30.0)
-
-
-def fastest(need_us, periods=PERIODS_US):
-    """The shortest period that leaves margin_us() over need_us, or None."""
-    for p in periods:
-        if p - need_us >= margin_us(p):
-            return p
-    return None
+def shortest(need_us):
+    """The shortest recommended servo period for a need: the need plus a
+    quarter of the period free (the memory's delays can be longer than in a
+    test), in whole microseconds, rounded up."""
+    return int(math.ceil(need_us / (1.0 - FREE_SHARE) - 1e-9))
 
 
 def masters(pins_text):
@@ -125,7 +119,7 @@ class PeriodRun:
 
     def proposal(self):
         need = self.need_us()
-        return None if need is None else fastest(need)
+        return None if need is None else shortest(need)
 
     def moving(self):
         done = [s for s in self.steps if s.seconds]
@@ -138,20 +132,14 @@ class PeriodRun:
         rtt, measured = self.rtt_us()
         w = self.worst()
         p = self.proposal()
-        out = []
-        if p is None:
-            out.append("Fastest suitable servo period: none of %s us; the need is %.0f us" % (
-                ", ".join(str(x) for x in PERIODS_US), need))
-        else:
-            out.append("Fastest suitable servo period: %d us (a proposal: set [EMCMOT]SERVO_PERIOD = %d "
-                       "in the INI yourself)" % (p, p * 1000))
+        out = ["Fastest suitable servo period: %d us (what is needed, %.0f us, and %d %% of the period free). "
+               "Set [EMCMOT]SERVO_PERIOD yourself, to this or longer." % (p, need, round(100 * FREE_SHARE))]
         out.append("Need: %.0f us (frames sent up to %.0f us into the cycle with %s, round trip %.0f us%s)" % (
             need, w.send_max_us, STEP_TEXT[w.name], rtt,
             ", 99.99 %" if measured else ", assumed: the master could not measure it"))
-        left = self.period_us - need
-        out.append("Now %.0f us: %.0f us left, %s (a period needs at least %.0f us)" % (
-            self.period_us, left, "enough" if left >= margin_us(self.period_us) else "too little",
-            margin_us(self.period_us)))
+        out.append("Now %.0f us: %s" % (self.period_us, "long enough (%.0f %% free)" % (
+            100 * (self.period_us - need) / self.period_us) if self.period_us >= p else
+            "too short (the need is %.0f us; with %d %% free, %d us)" % (need, round(100 * FREE_SHARE), p)))
         for s in self.steps:
             if s.skipped:
                 out.append("  %s: not measured: %s" % (STEP_TEXT[s.name], s.skipped))

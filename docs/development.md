@@ -1629,8 +1629,8 @@ normalise, but stopping the job for it is too harsh):
 The way to a period that fits is to measure the servo thread's send time under memory load while
 the machine moves: *Fastest suitable servo period* on the Timing tab (`ecatsetup/rtperiod.py`,
 `--fastest-period`) does that beside the user's own running LinuxCNC, with no added load, memory load
-and memory and graphics load, and proposes the shortest of 125/250/500/1000 us that leaves a margin
-over send time plus round trip. It uses `send-offset-max` (a parameter made to be reset) and the
+and memory and graphics load, and gives the fastest suitable period: send time plus round trip with
+a quarter of the period free (e.g. 211 us); the user chooses the period. It uses `send-offset-max` (a parameter made to be reset) and the
 master's round trip; no change in the component.
 
 ### Device data: making and keeping it (2026-11-16)

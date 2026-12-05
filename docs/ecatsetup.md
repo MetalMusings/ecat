@@ -4382,17 +4382,17 @@ machine moved:
 The frames' round trip is measured too (the master 1.8 or newer; otherwise
 40 us is assumed and the result says so). A frame is lost when it is sent so
 late that it is not back before the next cycle reads: so the need is the
-latest send time plus the round trip, and the proposal is the shortest of
-125, 250, 500 and 1000 us that leaves a margin over it (a quarter of the
-period, at least 30 us):
+latest send time plus the round trip, and the fastest suitable servo period
+is that need with a quarter of the period left free, in whole microseconds:
 
 ```
-Fastest suitable servo period: 250 us (a proposal: set [EMCMOT]SERVO_PERIOD = 250000 in the INI yourself)
+Fastest suitable servo period: 184 us (what is needed, 138 us, and 25 % of the period free). Set [EMCMOT]SERVO_PERIOD yourself, to this or longer.
 Need: 138 us (frames sent up to 98 us into the cycle with memory load (stress-ng stream), round trip 40 us, ...)
-Now 125 us: -13 us left, too little (a period needs at least 31 us)
+Now 125 us: too short (the need is 138 us; with 25 % free, 184 us)
 ```
 
-Nothing is changed: you set the period in the INI yourself. The load is
+Nothing is changed: you choose the period (this or longer: 200, 250, 400 us
+or whatever suits) and set it in the INI yourself. The load is
 stopped at once when less than 10 us is left or a cycle is lost, so that it
 does not stop a machine that moves (a single lost cycle only gives a message
 anyway: see [Servo period and performance](#servo-period-and-performance)). Measured mostly standing

@@ -3886,7 +3886,7 @@ class TestTimingPage(WindowBase):
             self.assertIsNone(tp.worker)
             self.assertFalse(tp.period_running)
             self.assertTrue(tp.period_result.isVisibleTo(tp))
-            self.assertIn("Fastest suitable servo period: 250 us", tp.period_result.text())
+            self.assertIn("Fastest suitable servo period: 184 us", tp.period_result.text())
             # a failure is shown on the card's own line
             with mock.patch.object(rtperiod, "measure", return_value=run), mock.patch.object(gui, "Worker", FakeWorker):
                 tp.measure_period()
