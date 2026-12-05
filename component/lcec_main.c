@@ -1223,8 +1223,9 @@ static void ecat_monitor(lcec_master_t *master) {
           "too late); the drives kept running. The servo thread is at times too slow for its period: see the event "
           "log in EtherCAT Setup.\n", master->name);
     } else if (n) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: %u more servo cycles without valid process data (%u since the "
-          "start); the drives kept running.\n", master->name, (unsigned)n, (unsigned)master->hold.held_all);
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: %u more servo cycle%s without valid process data (%u since the "
+          "start); the drives kept running.\n", master->name, (unsigned)n, n == 1 ? "" : "s",
+          (unsigned)master->hold.held_all);
     }
   }
   // the cycles whose frame came back incomplete, while every slave of the file is in OP
