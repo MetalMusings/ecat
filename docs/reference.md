@@ -812,9 +812,10 @@ ecatsetup --gui ethercat.yaml --ini <machine>.ini --esi <ESI folder>
   parameters, sysctl, a start-up service, the BIOS), from what was kept and
   found so far ([The computer's timing](ecatsetup.md#the-computers-timing), step 7).
   `--fastest-period`, beside a running LinuxCNC with ecat (best with a
-  program running, the tool off), proposes the fastest suitable servo period:
-  the latest send time with no added load, memory load and memory and
-  graphics load (`--rt-seconds` each), plus the frames' round trip
+  program running, the tool off), says whether the servo period now suits:
+  the cycles lost with no added load, memory load and memory and graphics
+  load (`--rt-seconds` each), with estimates of a longer or a shorter period
+  from the latest send time and the frames' round trip
   ([The fastest suitable servo period](ecatsetup.md#the-fastest-suitable-servo-period)).
   The rules are data, in `ecatsetup/rtrules/*.yaml`;
   your own go in `~/.config/ecatsetup/rtrules/` (a rule with the same `id`

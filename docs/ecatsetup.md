@@ -4381,26 +4381,33 @@ machine moved:
 3. memory and graphics load: the same with `glxgears` full screen (skipped
    without a screen or without the `mesa-utils` package).
 
+What decides is whether cycles are lost at the period LinuxCNC runs now.
+With no added load and no lost cycle, the period suits a computer that only
+runs LinuxCNC while the machine works. The two loads say what other programs
+would do: where cycles are lost with them, keep such programs (a browser with
+moving pages, video) off the computer while it works, or choose a longer
+period. A result on the plasma cutter (N100, 125 us):
+
+```
+125 us suits when this computer runs only LinuxCNC while the machine works: no cycle was lost with no added load.
+With memory and graphics load (stress-ng stream, glxgears), cycles were lost at 125 us: if other programs load the memory or draw much on the screen while the machine works (a browser with moving pages, video), use a longer period, about 241 us (an estimate), and measure again there; or keep such programs off the computer then.
+You choose: set [EMCMOT]SERVO_PERIOD in the INI yourself.
+Frames sent up to 91 us into the cycle, round trip up to 89 us: together 180 us of the 125 (the two longest seldom come in the same cycle).
+```
+
 The frames' round trip is measured too, its longest (the master 1.8 or
-newer; otherwise 40 us is assumed and the result says so): one lost cycle
-every few minutes is one in millions, below any percentile. A frame is lost when it is sent so
-late that it is not back before the next cycle reads: so the need is the
-latest send time plus the round trip, and the fastest suitable servo period
-is that need with a quarter of the period left free, in whole microseconds:
+newer; otherwise 40 us is assumed and the result says so). The estimates (a
+longer period where cycles were lost, or a shorter one where there is room)
+are the latest send time plus the longest round trip with a quarter of the
+period free. They are on the safe side, as the two longest seldom come in the
+same cycle: set the period and measure again there.
 
-```
-Fastest suitable servo period: 184 us (what is needed, 138 us, and 25 % of the period free). Set [EMCMOT]SERVO_PERIOD yourself, to this or longer.
-Need: 138 us (frames sent up to 98 us into the cycle with memory load (stress-ng stream), round trip 40 us, ...)
-Now 125 us: too short (the need is 138 us; with 25 % free, 184 us)
-```
-
-Nothing is changed: you choose the period (this or longer: 200, 250, 400 us
-or whatever suits) and set it in the INI yourself. The load is
-stopped at once when less than 10 us is left or a cycle is lost, so that it
-does not stop a machine that moves (a single lost cycle only gives a message
-anyway: see [Servo period and performance](#servo-period-and-performance)). Measured mostly standing
-still, the result says that the need is too low: LinuxCNC's planner had
-little to do.
+Nothing is changed: you choose the period and set it in the INI yourself.
+The load is stopped at the first lost cycle, so that it does not stop a
+machine that moves (a single lost cycle is held and only gives a message:
+see [Servo period and performance](#servo-period-and-performance)). Measured
+mostly standing still, the result says so: LinuxCNC's planner had little to
+do, and the send times are too short.
 
 Why memory: an isolated CPU keeps other programs and interrupts away, but it
 still shares the caches and the memory with the other CPUs and the graphics.

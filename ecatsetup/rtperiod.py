@@ -13,13 +13,20 @@ running and the tool off, and adds load in steps: none, memory (stress-ng's
 stream stressor on the CPUs that are not isolated), memory and graphics
 (glxgears full screen). Per step it takes ecat's send-offset-max (reset to 0
 at the start of the step: the pin is made for it), the cycles with a wrong
-working counter and how much of the time the machine moved. The need is the
-latest send time of all steps plus the round trip; the answer is the
-shortest recommended period, the need with a quarter of the period free
-(e.g. 211 us). The user chooses the period and puts it into the INI.
+working counter and how much of the time the machine moved.
 
-A guard stops a step's load at once when the margin left gets small or a
-cycle is lost, so that the load does not stop a machine that moves.
+The verdict is the lost cycles at the period LinuxCNC runs now, per step
+(2026-12-05, the user's word: the sum of the latest send time and the longest
+round trip, with a quarter free, was too harsh; at 125 us it asked for
+214 us with no added load, where no cycle was lost in three minutes). The
+period suits when no cycle is lost with no added load: for a computer that
+only runs LinuxCNC while the machine works. The load steps say what other
+programs would do; where cycles are lost, and to try a shorter period, the
+need with a quarter free gives an estimate to measure again at. The user
+chooses the period and puts it into the INI.
+
+A guard stops a step's load at the first lost cycle (a single one is held:
+the single-miss rule), so that the load does not stop a machine that moves.
 """
 
 import math
@@ -31,18 +38,19 @@ import time
 from . import rtcheck
 
 FREE_SHARE = 0.25        # the share of the period left free over the need
-GUARD_US = 10.0          # a step's load is stopped when less than this is left
 RTT_ASSUMED_US = 40.0    # the round trip when the master cannot measure it
 POLL_S = 0.5
 STEPS = ("rest", "memory", "graphics")
 STEP_TEXT = {"rest": "no added load", "memory": "memory load (stress-ng stream)",
              "graphics": "memory and graphics load (stress-ng stream, glxgears)"}
+MOVING_ENOUGH = 0.5      # a step measured with the machine moving less is weak
 
 
 def shortest(need_us):
-    """The shortest recommended servo period for a need: the need plus a
-    quarter of the period free (the memory's delays can be longer than in a
-    test), in whole microseconds, rounded up."""
+    """An estimate of the shortest servo period for a need (the latest send
+    time plus the longest round trip): the need plus a quarter of the period
+    free, in whole microseconds, rounded up. Only an estimate, to measure
+    again at: the two longest seldom come in the same cycle."""
     return int(math.ceil(need_us / (1.0 - FREE_SHARE) - 1e-9))
 
 
@@ -79,6 +87,17 @@ class Step:
         self.moving = 0.0            # share of the time the machine moved
         self.stopped = None          # why the guard stopped the load
         self.skipped = None          # why the step was not run
+        self.cut = False             # stopped before its time (Stop)
+
+    def verdict(self):
+        """"skipped", "lost" (cycles were lost), "unfinished" or "holds"."""
+        if self.skipped:
+            return "skipped"
+        if self.misses:
+            return "lost"
+        if self.cut or self.stopped or not self.seconds:
+            return "unfinished"         # the load stopped early (before 2026-12-05 also with no loss)
+        return "holds"
 
     def to_json(self):
         return dict(self.__dict__)
@@ -86,6 +105,7 @@ class Step:
     @classmethod
     def from_json(cls, d):
         s = cls(d["name"])
+        d = {k: v for k, v in d.items() if k in s.__dict__}
         s.__dict__.update(d)
         return s
 
@@ -110,16 +130,24 @@ class PeriodRun:
                     return float(v), True
         return RTT_ASSUMED_US, False
 
-    def worst(self):
-        done = [s for s in self.steps if s.send_max_us is not None]
-        return max(done, key=lambda s: s.send_max_us) if done else None
+    def step(self, name):
+        return next((s for s in self.steps if s.name == name), None)
 
-    def need_us(self):
-        w = self.worst()
-        return None if w is None else w.send_max_us + self.rtt_us()[0]
+    def need_us(self, step=None):
+        """The latest send time (of a step, or of all) plus the longest round trip."""
+        done = [s for s in ([step] if step else self.steps) if s is not None and s.send_max_us is not None]
+        if not done:
+            return None
+        return max(s.send_max_us for s in done) + self.rtt_us()[0]
 
-    def proposal(self):
-        need = self.need_us()
+    def suits(self):
+        """True when no cycle was lost with no added load, False when one was,
+        None when that step did not run to its end."""
+        v = self.step("rest").verdict() if self.step("rest") else None
+        return {"holds": True, "lost": False}.get(v)
+
+    def estimate(self, step=None):
+        need = self.need_us(step)
         return None if need is None else shortest(need)
 
     def moving(self):
@@ -127,38 +155,62 @@ class PeriodRun:
         return sum(s.moving * s.seconds for s in done) / sum(s.seconds for s in done) if done else 0.0
 
     def text(self):
-        need = self.need_us()
-        if need is None:
+        if not any(s.seconds for s in self.steps):
             return "Nothing measured."
+        p = self.period_us
         rtt, measured = self.rtt_us()
-        w = self.worst()
-        p = self.proposal()
-        out = ["Fastest suitable servo period: %d us (what is needed, %.0f us, and %d %% of the period free). "
-               "Set [EMCMOT]SERVO_PERIOD yourself, to this or longer." % (p, need, round(100 * FREE_SHARE))]
-        out.append("Need: %.0f us (frames sent up to %.0f us into the cycle with %s, round trip %.0f us%s)" % (
-            need, w.send_max_us, STEP_TEXT[w.name], rtt,
-            ", the longest" if measured else ", assumed: the master could not measure it"))
-        out.append("Now %.0f us: %s" % (self.period_us, "long enough (%.0f %% free)" % (
-            100 * (self.period_us - need) / self.period_us) if self.period_us >= p else
-            "too short (the need is %.0f us; with %d %% free, %d us)" % (need, round(100 * FREE_SHARE), p)))
+        out = []
+        suits = self.suits()
+        if suits:
+            out.append("%.0f us suits when this computer runs only LinuxCNC while the machine works: no cycle "
+                       "was lost with no added load." % p)
+        elif suits is False:
+            out.append("%.0f us is too short: cycles were lost with no added load. Try a longer period, about "
+                       "%d us (an estimate), and measure again there." % (p, self.estimate(self.step("rest"))))
+        else:
+            out.append("Not decided: the step with no added load did not run to its end.")
+        loaded = [s for s in self.steps if s.name != "rest" and s.verdict() in ("holds", "lost")]
+        lost = [s for s in loaded if s.verdict() == "lost"]
+        if lost:
+            worst = max(lost, key=lambda s: s.send_max_us or 0)
+            out.append("With %s, cycles were lost at %.0f us: if other programs load the memory or draw much on "
+                       "the screen while the machine works (a browser with moving pages, video), use a longer "
+                       "period, about %d us (an estimate), and measure again there; or keep such programs off "
+                       "the computer then." % (STEP_TEXT[worst.name], p, self.estimate(worst)))
+        elif loaded and suits:
+            out.append("It holds with %s too." % " and with ".join(STEP_TEXT[s.name] for s in loaded))
+        if suits:
+            e = self.estimate(self.step("rest"))
+            if e is not None and e < p:
+                out.append("A shorter period may suit as well: about %d us (an estimate); set it and measure "
+                           "again." % e)
+        out.append("You choose: set [EMCMOT]SERVO_PERIOD in the INI yourself.")
+        need = self.need_us()
+        out.append("Frames sent up to %.0f us into the cycle, round trip up to %.0f us%s: together %.0f us of "
+                   "the %.0f (the two longest seldom come in the same cycle)." % (
+                       need - rtt, rtt, "" if measured else " (assumed: the master could not measure it)",
+                       need, p))
         for s in self.steps:
-            if s.skipped:
+            v = s.verdict()
+            if v == "skipped":
                 out.append("  %s: not measured: %s" % (STEP_TEXT[s.name], s.skipped))
                 continue
-            out.append("  %s, %.0f s: sent at most %s us, %s, the machine moving %.0f %% of the time%s" % (
-                STEP_TEXT[s.name], s.seconds, "%.0f" % s.send_max_us if s.send_max_us is not None else "-",
-                "%d lost cycles" % s.misses if s.misses else "no lost cycle", 100 * s.moving,
-                "; the load was stopped early: %s" % s.stopped if s.stopped else ""))
-        if self.moving() < 0.5:
-            out.append("Measured mostly standing still: LinuxCNC's planner had little to do, so the need is "
-                       "too low. Measure again with a program running (tool off).")
+            out.append("  %s, %.0f s: %s; sent at most %s us, the machine moving %.0f %% of the time%s" % (
+                STEP_TEXT[s.name], s.seconds,
+                {"holds": "no lost cycle", "unfinished": "not to its end, no lost cycle"}.get(
+                    v, "%d lost cycle%s" % (s.misses, "" if s.misses == 1 else "s")),
+                "%.0f" % s.send_max_us if s.send_max_us is not None else "-", 100 * s.moving,
+                "; the load was stopped: %s" % s.stopped if s.stopped else ""))
+        if self.moving() < MOVING_ENOUGH:
+            out.append("Measured mostly standing still: LinuxCNC's planner had little to do, so the send times "
+                       "are too short. Measure again with a program running (tool off).")
         for n in self.notes:
             out.append("Note: " + n)
         return "\n".join(out)
 
     def to_json(self):
         return {"period_us": self.period_us, "steps": [s.to_json() for s in self.steps], "rtt": self.rtt,
-                "notes": self.notes, "started": self.started, "proposal": self.proposal(),
+                "notes": self.notes, "started": self.started, "suits": self.suits(),
                 "need_us": self.need_us()}
 
     @classmethod
@@ -281,6 +333,7 @@ def measure(seconds=60, progress=print, cancel=None, steps=STEPS, hal=None, load
             try:
                 while clock() - t0 < seconds:
                     if wait(POLL_S) is True:
+                        st.cut = True
                         break
                     smax, misses = send_max(), bad() - bad0
                     v = hal.get("motion.current-vel")
@@ -289,15 +342,10 @@ def measure(seconds=60, progress=print, cancel=None, steps=STEPS, hal=None, load
                     if smax is not None:
                         st.send_max_us = smax
                     st.misses = misses
-                    if procs and st.stopped is None:
-                        left = run.period_us - ((smax or 0) + RTT_ASSUMED_US)
-                        if misses:
-                            st.stopped = "a cycle was lost"
-                        elif left < GUARD_US:
-                            st.stopped = "only %.0f us left" % left
-                        if st.stopped:
-                            stop_load(procs)
-                            procs = []
+                    if procs and st.stopped is None and misses:
+                        st.stopped = "at the first lost cycle"
+                        stop_load(procs)
+                        procs = []
                     progress("%s: %.0f of %d s, sent at most %s us, %d lost cycles" % (
                         STEP_TEXT[name], min(clock() - t0, seconds), seconds,
                         "%.0f" % smax if smax is not None else "-", misses))

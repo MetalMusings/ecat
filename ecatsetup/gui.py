@@ -9673,9 +9673,9 @@ class TimingPage(QWidget):
         self.period_card = Card(
             "Fastest suitable servo period",
             "Beside your running LinuxCNC, best with a program running and the tool off (torch off, "
-            "spindle off): how late in the cycle the frames are sent with no added load, with memory "
-            "load and with memory and graphics load, and the shortest servo period that leaves room for "
-            "that. A proposal: you set it in the INI yourself.")
+            "spindle off): whether cycles are lost at the servo period now with no added load, with memory "
+            "load and with memory and graphics load, and estimates of a longer or shorter period. Nothing "
+            "is changed: you set the period in the INI yourself.")
         prow = QHBoxLayout()
         self.period_length = QuietCombo()
         for secs, text in ((30, "30 s per load"), (60, "1 minute per load"), (120, "2 minutes per load")):
@@ -9684,8 +9684,8 @@ class TimingPage(QWidget):
         prow.addWidget(self.period_length)
         self.period_button = QPushButton("Measure")
         self.period_button.setToolTip(
-            "The load runs on the CPUs that are not isolated. It is stopped at once when little room is left "
-            "or a cycle is lost, so that it does not stop a machine that moves.")
+            "The load runs on the CPUs that are not isolated. It is stopped at the first lost cycle (a single "
+            "one is held), so that it does not stop a machine that moves.")
         self.period_button.clicked.connect(self.measure_period)
         prow.addWidget(self.period_button)
         self.period_stop = QPushButton("Stop")
@@ -9953,8 +9953,8 @@ class TimingPage(QWidget):
         self.stop_button.setEnabled(running)
         self.period_button.setEnabled(not running and hal)
         self.period_button.setToolTip(
-            "The load runs on the CPUs that are not isolated. It is stopped at once when little room is left "
-            "or a cycle is lost, so that it does not stop a machine that moves." if hal or running else
+            "The load runs on the CPUs that are not isolated. It is stopped at the first lost cycle (a single "
+            "one is held), so that it does not stop a machine that moves." if hal or running else
             "Start LinuxCNC first, best with a program running and the tool off.")
         self.period_stop.setEnabled(running and self.period_running)
         self.period_length.setEnabled(not running)

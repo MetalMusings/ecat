@@ -1643,8 +1643,14 @@ normalise, but stopping the job for it is too harsh):
 The way to a period that fits is to measure the servo thread's send time under memory load while
 the machine moves: *Fastest suitable servo period* on the Timing tab (`ecatsetup/rtperiod.py`,
 `--fastest-period`) does that beside the user's own running LinuxCNC, with no added load, memory load
-and memory and graphics load, and gives the fastest suitable period: send time plus round trip with
-a quarter of the period free (e.g. 211 us); the user chooses the period. It uses `send-offset-max` (a parameter made to be reset) and the
+and memory and graphics load. The verdict is the lost cycles at the period now, per step (changed
+2026-12-05 on the user's word: the latest send time plus the longest round trip with a quarter free
+asked for 214 us with no added load, where 125 us lost no cycle in three minutes): no lost cycle with
+no added load means the period suits a computer that runs only LinuxCNC while the machine works; the
+load steps say what other programs do. The sum with a quarter free remains as an estimate where
+cycles were lost, or where a shorter period may fit, to measure again at. The load is stopped at the
+first lost cycle (it was stopped when less than 10 us was left by the sum, which ended the graphics
+step early every time at 125 us); the user chooses the period. It uses `send-offset-max` (a parameter made to be reset) and the
 master's round trip; no change in the component. The real-time check's inventory shows the caches each
 CPU shares (`/sys/devices/system/cpu/cpu*/cache`) and CAT/CDP/MBA from the cpuinfo flags; the rule
 `shared-cache` (rtrules/cpu.yaml, advice) points to the measurement when the real-time CPU shares a

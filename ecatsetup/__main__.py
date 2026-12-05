@@ -194,9 +194,10 @@ def main(argv=None):
                     help="the real-time check's lasting changes for you to make (kernel parameters, sysctl, a "
                          "start-up service, BIOS), from what was kept and found so far; to FILE, or printed")
     ap.add_argument("--fastest-period", action="store_true",
-                    help="beside a running LinuxCNC with ecat (best with a program running, tool off): the "
-                         "fastest suitable servo period, measured with no added load, memory load and memory "
-                         "and graphics load, --rt-seconds each (default 60); a proposal only")
+                    help="beside a running LinuxCNC with ecat (best with a program running, tool off): whether "
+                         "the servo period now suits, by the cycles lost with no added load, memory load and "
+                         "memory and graphics load, --rt-seconds each (default 60), with estimates of a longer "
+                         "or shorter one; nothing is changed")
     ap.add_argument("--from-run", metavar="FILE", help="show a saved real-time check run")
     ap.add_argument("--response", metavar="FILE",
                     help="analyse a response recording (the Response card's samples file) again; "
