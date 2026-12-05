@@ -168,6 +168,13 @@ class TestMeasure(unittest.TestCase):
         self.assertNotIn("standing still", text)
         back = rtperiod.PeriodRun.from_json(run.to_json())
         self.assertEqual(back.text(), text)
+        with tempfile.TemporaryDirectory() as d:
+            path = rtperiod.save(run, d)
+            with open(path) as f:
+                import json
+                self.assertEqual(rtperiod.PeriodRun.from_json(json.load(f)).text(), text)
+            with open(path.replace(".json", ".txt")) as f:
+                self.assertEqual(f.read(), text + "\n")
 
     def test_a_lost_cycle_stops_the_load(self):
         hal = FakeHal({"rest": 30, "memory": 50, "graphics": 50}, lose={"memory": 1})
@@ -242,10 +249,12 @@ class TestCommandLine(unittest.TestCase):
         run.steps.append(st)
         args = mock.Mock(rt_seconds=30.0)
         out = io.StringIO()
-        with mock.patch.object(rtperiod, "measure", return_value=run) as m, redirect_stdout(out):
+        with mock.patch.object(rtperiod, "measure", return_value=run) as m, redirect_stdout(out), \
+                mock.patch.object(rtperiod, "save", return_value="/x/r.json"):
             self.assertEqual(cli.fastest_period(args), 0)
         self.assertEqual(m.call_args[0][0], 30)
         self.assertIn("Fastest suitable servo period: 184 us", out.getvalue())
+        self.assertIn("Saved in /x/r.txt", out.getvalue())
         out = io.StringIO()
         with mock.patch.object(rtperiod, "measure", side_effect=rtcheck.RtError("LinuxCNC is not running")), \
                 redirect_stdout(out):

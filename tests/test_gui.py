@@ -3881,12 +3881,14 @@ class TestTimingPage(WindowBase):
                 self.assertTrue(tp.period_running)
                 self.assertTrue(tp.period_stop.isEnabled())
                 self.assertFalse(tp.measure_button.isEnabled())
-                tp.period_measured(tp.worker.result)
+                with mock.patch.object(rtperiod, "save", return_value="/x/r.json"):
+                    tp.period_measured(tp.worker.result)
             self.assertEqual(asked[0][0], 30)
             self.assertIsNone(tp.worker)
             self.assertFalse(tp.period_running)
             self.assertTrue(tp.period_result.isVisibleTo(tp))
             self.assertIn("Fastest suitable servo period: 184 us", tp.period_result.text())
+            self.assertIn("Saved in /x/r.txt", tp.period_result.text())
             # a failure is shown on the card's own line
             with mock.patch.object(rtperiod, "measure", return_value=run), mock.patch.object(gui, "Worker", FakeWorker):
                 tp.measure_period()

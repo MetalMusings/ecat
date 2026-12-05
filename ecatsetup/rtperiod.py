@@ -169,6 +169,23 @@ class PeriodRun:
         return r
 
 
+def save_dir():
+    return os.path.join(os.path.dirname(rtcheck.state_dir()), "period-runs")
+
+
+def save(run, d=None):
+    """Keep a run: <time>.json and the same as text beside it; the json's path."""
+    import json
+    d = d or save_dir()
+    os.makedirs(d, exist_ok=True)
+    base = os.path.join(d, time.strftime("%Y-%m-%d_%H%M%S", time.localtime(run.started)))
+    with open(base + ".json", "w") as f:
+        json.dump(run.to_json(), f, indent=1)
+    with open(base + ".txt", "w") as f:
+        f.write(run.text() + "\n")
+    return base + ".json"
+
+
 class Hal:
     """What the measurement reads and sets in the running HAL (halcmd)."""
 

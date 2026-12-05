@@ -4404,7 +4404,8 @@ Why memory: an isolated CPU keeps other programs and interrupts away, but it
 still shares the caches and the memory with the other CPUs and the graphics.
 A browser with animated pages can make the servo thread run tens of
 microseconds longer, which matters at 125 us and not at 1 ms. From a
-terminal: `ecatsetup --fastest-period [--rt-seconds 60]`.
+terminal: `ecatsetup --fastest-period [--rt-seconds 60]`. Each result is kept in
+`~/.local/state/ecatsetup/period-runs/` (text and json).
 
 ### The master's own traffic at short periods
 

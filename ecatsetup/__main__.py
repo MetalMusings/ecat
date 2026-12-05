@@ -478,6 +478,7 @@ def fastest_period(args):
         print("\nStopped.")
         return 1
     print("\n" + run.text())
+    print("Saved in " + rtperiod.save(run).replace(".json", ".txt"))
     return 0
 
 

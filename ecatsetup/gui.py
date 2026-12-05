@@ -10246,10 +10246,16 @@ class TimingPage(QWidget):
         self.refresh()
 
     def period_measured(self, run):
+        from . import rtperiod
         self.worker = None
         self.period_running = False
         self.period_progress.setText("Done.")
-        self.period_result.setText(run.text())
+        text = run.text()
+        try:
+            text += "\nSaved in " + rtperiod.save(run).replace(".json", ".txt")
+        except OSError as e:
+            text += "\nNot saved: %s" % e
+        self.period_result.setText(text)
         self.period_result.show()
         self.refresh()
 
