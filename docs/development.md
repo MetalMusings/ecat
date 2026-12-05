@@ -2979,7 +2979,10 @@ for `/proc` and `/sys` that tests point at fake trees. It runs on 2.9 and
   was measured; nothing is taken out of the new HAL (`Run.hal_stopped`,
   `counters_went_back`). Before 2026-12-05 it went on measuring nothing and
   compared the old HAL's counters with the new one's, which gave "0 cycles
-  with a wrong working counter" after a run with amp faults.
+  with a wrong working counter" after a run with amp faults. The bus
+  counters are read by field (owner, type, dir, value, name): a pin linked to
+  a net has `==> net` after its name, and before 2026-12-05 such a pin was
+  not read at all.
 - **Tried here** (N100, 2.10 run-in-place and the installed 2.9.4): threads
   only at 50 us + 1 ms, both series; attach beside a halrun with its own
   threads and functions, which was left as it was. 10 s at rest: 99.99 %

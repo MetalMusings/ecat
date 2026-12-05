@@ -1145,14 +1145,15 @@ def bus_counters(text):
     wc-bad-cycles, frames-lost and turnaround-cycles; {} when ecat is not loaded."""
     out = {}
     for line in (text or "").splitlines():
+        # owner type dir value name, then "==> net" or "<== net" when the pin is linked
         f = line.split()
         if len(f) < 5:
             continue
-        m = re.match(r"^ecat\.(\d+)\.(%s)$" % "|".join(BUS_PINS), f[-1])
+        m = re.match(r"^ecat\.(\d+)\.(%s)$" % "|".join(BUS_PINS), f[4])
         if not m:
             continue
         try:
-            out.setdefault(m.group(1), {})[m.group(2)] = int(f[-2], 0)
+            out.setdefault(m.group(1), {})[m.group(2)] = int(f[3], 0)
         except ValueError:
             pass
     return out

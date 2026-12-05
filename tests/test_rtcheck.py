@@ -1247,11 +1247,13 @@ class TestBusCounters(unittest.TestCase):
 Owner   Type  Dir                 Value  Name
     10  uint  OUT    0x0000000000000004  ecat.0.frames-lost
     10  sint  OUT                     2  ecat.0.turnaround-cycles
-    10  uint  OUT    0x000000000000021B  ecat.0.wc-bad-cycles
+    10  uint  OUT    0x000000000000021B  ecat.0.wc-bad-cycles ==> wc-bad
     10  uint  OUT    0x0000000000000004  ecat.0.slaves-responding
 """
 
     def test_parsed(self):
+        # a linked pin has the net after its name (2026-12-05: wc-bad-cycles
+        # linked to a net was read as nothing, and a run with amp faults gave 0)
         self.assertEqual(rtcheck.bus_counters(self.PINS),
                          {"0": {"frames-lost": 4, "turnaround-cycles": 2, "wc-bad-cycles": 539}})
         self.assertEqual(rtcheck.bus_counters("Component Pins:\nOwner Type Dir Value Name\n"), {})
