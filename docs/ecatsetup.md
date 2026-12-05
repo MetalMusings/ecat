@@ -4379,8 +4379,9 @@ machine moved:
 3. memory and graphics load: the same with `glxgears` full screen (skipped
    without a screen or without the `mesa-utils` package).
 
-The frames' round trip is measured too (the master 1.8 or newer; otherwise
-40 us is assumed and the result says so). A frame is lost when it is sent so
+The frames' round trip is measured too, its longest (the master 1.8 or
+newer; otherwise 40 us is assumed and the result says so): one lost cycle
+every few minutes is one in millions, below any percentile. A frame is lost when it is sent so
 late that it is not back before the next cycle reads: so the need is the
 latest send time plus the round trip, and the fastest suitable servo period
 is that need with a quarter of the period left free, in whole microseconds:

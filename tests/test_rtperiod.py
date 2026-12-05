@@ -211,10 +211,12 @@ class TestMeasure(unittest.TestCase):
         st = rtperiod.Step("rest")
         st.send_max_us, st.seconds, st.moving = 60, 10, 1.0
         run.steps.append(st)
-        run.rtt = {"sent": 100, "period_us": 125, "computer": [[20, 90], [23, 10]], "wire": None, "over": [0, 0]}
-        self.assertEqual(run.rtt_us(), (24.0, True))      # the bin's upper edge
-        self.assertEqual(run.need_us(), 84)
-        self.assertIn("round trip 24 us, 99.99 %", run.text())
+        # one frame in 100001 at 70 us: under the 99.99 %, but it is what loses a cycle
+        run.rtt = {"sent": 100001, "period_us": 125, "computer": [[20, 90000], [23, 10000], [70, 1]], "wire": None,
+                   "over": [0, 0]}
+        self.assertEqual(run.rtt_us(), (71.0, True))      # the bin's upper edge
+        self.assertEqual(run.need_us(), 131)
+        self.assertIn("round trip 71 us, the longest", run.text())
 
     def test_without_ecat(self):
         hal = FakeHal({"rest": 20})

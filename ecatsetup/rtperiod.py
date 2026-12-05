@@ -99,12 +99,13 @@ class PeriodRun:
         self.started = time.time()
 
     def rtt_us(self):
-        """The round trip to the computer (99.99 %, else the largest), and
-        whether it was measured."""
+        """The round trip to the computer, the longest of the run (a lost
+        cycle every few minutes is one in millions: a percentile misses it),
+        and whether it was measured."""
         if self.rtt and not self.rtt.get("error"):
             st = (rtcheck.roundtrip_summary(self.rtt) or {}).get("computer")
             if st and st.get("frames"):
-                v = st.get("p9999_us") or st.get("max_us")
+                v = st.get("max_us")
                 if v:
                     return float(v), True
         return RTT_ASSUMED_US, False
@@ -136,7 +137,7 @@ class PeriodRun:
                "Set [EMCMOT]SERVO_PERIOD yourself, to this or longer." % (p, need, round(100 * FREE_SHARE))]
         out.append("Need: %.0f us (frames sent up to %.0f us into the cycle with %s, round trip %.0f us%s)" % (
             need, w.send_max_us, STEP_TEXT[w.name], rtt,
-            ", 99.99 %" if measured else ", assumed: the master could not measure it"))
+            ", the longest" if measured else ", assumed: the master could not measure it"))
         out.append("Now %.0f us: %s" % (self.period_us, "long enough (%.0f %% free)" % (
             100 * (self.period_us - need) / self.period_us) if self.period_us >= p else
             "too short (the need is %.0f us; with %d %% free, %d us)" % (need, round(100 * FREE_SHARE), p)))
