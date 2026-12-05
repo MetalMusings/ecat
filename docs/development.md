@@ -1638,10 +1638,12 @@ normalise, but stopping the job for it is too harsh):
   (was 143). ecat now does it when the master starts: the card's MSI vectors
   (`/sys/class/net/<card>/device/msi_irqs`, or its one line) and their threads, with
   `sched_setscheduler` (rtapi_app's effective uid is root). A card whose interrupt has no thread
-  (r8169, or a kernel without PREEMPT_RT) is left, with a note in the log.
+  (r8169, or a kernel without PREEMPT_RT) is left, with a note in the log. Tried on both machines
+  2026-12-05: the N100 (igc, five threads) and turner (I210, igb, five threads, 50 -> 99 on CPU 1 at
+  LinuxCNC start; *Does the servo period suit this computer?* at 1 ms while moving: no lost cycle).
 
 The way to a period that fits is to measure the servo thread's send time under memory load while
-the machine moves: *Fastest suitable servo period* on the Timing tab (`ecatsetup/rtperiod.py`,
+the machine moves: *Does the servo period suit this computer?* on the Timing tab (`ecatsetup/rtperiod.py`,
 `--fastest-period`) does that beside the user's own running LinuxCNC, with no added load, memory load
 and memory and graphics load. The verdict is the lost cycles at the period now, per step (changed
 2026-12-05 on the user's word: the latest send time plus the longest round trip with a quarter free
