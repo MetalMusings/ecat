@@ -146,6 +146,10 @@ class TestVerdict(unittest.TestCase):
         # the estimates are on the safe side: 214 us with no added load, where 125 held
         self.assertEqual([(r["need_us"], r["estimate_us"]) for r in run.rows()], [(160, 214), (162, 216), (180, 240)])
         self.assertIn("the two longest seldom come in the same cycle: the lost cycles are what decides", text)
+        self.assertIn("Why the table estimates more than 125 us where no cycle was lost: it adds the latest send "
+                      "time (71 us) and the longest round trip (89 us)", text)
+        # where the estimate is under the period, nothing to explain
+        self.assertNotIn("Why the table", self.run_of(1000, rest=(60, 0)).text())
 
     def test_a_browser_loses_cycles(self):
         run = self.run_of(125, rest=(71, 0), memory=(73, 0), graphics=(118, 2))

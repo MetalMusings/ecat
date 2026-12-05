@@ -4395,6 +4395,7 @@ period. A result on the plasma cutter (N100, 125 us):
 ```
 125 us suits when this computer runs only LinuxCNC while the machine works: no cycle was lost with no added load.
 With memory and graphics load (stress-ng stream, glxgears), cycles were lost at 125 us: if other programs load the memory or draw much on the screen while the machine works (a browser with moving pages, video), use a longer period, about 224 us (an estimate), and measure again there; or keep such programs off the computer then.
+Why the table estimates more than 125 us where no cycle was lost: it adds the latest send time (69 us) and the longest round trip (93 us) as if they came in the same cycle, and keeps a quarter free. They did not meet in this run, and seldom do: what counts is that no cycle was lost. The more of the period the need takes, the less is left for a rarer, longer delay; measure longer to see more of them.
 You choose: set [EMCMOT]SERVO_PERIOD in the INI yourself.
 
 Load                 Lost cycles  Sent at most  Moving  Estimated need  Period, 1/4 free

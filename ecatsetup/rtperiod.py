@@ -184,6 +184,14 @@ class PeriodRun:
             if e is not None and e < p:
                 out.append("A shorter period may suit as well: about %d us (an estimate); set it and measure "
                            "again." % e)
+        over = [s for s in self.steps if s.verdict() == "holds" and (self.estimate(s) or 0) > p]
+        if over:
+            s0 = over[0]
+            out.append("Why the table estimates more than %.0f us where no cycle was lost: it adds the latest send "
+                       "time (%.0f us) and the longest round trip (%.0f us) as if they came in the same cycle, and "
+                       "keeps a quarter free. They did not meet in this run, and seldom do: what counts is that no "
+                       "cycle was lost. The more of the period the need takes, the less is left for a rarer, longer "
+                       "delay; measure longer to see more of them." % (p, s0.send_max_us, self.rtt_us()[0]))
         out.append("You choose: set [EMCMOT]SERVO_PERIOD in the INI yourself.")
         return out
 
