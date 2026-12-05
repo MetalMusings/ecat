@@ -190,8 +190,7 @@ TOPICS = {
     "Messages from the slave (0x10F3)": ("ecatsetup.md", "diagnose"),
     "When something goes wrong in a running machine": ("ecatsetup.md", "diagnose"),
     "Mode": ("ecatsetup.md", "the-computers-timing"),
-    "Is this computer fast enough?": ("ecatsetup.md", "the-computers-timing"),
-    "Fastest suitable servo period": ("ecatsetup.md", "the-fastest-suitable-servo-period"),
+    "Does the servo period suit this computer?": ("ecatsetup.md", "does-the-servo-period-suit-this-computer"),
     "Where you are": ("ecatsetup.md", "the-computers-timing"),
     "The latest run": ("ecatsetup.md", "the-computers-timing"),
     # what the selected slave is
@@ -240,7 +239,7 @@ TOPICS = {
     "From lcec": ("ecatsetup.md", "from-an-lcec-configuration"),
     "HAL check": ("ecatsetup.md", "checking-the-hal-files"),
     "Write into LinuxCNC": ("ecatsetup.md", "what-is-written"),
-    "Measure": ("ecatsetup.md", "the-computers-timing"),
+    "Why: measure the threads": ("ecatsetup.md", "the-computers-timing"),
     "Findings": ("ecatsetup.md", "the-computers-timing"),
     "The computer": ("ecatsetup.md", "what-the-check-looks-at"),
     "History: changes made to this computer": ("ecatsetup.md", "the-computers-timing"),

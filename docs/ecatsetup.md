@@ -4177,11 +4177,20 @@ Not yet:
 The *Timing* tab checks whether the computer keeps time well enough for the
 machine, for any LinuxCNC computer (EtherCAT, Mesa Ethernet, a parallel
 port): how late the real-time threads start, what comes with the late
-cycles, and what to change. At the top, **Is this computer fast enough?**
-answers in words from the latest run: *Yes*, *Yes, with less margin* or
-*Not reliably*, with how much of the slowest thread's cycle was left and
-whether EtherCAT frames came back every cycle (before the first run: what
-*Measure* does, and that it changes nothing). In Improve mode it leads you
+cycles, and what to change. "Fast enough" is always for a servo period, and a
+longer period is the simplest cure for most of what makes a computer too
+slow, so the top card asks it of the period: **Does the servo period suit
+this computer?** With LinuxCNC and ecat running, its *Measure* tests the
+period beside the machine with load in steps ([Does the servo period suit
+this computer?](#does-the-servo-period-suit-this-computer)); the latest test
+stays shown, with its time, until the next. Without one it answers from the
+threads' measurement: *Yes*, *Yes, with less margin* or *Not reliably*, with
+how much of the slowest thread's cycle was left and whether EtherCAT frames
+came back every cycle. **Why: measure the threads** below is the diagnosis:
+for when the period does not suit and a longer one does not help (a network
+card whose interrupt has no thread, a kernel without PREEMPT_RT, the wrong
+CPU for the interrupts, a bus fault), when you want to keep a short period,
+and for I/O other than ecat (Mesa, a parallel port). In Improve mode it leads you
 through the work in steps (*Where you are*: every step in order, the ones
 done ticked, the present one marked; the check moves on by itself, the
 steps are not buttons), and says when it is done; Look only measures, and
@@ -4192,7 +4201,7 @@ better or worse than the run before, and how many findings there are, which
 can be tried at once and which has the most to gain; *Go to the findings*
 and *The whole result* lead to the rest.
 
-![The Computer tab after two baseline runs, in Improve mode](images/gui-timing.png)
+![The Computer tab: the servo period test on top, after two baseline runs, in Improve mode](images/gui-timing.png)
 
 **What it needs.** A PREEMPT_RT kernel and LinuxCNC (2.9 or 2.10); ecat's
 EtherCAT component is not needed. The package recommends two programs that
@@ -4308,7 +4317,7 @@ on its evidence: what the computer is, or what came with the late cycles.
 | Area | What it looks at |
 |---|---|
 | Kernel | PREEMPT_RT, a virtual machine; isolated CPUs (`isolcpus`): none, one isolated but used by no real-time thread and not sharing its core (`isolcpus=1,2,3` with the threads on 3 and 1 its sibling: `isolcpus=1,3` frees CPU 2 for the rest), the `managed_irq` flag; `irqaffinity`, irqbalance; `nohz_full`, `rcu_nocbs`; memory statistics, timer migration, transparent huge pages; signals between CPUs (RES, CAL, TLB, IWI) that came with late cycles |
-| Processor | hyperthread sibling not isolated, deep idle states, frequency governor, turbo, heat throttling, battery, SMIs (as root); the caches the real-time CPU shares with the other CPUs and whether the processor can divide them (CAT) or limit the others' memory bandwidth (MBA), as a finding at a servo period of 250 us or less or with more than half of the period used (see [The fastest suitable servo period](#the-fastest-suitable-servo-period)) |
+| Processor | hyperthread sibling not isolated, deep idle states, frequency governor, turbo, heat throttling, battery, SMIs (as root); the caches the real-time CPU shares with the other CPUs and whether the processor can divide them (CAT) or limit the others' memory bandwidth (MBA), as a finding at a servo period of 250 us or less or with more than half of the period used (see [Does the servo period suit this computer?](#does-the-servo-period-suit-this-computer)) |
 | Devices | interrupts on the real-time CPU (USB, wireless, any other), ACPI GPE storms, Intel graphics power states, sound card and NVMe power saving, PCIe ASPM |
 | Network | the I/O card's interrupt on the real-time CPU (EtherCAT: *Network card's interrupts*; Mesa: moved at run time), EtherCAT's card handling its frames at normal priority (its interrupt without a thread, no isolated CPU), the frames' round trip (frames back later than a cycle while the bus itself is quick: the computer held them; a bus that takes much of the cycle on the wire), the I/O card losing its link during the run, coalescing (`rx-usecs`) on a Mesa card, EEE on the I/O card, the I/O card also carrying the LAN, NetworkManager on the Mesa card, Realtek r8169 with Mesa, ethtool missing |
 | LinuxCNC | too little of the period left, a HAL function taking much of it, a tight base thread, measured without load |
@@ -4363,11 +4372,12 @@ a cycle), and the findings use them. From a terminal: `ethercat-uspace
 roundtrip start`, then `ethercat-uspace roundtrip show` (or `bins`, one line
 per microsecond) and `stop`, beside any running master.
 
-### The fastest suitable servo period
+### Does the servo period suit this computer?
 
-*Fastest suitable servo period* (near the top of the *Timing* tab) answers
-how short the servo period can be on this computer, with this bus and your
-LinuxCNC configuration. Start LinuxCNC as usual and, best, run a program with
+*Does the servo period suit this computer?* (the top of the *Timing* tab)
+answers whether the servo period LinuxCNC runs now suits this computer, with
+this bus and your LinuxCNC configuration, and estimates a longer or a shorter
+one. Start LinuxCNC as usual and, best, run a program with
 the tool off (torch off, spindle off): what LinuxCNC does in a cycle while the
 machine moves is part of what is measured. Then *Measure*.
 
@@ -4395,13 +4405,15 @@ period. A result on the plasma cutter (N100, 125 us):
 ```
 125 us suits when this computer runs only LinuxCNC while the machine works: no cycle was lost with no added load.
 With memory and graphics load (stress-ng stream, glxgears), cycles were lost at 125 us: if other programs load the memory or draw much on the screen while the machine works (a browser with moving pages, video), use a longer period, about 224 us (an estimate), and measure again there; or keep such programs off the computer then.
-Why the table estimates more than 125 us where no cycle was lost: it adds the latest send time (69 us) and the longest round trip (93 us) as if they came in the same cycle, and keeps a quarter free. They did not meet in this run, and seldom do: what counts is that no cycle was lost. The more of the period the need takes, the less is left for a rarer, longer delay; measure longer to see more of them.
 You choose: set [EMCMOT]SERVO_PERIOD in the INI yourself.
 
 Load                 Lost cycles  Sent at most  Moving  Estimated need  Period, 1/4 free
 No added load        none         69 us         65 %    162 us          217 us
 Memory               none         76 us         57 %    169 us          226 us
 Memory and graphics  1            75 us         55 %    168 us          224 us            load stopped at the first lost cycle
+
+Round trip up to 93 us, the same for every load. Estimated need: sent at most plus the round trip; period: the need with a quarter of the period free.
+Why the table estimates more than 125 us where no cycle was lost: it adds the latest send time and the longest round trip as if they came in the same cycle, and keeps a quarter free. They did not meet in this run, and seldom do: what counts is that no cycle was lost. The more of the period the need takes, the less is left for a rarer, longer delay; measure longer to see more of them.
 ```
 
 The window shows the same as a table, lost cycles in red and none in green.

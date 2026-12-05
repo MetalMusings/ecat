@@ -180,6 +180,11 @@ class Shots:
             for _ in range(2):
                 page.measured(rtcheck.Run.load_file(src))
             page.improve.setChecked(True)
+            # the servo period test on top: the plasma cutter at 125 us, 2026-12-05
+            import json
+            from ecatsetup import rtperiod
+            with open(os.path.join(ROOT, "tests", "data", "rt", "period-n100-125us.json")) as f:
+                page.show_period_run(rtperiod.PeriodRun.from_json(json.load(f)), saved_at="2026-12-05 19:34")
             w.show_tab(page)
             w.status("Measured")
             self.save(w, "gui-timing")

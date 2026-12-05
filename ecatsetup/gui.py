@@ -9531,6 +9531,8 @@ class HalPage(QWidget):
 
 # -- the computer's timing (the real-time check)
 
+PERIOD_CARD = "Does the servo period suit this computer?"
+MEASURE_CARD = "Why: measure the threads"
 RT_WAYS = [("attach", "Beside LinuxCNC that runs"), ("threads", "The threads only (halrun, no I/O)")]
 RT_LOADS = [("as-used", "As the computer is used"), ("rest", "At rest"), ("stress", "With load (stress-ng)"),
             ("heavy", "With heavy load (stress-ng, also the caches)")]
@@ -9667,20 +9669,21 @@ class TimingPage(QWidget):
         row.addWidget(self.save_report)
         lay.addLayout(row)
 
-        # the answer first, in words: is this computer fast enough
-        self.answer_card = Card("Is this computer fast enough?")
+        # the answer first: does the servo period suit this computer. "Fast enough" is always for a
+        # period, and a longer period is the plain cure for most of what makes a computer too slow, so
+        # the question is asked of the period (2026-12-05, the user). With ecat running, Measure here
+        # tests it beside LinuxCNC with load in steps (rtperiod); otherwise the threads' measurement
+        # below answers (timing_answer).
+        self.period_card = Card(
+            PERIOD_CARD,
+            "Whether cycles are lost at the servo period now, beside your running LinuxCNC with ecat. Best "
+            "with a program running and the tool off (torch off, spindle off); with no added load and with "
+            "the loads chosen below, and an estimate of the period each needs. If it does not suit, a longer "
+            "period is the simplest cure. Nothing is changed: you set the period in the INI yourself.")
+        self.answer_card = self.period_card
         self.answer = label("", wrap=True)
         self.answer.setTextFormat(Qt.RichText)
-        self.answer_card.add(self.answer)
-        lay.addWidget(self.answer_card)
-
-        # the fastest suitable servo period: beside the running LinuxCNC, with load added
-        self.period_card = Card(
-            "Fastest suitable servo period",
-            "Beside your running LinuxCNC, best with a program running and the tool off (torch off, "
-            "spindle off): whether cycles are lost at the servo period now with no added load and with the "
-            "loads chosen below, and an estimate of the period each needs. Nothing is changed: you set the "
-            "period in the INI yourself.")
+        self.period_card.add(self.answer)
         lrow = QHBoxLayout()
         self.period_memory = QCheckBox("Memory load")
         self.period_memory.setToolTip("stress-ng --stream on the CPUs that are not isolated, for one step.")
@@ -9722,6 +9725,7 @@ class TimingPage(QWidget):
         self.period_table = table(list(rtperiod_head()) + ["Note"], stretch=len(rtperiod_head()))
         self.period_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.period_table.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.period_table.setWordWrap(False)
         rl.addWidget(self.period_table)
         self.period_notes = label("", "hint", wrap=True)
         self.period_notes.setTextInteractionFlags(Qt.TextSelectableByMouse)
@@ -9779,8 +9783,11 @@ class TimingPage(QWidget):
         lay.addWidget(self.step_card)
 
         # measure
-        self.measure_card = Card("Measure", "How late the real-time threads start, every cycle, "
-                                 "and what comes with the late ones.")
+        self.measure_card = Card(MEASURE_CARD,
+                                 "How late the real-time threads start, every cycle, and what comes with the "
+                                 "late ones. For when the period does not suit and a longer one does not help, "
+                                 "to keep a short period, or for I/O other than ecat (Mesa, a parallel port); "
+                                 "the findings below say what to change.")
         form = QFormLayout()
         self.way = QuietCombo()
         for key, text in RT_WAYS:
@@ -9921,6 +9928,9 @@ class TimingPage(QWidget):
         lay.addStretch(1)
         self.finding_views = []
         self.show_bound()
+        self.show_last_period_run()
+        if not self.period_result.isVisibleTo(self):
+            self.show_answer(None)
 
     # -- showing
 
@@ -10075,7 +10085,7 @@ class TimingPage(QWidget):
         from html import escape
         from . import rtcheck
         from .rtcheck import period_text
-        self.answer.setText(timing_answer(latest))
+        self.show_answer(latest)
         if latest is None:
             self.summary.hide()
             return
@@ -10256,7 +10266,7 @@ class TimingPage(QWidget):
             (self.period_progress if self.period_running else self.progress).setText("Stopping...")
 
     def measure_period(self):
-        """The fastest suitable servo period (rtperiod), beside the running LinuxCNC."""
+        """Does the servo period suit (rtperiod), beside the running LinuxCNC."""
         import threading
         from . import rtperiod
         if self.worker is not None:
@@ -10292,7 +10302,20 @@ class TimingPage(QWidget):
         self.period_result.show()
         self.refresh()
 
-    def show_period_run(self, run):
+    def show_answer(self, latest=None):
+        """The top card's line from the threads' measurement, when there is no period test to show."""
+        if self.period_result.isVisibleTo(self):
+            self.answer.hide()
+            return
+        self.answer.setText(("From the threads' measurement (<i>%s</i>, below): " % MEASURE_CARD
+                             + timing_answer(latest)) if latest is not None else
+                            "Not measured yet. With LinuxCNC and ecat running, <b>Measure</b> here tests the "
+                            "servo period; <b>Measure</b> under <i>%s</i> times the threads, also without "
+                            "LinuxCNC or with other I/O. Both only read: they change nothing on this "
+                            "computer." % MEASURE_CARD)
+        self.answer.show()
+
+    def show_period_run(self, run, saved_at=None):
         """A run in the card: its verdict, a row per load (lost cycles red, none green), the notes."""
         from . import rtperiod
         if not any(s.seconds for s in run.steps):
@@ -10316,7 +10339,20 @@ class TimingPage(QWidget):
         t.setFixedHeight(t.horizontalHeader().height() + sum(t.rowHeight(r) for r in range(len(rows)))
                          + 2 * t.frameWidth())
         t.show()
-        self.period_notes.setText("\n".join(run.notes_lines()))
+        notes = run.notes_lines()
+        if saved_at:
+            notes.append("Measured %s at %.0f us; Measure again after a change." % (saved_at, run.period_us))
+        self.period_notes.setText("\n".join(notes))
+        self.period_result.show()
+        self.answer.hide()
+
+    def show_last_period_run(self):
+        """The latest saved period test, so that the answer stays after the window is closed."""
+        from . import rtperiod
+        last = rtperiod.latest()
+        if last is not None:
+            run, when = last
+            self.show_period_run(run, saved_at=when)
 
     def period_failed(self, text):
         self.worker = None

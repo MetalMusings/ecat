@@ -3855,6 +3855,44 @@ class TestTimingPage(WindowBase):
         run.bus = {"wc_bad": 3, "wc_bad_per_s": 0.1}
         self.assertIn("Not reliably", gui.timing_answer(run))
 
+    def test_the_period_answers_first(self):
+        from ecatsetup import rtcheck, rtperiod
+        w = self.window()
+        tp = self.page(w)
+        # one card on top asks it of the period; the threads' measurement is the diagnosis below
+        self.assertIs(tp.answer_card, tp.period_card)
+        self.assertEqual(tp.period_card.name, "Does the servo period suit this computer?")
+        self.assertEqual(tp.measure_card.name, "Why: measure the threads")
+        # nothing measured: says what each Measure does
+        if not tp.period_result.isVisibleTo(tp):
+            self.assertIn("Not measured yet", tp.answer.text())
+        # a threads' run only: the answer comes from it, named as such
+        tp.period_result.hide()
+        run = mock.Mock()
+        b = mock.Mock(share_left=0.8, period=125000, thread="servo-thread")
+        run.budgets.return_value = [b]
+        run.bus = None
+        tp.show_answer(run)
+        self.assertTrue(tp.answer.isVisibleTo(tp))
+        self.assertIn("From the threads' measurement", tp.answer.text())
+        self.assertIn("<b>Yes.</b>", tp.answer.text())
+        # a period test replaces it, also one saved before (its time is said)
+        prun = rtperiod.PeriodRun(125)
+        st = rtperiod.Step("rest")
+        st.send_max_us, st.seconds, st.moving = 69, 60, 0.6
+        prun.steps.append(st)
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(rtperiod, "save_dir", return_value=d):
+                prun.started = 1764959678       # 2025-12-05, local time
+                rtperiod.save(prun)
+                tp.show_last_period_run()
+        self.assertTrue(tp.period_result.isVisibleTo(tp))
+        self.assertFalse(tp.answer.isVisibleTo(tp))
+        self.assertIn("125 us suits", tp.period_verdict.text())
+        self.assertRegex(tp.period_notes.text(), r"Measured \d{4}-\d\d-\d\d \d\d:\d\d at 125 us")
+        tp.show_answer(run)
+        self.assertFalse(tp.answer.isVisibleTo(tp))
+
     def test_fastest_period_card(self):
         from ecatsetup import rtcheck, rtperiod
         w = self.window()
@@ -3909,7 +3947,7 @@ class TestTimingPage(WindowBase):
             self.assertEqual(t.item(0, 1).foreground().color(), gui.GREEN)
             self.assertEqual(t.item(2, 6).text(), "load stopped at the first lost cycle")
             self.assertIn("glxgears", t.item(2, 0).toolTip())
-            self.assertIn("the lost cycles are what decides", tp.period_notes.text())
+            self.assertIn("Estimated need: sent at most plus the round trip", tp.period_notes.text())
             self.assertIn("Saved in /x/r.txt", tp.period_notes.text())
             # a failure is shown on the card's own line
             with mock.patch.object(rtperiod, "measure", return_value=run), mock.patch.object(gui, "Worker", FakeWorker):

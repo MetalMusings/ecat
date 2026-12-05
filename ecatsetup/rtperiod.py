@@ -1,4 +1,4 @@
-"""The fastest suitable servo period, measured beside a running LinuxCNC.
+"""Does the servo period suit this computer: measured beside a running LinuxCNC.
 
 A frame is lost when it comes back after the next cycle's read: when the
 time the servo thread sends it (ecat's send-offset, from the nominal start
@@ -184,14 +184,6 @@ class PeriodRun:
             if e is not None and e < p:
                 out.append("A shorter period may suit as well: about %d us (an estimate); set it and measure "
                            "again." % e)
-        over = [s for s in self.steps if s.verdict() == "holds" and (self.estimate(s) or 0) > p]
-        if over:
-            s0 = over[0]
-            out.append("Why the table estimates more than %.0f us where no cycle was lost: it adds the latest send "
-                       "time (%.0f us) and the longest round trip (%.0f us) as if they came in the same cycle, and "
-                       "keeps a quarter free. They did not meet in this run, and seldom do: what counts is that no "
-                       "cycle was lost. The more of the period the need takes, the less is left for a rarer, longer "
-                       "delay; measure longer to see more of them." % (p, s0.send_max_us, self.rtt_us()[0]))
         out.append("You choose: set [EMCMOT]SERVO_PERIOD in the INI yourself.")
         return out
 
@@ -220,9 +212,18 @@ class PeriodRun:
         """The lines under the table: the round trip and the estimate, standing still, notes."""
         rtt, measured = self.rtt_us()
         out = ["Round trip up to %.0f us%s, the same for every load. Estimated need: sent at most plus the "
-               "round trip; period: the need with a quarter of the period free. Both on the safe side, as the "
-               "two longest seldom come in the same cycle: the lost cycles are what decides." % (
+               "round trip; period: the need with a quarter of the period free." % (
                    rtt, "" if measured else " (assumed: the master could not measure it)")]
+        over = [s for s in self.steps if s.verdict() == "holds" and (self.estimate(s) or 0) > self.period_us]
+        if over:
+            out.append("Why the table estimates more than %.0f us where no cycle was lost: it adds the latest send "
+                       "time and the longest round trip as if they came in the same cycle, and keeps a quarter "
+                       "free. They did not meet in this run, and seldom do: what counts is that no cycle was lost. "
+                       "The more of the period the need takes, the less is left for a rarer, longer delay; measure "
+                       "longer to see more of them." % self.period_us)
+        else:
+            out.append("Both on the safe side, as the two longest seldom come in the same cycle: the lost cycles "
+                       "are what decides.")
         if self.moving() < MOVING_ENOUGH:
             out.append("Measured mostly standing still: LinuxCNC's planner had little to do, so the send times "
                        "are too short. Measure again with a program running (tool off).")
@@ -275,6 +276,25 @@ def save(run, d=None):
     with open(base + ".txt", "w") as f:
         f.write(run.text() + "\n")
     return base + ".json"
+
+
+def latest(d=None):
+    """The newest saved run and when it was made ("2026-12-05 19:34"), or None."""
+    import json
+    d = d or save_dir()
+    try:
+        names = sorted(n for n in os.listdir(d) if n.endswith(".json"))
+    except OSError:
+        return None
+    for name in reversed(names):
+        try:
+            with open(os.path.join(d, name)) as f:
+                run = PeriodRun.from_json(json.load(f))
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        stamp = name[:-5]
+        return run, "%s %s:%s" % (stamp[:10], stamp[11:13], stamp[13:15])
+    return None
 
 
 class Hal:

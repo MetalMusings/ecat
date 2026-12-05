@@ -816,7 +816,7 @@ ecatsetup --gui ethercat.yaml --ini <machine>.ini --esi <ESI folder>
   the cycles lost with no added load, memory load and memory and graphics
   load (`--rt-seconds` each), with estimates of a longer or a shorter period
   from the latest send time and the frames' round trip
-  ([The fastest suitable servo period](ecatsetup.md#the-fastest-suitable-servo-period)).
+  ([Does the servo period suit this computer?](ecatsetup.md#does-the-servo-period-suit-this-computer)).
   The rules are data, in `ecatsetup/rtrules/*.yaml`;
   your own go in `~/.config/ecatsetup/rtrules/` (a rule with the same `id`
   replaces the shipped one; the format is at the top of `rtrules.py`).

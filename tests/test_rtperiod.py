@@ -1,4 +1,4 @@
-"""The fastest suitable servo period (ecatsetup/rtperiod.py): the verdict, and
+"""Does the servo period suit (ecatsetup/rtperiod.py): the verdict, and
 the measurement against a fake HAL, fake loads and a fake clock."""
 
 import os
@@ -145,11 +145,13 @@ class TestVerdict(unittest.TestCase):
         self.assertNotIn("shorter period may suit", text)     # 71 + 89 with a quarter free is over 125
         # the estimates are on the safe side: 214 us with no added load, where 125 held
         self.assertEqual([(r["need_us"], r["estimate_us"]) for r in run.rows()], [(160, 214), (162, 216), (180, 240)])
-        self.assertIn("the two longest seldom come in the same cycle: the lost cycles are what decides", text)
         self.assertIn("Why the table estimates more than 125 us where no cycle was lost: it adds the latest send "
-                      "time (71 us) and the longest round trip (89 us)", text)
+                      "time and the longest round trip as if they came in the same cycle", text)
+        self.assertIn("Why the table", run.notes_lines()[1])      # under the table, not in the verdict
+        self.assertNotIn("Why the table", "\n".join(run.verdict_lines()))
         # where the estimate is under the period, nothing to explain
         self.assertNotIn("Why the table", self.run_of(1000, rest=(60, 0)).text())
+        self.assertIn("the lost cycles are what decides", self.run_of(1000, rest=(60, 0)).text())
 
     def test_a_browser_loses_cycles(self):
         run = self.run_of(125, rest=(71, 0), memory=(73, 0), graphics=(118, 2))
@@ -289,6 +291,20 @@ class TestMeasure(unittest.TestCase):
         self.assertEqual(run.steps, [])
         self.assertIn("stopped before the end", run.notes)
         self.assertEqual(run.text(), "Nothing measured.")
+
+    def test_latest(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIsNone(rtperiod.latest(d))
+            self.assertIsNone(rtperiod.latest(os.path.join(d, "none")))
+            for t, period in ((1000, 250), (2000, 125)):
+                run = rtperiod.PeriodRun(period)
+                run.started = t
+                rtperiod.save(run, d)
+            with open(os.path.join(d, "9999-12-31_235959.json"), "w") as f:
+                f.write("not json")          # a broken newest file: the one before it
+            run, when = rtperiod.latest(d)
+            self.assertEqual(run.period_us, 125)
+            self.assertRegex(when, r"^19\d\d-\d\d-\d\d \d\d:\d\d$")
 
     def test_stopped_during_a_step(self):
         hal = FakeHal({"rest": 20, "memory": 30, "graphics": 35})

@@ -229,7 +229,7 @@
   action:
     kind: advice
     text: >
-      Measure what it costs: Fastest suitable servo period (Timing tab, or
+      Measure what it costs: the servo period test at the top of the Timing tab (or
       ecatsetup --fastest-period) beside the running LinuxCNC with a program
       running, and choose a servo period from it. Keep programs that move much
       data off the computer while the machine runs: that is what helps. Where
@@ -240,7 +240,7 @@
       more and load the memory more. Where it has MBA, the other CPUs' memory
       bandwidth can be limited.
   effect: Nothing changes; this explains a long servo cycle under memory load.
-  check: The fastest suitable servo period with memory load.
+  check: The servo period test with memory and graphics load.
   source:
     - text: "The kernel's documentation: User Interface for Resource Control feature (resctrl: CAT, CDP, MBA)"
       url: https://docs.kernel.org/filesystems/resctrl.html
