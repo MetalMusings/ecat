@@ -1604,8 +1604,13 @@ counting one datagram skipped and two unmatched, none lost. What it was:
   machine moving: motion and the S-curve planner take 30-40 us of it): standing still, `stress-ng`
   at 20 GB/s gave none.
 - Not SMIs (0 in 20 minutes), not the CPU frequency, not the S-curve's own work, not x11vnc, not
-  compositing. Splitting the L2 cache (Intel CAT, 4 of 16 ways for the real-time CPU) did not help.
-  An isolated CPU still shares the caches and the memory controller with the others and the
+  compositing. Splitting the L2 cache (Intel CAT) made it worse: with 4 of 16 ways for the
+  real-time CPU 77 lost cycles in 3 minutes, with 8 of 16 13, against 2 without (2026-12-05).
+  The real-time CPU then has less cache, and the other CPUs miss more and load the memory more.
+  Keeping the servo thread's memory warm from a SCHED_IDLE thread on the same CPU (reading it,
+  or `prefetcht2`) also made it worse: it adds traffic of its own. Not eviction, then, but a
+  busy memory path; only less traffic at the source helped (LinuxCNC's window minimised, the
+  browser closed, the graphics held at 300 MHz). An isolated CPU still shares the caches and the memory controller with the others and the
   integrated graphics; the N100 has no way to limit that (no L3 CAT, no MBA). It is near the worst
   case: four small cores sharing one 2 MB L2. Other processors should see less of it; not measured.
 
