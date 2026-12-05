@@ -4377,9 +4377,13 @@ to 0 at the start of each load), the lost cycles and how much of the time the
 machine moved:
 
 1. no added load;
-2. memory load: `stress-ng --stream` on the CPUs that are not isolated;
-3. memory and graphics load: the same with `glxgears` full screen (skipped
-   without a screen or without the `mesa-utils` package).
+2. memory load: `stress-ng --stream` on the CPUs that are not isolated
+   (*Memory load*; can be left out);
+3. memory and graphics load: the same with `glxgears`, whose spinning gears
+   **cover the whole screen** for the step and close by itself at its end or
+   at the first lost cycle (*Memory and graphics load*; can be left out;
+   skipped without a screen or without the `mesa-utils` package). It is
+   harder than a browser with moving pages, on purpose.
 
 What decides is whether cycles are lost at the period LinuxCNC runs now.
 With no added load and no lost cycle, the period suits a computer that only
@@ -4390,17 +4394,25 @@ period. A result on the plasma cutter (N100, 125 us):
 
 ```
 125 us suits when this computer runs only LinuxCNC while the machine works: no cycle was lost with no added load.
-With memory and graphics load (stress-ng stream, glxgears), cycles were lost at 125 us: if other programs load the memory or draw much on the screen while the machine works (a browser with moving pages, video), use a longer period, about 241 us (an estimate), and measure again there; or keep such programs off the computer then.
+With memory and graphics load (stress-ng stream, glxgears), cycles were lost at 125 us: if other programs load the memory or draw much on the screen while the machine works (a browser with moving pages, video), use a longer period, about 224 us (an estimate), and measure again there; or keep such programs off the computer then.
 You choose: set [EMCMOT]SERVO_PERIOD in the INI yourself.
-Frames sent up to 91 us into the cycle, round trip up to 89 us: together 180 us of the 125 (the two longest seldom come in the same cycle).
+
+Load                 Lost cycles  Sent at most  Moving  Estimated need  Period, 1/4 free
+No added load        none         69 us         65 %    162 us          217 us
+Memory               none         76 us         57 %    169 us          226 us
+Memory and graphics  1            75 us         55 %    168 us          224 us            load stopped at the first lost cycle
 ```
 
+The window shows the same as a table, lost cycles in red and none in green.
+
 The frames' round trip is measured too, its longest (the master 1.8 or
-newer; otherwise 40 us is assumed and the result says so). The estimates (a
-longer period where cycles were lost, or a shorter one where there is room)
-are the latest send time plus the longest round trip with a quarter of the
-period free. They are on the safe side, as the two longest seldom come in the
-same cycle: set the period and measure again there.
+newer; otherwise 40 us is assumed and the result says so). Per load, the
+*estimated need* is the latest send time plus the longest round trip, and the
+*period* the need with a quarter of the period free; the sentences above the
+table use them for a longer period where cycles were lost, or a shorter one
+where there is room. They are on the safe side, as the two longest seldom come
+in the same cycle (above: 125 us held with no added load where the estimate
+says 217 us): set the period and measure again there.
 
 Nothing is changed: you choose the period and set it in the INI yourself.
 The load is stopped at the first lost cycle, so that it does not stop a

@@ -43,6 +43,8 @@ POLL_S = 0.5
 STEPS = ("rest", "memory", "graphics")
 STEP_TEXT = {"rest": "no added load", "memory": "memory load (stress-ng stream)",
              "graphics": "memory and graphics load (stress-ng stream, glxgears)"}
+STEP_SHORT = {"rest": "No added load", "memory": "Memory", "graphics": "Memory and graphics"}
+TABLE_HEAD = ("Load", "Lost cycles", "Sent at most", "Moving", "Estimated need", "Period, 1/4 free")
 MOVING_ENOUGH = 0.5      # a step measured with the machine moving less is weak
 
 
@@ -154,11 +156,9 @@ class PeriodRun:
         done = [s for s in self.steps if s.seconds]
         return sum(s.moving * s.seconds for s in done) / sum(s.seconds for s in done) if done else 0.0
 
-    def text(self):
-        if not any(s.seconds for s in self.steps):
-            return "Nothing measured."
+    def verdict_lines(self):
+        """What the run says, in sentences (without the table of the steps)."""
         p = self.period_us
-        rtt, measured = self.rtt_us()
         out = []
         suits = self.suits()
         if suits:
@@ -185,28 +185,59 @@ class PeriodRun:
                 out.append("A shorter period may suit as well: about %d us (an estimate); set it and measure "
                            "again." % e)
         out.append("You choose: set [EMCMOT]SERVO_PERIOD in the INI yourself.")
-        need = self.need_us()
-        out.append("Frames sent up to %.0f us into the cycle, round trip up to %.0f us%s: together %.0f us of "
-                   "the %.0f (the two longest seldom come in the same cycle)." % (
-                       need - rtt, rtt, "" if measured else " (assumed: the master could not measure it)",
-                       need, p))
+        return out
+
+    def rows(self):
+        """One row per step: {"name", "load", "lost", "verdict", "send_us", "moving_pct", "need_us",
+        "estimate_us", "note"}; the numbers None where not measured."""
+        out = []
         for s in self.steps:
             v = s.verdict()
+            row = {"name": s.name, "load": STEP_SHORT[s.name], "verdict": v, "send_us": s.send_max_us,
+                   "moving_pct": round(100 * s.moving) if s.seconds else None,
+                   "need_us": self.need_us(s) if v != "skipped" else None,
+                   "estimate_us": self.estimate(s) if v != "skipped" else None, "note": ""}
             if v == "skipped":
-                out.append("  %s: not measured: %s" % (STEP_TEXT[s.name], s.skipped))
-                continue
-            out.append("  %s, %.0f s: %s; sent at most %s us, the machine moving %.0f %% of the time%s" % (
-                STEP_TEXT[s.name], s.seconds,
-                {"holds": "no lost cycle", "unfinished": "not to its end, no lost cycle"}.get(
-                    v, "%d lost cycle%s" % (s.misses, "" if s.misses == 1 else "s")),
-                "%.0f" % s.send_max_us if s.send_max_us is not None else "-", 100 * s.moving,
-                "; the load was stopped: %s" % s.stopped if s.stopped else ""))
+                row["lost"], row["note"] = "not measured", s.skipped
+            elif v == "unfinished":
+                row["lost"] = "none (not to its end)"
+            else:
+                row["lost"] = str(s.misses) if s.misses else "none"
+            if s.stopped:
+                row["note"] = "load stopped " + s.stopped
+            out.append(row)
+        return out
+
+    def notes_lines(self):
+        """The lines under the table: the round trip and the estimate, standing still, notes."""
+        rtt, measured = self.rtt_us()
+        out = ["Round trip up to %.0f us%s, the same for every load. Estimated need: sent at most plus the "
+               "round trip; period: the need with a quarter of the period free. Both on the safe side, as the "
+               "two longest seldom come in the same cycle: the lost cycles are what decides." % (
+                   rtt, "" if measured else " (assumed: the master could not measure it)")]
         if self.moving() < MOVING_ENOUGH:
             out.append("Measured mostly standing still: LinuxCNC's planner had little to do, so the send times "
                        "are too short. Measure again with a program running (tool off).")
-        for n in self.notes:
-            out.append("Note: " + n)
-        return "\n".join(out)
+        out += ["Note: " + n for n in self.notes]
+        return out
+
+    def table_lines(self):
+        head = TABLE_HEAD + ("",)
+        rows = [tuple(cells) + (r["note"],) for r, cells in zip(self.rows(), self.table_cells())]
+        widths = [max(len(x[c]) for x in [head] + rows) for c in range(len(head))]
+        return ["  ".join(x[c].ljust(widths[c]) for c in range(len(head))).rstrip() for x in [head] + rows]
+
+    def table_cells(self):
+        """The rows as the table shows them (TABLE_HEAD's columns), text."""
+        def us(v):
+            return "-" if v is None else "%.0f us" % v
+        return [[r["load"], r["lost"], us(r["send_us"]), "-" if r["moving_pct"] is None else "%d %%" % r["moving_pct"],
+                 us(r["need_us"]), us(r["estimate_us"])] for r in self.rows()]
+
+    def text(self):
+        if not any(s.seconds for s in self.steps):
+            return "Nothing measured."
+        return "\n".join(self.verdict_lines() + [""] + self.table_lines() + [""] + self.notes_lines())
 
     def to_json(self):
         return {"period_us": self.period_us, "steps": [s.to_json() for s in self.steps], "rtt": self.rtt,
@@ -346,9 +377,11 @@ def measure(seconds=60, progress=print, cancel=None, steps=STEPS, hal=None, load
                         st.stopped = "at the first lost cycle"
                         stop_load(procs)
                         procs = []
-                    progress("%s: %.0f of %d s, sent at most %s us, %d lost cycles" % (
+                    progress("%s: %.0f of %d s, sent at most %s us, %d lost cycles%s" % (
                         STEP_TEXT[name], min(clock() - t0, seconds), seconds,
-                        "%.0f" % smax if smax is not None else "-", misses))
+                        "%.0f" % smax if smax is not None else "-", misses,
+                        "; glxgears covers the screen and closes by itself" if name == "graphics" and procs
+                        else ""))
             finally:
                 stop_load(procs)
             st.seconds = min(clock() - t0, seconds)

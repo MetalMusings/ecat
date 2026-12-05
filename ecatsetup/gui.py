@@ -993,6 +993,11 @@ def table(columns, stretch=None):
     return t
 
 
+def rtperiod_head():
+    from . import rtperiod
+    return rtperiod.TABLE_HEAD
+
+
 def item(text, editable=False, tip=None, colour=None, font=None):
     it = QTableWidgetItem("" if text is None else str(text))
     if not editable:
@@ -9673,9 +9678,22 @@ class TimingPage(QWidget):
         self.period_card = Card(
             "Fastest suitable servo period",
             "Beside your running LinuxCNC, best with a program running and the tool off (torch off, "
-            "spindle off): whether cycles are lost at the servo period now with no added load, with memory "
-            "load and with memory and graphics load, and estimates of a longer or shorter period. Nothing "
-            "is changed: you set the period in the INI yourself.")
+            "spindle off): whether cycles are lost at the servo period now with no added load and with the "
+            "loads chosen below, and an estimate of the period each needs. Nothing is changed: you set the "
+            "period in the INI yourself.")
+        lrow = QHBoxLayout()
+        self.period_memory = QCheckBox("Memory load")
+        self.period_memory.setToolTip("stress-ng --stream on the CPUs that are not isolated, for one step.")
+        self.period_graphics = QCheckBox("Memory and graphics load: glxgears covers the whole screen")
+        self.period_graphics.setToolTip(
+            "For one step a window with spinning gears (glxgears) covers the whole screen, with stress-ng "
+            "beside it; it closes by itself at the end of the step or at the first lost cycle. Like a browser "
+            "with moving pages, but harder. Needs the package mesa-utils.")
+        for c in (self.period_memory, self.period_graphics):
+            c.setChecked(True)
+            lrow.addWidget(c)
+        lrow.addStretch(1)
+        self.period_card.add(lrow)
         prow = QHBoxLayout()
         self.period_length = QuietCombo()
         for secs, text in ((30, "30 s per load"), (60, "1 minute per load"), (120, "2 minutes per load")):
@@ -9694,9 +9712,20 @@ class TimingPage(QWidget):
         self.period_progress = label("", "hint", wrap=True)
         prow.addWidget(self.period_progress, 1)
         self.period_card.add(prow)
-        self.period_result = label("", wrap=True)
-        self.period_result.setFont(mono())
-        self.period_result.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        # the result: what it says, a row per load, and how to read the estimates
+        self.period_result = QWidget()
+        rl = QVBoxLayout(self.period_result)
+        rl.setContentsMargins(0, 0, 0, 0)
+        self.period_verdict = label("", wrap=True)
+        self.period_verdict.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        rl.addWidget(self.period_verdict)
+        self.period_table = table(list(rtperiod_head()) + ["Note"], stretch=len(rtperiod_head()))
+        self.period_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.period_table.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        rl.addWidget(self.period_table)
+        self.period_notes = label("", "hint", wrap=True)
+        self.period_notes.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        rl.addWidget(self.period_notes)
         self.period_result.hide()
         self.period_card.add(self.period_result)
         lay.addWidget(self.period_card)
@@ -9958,6 +9987,8 @@ class TimingPage(QWidget):
             "Start LinuxCNC first, best with a program running and the tool off.")
         self.period_stop.setEnabled(running and self.period_running)
         self.period_length.setEnabled(not running)
+        self.period_memory.setEnabled(not running)
+        self.period_graphics.setEnabled(not running)
         self.read_button.setEnabled(not running)
         on = self.improve.isChecked()
         set_pill(self.mode, "Improve" if on else "Look", "amber" if on else "grey")
@@ -10231,11 +10262,13 @@ class TimingPage(QWidget):
         if self.worker is not None:
             return
         secs = self.period_length.currentData()
+        steps = ("rest",) + (("memory",) if self.period_memory.isChecked() else ()) + (
+            ("graphics",) if self.period_graphics.isChecked() else ())
         self.cancel = threading.Event()
         cancel = self.cancel
 
         def work(progress):
-            return rtperiod.measure(secs, progress, cancel)
+            return rtperiod.measure(secs, progress, cancel, steps=steps)
         self.period_running = True
         self.worker = Worker(work, self)
         self.worker.progress.connect(self.period_progress.setText)
@@ -10250,14 +10283,40 @@ class TimingPage(QWidget):
         self.worker = None
         self.period_running = False
         self.period_progress.setText("Done.")
-        text = run.text()
+        self.show_period_run(run)
         try:
-            text += "\nSaved in " + rtperiod.save(run).replace(".json", ".txt")
+            saved = "Saved in " + rtperiod.save(run).replace(".json", ".txt")
         except OSError as e:
-            text += "\nNot saved: %s" % e
-        self.period_result.setText(text)
+            saved = "Not saved: %s" % e
+        self.period_notes.setText(self.period_notes.text() + "\n" + saved)
         self.period_result.show()
         self.refresh()
+
+    def show_period_run(self, run):
+        """A run in the card: its verdict, a row per load (lost cycles red, none green), the notes."""
+        from . import rtperiod
+        if not any(s.seconds for s in run.steps):
+            self.period_verdict.setText("Nothing measured.")
+            self.period_table.setRowCount(0)
+            self.period_table.hide()
+            self.period_notes.setText("\n".join(run.notes_lines()[1:]))
+            return
+        self.period_verdict.setText("\n".join(run.verdict_lines()))
+        t = self.period_table
+        rows = run.rows()
+        t.setRowCount(len(rows))
+        for r, (row, cells) in enumerate(zip(rows, run.table_cells())):
+            for c, text in enumerate(cells + [row["note"]]):
+                colour = None
+                if c == 1:
+                    colour = {"lost": RED, "holds": GREEN}.get(row["verdict"], GREY)
+                t.setItem(r, c, item(text, colour=colour,
+                                     tip=rtperiod.STEP_TEXT[row["name"]] if c == 0 else (row["note"] or None)))
+        t.resizeRowsToContents()
+        t.setFixedHeight(t.horizontalHeader().height() + sum(t.rowHeight(r) for r in range(len(rows)))
+                         + 2 * t.frameWidth())
+        t.show()
+        self.period_notes.setText("\n".join(run.notes_lines()))
 
     def period_failed(self, text):
         self.worker = None

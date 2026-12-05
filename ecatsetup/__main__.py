@@ -198,6 +198,11 @@ def main(argv=None):
                          "the servo period now suits, by the cycles lost with no added load, memory load and "
                          "memory and graphics load, --rt-seconds each (default 60), with estimates of a longer "
                          "or shorter one; nothing is changed")
+    ap.add_argument("--no-memory-load", action="store_true",
+                    help="--fastest-period: leave out the step with memory load")
+    ap.add_argument("--no-graphics-load", action="store_true",
+                    help="--fastest-period: leave out the step with memory and graphics load (glxgears covers "
+                         "the whole screen for it)")
     ap.add_argument("--from-run", metavar="FILE", help="show a saved real-time check run")
     ap.add_argument("--response", metavar="FILE",
                     help="analyse a response recording (the Response card's samples file) again; "
@@ -468,10 +473,16 @@ def fastest_period(args):
     """--fastest-period: rtperiod.measure() beside the running HAL, printed."""
     from . import rtcheck, rtperiod
     secs = int(args.rt_seconds or 60)
+    steps = tuple(s for s in rtperiod.STEPS if not (s == "memory" and getattr(args, "no_memory_load", False))
+                  and not (s == "graphics" and getattr(args, "no_graphics_load", False)))
     print("Measuring beside the running LinuxCNC: %d s with each of %s. Ctrl-C ends it." % (
-        secs, ", ".join(rtperiod.STEP_TEXT[s] for s in rtperiod.STEPS)))
+        secs, ", ".join(rtperiod.STEP_TEXT[s] for s in steps)))
+    if "graphics" in steps:
+        print("In the last step glxgears covers the whole screen; it closes by itself (--no-graphics-load "
+              "leaves it out).")
     try:
-        run = rtperiod.measure(secs, progress=lambda t: print("\r" + t + "\033[K", end="", flush=True))
+        run = rtperiod.measure(secs, progress=lambda t: print("\r" + t + "\033[K", end="", flush=True),
+                               steps=steps)
     except rtcheck.RtError as e:
         print("Cannot measure: %s" % e)
         return 1

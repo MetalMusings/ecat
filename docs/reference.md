@@ -727,7 +727,7 @@ ecatsetup --from-capture ecat-capture-<time>.tar.gz --diagnose
 ecatsetup --rt-check <machine>.ini [--rt-seconds 900] [--rt-load stress] [--rt-twice] [--rt-root] [--rt-roundtrip]
 ecatsetup --rt-check <machine>.ini --improve [--rt-report report.md]
 ecatsetup --rt-todo [todo.md]
-ecatsetup --fastest-period [--rt-seconds 60]
+ecatsetup --fastest-period [--rt-seconds 60] [--no-memory-load] [--no-graphics-load]
 ecatsetup --from-run ~/.local/state/ecatsetup/rt-runs/<file>.json
 ecatsetup --apply ethercat.yaml --ini <machine>.ini
 ecatsetup --gui ethercat.yaml --ini <machine>.ini --esi <ESI folder>

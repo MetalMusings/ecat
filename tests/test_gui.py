@@ -3869,27 +3869,48 @@ class TestTimingPage(WindowBase):
             tp.refresh()
             self.assertTrue(tp.period_button.isEnabled())
             run = rtperiod.PeriodRun(125)
-            st = rtperiod.Step("memory")
-            st.send_max_us, st.seconds, st.moving = 98, 60, 1.0
-            run.steps.append(st)
+            for name, send, misses in (("rest", 69, 0), ("memory", 76, 0), ("graphics", 75, 1)):
+                st = rtperiod.Step(name)
+                st.send_max_us, st.misses, st.seconds, st.moving = send, misses, 60, 0.6
+                run.steps.append(st)
+            run.steps[2].stopped = "at the first lost cycle"
             asked = []
-            with mock.patch.object(rtperiod, "measure", side_effect=lambda *a: asked.append(a) or run), \
+            with mock.patch.object(rtperiod, "measure", side_effect=lambda *a, **k: asked.append((a, k)) or run), \
                     mock.patch.object(gui, "Worker", FakeWorker):
                 tp.period_length.setCurrentIndex(0)
+                # glxgears covers the screen: it says so, and both loads can be left out
+                self.assertIn("covers the whole screen", tp.period_graphics.text())
+                self.assertTrue(tp.period_memory.isChecked() and tp.period_graphics.isChecked())
+                tp.period_memory.setChecked(False)
                 tp.measure_period()
                 # while it runs: the card's Stop, nothing else to start
                 self.assertTrue(tp.period_running)
                 self.assertTrue(tp.period_stop.isEnabled())
                 self.assertFalse(tp.measure_button.isEnabled())
+                self.assertFalse(tp.period_graphics.isEnabled())
                 with mock.patch.object(rtperiod, "save", return_value="/x/r.json"):
                     tp.period_measured(tp.worker.result)
-            self.assertEqual(asked[0][0], 30)
+            self.assertEqual(asked[0][0][0], 30)
+            self.assertEqual(asked[0][1]["steps"], ("rest", "graphics"))
             self.assertIsNone(tp.worker)
             self.assertFalse(tp.period_running)
             self.assertTrue(tp.period_result.isVisibleTo(tp))
-            self.assertIn("Not decided: the step with no added load did not run to its end.",
-                          tp.period_result.text())
-            self.assertIn("Saved in /x/r.txt", tp.period_result.text())
+            self.assertIn("125 us suits when this computer runs only LinuxCNC", tp.period_verdict.text())
+            t = tp.period_table
+            self.assertEqual(t.rowCount(), 3)
+            self.assertEqual([t.horizontalHeaderItem(c).text() for c in range(t.columnCount())],
+                             ["Load", "Lost cycles", "Sent at most", "Moving", "Estimated need", "Period, 1/4 free",
+                              "Note"])
+            # no measured round trip: 40 us assumed; 69 + 40 = 109, a quarter free 146
+            self.assertEqual([t.item(0, c).text() for c in range(6)],
+                             ["No added load", "none", "69 us", "60 %", "109 us", "146 us"])
+            self.assertEqual(t.item(2, 1).text(), "1")
+            self.assertEqual(t.item(2, 1).foreground().color(), gui.RED)
+            self.assertEqual(t.item(0, 1).foreground().color(), gui.GREEN)
+            self.assertEqual(t.item(2, 6).text(), "load stopped at the first lost cycle")
+            self.assertIn("glxgears", t.item(2, 0).toolTip())
+            self.assertIn("the lost cycles are what decides", tp.period_notes.text())
+            self.assertIn("Saved in /x/r.txt", tp.period_notes.text())
             # a failure is shown on the card's own line
             with mock.patch.object(rtperiod, "measure", return_value=run), mock.patch.object(gui, "Worker", FakeWorker):
                 tp.measure_period()
