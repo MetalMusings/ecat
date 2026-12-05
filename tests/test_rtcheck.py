@@ -1117,6 +1117,50 @@ class TestRoundtrip(TestAttach):
         self.assertEqual(run.links, {"enp1s0": 1})
         self.assertIn("Network link lost during the run: enp1s0 1 time", run.text())
 
+    def test_linuxcnc_started_again_during_the_run(self):
+        # the old HAL counted 5 bad cycles, then LinuxCNC was started again:
+        # its new HAL has no probe and counters from zero. Measured until the
+        # stop, with the old HAL's counts, and the new HAL is left alone.
+        self.ecat_hal()
+        t0 = time.monotonic()
+        real_comps, real_bus = rtcheck.comps, rtcheck.bus_counters
+        seen = []           # bus readings during the run (the first is the start)
+
+        def comps(run=None):
+            # the restart comes after the old HAL's bad cycles were read once
+            c = real_comps(run)
+            if len(seen) > 1:
+                restarted.append(1)
+                return [x for x in c if x != "ecat_rtprobe"]
+            return c
+        restarted = []
+
+        def bus(text):
+            # the new HAL counts from zero again
+            b = real_bus(text)
+            seen.append(1)
+            if len(seen) > 1 and not restarted:
+                b["0"]["wc-bad-cycles"] = 5
+            return b
+        with mock.patch.object(rtcheck, "comps", comps), mock.patch.object(rtcheck, "bus_counters", bus):
+            run = rtcheck.measure_attach(6, inventory=rtcheck.Inventory(), progress=lambda t: None)
+        self.assertLess(time.monotonic() - t0, 5.5)
+        self.assertIsNotNone(run.hal_stopped)
+        self.assertEqual(run.bus["wc_bad"], 5)
+        self.assertIn("EtherCAT frames: 5 cycles with a wrong working counter", run.text())
+        self.assertIn("LinuxCNC (the HAL) stopped or started again after", run.text())
+        self.assertFalse(any(c.startswith(("delf", "unloadrt")) for c in self.cmds()))
+        self.assertEqual(rtcheck.Run.from_json(run.to_json()).hal_stopped, run.hal_stopped)
+
+    def test_counters_that_went_back(self):
+        old = {"0": {"wc-bad-cycles": 5, "frames-lost": 1, "turnaround-cycles": 3}}
+        self.assertFalse(rtcheck.counters_went_back(old, {"0": {"wc-bad-cycles": 6, "frames-lost": 1,
+                                                                "turnaround-cycles": 2}}))
+        self.assertTrue(rtcheck.counters_went_back(old, {"0": {"wc-bad-cycles": 0, "frames-lost": 1}}))
+        self.assertTrue(rtcheck.counters_went_back(old, {"0": {"wc-bad-cycles": 5, "frames-lost": 0}}))
+        self.assertTrue(rtcheck.counters_went_back(old, {}))
+        self.assertFalse(rtcheck.counters_went_back({}, {}))
+
     def test_not_asked_not_measured(self):
         self.ecat_hal()
         run = rtcheck.measure_attach(0.3, inventory=rtcheck.Inventory(), progress=lambda t: None)

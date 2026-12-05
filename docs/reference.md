@@ -772,7 +772,10 @@ ecatsetup --gui ethercat.yaml --ini <machine>.ini --esi <ESI folder>
   HAL module `ecat_rtprobe` put first into each thread and taken out again at
   the end; it only notes the time of each run, talks to nothing, and works
   beside a configuration's own `sampler` or `timedelta`); otherwise in `halrun` with the INI's threads alone
-  (`--rt-way threads|attach|inventory` chooses). It prints how late the
+  (`--rt-way threads|attach|inventory` chooses). If LinuxCNC stops or is
+  started again while it measures beside it, the measurement ends there and
+  says so: the figures and the EtherCAT counts are those of the LinuxCNC that
+  was measured, and the new one is left alone. It prints how late the
   threads started (the largest, and what 99.99 % of the cycles stay within),
   the cycles over 20, 50 and 100 us with what the length of the run can say
   ("none in 15 min: fewer than 12 per hour"), and the period's budget: what

@@ -1889,6 +1889,7 @@ class Run:
         self.bus = None             # bus_summary(), beside a HAL with ecat
         self.roundtrip = None       # roundtrip_stop() (or {"error": ...}), when asked for
         self.links = {}             # links_lost(): {card: times its link went down}
+        self.hal_stopped = None     # beside a HAL: s into the run when it stopped or started again
 
     def budgets(self):
         return [b for b in (budget(s, self.times) for s in self.stats) if b]
@@ -1957,6 +1958,7 @@ class Run:
                 "times_before": self.times_before, "rt_cpus": self.rt_cpus, "poll": self.poll,
                 "correlations": self.correlations, "rtla": self.rtla, "smi_measured": self.smi_measured,
                 "gpe_rates": self.gpe_rates, "bus": self.bus, "roundtrip": self.roundtrip, "links": self.links,
+                "hal_stopped": self.hal_stopped,
                 "summary": [s.summary() for s in self.stats],
                 "budgets": [b.to_json() for b in self.budgets()]}
 
@@ -1972,6 +1974,7 @@ class Run:
         r.bus = d.get("bus")
         r.roundtrip = d.get("roundtrip")
         r.links = d.get("links") or {}
+        r.hal_stopped = d.get("hal_stopped")
         return r
 
     def save(self, path=None):
@@ -2130,6 +2133,25 @@ def stop_rtla(run, p):
 
 RTLA_THRESHOLD_US = 50
 
+# beside a running HAL: how often the threads' longest runs are read, so that
+# a HAL that stops during the run still leaves its last values
+TIMES_EVERY = 5.0
+
+HAL_STOPPED = ("LinuxCNC (the HAL) stopped or started again after %s: measured until then; the counts are "
+               "those of the HAL that was measured")
+
+
+def counters_went_back(before, after):
+    """True when a bus counter is lower than before or ecat went away: a new
+    HAL (LinuxCNC started again) whose counters start from zero."""
+    for k, b in (before or {}).items():
+        a = (after or {}).get(k)
+        if a is None:
+            return True
+        if any(a.get(p, 0) < v for p, v in b.items() if p != "turnaround-cycles"):
+            return True
+    return False
+
 
 def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None, roundtrip=False):
     run.inventory = run.inventory or inventory()
@@ -2148,6 +2170,8 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None, ro
     def bus_now():
         return bus_counters(halcmd("show", "pin", "ecat.", check=False)) if run.way == "attach" else {}
     bus0 = bus_now()
+    bus_last = bus0
+    times_last, times_at = run.times_before, time.monotonic()
     links0 = link_counts()
     turns = []
     rt_on = False
@@ -2181,8 +2205,22 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None, ro
             if cancel is None:
                 time.sleep(max(0.0, min(1.0, seconds - (time.monotonic() - t0))))
             done = time.monotonic() - t0
-            if bus0:
-                turns.extend(v["turnaround-cycles"] for v in bus_now().values() if "turnaround-cycles" in v)
+            if run.way == "attach":
+                # LinuxCNC stopped or started again: its new HAL has no probe,
+                # and its counters start from zero; measured until here
+                gone = PROBE not in comps()
+                b = {} if gone or not bus0 else bus_now()
+                if gone or (bus0 and counters_went_back(bus_last, b)):
+                    run.hal_stopped = done
+                    break
+                if bus0:
+                    bus_last = b
+                    turns.extend(v["turnaround-cycles"] for v in b.values() if "turnaround-cycles" in v)
+                if time.monotonic() - times_at >= TIMES_EVERY:
+                    try:
+                        times_last, times_at = read_times(), time.monotonic()
+                    except RtError:
+                        pass
             s = rec.stats[-1].summary()
             progress("%3.0f %%  %s: %d cycles, late at most %.1f us" % (
                 100 * min(done, seconds) / seconds, rec.stats[-1].thread, s.get("cycles", 0),
@@ -2195,7 +2233,14 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None, ro
             except RoundtripError as e:
                 run.roundtrip = {"error": str(e)}
         stop_load(stress)
-        run.times = read_times()
+        if run.hal_stopped is None:
+            try:
+                run.times = read_times()
+            except RtError:
+                run.times = times_last
+        else:
+            run.times = times_last
+            run.notes.append(HAL_STOPPED % duration_text(run.hal_stopped))
         rec.stop()
         run.stats = rec.stats
         run.notes += rec.errors
@@ -2206,7 +2251,7 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None, ro
         run.gpe_rates = {g: (n - gpe0.get(g, 0)) / secs for g, n in gpe1.items()
                          if n > gpe0.get(g, 0) and secs > 0}
         if bus0:
-            run.bus = bus_summary(bus0, bus_now(), turns, secs)
+            run.bus = bus_summary(bus0, bus_last if run.hal_stopped is not None else bus_now(), turns, secs)
         run.links = links_lost(links0, link_counts())
 
 
@@ -2237,6 +2282,10 @@ def measure_attach(seconds, load="as-used", inventory=None, progress=print, root
                 raise RtError(probe_error(str(e)) if c.startswith("loadrt") else str(e))
             added.append(c)
         _measure(run, rec, threads, seconds, load, progress, folder, cancel, roundtrip)
+        if run.hal_stopped is not None:
+            # the HAL the probe was added to is gone; never touch a new one
+            added = []
+            return run
         grew = [t for t, d in run.times.items()
                 if (d.get("tmax_us") or 0) > ((run.times_before.get(t) or {}).get("tmax_us") or 0)]
         run.notes.append("the longest runs are counted since LinuxCNC started; %s" % (
