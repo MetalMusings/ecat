@@ -6257,12 +6257,18 @@ class MoveCard(Card):
         else:
             self.unsupported.setText("")
             if dt is None:
-                scale = drivetest.hal_scale(os.path.dirname(os.path.abspath(
-                    self.win.session.ini_path)) if self.win.session.ini_path else "",
-                    self.axis_name())
-                if scale:
-                    self.fields["scale"].setValue(scale)
-                    self.fields["scale"].setToolTip("From the configuration's HAL files")
+                j = next((x for x in integrate.joints(self.win.session.cfg)
+                          if x.get("slave") == self.axis_name() and x.get("scale")), None)
+                if j is not None:
+                    self.fields["scale"].setValue(float(j["scale"]))
+                    self.fields["scale"].setToolTip("The joint's scale ([JOINT_%d]SCALE)" % j["joint"])
+                else:
+                    scale = drivetest.hal_scale(os.path.dirname(os.path.abspath(
+                        self.win.session.ini_path)) if self.win.session.ini_path else "",
+                        self.axis_name())
+                    if scale:
+                        self.fields["scale"].setValue(scale)
+                        self.fields["scale"].setToolTip("From the configuration's HAL files")
         self.unsupported.setVisible(bool(self.unsupported.text()))
         self.win.test_page.show_limits(dt)
         if getattr(self.win.test_page, "response", None) is not None:
@@ -8325,7 +8331,8 @@ class JointRow(QWidget):
         self.scale.setFont(mono())
         self.scale.setMinimumWidth(160)
         self.scale.setToolTip("The drive's pos-scale: counts per machine unit (mm or degree), "
-                              "with . as the decimal point")
+                              "with . as the decimal point. Kept in the INI file as "
+                              "[JOINT_n]SCALE: a change there shows here")
         self.scale.editingFinished.connect(self.scale_edited)
         lay.addWidget(self.scale)
         self.value = 1.0          # the scale shown, as a number
@@ -9526,12 +9533,15 @@ class HalPage(QWidget):
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             return
         try:
-            s.save(dest)
+            # the plan writes the INI file, with the joints' scales
+            s.save(dest, write_ini=False, beside=True)
             written = integrate.apply(self.plan, overwrite_edited=True)
         except (OSError, ValueError) as e:
             QMessageBox.warning(self, TITLE, "Not all was written:\n%s" % e)
+            s.stamp()
             self.win.refresh(keep_page=True)
             return
+        s.stamp()
         self.win.status("Wrote %s" % ", ".join(os.path.basename(x) for x in [dest] + written))
         self.rows_for = None
         self.win.refresh(keep_page=True)
@@ -11076,6 +11086,12 @@ class MainWindow(QMainWindow):
         self.news_timer.setInterval(2000)
         self.news_timer.timeout.connect(self.check_news)
         self.news_timer.start()
+        # the configuration's files changed by someone else (an editor): read again
+        self.disk_timer = QTimer(self)
+        self.disk_timer.setInterval(2000)
+        self.disk_timer.timeout.connect(self.check_disk)
+        self.disk_timer.start()
+        self.disk_asking = False
         self.tabs.currentChanged.connect(
             lambda _: self.open_news() if self.tabs.currentWidget() is self.trouble_page
             else setattr(self.trouble_page, "new_since", None))     # seen: no longer bold
@@ -12366,6 +12382,12 @@ class MainWindow(QMainWindow):
         return self._save(path) if path else False
 
     def _save(self, path):
+        changed = [p for p in self.session.changed_on_disk() if p == path or p != self.session.path]
+        if changed and QMessageBox.warning(
+                self, TITLE, "%s changed on disk since EtherCAT Setup read it. Saving writes what "
+                "is shown here over it.\n\nSave anyway?" % ", ".join(os.path.basename(p) for p in changed),
+                QMessageBox.Save | QMessageBox.Cancel) != QMessageBox.Save:
+            return False
         existed = os.path.exists(path)
         folder = os.path.dirname(os.path.abspath(path))
         if not os.path.isdir(folder):
@@ -12389,6 +12411,40 @@ class MainWindow(QMainWindow):
         self.refresh(keep_page=True)
         return True
 
+    def check_disk(self):
+        """The YAML or the INI file changed on disk (edited by hand): read them
+        again. With changes here not saved, ask first; Keep mine asks no more
+        until the files change again."""
+        s = self.session
+        if self.disk_asking or self.busy or self.test is not None or QApplication.activeModalWidget():
+            return
+        changed = s.changed_on_disk()
+        if not changed:
+            return
+        names = ", ".join(os.path.basename(p) for p in changed)
+        if s.dirty:
+            self.disk_asking = True
+            try:
+                r = QMessageBox.question(
+                    self, TITLE, "%s changed on disk (edited outside EtherCAT Setup).\n\nRead it "
+                    "again? What was changed here and not saved is dropped. Keep mine keeps what "
+                    "is shown here; saving then writes it over the file." % names,
+                    QMessageBox.Yes | QMessageBox.No)
+            finally:
+                self.disk_asking = False
+            if r != QMessageBox.Yes:
+                s.stamp()
+                self.status("Kept what is shown here; %s on disk differs" % names)
+                return
+        try:
+            s.reload()
+        except Exception as e:      # a half-written file: try again at the next tick
+            self.status("%s changed on disk and cannot be read yet: %s" % (names, e))
+            return
+        self.check()
+        self.refresh(keep_page=True)
+        self.status("%s changed on disk: read again" % names)
+
     def choose_ini(self):
         path, _ = QFileDialog.getOpenFileName(self, "The machine's INI file", self.start_dir(),
                                               "LinuxCNC INI (*.ini);;All files (*)")
@@ -12411,6 +12467,7 @@ class MainWindow(QMainWindow):
         self.session.period_from_ini = period is not None
         if period is not None:
             self.session.period = period
+        self.session.use_ini_scales()
         self.refresh(keep_page=True)
         self.bus_page.master.show_config()
         self.open_ini_config()

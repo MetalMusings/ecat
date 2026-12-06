@@ -1469,8 +1469,11 @@ Safety comes in layers, so that no single one has to be perfect:
    it as *Last stop* until another stop comes or the test ends.
 
 Defaults: 5 mm/s, 50 mm/s², ± 20 mm, stop at a following error of 2 mm.
-The scale (counts per mm) is taken from the configuration's HAL files
-(`setp <drive>.pos-scale ...`) when they have it.
+The scale (counts per mm) starts as the joint's (`[JOINT_n]SCALE`) when the
+drive is connected to a joint, else as the configuration's HAL files set it
+(`setp <drive>.pos-scale ...`). The field is the Move card's own: a number
+typed there is used for the test only and changes nothing in the
+configuration.
 
 What the ECT60 has: `0x607D` and `0x2022` (its following-error window),
 no `0x6080`, `0x6072` or `0x6065`. It ignores `0x607D` in CSP (tried: it
@@ -2058,8 +2061,8 @@ In the folder of the INI file:
 | `ethercat.yaml` | The configuration (the name of the file being edited). |
 | `ecatsetup-load.hal` | New. Loads the component: `loadrt ecat config=[ETHERCAT]CONFIG`. |
 | `ecatsetup.hal` | New. Adds `ecat.read-all` first and `ecat.write-all` last to the servo thread, and connects the joints to the drives. |
-| `<machine>.ini` (or the file it `#INCLUDE`s that holds `[HAL]`) | `[ETHERCAT]CONFIG = ethercat.yaml`; `HALFILE = ecatsetup-load.hal` before the other HAL files, `HALFILE = ecatsetup.hal` after them. |
-| your HAL files | Only lines that would clash are commented out (below). |
+| `<machine>.ini` (or the file it `#INCLUDE`s that holds `[HAL]`) | `[ETHERCAT]CONFIG = ethercat.yaml`; `HALFILE = ecatsetup-load.hal` before the other HAL files, `HALFILE = ecatsetup.hal` after them; each connected joint's `SCALE` in its `[JOINT_n]` section ([Joints](#joints)). |
+| your HAL files | Only lines that would clash are commented out (below). A line that already makes a connection of the configuration stays where you wrote it ([Inputs and outputs](#inputs-and-outputs)). |
 
 Every file that existed is kept as `.bak` first. `ecatsetup-load.hal` and
 `ecatsetup.hal` are rewritten each time; change the joints in the program,
@@ -2080,6 +2083,21 @@ There are two files because the component must be loaded before your
 HAL files, so that the slaves' pins exist for them, but its functions can
 only be added once the servo thread exists, which `motmod` creates in
 your first HAL file.
+
+### Files changed outside the window
+
+`ethercat.yaml`, the INI file and the files it `#INCLUDE`s may be changed
+with an editor while the window is open. The window looks every two
+seconds: a changed file is read again, and the status bar says so. With
+changes in the window that are not saved, it asks first: *Yes* reads the
+files again and drops those changes; *No* keeps what the window shows, and
+saving then writes it over the file (*Save* asks once more). Nothing is
+written back unseen.
+
+`ecatsetup-load.hal` and `ecatsetup.hal` are the program's own: a change
+there by hand is found by their checksum, and *Apply* names the file and
+asks before replacing it. Put lasting changes in your own HAL files, or
+(the scale) in the INI file.
 
 ### Names of the two files
 
@@ -2103,7 +2121,7 @@ A joint is connected to a CiA 402 drive in CSP. `ecatsetup.hal` then
 holds, for joint 0 and a drive `x`:
 
 ```
-setp x.pos-scale 100.0
+setp x.pos-scale [JOINT_0]SCALE
 net x-pos-cmd joint.0.motor-pos-cmd => x.pos-cmd
 net x-pos-fb x.pos-fb => joint.0.motor-pos-fb
 net x-enable joint.0.amp-enable-out => x.enable
@@ -2112,8 +2130,18 @@ net x-amp-fault x.drv-fault => joint.0.amp-fault-in
 
 and `index-enable` both ways if the drive homes by itself (`modes:
 [hm]`; then `HOME_USE_INDEX = YES` must be set in the joint's INI section, which
-the INI check says if it is not). The scale is counts per machine unit. The choice is kept in
+the INI check says if it is not). The choice is kept in
 `ethercat.yaml` (see [file format](reference.md#linuxcnc)).
+
+The scale is counts per machine unit, and it is in one place only: the INI
+file, `SCALE` in the joint's section (`[JOINT_0]SCALE = 100.0`), which
+`ecatsetup.hal` reads. Change it on the *Joints* card or in the INI file
+with an editor; the window reads the INI file again when it changes
+([Files changed outside the window](#files-changed-outside-the-window)).
+Up to 0.29 the scale was in `ethercat.yaml` too (`scale:` beside the joint),
+and `ecatsetup.hal` had the number: an older file still works, and the next
+*Apply* moves its number into the INI file. A line of yours that reads
+`[JOINT_0]SCALE` for something else is named in the list before writing.
 
 When your HAL files already connect a joint to a drive, the program
 proposes the same connection with the same `pos-scale` (*Take over from
@@ -2356,6 +2384,15 @@ net home-x io.din-0 => joint.0.home-sw-in
 net io-dout-1 motion.digital-out-00 => io.dout-1
 ```
 
+A connection that a line of your HAL files already makes (all the net's pins
+on that one line, under any signal name) stays in your file where you wrote
+it, with your comments around it, and `ecatsetup.hal` leaves it out. Only a
+line that makes part of it (the configuration puts more pins on the signal)
+is commented out and made whole in `ecatsetup.hal`, under your signal name.
+Lines that EtherCAT Setup up to 0.29 moved (commented out with
+`#ecatsetup: ` in your file, the connection in `ecatsetup.hal`) come back
+where they were at the next *Apply*.
+
 The choice is kept in the configuration. The arrow is written when
 one pin of the net is known to write it. The check refuses a net with two
 pins known to write it, with pins of different HAL types, with a pin a
@@ -2369,12 +2406,14 @@ ecatsetup --apply ethercat.yaml --ini <machine>.ini --net io.din-0=      # remov
 ```
 
 **Taking over from the HAL files.** *Take over from the HAL files* (or
-`--take-over-io`) moves the signals that carry a slave's pin into
-`ecatsetup.hal`, with their names and with the pins your HAL files in the
-configuration folder put on them. Lines in LinuxCNC's `hallib` and in
-POSTGUI files that use the same signal keep working, since the signal
-keeps its name. A signal with only the slave's pin in the folder (the
-rest in `hallib`) is left where it is.
+`--take-over-io`) puts the signals that carry a slave's pin into the
+configuration, with their names and with the pins your HAL files in the
+configuration folder put on them. A signal that one line makes stays on
+that line in your file (above); one spread over several lines goes into
+`ecatsetup.hal`. Lines in LinuxCNC's `hallib` and in POSTGUI files that use
+the same signal keep working, since the signal keeps its name. A signal
+with only the slave's pin in the folder (the rest in `hallib`) is left
+where it is.
 
 Unlike the joints, the I/O is not taken over by `--apply` by itself:
 moving every connection is a larger change than most need.

@@ -20,12 +20,22 @@ The user's own HAL files are changed only where they would clash: lines
 that load lcec or ecat, add their functions, connect a pin that
 ecatsetup.hal now connects, or set a connected drive's pos-scale are
 commented out with COMMENT in front. The signal names of those lines are
-kept in ecatsetup.hal, so that other lines using them still work. Every
-changed file is kept as .bak.
+kept in ecatsetup.hal, so that other lines using them still work. A net of
+the user's that already makes a connection of linuxcnc.nets (all its pins
+on the line) is not one of them: it stays where the user wrote it, and
+ecatsetup.hal leaves that connection out. A line with an lcec pin is
+rewritten in place, below the old one commented out. Every changed file is
+kept as .bak.
+
+The joints' scales are kept in the INI file, [JOINT_n]SCALE (since 0.30;
+the YAML had them before): ecatsetup.hal sets pos-scale from there, so the
+number is in one place only. A YAML that still has them gives them to the
+INI file at the next write.
 
 Nothing here uses Qt; plan() shows what apply() would write.
 """
 
+import copy
 import functools
 import os
 import re
@@ -338,7 +348,7 @@ def basic_sim_file(ini_path):
     return path if os.path.exists(path) else None
 
 
-def ini_texts(ini_path, yaml_name, replace=None, homemod=None, names=None):
+def ini_texts(ini_path, yaml_name, replace=None, homemod=None, names=None, scales=None):
     """{file: new text} of the INI file and the files it includes, with
     [ETHERCAT]CONFIG and the two HALFILEs; replace: {HALFILE value: new
     value} (a file copied into the folder). The HALFILEs go into the first
@@ -346,7 +356,8 @@ def ini_texts(ini_path, yaml_name, replace=None, homemod=None, names=None):
     LinuxCNC reads only that one; a new [ETHERCAT] goes just before it.
     homemod: [EMCMOT]HOMEMOD is set to it; without it a HOMEMOD of
     cia402_homecomp (which only ecatsetup puts there) is taken out. names:
-    target_names()'s, the HAL files ecat's own are written under."""
+    target_names()'s, the HAL files ecat's own are written under. scales:
+    {joint: scale}, written as [JOINT_n]SCALE (ecatsetup.hal reads them)."""
     nl = "\n"
     names = names or target_names(ini_path)
     d = os.path.dirname(os.path.abspath(ini_path))
@@ -415,6 +426,9 @@ def ini_texts(ini_path, yaml_name, replace=None, homemod=None, names=None):
     else:
         at = in_first("HAL")[0]
         tagged[at:at] = [[hal_file, "[ETHERCAT]" + nl], [hal_file, cfg_line], [hal_file, nl]]
+
+    if scales:
+        tagged = _set_scales(tagged, scales, ini_path)
 
     out = {}
     for f, line in tagged:
@@ -981,6 +995,126 @@ def propose_nets(ini_path, cfg):
     return out
 
 
+# -- the joints' scales, kept in the INI file
+
+def ini_scales(ini_path):
+    """{joint: [JOINT_n]SCALE} where the INI file sets it to a number."""
+    out = {}
+    try:
+        e = read_ini(ini_path)
+    except OSError:
+        return out
+    for s, k, v in e:
+        m = re.match(r"JOINT_(\d+)$", s or "")
+        if m and k == "SCALE" and int(m.group(1)) not in out:
+            try:
+                out[int(m.group(1))] = float(resolve(v, e))
+            except (TypeError, ValueError):
+                pass
+    return out
+
+
+def belongs(ini_path, yaml_path):
+    """Whether yaml_path is the configuration the INI file names: then the
+    joints' scales live in the INI file ([JOINT_n]SCALE), not in the YAML."""
+    if not ini_path or not yaml_path or not os.path.exists(ini_path):
+        return False
+    cfg_path = ini_config(ini_path)
+    return bool(cfg_path) and os.path.abspath(cfg_path) == os.path.abspath(yaml_path)
+
+
+def fill_scales(ini_path, cfg):
+    """A joint without a scale takes the INI file's [JOINT_n]SCALE (1.0
+    where it has none). Since 0.30 the scale is kept there only; a joint
+    of an older file has one and keeps it (Apply moves it to the INI).
+    In place; returns cfg."""
+    have = ini_scales(ini_path) if ini_path else {}
+    for j in joints(cfg):
+        if isinstance(j, dict) and "scale" not in j:
+            j["scale"] = have.get(j.get("joint"), 1.0)
+    return cfg
+
+
+def without_scales(cfg):
+    """A copy of cfg as the YAML file holds it beside an INI file: the
+    joints' scales are in the INI file."""
+    out = copy.deepcopy(cfg)
+    for j in joints(out):
+        if isinstance(j, dict):
+            j.pop("scale", None)
+    return out
+
+
+def scale_text(v):
+    return repr(float(v))
+
+
+def _set_scales(tagged, scales, ini_path):
+    """Set [JOINT_n]SCALE in tagged ([file, line] of the INI file and its
+    includes), in the first [JOINT_n]; a line that already holds the same
+    number stays as it is. A missing section is added at the end of the
+    INI file."""
+    nl = "\n"
+    for n, v in sorted(scales.items()):
+        sec = "JOINT_%d" % n
+        secs = _sections([x[1] for x in tagged])
+        idx = [i for i, (sname, first) in enumerate(secs) if sname == sec and first]
+        line = "SCALE = %s%s" % (scale_text(v), nl)
+        keys = [i for i in idx if "=" in tagged[i][1] and not tagged[i][1].strip().startswith(("#", ";", "["))
+                and tagged[i][1].split("=", 1)[0].strip() == "SCALE"]
+        if keys:
+            old = tagged[keys[0]][1].split("=", 1)[1].split("#")[0].strip()
+            try:
+                same = float(old) == float(v)
+            except ValueError:
+                same = False
+            if not same:
+                tagged[keys[0]][1] = line
+        elif idx:
+            tagged.insert(idx[0] + 1, [tagged[idx[0]][0], line])
+        else:
+            mine = [x for x in tagged if x[0] == ini_path]
+            if mine and not mine[-1][1].endswith(nl):
+                mine[-1][1] += nl
+            tagged += [[ini_path, nl], [ini_path, "[%s]%s" % (sec, nl)], [ini_path, line]]
+    return tagged
+
+
+def scale_texts(ini_path, scales):
+    """{file: new text} of the INI file (and the files it includes) whose
+    [JOINT_n]SCALE change; only the files that change."""
+    tagged = [list(x) for x in ini_lines(ini_path)]
+    before = {}
+    for f, line in tagged:
+        before[f] = before.get(f, "") + line
+    tagged = _set_scales(tagged, scales, ini_path)
+    after = {}
+    for f, line in tagged:
+        after[f] = after.get(f, "") + line
+    return {f: t for f, t in after.items() if t != before.get(f)}
+
+
+def write_scales(ini_path, scales):
+    """Write the joints' scales into the INI file; a changed file is kept
+    as .bak first. Returns the files written."""
+    written = []
+    for path, text in scale_texts(ini_path, scales).items():
+        shutil.copyfile(path, path + ".bak")
+        tmp = path + ".tmp"
+        with open(tmp, "w") as f:
+            f.write(text)
+        shutil.copymode(path, tmp)
+        os.replace(tmp, path)
+        written.append(path)
+    return written
+
+
+def scales_of(cfg):
+    """{joint: scale} of the configuration's joints."""
+    return {j["joint"]: float(j.get("scale") or 1.0) for j in joints(cfg)
+            if isinstance(j, dict) and isinstance(j.get("joint"), int)}
+
+
 def propose_joints(ini_path, cfg):
     """{joint: (slave name, scale)} as the user's HAL files connect them,
     for joints the configuration does not connect yet."""
@@ -1211,6 +1345,9 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
     """What writing the configuration into the INI file's configuration
     would change. Nothing is written. max_counts: see joint_checks()."""
     p = Plan()
+    # the joints' scales: the INI file's [JOINT_n]SCALE, or (a file older than
+    # 0.30) the YAML's, which this writes into the INI file
+    cfg = fill_scales(ini_path, copy.deepcopy(cfg))
     if lcnc_env.unsupported():
         p.warnings.append(lcnc_env.unsupported())
     d = os.path.dirname(os.path.abspath(ini_path))
@@ -1257,8 +1394,25 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
                        "and is not released yet; [EMCMOT]HOMEMOD is set" % HOMECOMP)
     managed = _managed(cfg)
     managed_pins = {pin for _, _, _, conns in managed for c in conns for pin in c[:2]}
+    joint_side = set(managed_pins)       # the joints' connections: ecatsetup.hal's own
     io = [n for n in nets(cfg) if isinstance(n, dict) and len(n.get("pins") or []) >= 2]
     managed_pins |= {pin for n in io for pin in n["pins"]}
+    io_of = {}                           # pin -> index in io
+    for i, n in enumerate(io):
+        for pin in n["pins"]:
+            io_of.setdefault(pin, i)
+    # a net of the user's that already makes a connection of linuxcnc.nets
+    # (all its pins on the line) stays where it is, and ecatsetup.hal leaves
+    # that connection out: the user's file keeps what belongs together
+    covered = set()
+
+    def covers(t):
+        """The indexes in io a net statement makes whole, or None."""
+        pins = set(net_pins(t)[1])
+        mine = {io_of[x] for x in pins if x in io_of}
+        if not mine or joint_side & pins or not all(set(io[i]["pins"]) <= pins for i in mine):
+            return None
+        return mine
     postgui = set(user_hal_files(ini_path, postgui=True))
     scale_pins = {"%s.pos-scale" % name for _, name, _, _ in managed}
     scale_pins |= {"%s.velo-scale" % name for _, name, _, _ in managed if feedforward_velo(cfg, name)}
@@ -1359,6 +1513,8 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
                 pins = [" ".join(t)]
             elif t[0] == "setp" and len(t) == 3 and t[1] in scale_pins:
                 pins = [t[1]]
+            elif t[0] == "net" and len(t) > 1 and path not in postgui and covers(t):
+                covered.update(covers(t))
             elif t[0] == "net" and len(t) > 1:
                 pins = [pin for pin in net_pins(t)[1] if pin in managed_pins]
             if pins:
@@ -1462,6 +1618,8 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
                     keep.pop()
                 if len(keep) > 2:
                     after[b] = " ".join(keep) + ADDED + "\n"
+            elif t[0] == "net" and len(t) > 1 and path not in postgui and covers(t):
+                covered.update(covers(t))
             elif t[0] == "net" and len(t) > 1:
                 name, pins = net_pins(t)
                 if managed_pins & set(pins):
@@ -1582,10 +1740,10 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
         base = letter.lower() if letter and count.get(letter) == 1 else \
             ("%s%d" % (letter.lower(), n) if letter else "j%d" % n)
         body.append("# joint %d%s: %s" % (n, " (%s)" % letter if letter else "", name))
-        body.append("setp %s.pos-scale %r" % (name, float(scale)))
+        body.append("setp %s.pos-scale [JOINT_%d]SCALE" % (name, n))
         if feedforward_velo(cfg, name):
             # 0x60B1 is in the drive's velocity unit, counts/s like pos-scale's counts
-            body.append("setp %s.velo-scale %r" % (name, float(scale)))
+            body.append("setp %s.velo-scale [JOINT_%d]SCALE" % (name, n))
         this = {}            # pin -> its signal in this joint's lines
         for jpin, dpin, arrow, suffix in conns:
             if jpin in this or dpin in this:
@@ -1639,10 +1797,17 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
                 p.notes.append("%s is set in your HAL files too (to %s); ecatsetup.hal is read "
                                "last and wins: take it out there" % (e["pin"], user_setp[e["pin"]]))
         body.append("")
-    if io:
+    if len(covered) < len(io):
         body.append("# inputs and outputs")
     own = slave_pins(cfg)
-    for n in io:
+    if covered:
+        p.notes.append("%d connection%s of the configuration %s in your HAL files already, "
+                       "and stay%s there" % (len(covered), "" if len(covered) == 1 else "s",
+                                             "is" if len(covered) == 1 else "are",
+                                             "s" if len(covered) == 1 else ""))
+    for i, n in enumerate(io):
+        if i in covered:
+            continue
         pins = list(dict.fromkeys(n["pins"]))
         theirs = [sig_of_pin[x] for x in pins if x in sig_of_pin]
         sig = n.get("signal") or default_signal(pins[0])
@@ -1674,7 +1839,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
             body.append("net %s %s => %s" % (sig, writers[0], " ".join(rest)))
         else:
             body.append("net %s %s" % (sig, " ".join(pins)))
-    if io:
+    if len(covered) < len(io):
         body.append("")
     # a signal ecatsetup.hal drives now loses the writers of the lines commented
     # out: a simulated home switch, the simulation's E-stop loop-back
@@ -1770,13 +1935,36 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
                            "file names it)" % ({"load": LOAD_FILE, "main": MAIN_FILE}[role],
                                                names[role]))
     homemod = HOMECOMP if uses_homecomp(cfg) else None
-    for path, new_ini in ini_texts(ini_path, yaml_name, ini_replace, homemod, names).items():
+    scales = scales_of(cfg)
+    had = ini_scales(ini_path)
+    for n, v in sorted(scales.items()):
+        if n not in had:
+            p.notes.append("[JOINT_%d]SCALE = %s is written into the INI file: the joint's "
+                           "scale lives there (ecatsetup.hal reads it)" % (n, scale_text(v)))
+        elif had[n] != v:
+            p.notes.append("[JOINT_%d]SCALE: %s in the INI file becomes %s, the joint's scale"
+                           % (n, scale_text(had[n]), scale_text(v)))
+    # another line of the user's that reads [JOINT_n]SCALE gets the joint's scale too
+    for path in hal_files:
+        try:
+            text = original(text_of(path))
+        except OSError:
+            continue
+        for no, line in enumerate(text.splitlines(), 1):
+            code = line.split("#", 1)[0]
+            for m in re.finditer(r"\[JOINT_(\d+)\]SCALE", code):
+                t = code.split()
+                if int(m.group(1)) in scales and not (len(t) == 3 and t[0] == "setp" and t[1] in scale_pins):
+                    p.notes.append("%s line %d reads [JOINT_%s]SCALE, which is the drive's scale "
+                                   "now (counts per unit)" % (os.path.basename(path), no, m.group(1)))
+    for path, new_ini in ini_texts(ini_path, yaml_name, ini_replace, homemod, names, scales).items():
         old_ini = read_text(path)
         if new_ini != old_ini:
+            what = "[ETHERCAT]CONFIG, the HAL files and the joints' SCALE" if scales \
+                else "[ETHERCAT]CONFIG and the HAL files"
             p.changes.append(FileChange(path, "change", old_ini, new_ini,
-                                        "[ETHERCAT]CONFIG and the HAL files" if path == ini_path
-                                        else "[ETHERCAT]CONFIG and the HAL files (#INCLUDEd by %s)"
-                                        % os.path.basename(ini_path)))
+                                        what if path == ini_path
+                                        else "%s (#INCLUDEd by %s)" % (what, os.path.basename(ini_path))))
     p.notes += joint_checks(ini_path, cfg, max_counts)
     for path in hal_files:
         what = SIM_FILES.get(os.path.basename(path))

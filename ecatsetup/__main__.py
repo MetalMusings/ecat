@@ -372,8 +372,10 @@ def apply_file(args):
     name = os.path.basename(args.apply)
     p = integrate.plan(args.ini, cfg, name)
     dest = os.path.join(os.path.dirname(os.path.abspath(args.ini)), name)
+    # beside the INI file the joints' scales are in it ([JOINT_n]SCALE), not the YAML
+    yaml_cfg = integrate.without_scales(cfg)
     if not p.changes and not p.errors and os.path.exists(dest) and \
-            open(dest).read() == config.dumps(cfg):
+            open(dest).read() == config.dumps(yaml_cfg):
         print("Nothing to change: %s is up to date" % os.path.dirname(dest))
         return 0
     integrate.describe(p)
@@ -393,7 +395,7 @@ def apply_file(args):
             return 1
     if os.path.exists(dest):
         shutil.copyfile(dest, dest + ".bak")
-    config.write(cfg, dest)
+    config.write(yaml_cfg, dest)
     for path in [dest] + integrate.apply(p, overwrite_edited=args.overwrite_edited):
         print("Wrote %s" % path)
     return 0

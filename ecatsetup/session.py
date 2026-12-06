@@ -202,6 +202,7 @@ class Session:
         self.bus = {}           # position -> BusSlave
         self.bus_error = None   # why the bus could not be read, or None
         self.bus_interface = None  # the interface the master read the bus through, if known
+        self.disk = {}          # file -> (mtime, size) as last read or written (changed_on_disk)
 
     # the configuration
 
@@ -220,7 +221,63 @@ class Session:
         cfg = config.load(path)
         if not isinstance(cfg, dict):
             raise ValueError("%s is not an ecat configuration" % path)
+        if integrate.belongs(self.ini_path, path):
+            # the joints' scales are the INI file's [JOINT_n]SCALE
+            integrate.fill_scales(self.ini_path, cfg)
         self.cfg, self.path, self.saved = cfg, path, copy.deepcopy(cfg)
+        self.stamp()
+
+    def use_ini_scales(self):
+        """After the INI file was chosen: a configuration it names takes the
+        joints' scales from it, where the YAML has none."""
+        if self.cfg is not None and integrate.belongs(self.ini_path, self.path):
+            clean = not self.dirty
+            integrate.fill_scales(self.ini_path, self.cfg)
+            if clean:
+                self.saved = copy.deepcopy(self.cfg)
+        self.stamp()
+
+    # files changed by someone else
+
+    def watched(self):
+        """The files the configuration comes from: the YAML, the INI file
+        and the files it includes."""
+        out = [p for p in (self.path, self.ini_path) if p]
+        if self.ini_path and os.path.exists(self.ini_path):
+            try:
+                out += integrate.ini_includes(self.ini_path)
+            except OSError:
+                pass
+        return list(dict.fromkeys(out))
+
+    @staticmethod
+    def _mark(path):
+        try:
+            st = os.stat(path)
+            return (st.st_mtime_ns, st.st_size)
+        except OSError:
+            return None
+
+    def stamp(self):
+        """Remember the files as they are now (read or written by us)."""
+        self.disk = {p: self._mark(p) for p in self.watched()}
+
+    def changed_on_disk(self):
+        """The watched files changed since they were last read or written here."""
+        return [p for p in self.watched() if p in self.disk and self._mark(p) != self.disk[p]]
+
+    def reload(self):
+        """Read the configuration again from its file (and the scales from the
+        INI file), dropping what was changed here."""
+        if self.ini_path:
+            period = servo_period(self.ini_path)
+            self.period_from_ini = period is not None
+            if period is not None:
+                self.period = period
+        if self.path and os.path.exists(self.path):
+            self.load(self.path)
+        else:
+            self.stamp()
 
     def import_xml(self, path):
         """Import an lcec XML file, with what was read from the bus.
@@ -484,22 +541,35 @@ class Session:
                     problems.append("slave %d (%s): %s" % (s["position"], s.get("name"), text))
         return errors, problems, notes
 
-    def save(self, path=None):
+    def save(self, path=None, write_ini=True, beside=None):
         """Write the configuration; an existing file is kept as .bak.
-        Raises ValueError if it has errors."""
+        Raises ValueError if it has errors. Beside the INI file that names
+        it, the joints' scales go into the INI file ([JOINT_n]SCALE, kept as
+        .bak), not the YAML; write_ini False leaves the INI file to the
+        caller (Apply writes it). beside: whether the INI file names the
+        file (default: as it does now; Apply makes it so)."""
         path = path or self.path
         if not path:
             raise ValueError("no file name")
         errors = config.check(self.cfg)
         if errors:
             raise ValueError("not saved, the configuration has errors:\n  " + "\n  ".join(errors))
+        if beside is None:
+            beside = integrate.belongs(self.ini_path, path)
+        if beside and write_ini:
+            integrate.write_scales(self.ini_path, integrate.scales_of(self.cfg))
         if os.path.exists(path):
             shutil.copyfile(path, path + ".bak")
-        config.write(self.cfg, path)
+        config.write(integrate.without_scales(self.cfg) if beside else self.cfg, path)
         self.path, self.saved = path, copy.deepcopy(self.cfg)
+        self.stamp()
 
     def dumps(self):
-        return config.dumps(self.cfg) if self.cfg is not None else ""
+        """The YAML text as it is written (the scales left out beside the INI file)."""
+        if self.cfg is None:
+            return ""
+        beside = integrate.belongs(self.ini_path, self.path)
+        return config.dumps(integrate.without_scales(self.cfg) if beside else self.cfg)
 
     def slave(self, position):
         for s in (self.cfg or {}).get("slaves") or []:

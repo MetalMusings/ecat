@@ -229,7 +229,7 @@ class TestPlan(Folder):
         self.assertEqual(p.errors, [])
         integrate.apply(p)
         main = self.read("ecatsetup.hal")
-        self.assertIn("setp x.pos-scale 100.0\nsetp x.velo-scale 100.0\n", main)
+        self.assertIn("setp x.pos-scale [JOINT_0]SCALE\nsetp x.velo-scale [JOINT_0]SCALE\n", main)
         self.assertNotIn("y.velo-scale", main)       # y has no feedforward
         self.assertIn(integrate.COMMENT + "setp x.velo-scale 1", self.read("machine.hal"))
 
@@ -263,7 +263,7 @@ class TestPlan(Folder):
         # the user's signal names are kept, so that postgui.hal's x-enable
         # and ddt.0.in still work
         for line in ("addf ecat.read-all  servo-thread 1", "addf ecat.write-all servo-thread",
-                     "setp x.pos-scale 100.0",
+                     "setp x.pos-scale [JOINT_0]SCALE",
                      "net x-pos-cmd joint.0.motor-pos-cmd => x.pos-cmd",
                      "net x-pos-fb x.pos-fb => joint.0.motor-pos-fb",
                      "net x-enable joint.0.amp-enable-out => x.enable",
@@ -274,6 +274,10 @@ class TestPlan(Folder):
                      "net y-amp-fault y.drv-fault => joint.1.amp-fault-in"):
             self.assertIn(line + "\n", main)
         self.assertIn("loadrt ecat config=[ETHERCAT]CONFIG", self.read("ecatsetup-load.hal"))
+        # the scales are in the INI file only: joint 0's was 100 there already
+        # (the same number, the line stays), joint 1 gets its 50
+        self.assertEqual(integrate.ini_scales(self.ini), {0: 100.0, 1: 50.0})
+        self.assertIn("\nSCALE = 100\n", self.read("machine.ini"))
         self.assertEqual(self.read("machine.hal.bak"), MACHINE)
         self.assertEqual(self.read("postgui.hal"), POSTGUI)
         # done once: nothing more to change, the signal names stay
@@ -520,26 +524,64 @@ class TestNets(Folder):
         integrate.rename_slave(c, "io", "board")
         self.assertEqual(integrate.nets(c)[0]["pins"], ["board.out-1", "motion.digital-out-00"])
 
-    def test_plan_keeps_the_users_signal(self):
+    def test_a_users_net_that_makes_the_connection_stays(self):
+        # machine.hal has "net io-out io.out-1 <= motion.digital-out-00": the
+        # connection the configuration makes, under the user's own name. The
+        # line stays where the user wrote it; ecatsetup.hal leaves it out
         c = cfg()
         integrate.set_net(c, "io.out-1", ["motion.digital-out-00"], "my-name")
         self.assertEqual(config.check(c), [])
         p = integrate.plan(self.ini, c)
         self.assertEqual(p.errors, [])
-        self.assertIn("signal my-name is called io-out in your HAL files; that name is kept",
-                      p.notes)
+        self.assertIn("1 connection of the configuration is in your HAL files already, and stays "
+                      "there", p.notes)
         integrate.apply(p)
-        self.assertIn("net io-out motion.digital-out-00 => io.out-1\n", self.read("ecatsetup.hal"))
-        self.assertIn(integrate.COMMENT + "net io-out       io.out-1 <= motion.digital-out-00",
-                      self.read("machine.hal"))
+        # (lcec's lines go; the user's net stays as it was)
+        self.assertIn("\nnet io-out       io.out-1 <= motion.digital-out-00\n", self.read("machine.hal"))
+        self.assertNotIn(integrate.COMMENT + "net io-out", self.read("machine.hal"))
+        self.assertNotIn("io.out-1", self.read("ecatsetup.hal"))
+        self.assertNotIn("# inputs and outputs", self.read("ecatsetup.hal"))
         again = integrate.plan(self.ini, c)
         self.assertEqual((again.changes, again.errors), ([], []))
-        # taken out again: the user's line comes back
+        # taken out of the configuration: the user's line is still there
         integrate.set_net(c, "io.out-1", [])
         integrate.apply(integrate.plan(self.ini, c))
         self.assertIn("\nnet io-out       io.out-1 <= motion.digital-out-00\n",
                       self.read("machine.hal"))
+
+    def test_lines_moved_before_come_back(self):
+        # a file written by an older EtherCAT Setup: the user's line commented
+        # out and the connection in ecatsetup.hal. Now the line comes back where
+        # it was, and ecatsetup.hal no longer has it
+        machine = MACHINE.replace("net io-out       io.out-1 <= motion.digital-out-00",
+                                  integrate.COMMENT + "net io-out       io.out-1 <= motion.digital-out-00")
+        self.assertNotEqual(machine, MACHINE)
+        self.write("machine.hal", machine)
+        c = cfg()
+        integrate.set_net(c, "io.out-1", ["motion.digital-out-00"], "io-out")
+        p = integrate.plan(self.ini, c)
+        self.assertEqual(p.errors, [])
+        what = [ch.what for ch in p.changes if ch.name == "machine.hal"]
+        self.assertEqual(what, ["4 lines commented out, 1 back as you wrote it"])  # 4: lcec's
+        integrate.apply(p)
+        self.assertIn("\nnet io-out       io.out-1 <= motion.digital-out-00\n", self.read("machine.hal"))
         self.assertNotIn("io.out-1", self.read("ecatsetup.hal"))
+
+    def test_a_net_that_makes_only_part_of_it_moves(self):
+        # the configuration puts a second reader on the slave's pin: the
+        # user's line has only one, so ecatsetup.hal makes the whole connection
+        # under the user's name, and the line is commented out
+        c = cfg()
+        integrate.set_net(c, "io.out-1", ["motion.digital-out-00", "io.out-2"], "my-name")
+        p = integrate.plan(self.ini, c)
+        self.assertEqual(p.errors, [])
+        self.assertIn("signal my-name is called io-out in your HAL files; that name is kept",
+                      p.notes)
+        integrate.apply(p)
+        self.assertIn(integrate.COMMENT + "net io-out       io.out-1 <= motion.digital-out-00",
+                      self.read("machine.hal"))
+        self.assertIn("net io-out motion.digital-out-00 => io.out-1 io.out-2\n",
+                      self.read("ecatsetup.hal"))
 
     def test_tidied_files_keep_their_signals(self):
         # the user deleted the lines Apply had commented out: the joint's
@@ -662,7 +704,7 @@ class TestAxes(Folder):
         self.assertEqual(p.errors, [])
         main = next(ch.new for ch in p.changes if ch.name == "ecatsetup.hal")
         self.assertIn("net y-pos-cmd joint.1.motor-pos-cmd => x-2.pos-cmd", main)
-        self.assertIn("setp x-1.pos-scale 100.0", main)
+        self.assertIn("setp x-1.pos-scale [JOINT_0]SCALE", main)
         # the slave renamed: its axes and their joints follow
         c["slaves"][0]["name"] = "gantry"
         integrate.rename_slave(c, "x", "gantry")
@@ -1173,7 +1215,7 @@ class TestParams(Folder):
         for line in ("setp y.enc.pos-scale 4096.0", "setp x.auto-fault-reset FALSE",
                      "setp y.enc.velocity-window-ms 20"):
             self.assertIn("\n" + line + "\n", main)
-        self.assertGreater(main.index("# parameters"), main.index("setp x.pos-scale 100.0"))
+        self.assertGreater(main.index("# parameters"), main.index("setp x.pos-scale [JOINT_0]SCALE"))
         self.assertTrue([n for n in p.notes if "y.enc.pos-scale is set in your HAL files" in n])
         self.assertFalse([n for n in p.notes if "x.auto-fault-reset is set" in n])
 
@@ -1187,3 +1229,112 @@ class TestParams(Folder):
         p = integrate.plan(self.ini, c)
         main = next(ch.new for ch in p.changes if ch.name == "ecatsetup.hal")
         self.assertNotIn("# parameters", main)
+
+
+class TestScaleInIni(Folder):
+    """The joints' scales live in the INI file ([JOINT_n]SCALE), not the YAML."""
+
+    def setUp(self):
+        super().setUp()
+        self.write("machine.ini", INI + "\n[ETHERCAT]\nCONFIG = ethercat.yaml\n")
+        self.yaml = os.path.join(self.dir.name, "ethercat.yaml")
+
+    def test_set_in_the_ini_file(self):
+        texts = integrate.scale_texts(self.ini, {0: 100.0, 1: 2000.0, 2: 66.666666})
+        text = texts[self.ini]
+        self.assertIn("[JOINT_0]\nTYPE = LINEAR\nSCALE = 100\n", text)     # the same number: as it was
+        self.assertIn("\n[JOINT_1]\nSCALE = 2000.0\n", text)                # a section added
+        self.assertIn("\n[JOINT_2]\nSCALE = 66.666666\n", text)
+        texts = integrate.scale_texts(self.ini, {0: 400.0})
+        self.assertIn("[JOINT_0]\nTYPE = LINEAR\nSCALE = 400.0\n", texts[self.ini])
+        self.assertEqual(integrate.scale_texts(self.ini, {0: 100.0}), {})   # nothing changes
+
+    def test_in_an_included_file(self):
+        self.write("joints.inc", "[JOINT_0]\nTYPE = LINEAR\nSCALE = 5\n")
+        self.write("machine.ini", INI.replace("[JOINT_0]\nTYPE = LINEAR\nSCALE = 100\n", "")
+                   + "#INCLUDE joints.inc\n[ETHERCAT]\nCONFIG = ethercat.yaml\n")
+        self.assertEqual(integrate.ini_scales(self.ini), {0: 5.0})
+        written = integrate.write_scales(self.ini, {0: 7.5})
+        self.assertEqual(written, [os.path.join(self.dir.name, "joints.inc")])
+        self.assertIn("SCALE = 7.5\n", self.read("joints.inc"))
+        self.assertIn("SCALE = 5\n", self.read("joints.inc.bak"))
+
+    def test_session_reads_and_writes_the_ini_file(self):
+        from ecatsetup import session
+        c = cfg()
+        integrate.set_joint(c, 0, "x", 400.0)
+        config.write(integrate.without_scales(c), self.yaml)
+        self.assertNotIn("scale", self.read("ethercat.yaml"))
+        s = session.Session(ini_path=self.ini)
+        s.load(self.yaml)
+        # the INI file's 100, not a number of the YAML's
+        self.assertEqual(integrate.joints(s.cfg)[0]["scale"], 100.0)
+        self.assertFalse(s.dirty)
+        integrate.set_joint(s.cfg, 0, "x", 250.0)
+        s.save()
+        self.assertEqual(integrate.ini_scales(self.ini), {0: 250.0})
+        self.assertNotIn("scale", self.read("ethercat.yaml"))
+        self.assertIn("SCALE = 100\n", self.read("machine.ini.bak"))
+        self.assertEqual(s.changed_on_disk(), [])
+
+    def test_an_older_yaml_gives_its_scale_to_the_ini_file(self):
+        from ecatsetup import session
+        c = cfg()
+        integrate.set_joint(c, 0, "x", 400.0)
+        config.write(c, self.yaml)                          # with scale: 400.0, as up to 0.29
+        s = session.Session(ini_path=self.ini)
+        s.load(self.yaml)
+        self.assertEqual(integrate.joints(s.cfg)[0]["scale"], 400.0)
+        p = integrate.plan(self.ini, s.cfg)
+        self.assertIn("[JOINT_0]SCALE: 100.0 in the INI file becomes 400.0, the joint's scale",
+                      p.notes)
+        integrate.apply(p)
+        self.assertEqual(integrate.ini_scales(self.ini), {0: 400.0})
+
+    def test_a_file_changed_on_disk_is_read_again(self):
+        from ecatsetup import session
+        c = cfg()
+        integrate.set_joint(c, 0, "x", 100.0)
+        config.write(integrate.without_scales(c), self.yaml)
+        s = session.Session(ini_path=self.ini)
+        s.load(self.yaml)
+        self.assertEqual(s.changed_on_disk(), [])
+        # the user changes the scale in the INI file with an editor
+        self.write("machine.ini", self.read("machine.ini").replace("SCALE = 100", "SCALE = 2000"))
+        os.utime(self.ini, ns=(1, 1))
+        self.assertEqual(s.changed_on_disk(), [self.ini])
+        s.reload()
+        self.assertEqual(integrate.joints(s.cfg)[0]["scale"], 2000.0)
+        self.assertEqual(s.changed_on_disk(), [])
+
+    @unittest.skipIf(gui is None, "no PyQt5")
+    def test_the_window_reads_again(self):
+        from ecatsetup import session
+        self.app = QApplication.instance() or QApplication([])
+        c = cfg()
+        integrate.set_joint(c, 0, "x", 100.0)
+        config.write(integrate.without_scales(c), self.yaml)
+        s = session.Session(ini_path=self.ini)
+        s.load(self.yaml)
+        w = gui.MainWindow(s)
+        self.addCleanup(w.close)
+        self.write("machine.ini", self.read("machine.ini").replace("SCALE = 100", "SCALE = 2000"))
+        os.utime(self.ini, ns=(1, 1))
+        with mock.patch.object(gui.QMessageBox, "question") as asked:
+            w.check_disk()
+        asked.assert_not_called()                       # nothing changed here: read again
+        self.assertEqual(integrate.joints(s.cfg)[0]["scale"], 2000.0)
+        # changes here not saved: asked first; Keep mine keeps them and asks no more
+        integrate.set_joint(s.cfg, 0, "x", 300.0)
+        self.write("machine.ini", self.read("machine.ini").replace("SCALE = 2000", "SCALE = 50"))
+        os.utime(self.ini, ns=(2, 2))
+        with mock.patch.object(gui.QMessageBox, "question", return_value=gui.QMessageBox.No) as asked:
+            w.check_disk()
+            w.check_disk()
+        self.assertEqual(asked.call_count, 1)
+        self.assertEqual(integrate.joints(s.cfg)[0]["scale"], 300.0)
+        os.utime(self.ini, ns=(3, 3))
+        with mock.patch.object(gui.QMessageBox, "question", return_value=gui.QMessageBox.Yes):
+            w.check_disk()
+        self.assertEqual(integrate.joints(s.cfg)[0]["scale"], 50.0)
+        s.saved = s.cfg

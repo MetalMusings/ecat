@@ -450,11 +450,13 @@ class TestPlan(Folder):
             self.assertIn(line + integrate.ADDED + "\n", hal)
         # the joint's lines are in ecatsetup.hal, with the user's signal names
         main = self.read("ecatsetup.hal")
-        for line in ("setp X.pos-scale 100.0", "net x-pos-cmd joint.0.motor-pos-cmd => X.pos-cmd",
+        for line in ("setp X.pos-scale [JOINT_0]SCALE", "net x-pos-cmd joint.0.motor-pos-cmd => X.pos-cmd",
                      "net x-pos-fb X.pos-fb => joint.0.motor-pos-fb",
                      "net x-enable joint.0.amp-enable-out => X.enable",
                      "net x-fault X.drv-fault => joint.0.amp-fault-in"):
             self.assertIn(line + "\n", main)
+        # the scale is in the INI file, which ecatsetup.hal reads
+        self.assertEqual(integrate.ini_scales(self.ini)[0], 100.0)
         # the POSTGUI file is left as it is: its signals still exist
         self.assertEqual(self.read("postgui.hal"), POSTGUI)
         # written: nothing more to change
