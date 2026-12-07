@@ -31,6 +31,7 @@ extern "C" {
 #include "lcec_conf.h"
 #include "lcec_autoshift.h"
 #include "ecat_events.h"
+#include "ecat_sdoparam.h"
 #include "ecat_monitor_core.h"
 
 /// HAL component name, the same as the module file (ecat.so) and the prefix of
@@ -344,7 +345,11 @@ typedef struct {
   hal_uint_t ui;
   hal_real_t r;
   uint8_t used[8];                     ///< the bytes written at start
-  int warned;                          ///< changed after start: said once
+  ec_sdo_request_t *req;               ///< writes a change while LinuxCNC runs (NULL: the master had none)
+  ecat_sdolive_t live;                 ///< when to write it (ecat_sdoparam.h)
+  int was_op;                          ///< the slave was operational at the last look
+  int seen_op;                         ///< ... at some look since the start
+  int misfit;                          ///< the value does not fit the setting: said once
 } ecat_sdoparam_slot_t;
 
 /// @brief Slave IDN configuration.

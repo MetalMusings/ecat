@@ -4,6 +4,7 @@ Run with: python3 -m unittest discover -s tests
 """
 
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -293,17 +294,27 @@ class TestMasterMessages(unittest.TestCase):
         here = os.path.dirname(os.path.abspath(__file__))
         with open(os.path.join(here, "..", "component", "ecat_events.h")) as f:
             c = dict(re.findall(r"ECAT_EV_([A-Z_]+) = (\d+),", f.read()))
-        self.assertIn("PARAM_CHANGED", c)
+        self.assertIn("PARAM_WRITE", c)
         for name, n in c.items():
             if hasattr(events, name):
                 self.assertEqual(getattr(events, name), int(n), name)
 
-    def test_a_setting_parameter_changed_after_start(self):
-        e = events.Event(1, 0, events.PARAM_CHANGED, 0, 0x2000 << 8 | 0x00, 0)
-        self.assertEqual(events.text(e, {0: "X-drive"}),
-                         ("warn", "slave 0 (X-drive): the HAL parameter of setting 0x2000:00 was "
-                                  "changed while LinuxCNC runs: the new value is ignored; the value "
-                                  "set when LinuxCNC started applies"))
+    def test_a_setting_parameter_changed_while_running(self):
+        E = lambda b: events.Event(1, 0, events.PARAM_WRITE, 0, 0x2000 << 8 | 0x00, b)
+        names = {0: "X-drive"}
+        self.assertEqual(events.text(E(events.PARAM_WRITTEN), names),
+                         ("info", "slave 0 (X-drive): setting 0x2000:00 written from its HAL parameter "
+                                  "(changed while running)"))
+        self.assertEqual(events.text(E(events.PARAM_REFUSED), names),
+                         ("error", "slave 0 (X-drive): setting 0x2000:00: the slave did not take the "
+                                   "value of its HAL parameter; it keeps the one before"))
+        self.assertEqual(events.text(E(events.PARAM_MISFIT), names)[0], "error")
+        # the values of b as in ecat_events.h
+        here = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(here, "..", "component", "ecat_events.h")) as f:
+            c = dict(re.findall(r"#define ECAT_(PARAM_[A-Z]+) (\d+)", f.read()))
+        self.assertEqual({k: int(v) for k, v in c.items()},
+                         {k: getattr(events, k) for k in ("PARAM_WRITTEN", "PARAM_REFUSED", "PARAM_MISFIT")})
 
     def test_text_line_names_the_source(self):
         T = events.Text

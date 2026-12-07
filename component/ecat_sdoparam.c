@@ -99,3 +99,40 @@ void ecat_sdoparam_format(int kind, size_t len, const uint8_t *data, char *out, 
       snprintf(out, size, "?");
   }
 }
+
+void ecat_sdolive_init(ecat_sdolive_t *l, size_t len, const uint8_t *start) {
+  memset(l, 0, sizeof(*l));
+  memcpy(l->applied, start, len);
+}
+
+int ecat_sdolive_due(const ecat_sdolive_t *l, size_t len, const uint8_t *now, long long now_ns) {
+  if (l->busy) return 0;
+  if (memcmp(now, l->applied, len) == 0) return 0;
+  if (l->refused_valid && memcmp(now, l->refused, len) == 0) return 0;
+  if (l->have_last && now_ns - l->last_ns < ECAT_SDOPARAM_MIN_NS) return 0;
+  return 1;
+}
+
+void ecat_sdolive_started(ecat_sdolive_t *l, size_t len, const uint8_t *now, long long now_ns) {
+  memcpy(l->sent, now, len);
+  l->busy = 1;
+  l->have_last = 1;
+  l->last_ns = now_ns;
+}
+
+void ecat_sdolive_done(ecat_sdolive_t *l, size_t len, int ok) {
+  l->busy = 0;
+  if (ok) {
+    memcpy(l->applied, l->sent, len);
+    l->refused_valid = 0;
+  } else {
+    memcpy(l->refused, l->sent, len);
+    l->refused_valid = 1;
+  }
+}
+
+void ecat_sdolive_restart(ecat_sdolive_t *l, size_t len, const uint8_t *start) {
+  memcpy(l->applied, start, len);
+  l->refused_valid = 0;
+  l->have_last = 0;
+}

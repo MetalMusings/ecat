@@ -1563,18 +1563,20 @@ class TestSettingParams(Folder):
         self.assertTrue(any(w.startswith("machine.hal line 16 uses x.command-filter, which the "
                                          "configuration does not have") for w in p.warnings), p.warnings)
 
-    def test_set_in_a_postgui_file_is_too_late(self):
-        # the drive gets the value when the master starts, before POSTGUI files
+    def test_set_in_a_postgui_file_comes_a_moment_later(self):
+        # the drive gets the start value when the master starts, this one as a change
         self.write("postgui.hal", POSTGUI + "setp x.command-filter 100\n")
         p = integrate.plan(self.ini, self.cfg())
         self.assertIn("postgui.hal line 2 sets x.command-filter in a POSTGUI file, read after the "
-                      "master has started: the drive gets that value at the next start only. Set "
-                      "it in a HALFILE (or with hal-value in the window)", p.warnings)
+                      "master has started: the drive gets the start value first and this one a "
+                      "moment later. Set it in a HALFILE (or with hal-value in the window) for the "
+                      "drive to start with it", p.notes)
+        self.assertEqual(p.warnings, [])
         # in a HALFILE it is in time
         self.write("postgui.hal", POSTGUI)
         self.write("machine.hal", MACHINE + "setp x.command-filter 100\n")
         p = integrate.plan(self.ini, self.cfg())
-        self.assertFalse([w for w in p.warnings if "POSTGUI" in w])
+        self.assertFalse([n for n in p.notes if "POSTGUI" in n])
 
     def test_a_number_and_none(self):
         p = integrate.plan(self.ini, self.cfg(**{"hal-value": 2000}))

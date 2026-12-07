@@ -3974,10 +3974,12 @@ class SlaveView(QWidget):
         name = config.setting_param(st)
         if name is None:
             return ("Give a name to make this setting a HAL parameter (%s.<name>): its value is then "
-                    "set in HAL, such as from the INI file (HAL value), and written at start. "
+                    "set in HAL, such as from the INI file (HAL value), written at start, and a "
+                    "change while LinuxCNC runs written too (not more often than every 5 s). "
                     "Type true for sdo-<index>-<sub>." % s.get("name"))
-        return ("The HAL parameter %s.%s: starts with Value, is written to the slave once at "
-                "start, after the HAL files have set it. The window's tests use Value."
+        return ("The HAL parameter %s.%s: starts with Value, is written to the slave at start, "
+                "after the HAL files have set it; a change while LinuxCNC runs (halcmd setp) is "
+                "written too, not more often than every 5 s. The window's tests use Value."
                 % (s.get("name"), name))
 
     def hal_value_tip(self, s):

@@ -28,6 +28,11 @@
 #define ECAT_TEXT_LEN 216              // characters of a message kept
 #define ECAT_TEXT_LEVEL_MAX 6          // messages up to this syslog level (6 info; 7 debug is left out)
 
+// b of ECAT_EV_PARAM_WRITE
+#define ECAT_PARAM_WRITTEN 0  // written to the slave
+#define ECAT_PARAM_REFUSED 1  // the slave did not take it
+#define ECAT_PARAM_MISFIT 2   // does not fit the setting: not written
+
 // Event types; a and b as noted. slave is the slave's position, -1 for
 // the master.
 enum {
@@ -45,7 +50,7 @@ enum {
   ECAT_EV_DRIVE_FAULT = 30,  // a: error code 0x603F, b: status word
   ECAT_EV_DRIVE_BLOCK = 31,  // the profile shut the drive down; a: fault-reason, b: axis
   ECAT_EV_DRIVE_CLEAR = 32,  // the drive's fault cleared; b: axis
-  ECAT_EV_PARAM_CHANGED = 33,  // a setting's HAL parameter changed after start; a: index << 8 | subindex
+  ECAT_EV_PARAM_WRITE = 33,  // a setting's HAL parameter changed while running; a: index << 8 | subindex, b: ECAT_PARAM_*
   ECAT_EV_GUARD = 40,       // a: stop guard state (0 idle, 1 taking down, 2 done), b: done: the slaves' AL states
   ECAT_EV_LATE = 41,        // the guard sent a cycle for a late servo thread; a: lateness us, b: suppressed since
   ECAT_EV_SHIFT = 42,       // the automatic SYNC0 shift changed; a: shift ns, b: turn-around cycles

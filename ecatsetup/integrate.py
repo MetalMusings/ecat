@@ -2266,8 +2266,9 @@ def broken_lines(p, ini_path, ini_e, cfg, hal_files, hits, text_of):
 
 
 def late_settings(p, cfg, postgui_files, text_of):
-    """A setting's parameter (param:) set in a POSTGUI file: the drive got its
-    value when the master started, before that file is read."""
+    """A setting's parameter (param:) set in a POSTGUI file: the master has
+    started by then, so the drive gets the start value first and this one a
+    moment later, as a change while LinuxCNC runs."""
     names = {"%s.%s" % (s.get("name"), name)
              for s in (cfg or {}).get("slaves") or [] if s.get("name")
              for name, _ in config.setting_params(s)}
@@ -2280,10 +2281,11 @@ def late_settings(p, cfg, postgui_files, text_of):
             pin = t[1] if t[0] == "setp" and len(t) == 3 else \
                 t[0] if len(t) == 3 and t[1] == "=" else None
             if pin in names:
-                p.warnings.append(
+                p.notes.append(
                     "%s line %d sets %s in a POSTGUI file, read after the master has started: "
-                    "the drive gets that value at the next start only. Set it in a HALFILE "
-                    "(or with hal-value in the window)" % (os.path.basename(path), a + 1, pin))
+                    "the drive gets the start value first and this one a moment later. Set it "
+                    "in a HALFILE (or with hal-value in the window) for the drive to start with "
+                    "it" % (os.path.basename(path), a + 1, pin))
 
 
 def apply(p, overwrite_edited=False):

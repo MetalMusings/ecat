@@ -2126,13 +2126,25 @@ There are then two values:
   parameter;
 - the INI file's, which LinuxCNC writes.
 
-The parameter is read once at start, after the HAL files have run (so not
-from a POSTGUI file: *Apply* warns about a POSTGUI line that sets one), and
-the setting is written from it. A line of yours in a HALFILE that sets the
-parameter applies, not the *HAL value*. A value changed while LinuxCNC runs
-is ignored: the value set when LinuxCNC started applies, and the component
-says so once, in LinuxCNC's error window and in the event log (*Slave
-status*).
+The parameter is read at start, after the HAL files have run, and the
+setting is written from it. A line of yours in a HALFILE that sets the
+parameter applies, not the *HAL value*.
+
+A setting is not a live value, but it can be changed while LinuxCNC runs
+(`halcmd setp X.peak-current 3500`, or `hal.set_p` from a GUI panel): the
+component writes it to the drive when the value has changed, not more often
+than once every 5 seconds per parameter; the latest value always arrives.
+Some drives keep every such write in their EEPROM, which wears it: change a
+setting by hand, not from a loop. When the drive comes back after leaving
+OP (power, a fault), the master writes the start value again and the
+component writes the current one back. A new start of LinuxCNC begins from
+the start values. A value the drive does not take, or one that does not fit
+the setting, is shown in LinuxCNC's error window and in the event log
+(*Slave status*), and tried again when it changes; a written value is in the
+event log only. A line in a POSTGUI file that sets the parameter works the
+same way: the drive starts with the start value and gets that one a moment
+later (*Apply* notes it). A setting the drive can take in its process data
+(its PDO mapping) is better mapped there: it is then written every cycle.
 
 The key in the INI file is yours to add and keep right: the window does not
 write it. *Apply* says when the INI file lacks it, because LinuxCNC then

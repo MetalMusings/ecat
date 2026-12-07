@@ -40,6 +40,35 @@ uint64_t ecat_sdoparam_get_uint(size_t len, const uint8_t *data);
 int64_t ecat_sdoparam_get_sint(size_t len, const uint8_t *data);
 double ecat_sdoparam_get_real(size_t len, const uint8_t *data);
 
+/// A setting from a parameter changed while LinuxCNC runs (the user's design, 2026-12-07): written
+/// only when the value changed, not more often than once per ECAT_SDOPARAM_MIN_NS (a setting, not a
+/// live value; some drives keep each SDO write in their EEPROM), the latest value still arriving
+/// after that time. A refused value is not tried again until the parameter changes. When the slave
+/// went through PREOP again, the master has written the start value: the current one is written
+/// back.
+#define ECAT_SDOPARAM_MIN_NS 5000000000LL
+
+typedef struct {
+  uint8_t applied[8];  ///< what the slave has, as far as is known
+  uint8_t sent[8];     ///< being written
+  uint8_t refused[8];  ///< the value the slave refused last
+  int busy;            ///< a write is under way
+  int refused_valid;   ///< refused holds a value
+  int have_last;       ///< last_ns holds the start of the last write
+  long long last_ns;
+} ecat_sdolive_t;
+
+/// At the start: the slave has the start value, written with the configuration.
+void ecat_sdolive_init(ecat_sdolive_t *l, size_t len, const uint8_t *start);
+/// 1 when now (the parameter's bytes) is to be written at now_ns.
+int ecat_sdolive_due(const ecat_sdolive_t *l, size_t len, const uint8_t *now, long long now_ns);
+/// The write of now started at now_ns.
+void ecat_sdolive_started(ecat_sdolive_t *l, size_t len, const uint8_t *now, long long now_ns);
+/// The write ended: ok 1 written, 0 refused.
+void ecat_sdolive_done(ecat_sdolive_t *l, size_t len, int ok);
+/// The slave went through PREOP again and has the start value: the current one is due at once.
+void ecat_sdolive_restart(ecat_sdolive_t *l, size_t len, const uint8_t *start);
+
 /// A setting's bytes as text, as HAL shows the parameter of that kind (1, -5, 0.25, true).
 void ecat_sdoparam_format(int kind, size_t len, const uint8_t *data, char *out, size_t size);
 

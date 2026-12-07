@@ -1357,6 +1357,14 @@ static int ecat_make_sdoparams(lcec_master_t *master, lcec_slave_t *slave) {
         err = -EINVAL;
     }
     if (err != 0) return err;
+    // for a change while LinuxCNC runs (ecat_sdoparams_live); made now, before activation
+    p->req = ecrt_slave_config_create_sdo_request(slave->config, p->sdo->index, p->sdo->subindex, len);
+    if (p->req == NULL) {
+      rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX "slave %s.%s: no SDO request for %s.%s: a change while LinuxCNC "
+          "runs is not written\n", master->name, slave->name, slave->name, p->name);
+    } else {
+      ecrt_sdo_request_timeout(p->req, 1000);
+    }
   }
   return 0;
 }
@@ -1392,6 +1400,7 @@ static int ecat_apply_sdoparams(lcec_slave_t *slave) {
       failed = 1;
     }
     memcpy(p->used, p->sdo->data, p->sdo->length);
+    ecat_sdolive_init(&p->live, p->sdo->length, p->used);
   }
   return failed ? -1 : 0;
 }
@@ -1406,23 +1415,58 @@ static void ecat_queue_param_sdos(lcec_master_t *master) {
     if (slave->n_sdo_params > 0) ecat_queue_sdos(master, slave);
 }
 
-/// A parameter changed after start: the change is ignored, the slave keeps the value it got when
-/// LinuxCNC started. Said once, as an error, the level motion shows in the GUI's error window (a
-/// warning reaches only the console), and in the flight recorder.
-static void ecat_check_sdoparams(lcec_slave_t *slave) {
-  int k;
+/// A parameter changed while LinuxCNC runs is written to the slave (the user's design, 2026-12-07):
+/// on change only, not more often than once per 5 s, through an SDO request that is only looked
+/// at here (never waited for). When the slave comes back to OP after leaving it, the master has
+/// written the start value with the configuration: the current value is written back. A refusal
+/// or a value that does not fit is said as an error, the level motion shows in the GUI's error
+/// window, and in the flight recorder; written values only in the recorder.
+static void ecat_sdoparams_live(lcec_master_t *master, lcec_slave_t *slave) {
+  int k, op = slave->state.operational;
   for (k = 0; k < slave->n_sdo_params; k++) {
     ecat_sdoparam_slot_t *p = &slave->sdo_params[k];
+    size_t len = p->sdo->length;
+    uint32_t obj = (uint32_t)p->sdo->index << 8 | p->sdo->subindex;
     uint8_t now[8];
-    if (p->warned) continue;
-    if (ecat_sdoparam_bytes(p, now) != 0 || memcmp(now, p->used, p->sdo->length) != 0) {
-      char was[32];
-      ecat_sdoparam_format(p->kind, p->sdo->length, p->used, was, sizeof(was));
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s.%s was changed while LinuxCNC runs: the new value is ignored; "
-          "the value set when LinuxCNC started (%s) applies\n", slave->name, p->name, was);
-      ecat_events_add(slave->master->events, ECAT_EV_PARAM_CHANGED, slave->index,
-                      (uint32_t)p->sdo->index << 8 | p->sdo->subindex, 0);
-      p->warned = 1;
+    char text[32];
+    if (p->req == NULL) continue;
+    if (p->live.busy) {
+      ec_request_state_t st = ecrt_sdo_request_state(p->req);
+      if (st == EC_REQUEST_BUSY || st == EC_REQUEST_UNUSED) continue;
+      ecat_sdoparam_format(p->kind, len, p->live.sent, text, sizeof(text));
+      if (st == EC_REQUEST_SUCCESS) {
+        ecat_sdolive_done(&p->live, len, 1);
+        rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "%s.%s = %s written to the slave (setting %04x:%02x)\n",
+            slave->name, p->name, text, p->sdo->index, p->sdo->subindex);
+        ecat_events_add(master->events, ECAT_EV_PARAM_WRITE, slave->index, obj, ECAT_PARAM_WRITTEN);
+      } else {
+        char had[32];
+        ecat_sdolive_done(&p->live, len, 0);
+        ecat_sdoparam_format(p->kind, len, p->live.applied, had, sizeof(had));
+        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s.%s = %s: the slave did not take it (setting %04x:%02x); it "
+            "keeps %s. Tried again when the value changes\n", slave->name, p->name, text, p->sdo->index,
+            p->sdo->subindex, had);
+        ecat_events_add(master->events, ECAT_EV_PARAM_WRITE, slave->index, obj, ECAT_PARAM_REFUSED);
+      }
+    }
+    if (op && !p->was_op && p->seen_op) ecat_sdolive_restart(&p->live, len, p->used);
+    if (op) p->seen_op = 1;
+    p->was_op = op;
+    if (!op) continue;
+    if (ecat_sdoparam_bytes(p, now) != 0) {
+      if (!p->misfit) {
+        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s.%s does not fit setting %04x:%02x (%u bytes): not written\n",
+            slave->name, p->name, p->sdo->index, p->sdo->subindex, (unsigned int)len);
+        ecat_events_add(master->events, ECAT_EV_PARAM_WRITE, slave->index, obj, ECAT_PARAM_MISFIT);
+        p->misfit = 1;
+      }
+      continue;
+    }
+    p->misfit = 0;
+    if (ecat_sdolive_due(&p->live, len, now, rtapi_get_time())) {
+      memcpy(ecrt_sdo_request_data(p->req), now, len);
+      ecrt_sdo_request_write(p->req);
+      ecat_sdolive_started(&p->live, len, now, rtapi_get_time());
     }
   }
 }
@@ -2803,9 +2847,9 @@ void lcec_read_master(void *arg, long period) {
       ecrt_slave_config_state(slave->config, &slave->state);
     }
     rtapi_mutex_give(&master->mutex);
+    if (slave->n_sdo_params > 0 && master->activated) ecat_sdoparams_live(master, slave);
     if (check_states) {
       lcec_update_slave_state_hal(slave->hal_state_data, &slave->state);
-      if (slave->n_sdo_params > 0) ecat_check_sdoparams(slave);
 #ifdef EC_HAVE_DC_SYNC_FAILED
       dc_sync_failed = dc_sync_failed || slave->state.dc_sync_failed;
       ecat_events_slave(master->events, &slave->ev_last, slave->index, slave->state.al_state, slave->state.online,

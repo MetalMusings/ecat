@@ -99,6 +99,35 @@ int main(void) {
     CHECK(strcmp(t, "true") == 0);
   }
 
+  // a change while LinuxCNC runs: on change only, at most once per 5 s, the latest arrives
+  {
+    const long long S = 1000000000LL;
+    uint8_t start[2], v[2];
+    ecat_sdolive_t l;
+    ecat_sdoparam_uint(2, 3900, start);
+    ecat_sdolive_init(&l, 2, start);
+    CHECK(!ecat_sdolive_due(&l, 2, start, 0));             // unchanged: nothing written
+    ecat_sdoparam_uint(2, 3901, v);
+    CHECK(ecat_sdolive_due(&l, 2, v, 10 * S));             // the first change at once
+    ecat_sdolive_started(&l, 2, v, 10 * S);
+    CHECK(!ecat_sdolive_due(&l, 2, v, 16 * S));            // under way, however long it takes
+    ecat_sdolive_done(&l, 2, 1);
+    CHECK(!ecat_sdolive_due(&l, 2, v, 11 * S));            // the slave has it
+    ecat_sdoparam_uint(2, 3950, v);
+    CHECK(!ecat_sdolive_due(&l, 2, v, 14 * S));            // within 5 s of the last write
+    CHECK(ecat_sdolive_due(&l, 2, v, 15 * S));             // then the latest value
+    ecat_sdolive_started(&l, 2, v, 15 * S);
+    ecat_sdolive_done(&l, 2, 0);                           // refused
+    CHECK(!ecat_sdolive_due(&l, 2, v, 30 * S));            // not again until it changes
+    ecat_sdoparam_uint(2, 3960, v);
+    CHECK(ecat_sdolive_due(&l, 2, v, 30 * S));
+    ecat_sdolive_started(&l, 2, v, 30 * S);
+    ecat_sdolive_done(&l, 2, 1);
+    ecat_sdolive_restart(&l, 2, start);                    // through PREOP: the start value again
+    CHECK(ecat_sdolive_due(&l, 2, v, 31 * S));             // written back at once
+    CHECK(!ecat_sdolive_due(&l, 2, start, 31 * S));        // the start value needs nothing
+  }
+
   if (failures == 0) printf("test_sdoparam: all passed\n");
   return failures != 0;
 }
