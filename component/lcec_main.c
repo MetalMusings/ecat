@@ -60,6 +60,7 @@ static void lcec_guard_event(struct lcec_master *master, int state, unsigned al_
 // without it the master assumes a cycle of 4 ms (see lcec_activator_main).
 #pragma weak ecrt_master_set_send_interval
 #include "lcec.h"
+#include "ecat_sdoparam.h"
 #include "rtapi_app.h"
 //#include <linuxcnc/rtapi_mutex.h>
 
@@ -1285,6 +1286,129 @@ static void ecat_monitor(lcec_master_t *master) {
   rtapi_mutex_give(&master->mutex);
 }
 
+/// Queues the slave's SDOs (init-cmds and settings, in their order) with the master: written
+/// in PREOP whenever the master configures the slave.
+static void ecat_queue_sdos(lcec_master_t *master, lcec_slave_t *slave) {
+  lcec_slave_sdoconf_t *sdo_config;
+  if (slave->sdo_config != NULL) {
+    for (sdo_config = slave->sdo_config; sdo_config->index != 0xffff;
+         sdo_config = (lcec_slave_sdoconf_t *)&sdo_config->data[sdo_config->length]) {
+      if (sdo_config->subindex == LCEC_CONF_SDO_COMPLETE_FROM1) {
+#ifdef EC_HAVE_COMPLETE_SDO_FROM
+        if (ecrt_slave_config_complete_sdo_from(slave->config, sdo_config->index, 1, &sdo_config->data[0],
+                                               sdo_config->length) != 0)
+#endif
+        {
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failed to configure slave %s.%s sdo %04x:01 (complete access; "
+              "needs a master with ecrt_slave_config_complete_sdo_from)\n", master->name, slave->name, sdo_config->index);
+        }
+      } else if (sdo_config->subindex == LCEC_CONF_SDO_COMPLETE_SUBIDX) {
+        if (ecrt_slave_config_complete_sdo(slave->config, sdo_config->index, &sdo_config->data[0], sdo_config->length) != 0) {
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failed to configure slave %s.%s sdo %04x (complete)\n", master->name,
+              slave->name, sdo_config->index);
+        }
+      } else {
+        if (lcec_write_sdo(slave, sdo_config->index, sdo_config->subindex, &sdo_config->data[0], sdo_config->length) != 0) {
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failed to configure slave %s.%s sdo %04x:%02x\n", master->name, slave->name,
+              sdo_config->index, sdo_config->subindex);
+        }
+      }
+    }
+  }
+}
+
+/// Makes the parameters of the slave's settings with param: (<slave>.<param>, HAL's type for
+/// the setting's, the file's value). 0 or an error.
+static int ecat_make_sdoparams(lcec_master_t *master, lcec_slave_t *slave) {
+  int k, err;
+  for (k = 0; k < slave->n_sdo_params; k++) {
+    ecat_sdoparam_slot_t *p = &slave->sdo_params[k];
+    size_t len = p->sdo->length;
+    const uint8_t *d = p->sdo->data;
+    switch (p->kind) {
+      case ECAT_SDOPARAM_BOOL:
+        err = lcec_param_newf(HAL_BOOL, HAL_RW, &p->b, "%s.%s", slave->name, p->name);
+        if (err == 0) hal_set_bool(p->b, d[0] != 0);
+        break;
+      case ECAT_SDOPARAM_SIGNED:
+      case ECAT_SDOPARAM_UNSIGNED:
+        if (!ECAT_HAL_64 && len > 4) {
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "slave %s.%s: setting %04x:%02x: param needs a whole number of "
+              "64 bits, and HAL has 32 in this LinuxCNC (2.10 has 64)\n", master->name, slave->name, p->sdo->index,
+              p->sdo->subindex);
+          return -EINVAL;
+        }
+        if (p->kind == ECAT_SDOPARAM_SIGNED) {
+          err = lcec_param_newf(HAL_SINT, HAL_RW, &p->si, "%s.%s", slave->name, p->name);
+          if (err == 0) hal_set_sint(p->si, (rtapi_sint)ecat_sdoparam_get_sint(len, d));
+        } else {
+          err = lcec_param_newf(HAL_UINT, HAL_RW, &p->ui, "%s.%s", slave->name, p->name);
+          if (err == 0) hal_set_uint(p->ui, (rtapi_uint)ecat_sdoparam_get_uint(len, d));
+        }
+        break;
+      case ECAT_SDOPARAM_FLOAT:
+        err = lcec_param_newf(HAL_REAL, HAL_RW, &p->r, "%s.%s", slave->name, p->name);
+        if (err == 0) hal_set_real(p->r, ecat_sdoparam_get_real(len, d));
+        break;
+      default:
+        err = -EINVAL;
+    }
+    if (err != 0) return err;
+  }
+  return 0;
+}
+
+/// A setting's parameter's value now, as the setting's bytes into out. 0, or -1 when it does
+/// not fit the setting.
+static int ecat_sdoparam_bytes(const ecat_sdoparam_slot_t *p, uint8_t *out) {
+  size_t len = p->sdo->length;
+  switch (p->kind) {
+    case ECAT_SDOPARAM_BOOL:
+      out[0] = hal_get_bool(p->b) ? 1 : 0;
+      return 0;
+    case ECAT_SDOPARAM_SIGNED:
+      return ecat_sdoparam_sint(len, (int64_t)hal_get_sint(p->si), out);
+    case ECAT_SDOPARAM_UNSIGNED:
+      return ecat_sdoparam_uint(len, (uint64_t)hal_get_uint(p->ui), out);
+    case ECAT_SDOPARAM_FLOAT:
+      return ecat_sdoparam_real(len, hal_get_real(p->r), out);
+  }
+  return -1;
+}
+
+/// At the first cycle: the settings from parameters take the parameters' values (the HAL files
+/// have run), and the slave's SDOs are queued. -1 when a value does not fit its setting.
+static int ecat_apply_sdoparams(lcec_master_t *master, lcec_slave_t *slave) {
+  int k, failed = 0;
+  for (k = 0; k < slave->n_sdo_params; k++) {
+    ecat_sdoparam_slot_t *p = &slave->sdo_params[k];
+    if (ecat_sdoparam_bytes(p, p->sdo->data) != 0) {
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s.%s does not fit setting %04x:%02x (%u bytes); the master is not "
+          "started\n", slave->name, p->name, p->sdo->index, p->sdo->subindex, (unsigned int)p->sdo->length);
+      failed = 1;
+    }
+    memcpy(p->used, p->sdo->data, p->sdo->length);
+  }
+  if (failed) return -1;
+  ecat_queue_sdos(master, slave);
+  return 0;
+}
+
+/// A parameter changed after start: said once (it is written at LinuxCNC's next start).
+static void ecat_check_sdoparams(lcec_slave_t *slave) {
+  int k;
+  for (k = 0; k < slave->n_sdo_params; k++) {
+    ecat_sdoparam_slot_t *p = &slave->sdo_params[k];
+    uint8_t now[8];
+    if (p->warned) continue;
+    if (ecat_sdoparam_bytes(p, now) != 0 || memcmp(now, p->used, p->sdo->length) != 0) {
+      rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX "%s.%s changed after start: the slave has the value it got at "
+          "start; the new one is written at LinuxCNC's next start\n", slave->name, p->name);
+      p->warned = 1;
+    }
+  }
+}
+
 static void ecat_config_dc(lcec_master_t *master) {
   lcec_slave_t *slave;
 
@@ -1363,7 +1487,6 @@ int rtapi_app_main(void) {
   lcec_master_t *master;
   lcec_slave_t *slave;
   char name[HAL_NAME_LEN + 1];
-  lcec_slave_sdoconf_t *sdo_config;
   lcec_slave_idnconf_t *idn_config;
   int pdo_entry_count = 0;
 
@@ -1455,31 +1578,10 @@ int rtapi_app_main(void) {
         goto fail2;
       }
 
-      // initialize sdos
-      if (slave->sdo_config != NULL) {
-        for (sdo_config = slave->sdo_config; sdo_config->index != 0xffff;
-             sdo_config = (lcec_slave_sdoconf_t *)&sdo_config->data[sdo_config->length]) {
-          if (sdo_config->subindex == LCEC_CONF_SDO_COMPLETE_FROM1) {
-#ifdef EC_HAVE_COMPLETE_SDO_FROM
-            if (ecrt_slave_config_complete_sdo_from(slave->config, sdo_config->index, 1, &sdo_config->data[0],
-                                                   sdo_config->length) != 0)
-#endif
-            {
-              rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failed to configure slave %s.%s sdo %04x:01 (complete access; "
-                  "needs a master with ecrt_slave_config_complete_sdo_from)\n", master->name, slave->name, sdo_config->index);
-            }
-          } else if (sdo_config->subindex == LCEC_CONF_SDO_COMPLETE_SUBIDX) {
-            if (ecrt_slave_config_complete_sdo(slave->config, sdo_config->index, &sdo_config->data[0], sdo_config->length) != 0) {
-              rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failed to configure slave %s.%s sdo %04x (complete)\n", master->name,
-                  slave->name, sdo_config->index);
-            }
-          } else {
-            if (lcec_write_sdo(slave, sdo_config->index, sdo_config->subindex, &sdo_config->data[0], sdo_config->length) != 0) {
-              rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failed to configure slave %s.%s sdo %04x:%02x\n", master->name, slave->name,
-                  sdo_config->index, sdo_config->subindex);
-            }
-          }
-        }
+      // initialize sdos: now, or with settings from HAL parameters at the first cycle, when the
+      // HAL files have set them (all of the slave's, so that they keep their order)
+      if (slave->n_sdo_params == 0) {
+        ecat_queue_sdos(master, slave);
       }
 
       // initialize idns
@@ -1508,6 +1610,10 @@ int rtapi_app_main(void) {
           rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure in proc_init for slave %s.%s\n", master->name, slave->name);
           goto fail2;
         }
+      }
+      if (ecat_make_sdoparams(master, slave) != 0) {
+        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure making the setting parameters of slave %s.%s\n", master->name, slave->name);
+        goto fail2;
       }
       if (ecat_encoder_init(lcec_comp_id, slave) != 0) {
         rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure setting up the encoders of slave %s.%s\n", master->name, slave->name);
@@ -2234,6 +2340,26 @@ int lcec_parse_config(void) {
         // copy data
         memcpy(sdo_config->data, sdo_conf->data, sdo_config->length);
 
+        // a setting from a HAL parameter: made with the slave's other pins (ecat_make_sdoparams)
+        if (sdo_conf->kind != ECAT_SDOPARAM_NONE) {
+          ecat_sdoparam_slot_t *slot;
+          if (slave->sdo_params == NULL &&
+              (slave->sdo_params = LCEC_HAL_ALLOCATE_ARRAY(ecat_sdoparam_slot_t, ECAT_SDOPARAM_MAX)) == NULL) {
+            rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "hal_malloc() for slave %s.%s failed\n", master->name, slave->name);
+            goto fail2;
+          }
+          if (slave->n_sdo_params == ECAT_SDOPARAM_MAX) {
+            rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "slave %s.%s: too many settings with param\n", master->name, slave->name);
+            goto fail2;
+          }
+          slot = &slave->sdo_params[slave->n_sdo_params++];
+          memset(slot, 0, sizeof(*slot));
+          slot->sdo = sdo_config;
+          slot->kind = sdo_conf->kind;
+          memcpy(slot->name, sdo_conf->param, sizeof(slot->name));  // NUL-terminated by ecat_config.c
+          slot->name[sizeof(slot->name) - 1] = 0;
+        }
+
         sdo_config = (lcec_slave_sdoconf_t *)&sdo_config->data[sdo_config->length];
         sdo_config->index = 0xffff;
         break;
@@ -2591,6 +2717,8 @@ void lcec_read_master(void *arg, long period) {
   if (master->app_time_period == 0) {
     master->app_time_period = period;
     if (master->events != NULL) master->events->period_ns = (uint32_t)period;
+    for (slave = master->first_slave; slave != NULL; slave = slave->next)
+      if (slave->n_sdo_params > 0 && ecat_apply_sdoparams(master, slave) != 0) master->sdoparam_failed = 1;
     ecat_config_dc(master);
     ecat_select_ref_clock(master);
     ecat_config_eoe(master);
@@ -2601,6 +2729,7 @@ void lcec_read_master(void *arg, long period) {
   // Per EtherCAT standard, the cycle starts with receive, so activate here
   // First receive will be empty (no frame sent yet), but that's safe
   if (!master->activated) {
+    if (master->sdoparam_failed) return;  // said at the first cycle
     if (lcec_activate_master(master) != 0) {
       return;  // Activation failed, skip this cycle
     }
@@ -2657,6 +2786,7 @@ void lcec_read_master(void *arg, long period) {
     rtapi_mutex_give(&master->mutex);
     if (check_states) {
       lcec_update_slave_state_hal(slave->hal_state_data, &slave->state);
+      if (slave->n_sdo_params > 0) ecat_check_sdoparams(slave);
 #ifdef EC_HAVE_DC_SYNC_FAILED
       dc_sync_failed = dc_sync_failed || slave->state.dc_sync_failed;
       ecat_events_slave(master->events, &slave->ev_last, slave->index, slave->state.al_state, slave->state.online,

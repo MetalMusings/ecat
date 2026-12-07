@@ -1338,3 +1338,75 @@ class TestScaleInIni(Folder):
             w.check_disk()
         self.assertEqual(integrate.joints(s.cfg)[0]["scale"], 50.0)
         s.saved = s.cfg
+
+
+class TestSettingParams(Folder):
+    """Settings from HAL parameters: param: makes <slave>.<param>, hal-value: is what
+    ecatsetup.hal sets it to (docs/reference.md, settings)."""
+
+    def cfg(self, **kw):
+        c = cfg()
+        integrate.set_joint(c, 0, "x", 100.0)
+        st = {"object": "0x2009:00", "type": "UINT", "value": 6400, "param": "command-filter",
+              "hal-value": "[JOINT_0]COMMAND_FILTER"}
+        st.update(kw)
+        c["slaves"][0]["settings"].append(st)
+        return c
+
+    def test_checked(self):
+        from ecatsetup import halpins
+        c = self.cfg()
+        self.assertEqual(config.check(c), [])
+        self.assertEqual(halpins.pins(c)["x.command-filter"], ("uint", "rw"))
+        # not offered for linuxcnc.params: its hal-value sets it
+        self.assertNotIn("x.command-filter", halpins.parameters(c))
+        self.assertEqual(halpins.pins(self.cfg(param=True))["x.sdo-2009-00"], ("uint", "rw"))
+        self.assertEqual(halpins.pins(self.cfg(type="REAL", value=1.5))["x.command-filter"], ("real", "rw"))
+        for kw, text in (({"param": "a b"}, "is not a HAL name"),
+                         ({"param": "pos-scale"}, "is a pin or parameter of the slave already"),
+                         ({"value": None, "data": "01 02"}, "param needs value and type"),
+                         ({"object": "0x607A:00"}, "is in the process data"),
+                         ({"param": None}, "hal-value needs param"),
+                         ({"hal-value": "1 2"}, "is not a HAL value")):
+            c = self.cfg(**kw)
+            st = c["slaves"][0]["settings"][-1]
+            for k in [k for k, v in st.items() if v is None]:
+                del st[k]
+            self.assertTrue([e for e in config.check(c) if text in e], (kw, config.check(c)))
+        # the drive's mode, and a drive that homes: its homing values
+        c = cfg()
+        c["slaves"][0]["settings"][0]["param"] = True
+        self.assertTrue([e for e in config.check(c) if "the drive's mode follows cia402.mode" in e])
+        for o, t in (("0x6098:00", "SINT"), ("0x6099:02", "UDINT"), ("0x607C:00", "DINT")):
+            c = self.cfg(object=o, type=t)
+            self.assertEqual([e for e in config.check(c) if "homing card" in e], [])     # no hm: allowed
+            c["slaves"][0]["cia402"]["modes"] = ["hm"]
+            self.assertTrue([e for e in config.check(c) if "homing is set on the homing card" in e], o)
+
+    def test_written_into_ecatsetup_hal(self):
+        self.write("machine.hal", MACHINE + "setp x.command-filter 100\n")
+        c = self.cfg()
+        c["slaves"][0]["settings"].append({"object": "0x2011:00", "type": "BOOL", "value": 0, "param": "own"})
+        p = integrate.plan(self.ini, c)
+        self.assertEqual(p.errors, [])
+        main = next(ch.new for ch in p.changes if ch.name == "ecatsetup.hal")
+        self.assertIn("\nsetp x.command-filter [JOINT_0]COMMAND_FILTER\n", main)
+        self.assertNotIn("x.own", main)         # no hal-value: the user's own HAL files set it
+        # the INI file lacks the key: said, not written (the INI file is the user's)
+        self.assertTrue([n for n in p.notes if "[JOINT_0]COMMAND_FILTER, which is not in your INI file" in n])
+        self.assertTrue([n for n in p.notes if "x.command-filter is set in your HAL files too" in n])
+        ini = next((ch.new for ch in p.changes if ch.name == "machine.ini"), "")
+        self.assertNotIn("COMMAND_FILTER", ini)
+        self.write("machine.ini", INI + "COMMAND_FILTER = 2000\n")
+        p = integrate.plan(self.ini, c)
+        self.assertFalse([n for n in p.notes if "not in your INI file" in n])
+
+    def test_a_number_and_none(self):
+        p = integrate.plan(self.ini, self.cfg(**{"hal-value": 2000}))
+        main = next(ch.new for ch in p.changes if ch.name == "ecatsetup.hal")
+        self.assertIn("\nsetp x.command-filter 2000\n", main)
+        self.assertFalse([n for n in p.notes if "not in your INI file" in n])
+        c = cfg()
+        integrate.set_joint(c, 0, "x", 100.0)
+        main = next(ch.new for ch in integrate.plan(self.ini, c).changes if ch.name == "ecatsetup.hal")
+        self.assertNotIn("settings written at start", main)

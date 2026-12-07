@@ -16,6 +16,7 @@
 #include "../devices/ecat_encoder.h"
 #include "../devices/ecat_serial.h"
 #include "../ecat_config.h"
+#include "../ecat_sdoparam.h"
 #include "fake.h"
 
 // ---- loading and walking the records ---------------------------------
@@ -640,6 +641,75 @@ static void test_settings(void) {
 #define CSP_OUT P("0x6040:00", 16, "UINT") P("0x6060:00", 8, "SINT") P("0x607A:00", 32, "DINT")
 #define CSP_IN P("0x6041:00", 16, "UINT") P("0x6061:00", 8, "SINT") P("0x6064:00", 32, "DINT")
 
+/// Settings from HAL parameters (param:): the kind and the parameter's name in the record,
+/// the file's value as the bytes; what cannot be a parameter is refused.
+static void test_settings_param(void) {
+  CHECK_EQ(load(SETTINGS("  - {object: '0x8000:01', type: UINT, value: 2500, param: max-current}\n"
+                         "  - {object: '0x8000:02', type: DINT, value: -2, param: true}\n"
+                         "  - {object: '0x8000:03', type: REAL, value: 1.5, param: yes}\n"
+                         "  - {object: '0x8000:04', type: BOOL, value: 1, param: in.polarity_4}\n"
+                         "  - {object: '0x8000:05', type: UINT, value: 7}\n"
+                         "  - {object: '0x8000:06', type: ULINT, value: 7, param: big}\n"
+                         "  - {object: '0x8000:07', type: UINT, value: 7, param: false}\n")),
+      0);
+  CHECK_EQ(count(lcecConfTypeSdoConfig), 7);
+  CHECK_EQ(SDO(0)->kind, ECAT_SDOPARAM_UNSIGNED);
+  CHECK(!strcmp(SDO(0)->param, "max-current"));
+  CHECK(!memcmp(SDO(0)->data, "\xc4\x09", 2));
+  CHECK_EQ(SDO(1)->kind, ECAT_SDOPARAM_SIGNED);
+  CHECK(!strcmp(SDO(1)->param, "sdo-8000-02"));
+  CHECK_EQ(SDO(2)->kind, ECAT_SDOPARAM_FLOAT);
+  CHECK(!strcmp(SDO(2)->param, "sdo-8000-03"));
+  CHECK_EQ(SDO(3)->kind, ECAT_SDOPARAM_BOOL);
+  CHECK(!strcmp(SDO(3)->param, "in.polarity_4"));
+  CHECK_EQ(SDO(4)->kind, ECAT_SDOPARAM_NONE);
+  CHECK_EQ(SDO(4)->param[0], 0);
+  CHECK_EQ(SDO(5)->kind, ECAT_SDOPARAM_UNSIGNED);  // 64 bits: refused on 2.9 by lcec_main.c, not here
+  CHECK_EQ(SDO(6)->kind, ECAT_SDOPARAM_NONE);
+
+  CHECK_FAILS(SETTINGS("  - {object: '0x8000:01', data: '01 02', param: p}\n"), "param needs value and type");
+  CHECK_FAILS(SETTINGS("  - {object: '0x8000:01', type: UINT, value: 1, param: 'a b'}\n"), "is not a HAL name");
+  CHECK_FAILS(SETTINGS("  - {object: '0x8000:01', type: UINT, value: 1, param: .a}\n"), "is not a HAL name");
+  CHECK_FAILS(SETTINGS("  - {object: '0x8000:01', type: UINT, value: 1, param: "
+                       "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghij}\n"),
+      "is too long");
+  CHECK_FAILS(SETTINGS("  - {object: '0x8000:01', type: UINT, value: 1, param: p}\n"
+                       "  - {object: '0x8000:01', type: UINT, value: 2, param: q}\n"),
+      "param is given twice for the object");
+  CHECK_FAILS(SETTINGS("  - {object: '0x8000:01', type: UINT, value: 1, param: p}\n"
+                       "  - {object: '0x8000:02', type: UINT, value: 2, param: p}\n"),
+      "param p is another setting's");
+  {
+    static char yaml[8192];
+    int n = snprintf(yaml, sizeof(yaml), SETTINGS(""));
+    int k;
+    for (k = 0; k <= ECAT_SDOPARAM_MAX; k++)
+      n += snprintf(yaml + n, sizeof(yaml) - n, "  - {object: '0x8000:%02x', type: UINT, value: 1, param: true}\n", k + 1);
+    CHECK_FAILS(yaml, "at most 16 settings of a slave can have param");
+  }
+  // in the process data: written every cycle, not a setting's parameter
+  CHECK_FAILS(CIA402("csp", CSP_OUT E("0x2000:01", 16, "UINT", "pin: extra"), CSP_IN)
+              "  settings:\n  - {object: '0x2000:01', type: UINT, value: 1, param: true}\n",
+      "the object is in the process data");
+  // the drive's mode follows cia402.mode
+  CHECK_FAILS(CIA402("csp", CSP_OUT, CSP_IN) "  settings:\n  - {object: '0x6060:00', type: SINT, value: 8, param: true}\n",
+      "the drive's mode follows cia402.mode");
+  // a drive that homes: homing is set on the homing card, as a whole
+  CHECK_FAILS(CIA402("csp, modes: [hm]", CSP_OUT, CSP_IN)
+              "  settings:\n  - {object: '0x6099:01', type: UDINT, value: 1000, param: true}\n",
+      "homing is set on the homing card");
+  CHECK_FAILS(CIA402("csp, modes: [hm]", CSP_OUT, CSP_IN)
+              "  settings:\n  - {object: '0x607C:00', type: DINT, value: 0, param: true}\n",
+      "homing is set on the homing card");
+  // without hm the same objects may be parameters, and other objects of a drive that homes
+  CHECK_EQ(load(CIA402("csp", CSP_OUT, CSP_IN) "  settings:\n  - {object: '0x6098:00', type: SINT, value: 17, param: true}\n"),
+      0);
+  CHECK_EQ(load(CIA402("csp, modes: [hm]", CSP_OUT, CSP_IN)
+                "  settings:\n  - {object: '0x6065:00', type: UDINT, value: 1000, param: ferror}\n"),
+      0);
+  CHECK_EQ(SDO(0)->kind, ECAT_SDOPARAM_UNSIGNED);
+}
+
 static void test_cia402_csp(void) {
   CHECK_EQ(load(CIA402("csp", CSP_OUT, CSP_IN E("0x6077:00", 16, "INT", "pin: torque, hal-type: s32"))), 0);
   CHECK_EQ(fake_msgs[0], 0);
@@ -1174,6 +1244,6 @@ static void test_unused(void) {
 }
 
 RUN_TESTS("config", test_cia402_feedforward, test_cia402_zero_at_start, test_cia402_homing_options, test_dc_auto_shift, test_io_slaves, test_sync_managers_in_order_of_first_use, test_sync_manager_for_outputs_and_inputs,
-    test_hal_type_spellings, test_extend, test_raw, test_hal_types, test_entry_errors, test_split, test_split_of_an_output_with_a_pin, test_invert, test_file_errors, test_slave_errors, test_dc, test_eoe, test_settings,
+    test_hal_type_spellings, test_extend, test_raw, test_hal_types, test_entry_errors, test_split, test_split_of_an_output_with_a_pin, test_invert, test_file_errors, test_slave_errors, test_dc, test_eoe, test_settings, test_settings_param,
     test_cia402_csp, test_cia402_axes, test_cia402_csv, test_cia402_errors, test_cia402_pp, test_cia402_mode_setting, test_sync1, test_state_timeouts, test_init_cmds, test_cia402_modes, test_encoder, test_encoder_channels, test_encoder_errors,
     test_too_many_encoders, test_serial, test_serial_errors, test_unused, test_master_cpus)

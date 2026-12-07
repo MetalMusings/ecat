@@ -498,6 +498,9 @@ Choosing a slave shows:
 - **Settings** (continued): *Remove setting* removes the selected rows.
   With no settings the card says so in a line instead of an empty table:
   most slaves need none;
+- **Settings** (continued): *HAL parameter* and *HAL value* make a
+  setting's value come from HAL, such as from the INI file, instead of the
+  configuration ([Settings set in HAL](#settings-set-in-hal));
 - **Details**, folded at the end of the page (a click opens it): the cards
   an expert looks at, so that a slave's page is about one screen. They are
   *Written at start by the device's description (InitCmds)* (above), **About
@@ -2060,7 +2063,7 @@ In the folder of the INI file:
 |---|---|
 | `ethercat.yaml` | The configuration (the name of the file being edited). |
 | `ecatsetup-load.hal` | New. Loads the component: `loadrt ecat config=[ETHERCAT]CONFIG`. |
-| `ecatsetup.hal` | New. Adds `ecat.read-all` first and `ecat.write-all` last to the servo thread, and connects the joints to the drives. |
+| `ecatsetup.hal` | New. Adds `ecat.read-all` first and `ecat.write-all` last to the servo thread, connects the joints to the drives, and sets the settings' HAL parameters to their *HAL value* ([Settings set in HAL](#settings-set-in-hal)). |
 | `<machine>.ini` (or the file it `#INCLUDE`s that holds `[HAL]`) | `[ETHERCAT]CONFIG = ethercat.yaml`; `HALFILE = ecatsetup-load.hal` before the other HAL files, `HALFILE = ecatsetup.hal` after them; each connected joint's `SCALE` in its `[JOINT_n]` section ([Joints](#joints)). |
 | your HAL files | Only lines that would clash are commented out (below). A line that already makes a connection of the configuration stays where you wrote it ([Inputs and outputs](#inputs-and-outputs)). |
 
@@ -2098,6 +2101,53 @@ written back unseen.
 there by hand is found by their checksum, and *Apply* names the file and
 asks before replacing it. Put lasting changes in your own HAL files, or
 (the scale) in the INI file.
+
+### Settings set in HAL
+
+A setting can take its value from HAL, so that it can live in the INI file
+next to the joint's other values. On the slave's Settings card:
+
+- *HAL parameter* makes the setting a HAL parameter of the slave,
+  `<slave>.<name>`. Type `true` for the name `sdo-<index>-<sub>`, such as
+  `X.sdo-2009-00`. The name follows HAL's rules: letters, digits, `_`, `-`
+  and `.`, and not the name of another pin or parameter of the slave;
+- *HAL value* is what `ecatsetup.hal` sets the parameter to: `[SECTION]KEY`
+  of the INI file, such as `[JOINT_0]COMMAND_FILTER`, or a number. Typing a
+  HAL value alone gives the parameter its default name. Leave it empty to
+  set the parameter in your own HAL files.
+
+```
+setp X.command-filter [JOINT_0]COMMAND_FILTER
+```
+
+There are then two values:
+- *Value* in the configuration. The window's tests (Workbench, I/O test)
+  write this one, and so does LinuxCNC where nothing in HAL sets the
+  parameter;
+- the INI file's, which LinuxCNC writes.
+
+The parameter is read once at start, after the HAL files have run (so not
+from a POSTGUI file), and the setting is written from it. A value changed
+later is written at LinuxCNC's next start, and the component says so once.
+
+The key in the INI file is yours to add and keep right: the window does not
+write it. *Apply* says when the INI file lacks it, because LinuxCNC then
+stops at that line. HAL's own rules check what is set: a whole number for
+an integer setting, `0` or `1` for a `BOOL`. A number that does not fit the
+setting, such as 70000 for a `UINT`, keeps the master from starting, and
+the message names the parameter.
+
+Not for:
+- hex data;
+- the drive's mode (`0x6060`), which follows the mode chosen for it;
+- the homing objects of a drive that homes (`0x6098`, `0x6099`, `0x609A`,
+  `0x607C`): the homing card sets them as a whole, because the method
+  decides which of the others matter;
+- an object in the process data, which is written every cycle;
+- on LinuxCNC 2.9, a 64-bit whole number (`LINT`, `ULINT`): HAL has 32-bit
+  integers there.
+
+At most 16 settings of a slave.
 
 ### Names of the two files
 

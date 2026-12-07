@@ -180,6 +180,107 @@ INIT_AT = ("IP", "PS", "IP,PS")
 # The longest SDO a setting or init-cmds row may write, in bytes (ECAT_SDO_DATA_MAX in
 # component/ecat_config.c).
 SDO_DATA_MAX = 1024
+
+# Settings from HAL parameters (param:, hal-value:; component/ecat_config.c checks the same)
+SETTING_PARAM_MAX = 16
+# a drive that homes (hm): its homing is set on the homing card as a whole, not one value in HAL
+HOMING_SETTINGS = ((0x6098, 0), (0x6099, 1), (0x6099, 2), (0x609A, 0), (0x607C, 0))
+SETTING_HAL_TYPES = {"BOOL": "bool", "SINT": "sint", "INT": "sint", "DINT": "sint", "LINT": "sint",
+                     "USINT": "uint", "UINT": "uint", "UDINT": "uint", "ULINT": "uint",
+                     "REAL": "real", "LREAL": "real"}
+_HAL_PART = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*\Z")
+
+
+def setting_param(st):
+    """The name (after the slave's) of a setting's HAL parameter: param: a name, or true for
+    sdo-<index>-<sub>; None without."""
+    p = st.get("param") if isinstance(st, dict) else None
+    if p is None or p is False:
+        return None
+    if p is True:
+        try:
+            i, sub = parse_obj(st.get("object"))
+        except ValueError:
+            return None
+        return "sdo-%04x-%02x" % (i, sub)
+    return str(p)
+
+
+def setting_params(slave):
+    """[(parameter name after the slave's, setting)] of a slave's settings with param:."""
+    return [(setting_param(st), st) for st in slave.get("settings") or []
+            if isinstance(st, dict) and setting_param(st) is not None]
+
+
+def setting_param_errors(slave, where, other_modes, n_axes):
+    """Errors in a slave's settings with param: and hal-value:."""
+    out = []
+    mapped = set()
+    for kind in ("outputs", "inputs"):
+        for pdo in (slave.get("process-data") or {}).get(kind) or []:
+            for e in pdo.get("entries") or []:
+                try:
+                    mapped.add(parse_obj(e.get("object")))
+                except ValueError:
+                    pass
+    cia402 = slave.get("profile") == "cia402"
+    homes = cia402 and "hm" in other_modes
+    names, objects, n = set(), set(), 0
+    for st in slave.get("settings") or []:
+        if not isinstance(st, dict):
+            continue
+        o = st.get("object")
+        name = setting_param(st)
+        if name is None:
+            if st.get("hal-value") is not None:
+                out.append("%s: setting %s: hal-value needs param (the HAL parameter it sets)" % (where, o))
+            continue
+        if not isinstance(st.get("param"), bool) and not (_HAL_PART.match(name) and "#" not in name):
+            out.append("%s: setting %s: param %r is not a HAL name (letters, digits, _ - and .)" % (where, o, name))
+            continue
+        if len(name) >= 48:
+            out.append("%s: setting %s: param %r is too long" % (where, o, name))
+            continue
+        if "value" not in st or st.get("type") not in DATA_TYPES:
+            out.append("%s: setting %s: param needs value and type (the value is the parameter's until "
+                       "HAL sets it)" % (where, o))
+            continue
+        try:
+            obj_ = parse_obj(o)
+        except ValueError:
+            continue
+        base = [(obj_[0] - a * AXIS_OFFSET, obj_[1]) for a in range(n_axes)]
+        if cia402 and (0x6060, 0) in base:
+            out.append("%s: setting %s: the drive's mode follows cia402.mode; it cannot be a parameter" % (where, o))
+            continue
+        if homes and any(b in HOMING_SETTINGS for b in base):
+            out.append("%s: setting %s: homing is set on the homing card, as a whole; it cannot be a "
+                       "parameter" % (where, o))
+            continue
+        if obj_ in mapped:
+            out.append("%s: setting %s: the object is in the process data; it cannot be a parameter"
+                       % (where, o))
+            continue
+        if obj_ in objects:
+            out.append("%s: setting %s: param is given twice for the object" % (where, o))
+            continue
+        if name in names:
+            out.append("%s: setting %s: param %s is another setting's" % (where, o, name))
+            continue
+        n += 1
+        if n > SETTING_PARAM_MAX:
+            out.append("%s: setting %s: at most %d settings of a slave can have param"
+                       % (where, o, SETTING_PARAM_MAX))
+            continue
+        objects.add(obj_)
+        names.add(name)
+        hv = st.get("hal-value")
+        if hv is not None and (isinstance(hv, bool) or not str(hv).strip() or
+                               any(c.isspace() or c == "#" for c in str(hv))):
+            out.append("%s: setting %s: hal-value %r is not a HAL value (a number, or [SECTION]KEY of "
+                       "the INI file)" % (where, o, hv))
+    return out
+
 INIT_FROM = ("profile", "cycle-time")
 
 
@@ -1169,6 +1270,8 @@ def check(cfg, series=None):
                     err("%s: setting %s data %r is not hex bytes" % (where, st.get("object"), st["data"]))
             else:
                 err("%s: setting %s has neither value nor data" % (where, st.get("object")))
+        for e in setting_param_errors(s, where, other_modes, n_axes):
+            err(e)
         if profile == "cia402" and (s.get("cia402") or {}).get("mode") in CIA402_MODES:
             # the mode: set every cycle (0x6060 mapped), once as a setting, or at least seen
             # (0x6061: the profile enables only in the mode it shows); a setting says the
@@ -1196,6 +1299,7 @@ def check(cfg, series=None):
                             "the SDO card, is a start)"
                             % (where, obj(i + a * AXIS_OFFSET, sub), "lowest" if sub == 1 else "highest"))
     errors += check_name_lengths(cfg, series)
+    errors += check_setting_param_names(cfg)
     from . import fromlcec
     return errors + check_joints(cfg) + check_nets(cfg) + check_params(cfg) + \
         fromlcec.check(cfg)
@@ -1219,6 +1323,24 @@ def check_name_lengths(cfg, series):
     return ["pin %s: %d characters, LinuxCNC %d.%d takes at most %d in a HAL name: give it a shorter "
             "name" % (n, len(n), series[0], series[1], limit)
             for n in sorted(names) if len(n) > limit]
+
+
+def check_setting_param_names(cfg):
+    """Settings' parameters (param:) whose name is another pin or parameter of the slave."""
+    from . import halpins
+    try:
+        others = halpins.pins(cfg, settings=False)
+    except Exception:                   # a broken file: its own errors say why
+        return []
+    out = []
+    for s in cfg.get("slaves") or []:
+        if not isinstance(s, dict) or s.get("unused") is True:
+            continue
+        for n in sorted(halpins.setting_params(s)):
+            if n in others:
+                out.append("%s: param %s is a pin or parameter of the slave already: give it another name"
+                           % (s.get("name"), n))
+    return out
 
 
 def check_joints(cfg):

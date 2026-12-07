@@ -112,8 +112,9 @@ def _mapped(slave):
     return out
 
 
-def pins(cfg):
-    """{name: (HAL type, direction)} of every pin and parameter."""
+def pins(cfg, settings=True):
+    """{name: (HAL type, direction)} of every pin and parameter; settings=False leaves out
+    the parameters of settings (param:)."""
     out = {}
 
     def add(prefix, table):
@@ -177,7 +178,16 @@ def pins(cfg):
                 add(prefix, ENCODER_LATCH)
         for ch in s.get("serial") or []:
             add("%s.%s" % (name, ch.get("name")), SERIAL)
+        if settings:
+            out.update(setting_params(s))
     return out
+
+
+def setting_params(slave):
+    """{name: (HAL type, "rw")} of the parameters of a slave's settings with param: (as
+    lcec_main.c makes them: <slave>.<param>, HAL's type for the setting's)."""
+    return {"%s.%s" % (slave.get("name"), n): (config.SETTING_HAL_TYPES.get(st.get("type"), "real"), "rw")
+            for n, st in config.setting_params(slave)}
 
 
 # the cia402 profile's pins with one source object (and bit), as ecat_cia402.c
@@ -249,7 +259,8 @@ def parameters(cfg):
     from . import integrate
     scaled = {"%s.pos-scale" % j.get("slave") for j in integrate.joints(cfg)}
     out = {}
-    for pin, (htype, d) in pins(cfg).items():
+    # not the settings' parameters: those are set by their hal-value (or the user's HAL files)
+    for pin, (htype, d) in pins(cfg, settings=False).items():
         if d == "rw" and not pin.startswith("ecat.") and pin not in scaled:
             out[pin] = (htype, DEFAULTS.get(pin.rsplit(".", 1)[1]))
     return out

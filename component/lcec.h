@@ -282,6 +282,7 @@ typedef struct lcec_master {
   long long state_update_timer;
   ec_master_state_t ms;
   int activated;                    // Flag: master has been activated (0=not yet, 1=activated)
+  int sdoparam_failed;              ///< a setting's parameter did not fit it: the master is not activated
   int activate_requested;           ///< Userspace master: the servo thread has handed activation to the helper thread.
   void *activator;                  ///< Userspace master: helper thread that runs ecrt_master_activate() outside the servo thread.
 #ifdef RTAPI_TASK_PLL_SUPPORT
@@ -333,6 +334,19 @@ typedef struct {
   uint8_t data[];
 } lcec_slave_sdoconf_t;
 
+/// A setting from a HAL parameter (param: in ethercat.yaml; ecat_sdoparam.h).
+typedef struct {
+  lcec_slave_sdoconf_t *sdo;           ///< its record: the bytes are written from the parameter before queueing
+  uint8_t kind;                        ///< ECAT_SDOPARAM_*
+  char name[LCEC_CONF_STR_MAXLEN];     ///< the parameter's name after the slave's
+  hal_bool_t b;                        ///< the parameter, one of these by kind
+  hal_sint_t si;
+  hal_uint_t ui;
+  hal_real_t r;
+  uint8_t used[8];                     ///< the bytes written at start
+  int warned;                          ///< changed after start: said once
+} ecat_sdoparam_slot_t;
+
 /// @brief Slave IDN configuration.
 typedef struct {
   uint8_t drive;
@@ -381,6 +395,8 @@ typedef struct lcec_slave {
   ec_pdo_info_t *generic_pdos;               ///< Generic PDOs.
   ec_sync_info_t *generic_sync_managers;     ///< Generic sync managers.
   lcec_slave_sdoconf_t *sdo_config;          ///< SDO config.
+  ecat_sdoparam_slot_t *sdo_params;          ///< settings from HAL parameters (ECAT_SDOPARAM_MAX), NULL without
+  int n_sdo_params;                          ///< with any, all the slave's SDOs are queued at the first cycle
   lcec_slave_idnconf_t *idn_config;          ///< IDN config.
   lcec_slave_modparam_t *modparams;          ///< modParams.
   const LCEC_CONF_FSOE_T *fsoeConf;          ///< Safety config.

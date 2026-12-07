@@ -208,6 +208,8 @@ typedef struct {
   LCEC_CONF_TYPE_T confType;
   uint16_t index;
   int16_t subindex;
+  uint8_t kind;  ///< ECAT_SDOPARAM_*: a setting with param: (its value from a HAL parameter); 0 for the others
+  char param[LCEC_CONF_STR_MAXLEN];  ///< that parameter's name after the slave's ("sdo-6098-00")
   size_t length;
   uint8_t data[];
 } LCEC_CONF_SDOCONF_T;

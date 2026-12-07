@@ -12,6 +12,7 @@
 
 #include "ecat_config.h"
 
+#include <ctype.h>
 #include <errno.h>
 #include <stdarg.h>
 #include <math.h>
@@ -25,6 +26,7 @@
 #include "devices/ecat_encoder.h"
 #include "devices/ecat_serial.h"
 #include "lcec.h"
+#include "ecat_sdoparam.h"
 
 #define ECAT_FORMAT_VERSION 1
 
@@ -689,8 +691,109 @@ static size_t sdo_bytes(ctx_t *c, yaml_node_t *st, const char *what, const char 
 }
 
 
-static void settings(ctx_t *c, buf_t *b, yaml_node_t *list, size_t slave_off) {
-  int i, ax;
+/// The slave's process data has the object (any entry of any PDO).
+static int in_process_data(ctx_t *c, yaml_node_t *slave, uint16_t index, uint8_t subindex) {
+  static const char *const kinds[] = {"inputs", "outputs"};
+  yaml_node_t *pd = get(c, slave, "process-data");
+  int k, i, j;
+  for (k = 0; k < 2; k++) {
+    yaml_node_t *pdos = get(c, pd, kinds[k]);
+    for (i = 0; i < seq_len(pdos); i++) {
+      yaml_node_t *entries = get(c, seq_item(c, pdos, i), "entries");
+      for (j = 0; j < seq_len(entries); j++) {
+        const char *o = get_str(c, seq_item(c, entries, j), "object");
+        unsigned int ei, es;
+        char extra;
+        if (o != NULL && sscanf(o, "%x:%x%c", &ei, &es, &extra) == 2 && ei == index && es == subindex) return 1;
+      }
+    }
+  }
+  return 0;
+}
+
+/// A HAL name's part: letters, digits and _-. (no blanks), not starting with a dot.
+static int hal_name_ok(const char *name) {
+  const char *p;
+  if (name == NULL || name[0] == 0 || name[0] == '.') return 0;
+  for (p = name; *p; p++)
+    if (!isalnum((unsigned char)*p) && !strchr("_-.", *p)) return 0;
+  return 1;
+}
+
+/// A setting's parameter (param: a name, or true for sdo-<index>-<sub>): its kind
+/// (ECAT_SDOPARAM_*, NONE without param:) and name into name. Checked: a value with a
+/// type, not data; what does not work through a parameter (the drive's mode, the
+/// homing objects of a drive that homes, objects in the process data); the HAL name;
+/// each object and each name once. -1 after an error.
+static int setting_param(ctx_t *c, yaml_node_t *slave, yaml_node_t *st, const char *object, uint16_t index,
+                         uint8_t subindex, char (*names)[LCEC_CONF_STR_MAXLEN], uint32_t *objects, int *n,
+                         char *name) {
+  const char *param = get_str(c, st, "param");
+  const char *slave_name = get_str(c, slave, "name");
+  const dtype_t *dt;
+  int k, ax;
+  if (param == NULL || !strcmp(param, "false") || !strcmp(param, "False") || !strcmp(param, "no"))
+    return ECAT_SDOPARAM_NONE;
+  if (!strcmp(param, "true") || !strcmp(param, "True") || !strcmp(param, "yes")) {
+    snprintf(name, LCEC_CONF_STR_MAXLEN, "sdo-%04x-%02x", index, subindex);
+  } else if (!hal_name_ok(param)) {
+    error(c, "setting %s: param \"%s\" is not a HAL name (letters, digits, _ - and .)", object, param);
+    return -1;
+  } else if (strlen(param) >= LCEC_CONF_STR_MAXLEN) {
+    error(c, "setting %s: param \"%s\" is too long", object, param);
+    return -1;
+  } else {
+    strcpy(name, param);
+  }
+  if (slave_name != NULL && strlen(slave_name) + 1 + strlen(name) > HAL_NAME_LEN) {
+    error(c, "setting %s: %s.%s is longer than HAL's %d characters", object, slave_name, name, HAL_NAME_LEN);
+    return -1;
+  }
+  if (get(c, st, "value") == NULL || (dt = find_dtype(get_str(c, st, "type"))) == NULL) {
+    error(c, "setting %s: param needs value and type (the value is the parameter's until HAL sets it)", object);
+    return -1;
+  }
+  if (c->cia402 && (ax = cia402_axis(c, index, 0x6060)) >= 0 && subindex == 0) {
+    error(c, "setting %s: the drive's mode follows cia402.mode; it cannot be a parameter", object);
+    return -1;
+  }
+  if (c->cia402 && (c->cia402_all & (1u << 6)) &&
+      ((cia402_axis(c, index, 0x6098) >= 0 && subindex == 0) ||
+       (cia402_axis(c, index, 0x6099) >= 0 && (subindex == 1 || subindex == 2)) ||
+       (cia402_axis(c, index, 0x609A) >= 0 && subindex == 0) ||
+       (cia402_axis(c, index, 0x607C) >= 0 && subindex == 0))) {
+    error(c, "setting %s: homing is set on the homing card, as a whole; it cannot be a parameter", object);
+    return -1;
+  }
+  if (in_process_data(c, slave, index, subindex)) {
+    error(c, "setting %s: the object is in the process data; it cannot be a parameter", object);
+    return -1;
+  }
+  for (k = 0; k < *n; k++) {
+    if (objects[k] == ((uint32_t)index << 8 | subindex)) {
+      error(c, "setting %s: param is given twice for the object", object);
+      return -1;
+    }
+    if (!strcmp(names[k], name)) {
+      error(c, "setting %s: param %s is another setting's", object, name);
+      return -1;
+    }
+  }
+  if (*n == ECAT_SDOPARAM_MAX) {
+    error(c, "setting %s: at most %d settings of a slave can have param", object, ECAT_SDOPARAM_MAX);
+    return -1;
+  }
+  objects[*n] = (uint32_t)index << 8 | subindex;
+  strcpy(names[(*n)++], name);
+  if (dt->is_float) return ECAT_SDOPARAM_FLOAT;
+  if (!strcmp(dt->name, "BOOL")) return ECAT_SDOPARAM_BOOL;
+  return dt->is_signed ? ECAT_SDOPARAM_SIGNED : ECAT_SDOPARAM_UNSIGNED;
+}
+
+static void settings(ctx_t *c, buf_t *b, yaml_node_t *slave, yaml_node_t *list, size_t slave_off) {
+  int i, ax, kind, n_params = 0;
+  uint32_t param_objects[ECAT_SDOPARAM_MAX];
+  static char param_names[ECAT_SDOPARAM_MAX][LCEC_CONF_STR_MAXLEN];  // not on the stack: 768 bytes
   for (i = 0; i < seq_len(list); i++) {
     yaml_node_t *st = seq_item(c, list, i);
     const char *object = get_str(c, st, "object");
@@ -699,6 +802,7 @@ static void settings(ctx_t *c, buf_t *b, yaml_node_t *list, size_t slave_off) {
     uint16_t index;
     uint8_t subindex;
     LCEC_CONF_SDOCONF_T *sc;
+    char param[LCEC_CONF_STR_MAXLEN] = "";
 
     if (parse_object(c, object, &index, &subindex) < 0) continue;
     {
@@ -716,6 +820,8 @@ static void settings(ctx_t *c, buf_t *b, yaml_node_t *list, size_t slave_off) {
       c->mode_setting[ax] = (int)get_int(c, st, "value", 0);
     len = sdo_bytes(c, st, "setting", object, data, sizeof(data));
     if (len == 0) continue;
+    kind = setting_param(c, slave, st, object, index, subindex, param_names, param_objects, &n_params, param);
+    if (kind < 0) continue;
     if ((sc = append(b, sizeof(*sc) + len)) == NULL) {
       error(c, "out of memory");
       return;
@@ -723,6 +829,8 @@ static void settings(ctx_t *c, buf_t *b, yaml_node_t *list, size_t slave_off) {
     sc->confType = lcecConfTypeSdoConfig;
     sc->index = index;
     sc->subindex = subindex;
+    sc->kind = (uint8_t)kind;
+    strcpy(sc->param, param);
     sc->length = len;
     memcpy(sc->data, data, len);
     ((LCEC_CONF_SLAVE_T *)(b->data + slave_off))->sdoConfigLength += sizeof(*sc) + len;
@@ -1384,7 +1492,7 @@ static void slave(ctx_t *c, buf_t *b, yaml_node_t *s) {
   for (a = 0; a < ECAT_CIA402_MAX_AXES; a++) c->mode_setting[a] = -1000;
   serial_settings(c, b, off);
   init_cmds(c, b, get(c, s, "init-cmds"), off);   // the device's first, the user's settings after
-  settings(c, b, get(c, s, "settings"), off);
+  settings(c, b, s, get(c, s, "settings"), off);
   if (c->cia402) {
     // the mode: set every cycle (0x6060 in the process data), or once as a setting;
     // or at least seen (0x6061: the profile enables only in the mode it shows).

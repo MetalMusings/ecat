@@ -1,0 +1,81 @@
+//
+//    A setting whose value comes from a HAL parameter: the parameter's value
+//    as the setting's bytes, and back. ecat_config.c gives such a setting
+//    (param: in ethercat.yaml) its kind; lcec_main.c makes the parameter
+//    <slave>.<param> of HAL's type for it (bool, sint, uint, real) with the
+//    file's value, and writes the setting from it once, just before the master
+//    is activated, after the HAL files have set it. HAL itself refuses what is
+//    not a number of the parameter's type; what is, but does not fit the
+//    setting (70000 for a UINT), is refused here.
+//
+//    This program is free software; you can redistribute it and/or modify
+//    it under the terms of the GNU General Public License as published by
+//    the Free Software Foundation; either version 2 of the License, or
+//    (at your option) any later version.
+//
+
+#include "ecat_sdoparam.h"
+
+#include <math.h>
+#include <string.h>
+
+static void put(size_t len, uint64_t u, uint8_t *out) {
+  size_t n;
+  for (n = 0; n < len; n++) out[n] = (u >> (8 * n)) & 0xff;
+}
+
+int ecat_sdoparam_uint(size_t len, uint64_t v, uint8_t *out) {
+  if (len != 1 && len != 2 && len != 4 && len != 8) return -1;
+  if (len < 8 && v > (1ULL << (8 * len)) - 1) return -1;
+  put(len, v, out);
+  return 0;
+}
+
+int ecat_sdoparam_sint(size_t len, int64_t v, uint8_t *out) {
+  if (len != 1 && len != 2 && len != 4 && len != 8) return -1;
+  if (len < 8 && (v < -(1LL << (8 * len - 1)) || v > (1LL << (8 * len - 1)) - 1)) return -1;
+  put(len, (uint64_t)v, out);
+  return 0;
+}
+
+int ecat_sdoparam_real(size_t len, double v, uint8_t *out) {
+  if (!isfinite(v)) return -1;
+  if (len == 4) {
+    float f = (float)v;
+    if (!isfinite(f)) return -1;
+    memcpy(out, &f, 4);  // little endian on the machines LinuxCNC runs on
+    return 0;
+  }
+  if (len == 8) {
+    memcpy(out, &v, 8);
+    return 0;
+  }
+  return -1;
+}
+
+uint64_t ecat_sdoparam_get_uint(size_t len, const uint8_t *data) {
+  uint64_t u = 0;
+  size_t n;
+  for (n = 0; n < len && n < 8; n++) u |= (uint64_t)data[n] << (8 * n);
+  return u;
+}
+
+int64_t ecat_sdoparam_get_sint(size_t len, const uint8_t *data) {
+  uint64_t u = ecat_sdoparam_get_uint(len, data);
+  if (len >= 1 && len < 8 && (u >> (8 * len - 1)) & 1) u |= ~0ULL << (8 * len);
+  return (int64_t)u;
+}
+
+double ecat_sdoparam_get_real(size_t len, const uint8_t *data) {
+  if (len == 4) {
+    float f;
+    memcpy(&f, data, 4);
+    return f;
+  }
+  if (len == 8) {
+    double d;
+    memcpy(&d, data, 8);
+    return d;
+  }
+  return 0.0;
+}

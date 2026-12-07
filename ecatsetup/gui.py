@@ -1969,7 +1969,7 @@ class SlaveView(QWidget):
     PD_COLUMNS = ["PDO", "Object", "Name", "Type", "Use", "HAL pin", "HAL type",
                   "Scale", "Offset", "Bit pins", "Invert"]
     USE, PIN, HALTYPE, SCALE, OFFSET, SPLIT, INVERT = 4, 5, 6, 7, 8, 9, 10
-    SET_COLUMNS = ["Object", "Name", "Type", "Value", "Now"]
+    SET_COLUMNS = ["Object", "Name", "Type", "Value", "Now", "HAL parameter", "HAL value"]
 
     def __init__(self, win):
         super().__init__()
@@ -3959,12 +3959,33 @@ class SlaveView(QWidget):
             except ValueError:
                 pass
             self.st.setItem(r, 4, item(now, font=mono(), colour=GREY))
+            param = config.setting_param(st)
+            self.st.setItem(r, 5, item(param or "", editable=True, font=mono(), tip=self.param_tip(s, st)))
+            self.st.setItem(r, 6, item(str(st.get("hal-value", "") if param else ""), editable=True, font=mono(),
+                                       tip=self.hal_value_tip(s)))
         fit_columns(self.st, stretch=1)
         fit_table(self.st, minimum=1)
         self.st.setVisible(self.st.rowCount() > 0)
         self.st_empty.setVisible(self.st.rowCount() == 0)
         self.show_setting_problems(s)
         self.loading = False
+
+    def param_tip(self, s, st):
+        name = config.setting_param(st)
+        if name is None:
+            return ("Give a name to make this setting a HAL parameter (%s.<name>): its value is then "
+                    "set in HAL, such as from the INI file (HAL value), and written at start. "
+                    "Type true for sdo-<index>-<sub>." % s.get("name"))
+        return ("The HAL parameter %s.%s: starts with Value, is written to the slave once at "
+                "start, after the HAL files have set it. The window's tests use Value."
+                % (s.get("name"), name))
+
+    def hal_value_tip(self, s):
+        joints = [j.get("joint") for j in integrate.joints(self.win.session.cfg) if j.get("slave") == s.get("name")]
+        where = "[JOINT_%s]KEY" % joints[0] if joints else "[SECTION]KEY"
+        return ("What ecatsetup.hal sets the HAL parameter to: %s of the INI file (you put the key "
+                "there yourself), or a number. Leave it empty to set the parameter in your own HAL "
+                "files." % where)
 
     def dictionary_lines(self):
         """"0x8010:01  Maximal current" for each writable object of the dictionary."""
@@ -4336,6 +4357,23 @@ class SlaveView(QWidget):
                     st["value"] = float(text) if st.get("type") in ("REAL", "LREAL") else parse_int(text)
                 except ValueError:
                     st["value"] = text
+        elif col == 5:
+            if not text:
+                st.pop("param", None)
+                st.pop("hal-value", None)
+            elif text.lower() in ("true", "yes"):
+                st["param"] = True
+            else:
+                st["param"] = text
+            self.show_settings(s)
+        elif col == 6:
+            if text:
+                st["hal-value"] = text
+                if config.setting_param(st) is None:
+                    st["param"] = True      # a HAL value needs a parameter: the default name
+            else:
+                st.pop("hal-value", None)
+            self.show_settings(s)
         self.loading = True
         self.show_setting_problems(s)
         self.loading = False

@@ -932,6 +932,21 @@ def set_net(cfg, pin, others, signal=None):
             cfg.pop("linuxcnc", None)
 
 
+def setting_hal_values(cfg):
+    """[(parameter, value)]: the settings with param: and hal-value:, whose parameter
+    ecatsetup.hal sets (setp <slave>.<param> <hal-value>, HAL's syntax: a number, or
+    [SECTION]KEY of the INI file)."""
+    out = []
+    for s in (cfg or {}).get("slaves") or []:
+        if not isinstance(s, dict) or s.get("unused") is True:
+            continue
+        for name, st in config.setting_params(s):
+            hv = st.get("hal-value")
+            if hv is not None and not isinstance(hv, bool) and str(hv).strip():
+                out.append(("%s.%s" % (s.get("name"), name), str(hv).strip()))
+    return out
+
+
 def params(cfg):
     """The configuration's parameter values: [{"pin", "value"}]."""
     return ((cfg or {}).get("linuxcnc") or {}).get("params") or []
@@ -1796,6 +1811,24 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
             if e["pin"] in user_setp:
                 p.notes.append("%s is set in your HAL files too (to %s); ecatsetup.hal is read "
                                "last and wins: take it out there" % (e["pin"], user_setp[e["pin"]]))
+        body.append("")
+    hal_values = setting_hal_values(cfg)
+    if hal_values:
+        body.append("# settings written at start from HAL parameters (hal-value in the configuration)")
+        user_setp = setp_values(hal_files, ini_path)
+        try:
+            entries = read_ini(ini_path)
+        except OSError:
+            entries = []
+        for pin, value in hal_values:
+            body.append("setp %s %s" % (pin, value))
+            m = re.fullmatch(r"\[([^\]]+)\](\S+)", value)
+            if m and ini_get(entries, m.group(1), m.group(2)) is None:
+                p.notes.append("ecatsetup.hal sets %s from %s, which is not in your INI file: LinuxCNC "
+                               "stops at that line until it is there" % (pin, value))
+            if pin in user_setp:
+                p.notes.append("%s is set in your HAL files too (to %s); ecatsetup.hal is read "
+                               "last and wins: take it out there" % (pin, user_setp[pin]))
         body.append("")
     if len(covered) < len(io):
         body.append("# inputs and outputs")

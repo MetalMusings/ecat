@@ -367,6 +367,20 @@ Each setting is an SDO download: `object` and either `type` and `value`
 as `"a0 0f"`, at most 1024 bytes, also in `init-cmds`). `name` is for
 people.
 
+A setting with `type` and `value` can take its value from HAL
+([Settings set in HAL](ecatsetup.md#settings-set-in-hal)):
+
+```yaml
+  settings:
+  - {object: '0x2009:00', name: Command filter, type: UINT, value: 6400,
+     param: command-filter, hal-value: '[JOINT_0]COMMAND_FILTER'}
+```
+
+| Key | Meaning |
+|---|---|
+| `param` | The component makes the HAL parameter `<slave>.<param>` (`true`: `sdo-<index>-<sub>`, index and subindex in lower-case hex), of HAL's type for the setting's: `bool` for `BOOL`, `sint` for the signed types, `uint` for the unsigned ones, `real` for `REAL` and `LREAL`. It starts with `value`; just before the master is activated (the first servo cycle, after the HAL files) the setting is written from it. With any such setting all the slave's SDOs (`init-cmds`, then `settings`) are given to the master then, in their order. A value that does not fit the setting keeps the master from being activated; one changed after start is said once and written at the next start. A HAL name part (letters, digits, `_ - .`), each object and name once, at most 16 per slave. Not with `data`, not for the cia402 drive's `0x6060`, not for `0x6098`, `0x6099:01`/`:02`, `0x609A` and `0x607C` of a drive with `hm`, not for an object in the process data; `LINT`/`ULINT` only on LinuxCNC 2.10 (64-bit HAL integers). Not offered in `linuxcnc.params`. |
+| `hal-value` | Needs `param`. EtherCAT Setup writes `setp <slave>.<param> <hal-value>` into `ecatsetup.hal`: a number, or `[SECTION]KEY` of the INI file, which HAL substitutes (the key is the user's to add). The component does not read it. |
+
 ### linuxcnc
 
 Written by EtherCAT Setup when joints are connected to drives, or

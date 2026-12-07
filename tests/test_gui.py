@@ -626,6 +626,33 @@ class TestWindow(WindowBase):
         self.assertEqual(page.st.item(0, 3).text(), "16")
         self.assertFalse(page.hex_box.isChecked())
 
+    def test_a_setting_made_a_hal_parameter(self):
+        w = self.window()
+        w.select_slave(0)
+        page = w.slave_page
+        s = w.session.slave(0)
+        s["settings"] = [{"object": "0x2000:03", "name": "f", "type": "UDINT", "value": 255}]
+        page.show_settings(s)
+        self.assertEqual(page.st.item(0, 5).text(), "")
+        # a HAL value alone gives the parameter its default name
+        page.st.item(0, 6).setText("[JOINT_0]F")
+        self.assertEqual(s["settings"][0]["param"], True)
+        self.assertEqual(s["settings"][0]["hal-value"], "[JOINT_0]F")
+        self.assertEqual(page.st.item(0, 5).text(), "sdo-2000-03")
+        self.assertIn("%s.sdo-2000-03" % s["name"], page.st.item(0, 5).toolTip())
+        page.st.item(0, 5).setText("filter")
+        self.assertEqual(s["settings"][0]["param"], "filter")
+        self.assertEqual(config.check(w.session.cfg), [])
+        page.st.item(0, 6).setText("")
+        self.assertNotIn("hal-value", s["settings"][0])
+        self.assertEqual(s["settings"][0]["param"], "filter")
+        # no parameter name: neither
+        page.st.item(0, 6).setText("5")
+        page.st.item(0, 5).setText("")
+        self.assertNotIn("param", s["settings"][0])
+        self.assertNotIn("hal-value", s["settings"][0])
+        self.assertEqual(page.st.item(0, 6).text(), "")
+
     def test_the_save_button_shows_unsaved_changes(self):
         w = self.window()
         w.select_slave(0)
