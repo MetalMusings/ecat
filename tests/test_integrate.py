@@ -27,7 +27,7 @@ if "ECATSETUP_TEST_STATE" not in os.environ:
     __import__("atexit").register(__import__("shutil").rmtree, os.environ["ECATSETUP_TEST_STATE"], True)
 sys.path.insert(0, os.path.dirname(__file__))
 
-from ecatsetup import config, haltcl, integrate  # noqa: E402
+from ecatsetup import config, halcheck, haltcl, integrate  # noqa: E402
 from test_testmode import cfg as base_cfg  # noqa: E402
 
 INI = """\
@@ -309,6 +309,39 @@ class TestPlan(Folder):
         main = next(ch.new for ch in p.changes if ch.name == integrate.MAIN_FILE)
         self.assertNotIn("x.pos-fb", main)
         self.assertIn("net x-pos-cmd joint.0.motor-pos-cmd => x.pos-cmd\n", main)
+
+    def test_the_forum_users_case(self):
+        # a forum user (2026-12-06): the scale in two places, and Apply split his
+        # nets (oper-sum, probes) between his file and ecat's. His lines with the
+        # slaves' pins and his logic, which the configuration took over too, and
+        # his own corrected scale
+        machine = MACHINE.replace("net io-out       io.out-1 <= motion.digital-out-00\n", "")
+        own = ("net oper-x     io.slave-oper => and2.oper.in0\n"
+               "net oper-sum   and2.oper.out => motion.digital-in-00\n"
+               "net probes     motion.digital-out-01 => io.out-1 or2.probe.in0\n"
+               "setp x.pos-scale 101\n")
+        self.write("machine.hal", machine + own)
+        c = cfg()
+        integrate.set_joint(c, 0, "x", 100.0)
+        integrate.set_net(c, "io.slave-oper", ["and2.oper.in0"], "oper-x")
+        integrate.set_net(c, "io.out-1", ["motion.digital-out-01"], "probes")
+        p = integrate.plan(self.ini, c)
+        self.assertEqual((p.errors, p.warnings), ([], []))
+        integrate.apply(p)
+        # his lines are all where he wrote them; only lcec's are commented out
+        text = self.read("machine.hal")
+        self.assertIn(own, text)
+        self.assertEqual([x for x in text.splitlines() if x.startswith(integrate.COMMENT)
+                          and "lcec" not in x], [])
+        # ecat's file makes nothing of his again, and his scale applies
+        main = self.read("ecatsetup.hal")
+        for pin in ("io.slave-oper", "io.out-1", "and2", "or2", "x.pos-cmd", "pos-scale"):
+            self.assertNotIn(pin, main)
+        self.assertIn("x.pos-scale is set in machine.hal line 18 too (to 101): your line applies "
+                      "in LinuxCNC, not [JOINT_0]SCALE", p.notes)
+        self.assertEqual([f for f in halcheck.check(self.ini, c) if f.severity == "error"], [])
+        again = integrate.plan(self.ini, c)
+        self.assertEqual((again.changes, again.errors), ([], []))
 
     def test_lines_an_older_version_moved_come_back(self):
         # up to 0.29 Apply commented out the user's own connections and wrote them
