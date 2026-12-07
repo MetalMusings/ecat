@@ -163,9 +163,10 @@ ecatsetup --gui ~/linuxcnc/configs/mymachine-ecat/ethercat.yaml \
 ```
 
 *LinuxCNC* then shows what would be written (`ethercat.yaml`,
-`ecatsetup-load.hal`, `ecatsetup.hal`, the INI changes and the HAL lines
-that would be commented out) before it writes, and keeps each changed
-file as `.bak`. [writing into LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc) says what is written and how
+`ecatsetup-load.hal`, `ecatsetup.hal`, the INI changes, and the lines of
+your HAL files that stand in for hardware, the simulation's and lcec's,
+which are commented out; your other lines stay and apply) before it writes,
+and keeps each changed file as `.bak`. [writing into LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc) says what is written and how
 the check of your HAL files works.
 
 **4. The workbench.** It runs the `ecat` component in `halrun` without

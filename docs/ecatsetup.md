@@ -2261,8 +2261,8 @@ EtherCAT Setup and replace the simulation with the bus:
   or the E-stop is connected to a drive or an input), *Apply* turns it
   into a plain HAL file next to it, `sim_no_stepgen.hal`: the Tcl run once
   with the INI file's values (a loop over the joints becomes one set of
-  lines per joint), with the clashing lines commented out with
-  `#ecatsetup: `. The INI file then reads the `.hal` file; the `.tcl` file
+  lines per joint), with the simulation's lines that the window replaces
+  commented out with `#ecatsetup: `. The INI file then reads the `.hal` file; the `.tcl` file
   stays in the folder. Select the new file in the Apply card to see the
   complete HAL, and edit it as any HAL file: writing again keeps your
   changes. It is not done when the Tcl cannot be turned into HAL (a query
@@ -2621,6 +2621,15 @@ I/O board, QtPlasmaC), 2026-11-09:
   which need LinuxCNC) with `ecat.read-all` first and `ecat.write-all`
   last in the servo thread;
 - the bus reached OP and stopped cleanly.
+
+Again on 2026-12-07, after the principle of [Your HAL files](#your-hal-files):
+no line of `QtPlasma.hal`, `custom.hal` or `custom_postgui.hal` was commented
+out; the joints' scales went into the INI file and `ecatsetup-load.hal`; a
+second *Write* changed nothing and the HAL check found nothing. The X drive's
+*Peak Current* was then a HAL parameter: its value from `ecatsetup-load.hal`,
+from the drive itself without a *Value*, and changed while LinuxCNC ran
+(`halcmd setp`; a second change within 5 seconds arrived 5 seconds later; a
+value too large for the type was refused in LinuxCNC's error window).
 
 Then in LinuxCNC (QtPlasmaC, `xdp-native`), with the user at the
 machine: the bus in OP, the thread in the same order, the POSTGUI file's
