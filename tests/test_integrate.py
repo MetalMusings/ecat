@@ -1554,6 +1554,15 @@ class TestSettingParams(Folder):
         p = integrate.plan(self.ini, c)
         self.assertFalse([n for n in p.notes if "not in your INI file" in n])
 
+    def test_a_parameter_taken_away_is_said(self):
+        # param: taken off the setting: the user's setp of it would stop LinuxCNC
+        self.write("machine.hal", MACHINE + "setp x.command-filter 100\n")
+        p = integrate.plan(self.ini, self.cfg())
+        self.assertFalse([w for w in p.warnings if "command-filter" in w])
+        p = integrate.plan(self.ini, self.cfg(param=False, **{"hal-value": None}))
+        self.assertTrue(any(w.startswith("machine.hal line 16 uses x.command-filter, which the "
+                                         "configuration does not have") for w in p.warnings), p.warnings)
+
     def test_set_in_a_postgui_file_is_too_late(self):
         # the drive gets the value when the master starts, before POSTGUI files
         self.write("postgui.hal", POSTGUI + "setp x.command-filter 100\n")
