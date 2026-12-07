@@ -476,6 +476,24 @@ file. `ethercat-load.hal`, the first HALFILE, loads the component;
 Lines in the user's HAL files that would clash are commented out, shown
 first, with a `.bak` copy; their signal names are kept.
 
+Decided 2026-12-07 (the user): **EtherCAT Setup writes only its own files
+and writes them again each time; the user's files are changed only where
+the plan shows it, and what the user writes there applies before the
+window.** The window replaces only what stands in for hardware: lcec's lines
+and the simulation's (a line whose signal the simulation writes, or
+LinuxCNC's own output looped back to a pin the window gives a real writer).
+Every other line stays: the window's pins join its signal, or the window's
+connection is left out and named when the signal has a writer already. The
+configuration's values (scales from the INI file, parameters, `hal-value`)
+are set in `ecatsetup-load.hal` right after `loadrt`, before the user's
+files, so that HAL's own order lets a `setp` of the user's apply. A line
+not known to stand in counts as the user's: the harmless mistake. Weighed
+and left: one HAL file only (no YAML), a block of the window's inside the
+user's file, a three-way merge of hand edits in the window's files, and a
+run-time check in the component of what the user's HAL set (the same
+effect, less clear). Up to 0.29 (and on `main` until this) the user's
+clashing lines were commented out and made in `ecatsetup.hal`.
+
 At start, `ecat` compares the bus with the file and stops with a
 clear message if they differ, such as "slave 2 is an EL2008, the
 configuration expects an EL1008; run EtherCAT Setup".

@@ -16,21 +16,26 @@ own old files to the new names (the old ones kept as .bak), and a file of
 the user's is never renamed. When a new name is taken by a file of the
 user's, ecat's takes the next free one (ecatsetup-2.hal); the INI names it.
 
-The user's own HAL files are changed only where they would clash: lines
-that load lcec or ecat, add their functions, connect a pin that
-ecatsetup.hal now connects, or set a connected drive's pos-scale are
-commented out with COMMENT in front. The signal names of those lines are
-kept in ecatsetup.hal, so that other lines using them still work. A net of
-the user's that already makes a connection of linuxcnc.nets (all its pins
-on the line) is not one of them: it stays where the user wrote it, and
-ecatsetup.hal leaves that connection out. A line with an lcec pin is
-rewritten in place, below the old one commented out. Every changed file is
-kept as .bak.
+EtherCAT Setup writes only its own two files, and writes them again each
+time; the user's files are changed only where the plan shows it, and what
+the user writes there applies before the window. Lines of the user's are
+commented out (COMMENT in front) only when they stand in for hardware:
+lcec's (loading it, its functions; a line with an lcec pin is rewritten in
+place, below the old one commented out) and the simulation's, where the
+window connects a real pin in its place (stand_in in plan()). Their signal
+names are kept in ecatsetup.hal, so that other lines using them still work.
+Every other line stays: the window's pins join its signal in ecatsetup.hal,
+or the window's connection is left out (and named) when the signal has a
+writer already; a setp of the user's applies, since ecatsetup-load.hal sets
+the configuration's values (scales, parameters, hal-value) right after
+loadrt, before the user's files. A line a change would break (a pin the
+configuration no longer has) is named before anything is written. Every
+changed file is kept as .bak.
 
 The joints' scales are kept in the INI file, [JOINT_n]SCALE (since 0.30;
-the YAML had them before): ecatsetup.hal sets pos-scale from there, so the
-number is in one place only. A YAML that still has them gives them to the
-INI file at the next write.
+the YAML had them before): ecatsetup-load.hal sets pos-scale from there, so
+the number is in one place only. A YAML that still has them gives them to
+the INI file at the next write.
 
 Nothing here uses Qt; plan() shows what apply() would write.
 """
@@ -552,6 +557,22 @@ def setp_values(paths, ini_path=None):
     return out
 
 
+def setp_where(paths, ini_path=None):
+    """pin or parameter -> (value, file name, line) of the last line that sets it."""
+    out = {}
+    for path in paths:
+        try:
+            text = original(read_hal(path, ini_path))
+        except OSError:
+            continue
+        for a, _, t in statements(text):
+            if t[0] == "setp" and len(t) == 3:
+                out[t[1]] = (t[2], os.path.basename(path), a + 1)
+            elif len(t) == 3 and t[1] == "=" and "." in t[0]:
+                out[t[0]] = (t[2], os.path.basename(path), a + 1)
+    return out
+
+
 def resolve(value, ini_entries):
     """A HAL value, with [SECTION]KEY taken from the INI file."""
     m = re.fullmatch(r"\[([^\]]+)\](\S+)", value or "")
@@ -934,7 +955,7 @@ def set_net(cfg, pin, others, signal=None):
 
 def setting_hal_values(cfg):
     """[(parameter, value)]: the settings with param: and hal-value:, whose parameter
-    ecatsetup.hal sets (setp <slave>.<param> <hal-value>, HAL's syntax: a number, or
+    ecatsetup-load.hal sets (setp <slave>.<param> <hal-value>, HAL's syntax: a number, or
     [SECTION]KEY of the INI file)."""
     out = []
     for s in (cfg or {}).get("slaves") or []:
@@ -1288,7 +1309,7 @@ class Plan:
 def feedforward_velo(cfg, name):
     """Whether drive `name` feeds velocity forward (cia402.feedforward), so
     that its velo-scale must turn machine units/s into the drive's velocity
-    unit (counts/s, the same as pos-scale): ecatsetup.hal sets it with the
+    unit (counts/s, the same as pos-scale): ecatsetup-load.hal sets it with the
     pos-scale. Without it 0x60B1 gets machine units/s, pos-scale times too
     little."""
     s = drives(cfg).get(name) or {}
@@ -1342,6 +1363,39 @@ def _arrow_writers(t):
 def _loaded_names(t):
     from . import wiring
     return wiring._loaded(t)
+
+
+SIM_NAME = re.compile(r"(^sim[-_.]|^sim$|[-_]sim($|[-_.]))", re.I)
+
+
+def sim_components(paths, ini_path=None):
+    """{instance: True if the simulation's} of what the HAL files load: named
+    so (sim-torch, J0_switch of type sim_home_switch), or loaded in a file of
+    the simulation (simulated_home.hal, sim.hal, sim_postgui.hal)."""
+    from . import wiring
+    out = {}
+    for path in paths:
+        try:
+            text = original(read_hal(path, ini_path))
+        except OSError:
+            continue
+        f = os.path.basename(path)
+        in_sim = f in SIM_FILES or bool(SIM_NAME.search(os.path.splitext(f)[0]))
+        for _, _, t in statements(text):
+            for inst, typ in wiring._loaded(t):
+                out[inst] = bool(in_sim or SIM_NAME.search(inst) or (typ and SIM_NAME.search(typ)))
+    return out
+
+
+def is_sim_pin(sims, pin):
+    """Whether a pin is of a component of the simulation (sim_components)."""
+    best = None
+    for inst in sims:
+        if pin.startswith(inst + ".") and (best is None or len(inst) > len(best)):
+            best = inst
+    if best is None:
+        return bool(SIM_NAME.search(pin.split(".", 1)[0]))
+    return sims[best]
 
 
 def _is_ecat_line(t):
@@ -1429,7 +1483,74 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
             return None
         return mine
     postgui = set(user_hal_files(ini_path, postgui=True))
-    scale_pins = {"%s.pos-scale" % name for _, name, _, _ in managed}
+
+    # Apply replaces only what stands in for hardware: the simulation's lines
+    # and lcec's. A line of the user's that connects a pin the window connects
+    # stays as it is; ecatsetup.hal puts the window's other pins on its signal,
+    # or leaves its connection out when the signal has a writer already
+    own_way = slave_pins(cfg)
+    sim_graph = []           # once: {instance: whether it is the simulation's}
+    sim_files = set()        # files that are the simulation, all of them (below)
+
+    def writes(x, arrows):
+        """Whether pin x writes its signal: by its direction where it is known,
+        else by the line's arrows or its name (an .out pin)."""
+        way = (own_way.get(x) or known_pin(x) or (None, None))[1]
+        if way is not None:
+            return way == "out"
+        return x in arrows or bool(_WRITER.search(x))
+
+    def stand_in(t, path=None):
+        """A net line that stands in for hardware: what writes its signal is the
+        simulation's (a simulated switch, QtPlasmaC's panel), or LinuxCNC's own
+        output looped back to a pin the window gives a real writer now
+        (motor-pos-cmd to motor-pos-fb, user-enable-out to emc-enable-in).
+        Never a line with a slave's pin. A line not known to be one is the
+        user's: the harmless way to be wrong."""
+        if not sim_graph:
+            sim_graph.append(sim_components(files, ini_path))
+        pins = net_pins(t)[1]
+        if any(is_own(cfg, x) for x in pins):
+            return False
+        if path is not None and path in sim_files:
+            return True         # a file of the simulation: all of it stands in
+
+        def core(x):
+            return x.split(".", 1)[0] in CORE_PREFIXES
+        arrows = _arrow_writers(t)
+        w = [x for x in pins if writes(x, arrows)]
+        if not w or not all(core(x) or _panel_pin(x) or is_sim_pin(sim_graph[0], x) for x in w):
+            return False
+        if not all(core(x) for x in w):
+            return True
+        return any(x in managed_pins and x not in w for x in pins)
+
+    yours_pins = {}          # signal -> the pins the user's lines put on it
+    yours_writers = {}       # signal -> the pins that write it there
+    yours_where = {}         # signal -> (file name, line) of the user's line
+
+    def yours(t, where):
+        name, pins = net_pins(t)
+        arrows = _arrow_writers(t)
+        yours_pins.setdefault(name, set()).update(pins)
+        yours_writers.setdefault(name, set()).update(x for x in pins if writes(x, arrows))
+        yours_where.setdefault(name, where)
+        for pin in pins:
+            if pin in managed_pins:
+                sig_of_pin.setdefault(pin, name)
+
+    def pin_yours(pin):
+        """The signal a line of the user's puts pin on, or None."""
+        return next((sig for sig, pins in yours_pins.items() if pin in pins), None)
+
+    def left_out(sig, pins, writer):
+        f, line = yours_where.get(sig, ("?", 0))
+        p.notes.append("%s: not connected here: signal %s (%s line %d) is written by %s "
+                       "already, and your line applies; take it out there to use the window's "
+                       "connection" % (", ".join(pins), sig, f, line,
+                                       ", ".join(sorted(yours_writers.get(sig) or ())) or "something"))
+    sig_of_pin = {}          # managed pin -> the signal the user's file put it on
+    scale_pins ={"%s.pos-scale" % name for _, name, _, _ in managed}
     scale_pins |= {"%s.velo-scale" % name for _, name, _, _ in managed if feedforward_velo(cfg, name)}
 
     # an lcec configuration: its old pins are replaced by the ones chosen
@@ -1470,6 +1591,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
                                     os.path.basename(ini_path))[0]))
                 continue
             ini_replace[value] = os.path.basename(saved)
+            sim_files.add(saved)
             p.notes.append("%s is replaced by %s, the HAL it built when the configuration ran in "
                            "the simulator" % (value, os.path.basename(saved)))
             files.append(saved)
@@ -1480,6 +1602,8 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
             p.notes.append("%s is not a HAL file; it is not checked for lcec or ecat lines"
                            % os.path.basename(path))
     hal_files = [f for f in files if f.endswith(".hal") and os.path.exists(f)]
+    sim_files.update(f for f in files if os.path.basename(f) in SIM_FILES
+                     or SIM_NAME.search(os.path.splitext(os.path.basename(f))[0]))
     tcl_files = [f for f in files if is_tcl(f) and os.path.exists(f)]
     # cia402_homecomp's pins exist only for a joint that homes through it: a
     # line of the user's that uses them for another joint stops LinuxCNC
@@ -1522,18 +1646,25 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
             continue
         p.notes += x.problems
         clash = []          # (Tcl line, what)
+        tcl_yours = []      # the user's lines, recorded once it is known the file stays
         for a, _, t in statements(x.text):
             pins = []
             if _is_ecat_line(t) or sub(t) is not t:
                 pins = [" ".join(t)]
-            elif t[0] == "setp" and len(t) == 3 and t[1] in scale_pins:
-                pins = [t[1]]
             elif t[0] == "net" and len(t) > 1 and path not in postgui and covers(t):
                 covered.update(covers(t))
             elif t[0] == "net" and len(t) > 1:
                 pins = [pin for pin in net_pins(t)[1] if pin in managed_pins]
+                if pins and not stand_in(t, path):
+                    tcl_yours.append((t, (os.path.basename(path),
+                                          x.lines[a] if a < len(x.lines) else 0)))
+                    pins = []
             if pins:
                 clash.append((x.lines[a] if a < len(x.lines) else 0, pins))
+        if not clash:
+            # the file stays as it is: its lines of the user's are read here
+            for t, where in tcl_yours:
+                yours(t, where)
         if clash:
             lines = sorted({n for n, _ in clash})
             what = sorted({pin for _, ps in clash for pin in ps})
@@ -1560,6 +1691,8 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
                           os.path.basename(path), njoints, "" if njoints == 1 else "s",
                           COMMENT.strip()))
             virtual[target] = header + x.text
+            if path in sim_files:
+                sim_files.add(target)
             virtual_from[target] = (path, x.lines)
             ini_replace[entry] = os.path.basename(target)
             if path in postgui:
@@ -1577,7 +1710,6 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
     def text_of(path):
         return virtual[path] if path in virtual else read_text(path)
     # lines to comment out, and the signals they used
-    sig_of_pin = {}          # managed pin -> the signal the user's file put it on
     kept = {}                # signal -> pins of commented lines that are not managed
     line_writers = set()     # pins that wrote their signal in a commented line (arrows)
     # what exists before the GUI: what the HALFILEs load, LinuxCNC's own pins
@@ -1597,11 +1729,13 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
                 or any(pin.startswith(inst + ".") for inst in early))
 
     panel_gone = False
+    hits = {}                # path -> the line indexes this plan comments out there
     for path in hal_files:
         current = text_of(path)
         text = original(current)
         lines = text.splitlines(keepends=True)
         hit = set()
+        hits[path] = hit
         mine = {}            # this file's kept pins
         after = {}           # last line of a statement -> the line that replaces it
         dropped = []         # writers of a POSTGUI line that a real pin replaces
@@ -1616,9 +1750,10 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
             t = t2
             if _is_ecat_line(t):
                 why = True
-            elif t[0] == "setp" and len(t) == 3 and t[1] in scale_pins:
+            elif renewed and t[0] == "setp" and len(t) == 3 and t[1] in scale_pins:
+                # lcec's scale (the cia402 component's) is the INI file's now
                 why = True
-            elif len(t) == 3 and t[1] == "=" and t[0] in scale_pins:
+            elif renewed and len(t) == 3 and t[1] == "=" and t[0] in scale_pins:
                 why = True
             elif t[0] in ("loadusr", "loadrt") and any(x in SIM_PANELS for x in t[1:]):
                 why = True
@@ -1637,7 +1772,10 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
                 covered.update(covers(t))
             elif t[0] == "net" and len(t) > 1:
                 name, pins = net_pins(t)
-                if managed_pins & set(pins):
+                if managed_pins & set(pins) and not renewed and not stand_in(t, path):
+                    # the user's own connection: it stays, and applies
+                    yours(t, (os.path.basename(path), a + 1))
+                elif managed_pins & set(pins):
                     why = True
                     wrote = _arrow_writers(t)
                     line_writers.update(wrote)
@@ -1750,15 +1888,25 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
     driven = set()           # signals ecatsetup.hal gives a writer
     io_signals = set()       # signals ecatsetup.hal gives a handshake pin (index-enable)
     body = ["addf ecat.read-all  servo-thread 1", "addf ecat.write-all servo-thread", ""]
+    # values: in ecatsetup-load.hal, before the user's HAL files, so that a line
+    # of the user's that sets one comes later and applies
+    first = []
+    user_setp = setp_where(hal_files + tcl_files, ini_path)
+
+    def set_by_user(pin, what):
+        if pin in user_setp and user_setp[pin][0] != what.split()[-1]:
+            value, f, line = user_setp[pin]
+            p.notes.append("%s is set in %s line %d too (to %s): your line applies in LinuxCNC, "
+                           "not %s" % (pin, f, line, value, what))
     for n, name, scale, conns in managed:
         letter = letters.get(n, "")
         base = letter.lower() if letter and count.get(letter) == 1 else \
             ("%s%d" % (letter.lower(), n) if letter else "j%d" % n)
         body.append("# joint %d%s: %s" % (n, " (%s)" % letter if letter else "", name))
-        body.append("setp %s.pos-scale [JOINT_%d]SCALE" % (name, n))
+        first.append("setp %s.pos-scale [JOINT_%d]SCALE" % (name, n))
         if feedforward_velo(cfg, name):
             # 0x60B1 is in the drive's velocity unit, counts/s like pos-scale's counts
-            body.append("setp %s.velo-scale [JOINT_%d]SCALE" % (name, n))
+            first.append("setp %s.velo-scale [JOINT_%d]SCALE" % (name, n))
         this = {}            # pin -> its signal in this joint's lines
         for jpin, dpin, arrow, suffix in conns:
             if jpin in this or dpin in this:
@@ -1776,6 +1924,11 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
                                "motor-pos-fb (signal %s); the feedback comes from %s now"
                                % (n, a, name))
                 a = None
+            if a and b and a != b and (a in yours_pins or b in yours_pins):
+                p.notes.append("%s and %s: not connected here: your HAL files put them on "
+                               "different signals (%s, %s); your lines apply" % (jpin, dpin, a, b))
+                this[jpin] = this[dpin] = a
+                continue
             if a and b and a != b:
                 p.errors.append("%s and %s are on different signals in your HAL files (%s, %s): "
                                 "something sits between the joint and the drive; connect them "
@@ -1792,6 +1945,23 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
             used.add(sig)
             driven.add(sig)
             this[jpin] = this[dpin] = sig
+            other = [x for x in (jpin, dpin) if pin_yours(x) not in (None, sig)]
+            if other:
+                # a pin the user's lines put on another signal: theirs applies
+                f, line = yours_where.get(pin_yours(other[0]), ("?", 0))
+                p.notes.append("%s => %s: not connected here: %s is on signal %s (%s line %d), "
+                               "and your line applies" % (jpin, dpin, other[0], pin_yours(other[0]),
+                                                          f, line))
+                continue
+            if sig in yours_pins:
+                # a line of the user's has the signal: the window's pins join it
+                rest = [x for x in (jpin, dpin) if x not in yours_pins[sig]]
+                writer = dpin if arrow == "<=" else jpin if arrow == "=>" else None
+                if writer in rest and yours_writers[sig] - {writer}:
+                    left_out(sig, rest, writer)
+                elif rest:
+                    body.append("net %s %s" % (sig, " ".join(rest)))
+                continue
             if arrow == "<=":
                 body.append("net %s %s => %s" % (sig, dpin, jpin))
             elif arrow == "<=>":
@@ -1802,34 +1972,32 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
             body.append("setp joint.%d.request-custom-homing 1" % n)
             body.append("setp %s.home-hold 1" % name)
         body.append("")
+    for x in first:
+        set_by_user(x.split()[1], x.split()[2])
+    if first:
+        first = ["# the joints' scales"] + first + [""]
     prm = params(cfg)
     if prm:
-        body.append("# parameters")
-        user_setp = setp_values(hal_files, ini_path)
+        first.append("# parameters")
         for e in prm:
-            body.append("setp %s %s" % (e["pin"], param_text(e["value"])))
-            if e["pin"] in user_setp:
-                p.notes.append("%s is set in your HAL files too (to %s); ecatsetup.hal is read "
-                               "last and wins: take it out there" % (e["pin"], user_setp[e["pin"]]))
-        body.append("")
+            first.append("setp %s %s" % (e["pin"], param_text(e["value"])))
+            set_by_user(e["pin"], "the window's %s" % param_text(e["value"]))
+        first.append("")
     hal_values = setting_hal_values(cfg)
     if hal_values:
-        body.append("# settings written at start from HAL parameters (hal-value in the configuration)")
-        user_setp = setp_values(hal_files, ini_path)
+        first.append("# settings written at start from HAL parameters (hal-value in the configuration)")
         try:
             entries = read_ini(ini_path)
         except OSError:
             entries = []
         for pin, value in hal_values:
-            body.append("setp %s %s" % (pin, value))
+            first.append("setp %s %s" % (pin, value))
             m = re.fullmatch(r"\[([^\]]+)\](\S+)", value)
             if m and ini_get(entries, m.group(1), m.group(2)) is None:
-                p.notes.append("ecatsetup.hal sets %s from %s, which is not in your INI file: LinuxCNC "
-                               "stops at that line until it is there" % (pin, value))
-            if pin in user_setp:
-                p.notes.append("%s is set in your HAL files too (to %s); ecatsetup.hal is read "
-                               "last and wins: take it out there" % (pin, user_setp[pin]))
-        body.append("")
+                p.notes.append("ecatsetup-load.hal sets %s from %s, which is not in your INI file: "
+                               "LinuxCNC stops at that line until it is there" % (pin, value))
+            set_by_user(pin, value)
+        first.append("")
     if len(covered) < len(io):
         body.append("# inputs and outputs")
     own = slave_pins(cfg)
@@ -1844,6 +2012,12 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
         pins = list(dict.fromkeys(n["pins"]))
         theirs = [sig_of_pin[x] for x in pins if x in sig_of_pin]
         sig = n.get("signal") or default_signal(pins[0])
+        if theirs and len(set(theirs)) > 1 and any(x in yours_pins for x in theirs):
+            p.notes.append("%s: not connected here: your HAL files put them on different "
+                           "signals (%s); your lines apply" % (
+                               ", ".join(x for x in pins if x in sig_of_pin),
+                               ", ".join(sorted(set(theirs)))))
+            continue
         if theirs:
             if len(set(theirs)) > 1:
                 p.errors.append("%s are on different signals in your HAL files (%s): connect "
@@ -1861,6 +2035,15 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
         def way(x):
             return (own.get(x) or known_pin(x) or (None, None))[1]
         writers = [x for x in pins if way(x) == "out"]
+        if sig in yours_pins:
+            # a line of the user's has the signal: the window's pins join it
+            rest = [x for x in pins if x not in yours_pins[sig]]
+            new_writers = [x for x in rest if x in writers]
+            if new_writers and yours_writers[sig] - set(new_writers):
+                left_out(sig, rest, new_writers[0])
+            elif rest:
+                body.append("net %s %s" % (sig, " ".join(rest)))
+            continue
         if writers:
             driven.add(sig)
         if any(way(x) == "io" for x in pins):
@@ -1942,6 +2125,9 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
             "# anything is loaded (ecatsetup --check-hal reads INI_FILE_NAME)\n" \
             "loadusr -w ecatsetup --check-hal\n"
     load += "loadrt ecat config=[ETHERCAT]CONFIG\n"
+    if first:
+        load += "\n# Values from the configuration, set here before your HAL files: a line of\n" \
+            "# yours that sets one of them comes later and applies.\n" + "\n".join(first).rstrip() + "\n"
     main = HEADER + "\n# The last HALFILE: the servo thread exists now. ecat.read-all goes first\n" \
         "# in the thread, ecat.write-all last.\n" + "\n".join(body).rstrip() + "\n"
     from . import halcheck
@@ -1973,7 +2159,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
     for n, v in sorted(scales.items()):
         if n not in had:
             p.notes.append("[JOINT_%d]SCALE = %s is written into the INI file: the joint's "
-                           "scale lives there (ecatsetup.hal reads it)" % (n, scale_text(v)))
+                           "scale lives there (ecatsetup-load.hal reads it)" % (n, scale_text(v)))
         elif had[n] != v:
             p.notes.append("[JOINT_%d]SCALE: %s in the INI file becomes %s, the joint's scale"
                            % (n, scale_text(had[n]), scale_text(v)))
@@ -2023,7 +2209,81 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
             p.notes.append("%s adds %s to the servo thread after ecat.write-all: their outputs "
                            "reach the slaves a cycle later" % (os.path.basename(path),
                                                                ", ".join(late)))
+    broken_lines(p, ini_path, ini_e, cfg, hal_files, hits, text_of)
+    late_settings(p, cfg, [f for f in hal_files if f in postgui], text_of)
     return p
+
+
+def broken_lines(p, ini_path, ini_e, cfg, hal_files, hits, text_of):
+    """A line of the user's that uses a pin of ecat the configuration no
+    longer has (a slave renamed or removed, another PDO chosen) stops LinuxCNC
+    there: the plan says so before anything is written. Lines this plan
+    comments out do not count."""
+    from . import halcheck, halpins
+    have = halpins.pins(cfg)
+    prefixes = set(own_prefixes(cfg)) | {"ecat."}
+    renamed = {}             # old prefix -> new, by the slave's position on the bus
+    old_path = ini_get(ini_e, "ETHERCAT", "CONFIG")
+    if old_path:
+        old_path = os.path.join(os.path.dirname(os.path.abspath(ini_path)), old_path)
+        try:
+            old = config.load(old_path)
+        except Exception:       # a file that does not read: only this configuration's names
+            old = None
+        if old:
+            prefixes |= set(own_prefixes(old))
+            now = {s.get("position"): s for s in cfg.get("slaves") or []}
+            for s in old.get("slaves") or []:
+                n = now.get(s.get("position"))
+                if n and n.get("name") and s.get("name") and n.get("name") != s.get("name"):
+                    renamed.update(zip([x + "." for x in [s["name"]] + config.axes(s)],
+                                       [x + "." for x in [n["name"]] + config.axes(n)]))
+    prefixes = tuple(sorted(prefixes))
+
+    def meant(x):
+        for a, b in renamed.items():
+            if x.startswith(a) and b + x[len(a):] in have:
+                return b + x[len(a):]
+        return halcheck.suggest(x, have)
+    for path in hal_files:
+        try:
+            text = original(text_of(path))
+        except OSError:
+            continue
+        gone = hits.get(path, set())
+        for a, b, t in statements(text):
+            if a in gone:
+                continue
+            for x in t[1:]:
+                if "." in x and x.startswith(prefixes) and x not in have and not x.startswith("["):
+                    close = meant(x)
+                    p.warnings.append(
+                        "%s line %d uses %s, which the configuration does not have%s: LinuxCNC "
+                        "stops at that line; change it there (renaming a slave in the window "
+                        "offers to rename its pins in your files)" % (
+                            os.path.basename(path), a + 1, x,
+                            " (did you mean %s?)" % close if close else ""))
+
+
+def late_settings(p, cfg, postgui_files, text_of):
+    """A setting's parameter (param:) set in a POSTGUI file: the drive got its
+    value when the master started, before that file is read."""
+    names = {"%s.%s" % (s.get("name"), name)
+             for s in (cfg or {}).get("slaves") or [] if s.get("name")
+             for name, _ in config.setting_params(s)}
+    for path in postgui_files:
+        try:
+            text = original(text_of(path))
+        except OSError:
+            continue
+        for a, _, t in statements(text):
+            pin = t[1] if t[0] == "setp" and len(t) == 3 else \
+                t[0] if len(t) == 3 and t[1] == "=" else None
+            if pin in names:
+                p.warnings.append(
+                    "%s line %d sets %s in a POSTGUI file, read after the master has started: "
+                    "the drive gets that value at the next start only. Set it in a HALFILE "
+                    "(or with hal-value in the window)" % (os.path.basename(path), a + 1, pin))
 
 
 def apply(p, overwrite_edited=False):

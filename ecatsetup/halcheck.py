@@ -131,6 +131,17 @@ def uses(ini_path):
     return pins, sigs
 
 
+def suggest(pin, have):
+    """The pin of the configuration a pin it lacks was most likely meant to be:
+    a close name, or the same pin under another slave's name; None."""
+    close = difflib.get_close_matches(pin, list(have), n=1, cutoff=0.75)
+    if close:
+        return close[0]
+    tail = pin.rsplit(".", 1)[-1]
+    same = sorted(p for p in have if p.rsplit(".", 1)[-1] == tail)
+    return same[0] if len(same) == 1 else None
+
+
 def check(ini_path, cfg):
     """[Finding] for the INI file's HAL files against the configuration."""
     out = []
@@ -165,15 +176,10 @@ def check(ini_path, cfg):
             continue        # unlinked, and not used again
         first = us[0]
         if pin.startswith(prefixes) and pin not in have:
-            close = difflib.get_close_matches(pin, list(have), n=1, cutoff=0.75)
-            if not close:
-                # renamed: the same pin under another slave name
-                tail = pin.rsplit(".", 1)[-1]
-                same = sorted(p for p in have if p.rsplit(".", 1)[-1] == tail)
-                close = same[:1] if len(same) == 1 else []
+            close = suggest(pin, have)
             out.append(Finding("error", first.file, first.line,
                                "%s is not a pin of the configuration%s" % (
-                                   pin, "; did you mean %s?" % close[0] if close else
+                                   pin, "; did you mean %s?" % close if close else
                                    " (renamed or removed?)")))
             continue
         on = sorted({u.signal for u in us if u.signal})

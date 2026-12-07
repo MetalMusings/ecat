@@ -2062,10 +2062,10 @@ In the folder of the INI file:
 | File | |
 |---|---|
 | `ethercat.yaml` | The configuration (the name of the file being edited). |
-| `ecatsetup-load.hal` | New. Loads the component: `loadrt ecat config=[ETHERCAT]CONFIG`. |
-| `ecatsetup.hal` | New. Adds `ecat.read-all` first and `ecat.write-all` last to the servo thread, connects the joints to the drives, and sets the settings' HAL parameters to their *HAL value* ([Settings set in HAL](#settings-set-in-hal)). |
+| `ecatsetup-load.hal` | New. Loads the component: `loadrt ecat config=[ETHERCAT]CONFIG`, then sets the values of the configuration: the joints' scales from the INI file, the *Parameters* card's values and the settings' *HAL value* ([Settings set in HAL](#settings-set-in-hal)). They come before your HAL files, so that a line of yours that sets one comes later and applies. |
+| `ecatsetup.hal` | New. Adds `ecat.read-all` first and `ecat.write-all` last to the servo thread, and connects the joints to the drives and the inputs and outputs. |
 | `<machine>.ini` (or the file it `#INCLUDE`s that holds `[HAL]`) | `[ETHERCAT]CONFIG = ethercat.yaml`; `HALFILE = ecatsetup-load.hal` before the other HAL files, `HALFILE = ecatsetup.hal` after them; each connected joint's `SCALE` in its `[JOINT_n]` section ([Joints](#joints)). |
-| your HAL files | Only lines that would clash are commented out (below). A line that already makes a connection of the configuration stays where you wrote it ([Inputs and outputs](#inputs-and-outputs)). |
+| your HAL files | Only what stands in for hardware is commented out: the simulation's lines and lcec's ([Your HAL files](#your-hal-files)). Everything else stays as you wrote it and applies. |
 
 Every file that existed is kept as `.bak` first. `ecatsetup-load.hal` and
 `ecatsetup.hal` are rewritten each time; change the joints in the program,
@@ -2111,7 +2111,7 @@ next to the joint's other values. On the slave's Settings card:
   `<slave>.<name>`. Type `true` for the name `sdo-<index>-<sub>`, such as
   `X.sdo-2009-00`. The name follows HAL's rules: letters, digits, `_`, `-`
   and `.`, and not the name of another pin or parameter of the slave;
-- *HAL value* is what `ecatsetup.hal` sets the parameter to: `[SECTION]KEY`
+- *HAL value* is what `ecatsetup-load.hal` sets the parameter to: `[SECTION]KEY`
   of the INI file, such as `[JOINT_0]COMMAND_FILTER`, or a number. Typing a
   HAL value alone gives the parameter its default name. Leave it empty to
   set the parameter in your own HAL files.
@@ -2127,8 +2127,10 @@ There are then two values:
 - the INI file's, which LinuxCNC writes.
 
 The parameter is read once at start, after the HAL files have run (so not
-from a POSTGUI file), and the setting is written from it. A value changed
-later is written at LinuxCNC's next start, and the component says so once.
+from a POSTGUI file: *Apply* warns about a POSTGUI line that sets one), and
+the setting is written from it. A line of yours in a HALFILE that sets the
+parameter applies, not the *HAL value*. A value changed later is written at
+LinuxCNC's next start, and the component says so once.
 
 The key in the INI file is yours to add and keep right: the window does not
 write it. *Apply* says when the INI file lacks it, because LinuxCNC then
@@ -2261,10 +2263,10 @@ EtherCAT Setup and replace the simulation with the bus:
   (`sim-torch`, `qtplasmac_sim`, `sim-joint.0...`) or comes from
   LinuxCNC's simulation files. Home switches are listed for joints that
   home to a switch (`HOME_SEARCH_VEL` not 0).
-- **POSTGUI files.** A line there that connects a pin `ecatsetup.hal` now
-  connects is commented out when that pin exists before the GUI (a
-  slave's, or a component a HALFILE loads). The simulation's writer on it
-  gives way like any other simulated writer. The simulation panel itself,
+- **POSTGUI files.** A simulation's line there with a pin `ecatsetup.hal`
+  now connects is commented out when that pin exists before the GUI (a
+  slave's, or a component a HALFILE loads); a line of yours stays, and
+  `ecatsetup.hal`, read before it, puts the window's pins on its signal. The simulation panel itself,
   QtPlasmaC's `qtplasmac_sim`, is taken out when you write: its `loadusr` line
   and every line with one of its pins are commented out with `#ecatsetup: `,
   and what else was on those signals (the simulated torch's
@@ -2273,7 +2275,8 @@ EtherCAT Setup and replace the simulation with the bus:
   connect `iocontrol.0.emc-enable-in` to an input like any pin, and the
   simulated writer on its signal gives way; the chain's other lines stay.
   A pin only the GUI has cannot be connected in `ecatsetup.hal`, which
-  runs before the GUI: that is refused.
+  runs before the GUI: put it on a signal in your POSTGUI file, and the
+  slave's pin joins that signal.
 - **What is still simulated** is noted when writing: `simulated_home.hal`
   for switches not connected yet, `sim_spindle_encoder.hal` for the
   spindle. Take them out of the INI file once the real ones are
@@ -2387,7 +2390,7 @@ component's default and a *Value* you can type: `pos-scale` and
 `auto-fault-reset` and the PV and PP timeouts of a drive, and so on (the
 [component's](#what-the-slaves-give-in-linuxcnc) tables say what each does). Empty keeps the
 default. The value is kept in the configuration and
-written as a `setp` line in `ecatsetup.hal` under `# parameters`:
+written as a `setp` line in `ecatsetup-load.hal` under `# parameters`:
 
 ```
 # parameters
@@ -2396,8 +2399,8 @@ setp Encoder.enc.pos-scale 4096.0
 
 Not listed: the master's parameters (`ecat.0.*`), and a drive's
 `pos-scale` that a joint sets (the *Joints* card). A parameter that your
-own HAL files set too gets a note when the files are written:
-`ecatsetup.hal` is read last and wins, so take it out of your file.
+own HAL files set too: your line applies, since `ecatsetup-load.hal` comes
+before your files, and *Apply* says so.
 
 An encoder's `pos-scale` is its counts per revolution: four counts per
 line for a quadrature encoder, so 1024 lines give 4096. A minus sign in
@@ -2434,14 +2437,14 @@ net home-x io.din-0 => joint.0.home-sw-in
 net io-dout-1 motion.digital-out-00 => io.dout-1
 ```
 
-A connection that a line of your HAL files already makes (all the net's pins
-on that one line, under any signal name) stays in your file where you wrote
-it, with your comments around it, and `ecatsetup.hal` leaves it out. Only a
-line that makes part of it (the configuration puts more pins on the signal)
-is commented out and made whole in `ecatsetup.hal`, under your signal name.
-Lines that EtherCAT Setup up to 0.29 moved (commented out with
-`#ecatsetup: ` in your file, the connection in `ecatsetup.hal`) come back
-where they were at the next *Apply*.
+A line of your HAL files with one of the connection's pins stays in your
+file where you wrote it ([Your HAL files](#your-hal-files)): `ecatsetup.hal`
+puts the connection's other pins on your signal (`net io-out io.out-2`),
+or nothing when your line makes all of it. When your signal has a writer
+already and the window's connection would add another, the window's is left
+out and *Apply* names your line. Lines that earlier versions moved
+(commented out with `#ecatsetup: ` in your file, the connection in
+`ecatsetup.hal`) come back where they were at the next *Apply*.
 
 The choice is kept in the configuration. The arrow is written when
 one pin of the net is known to write it. The check refuses a net with two
@@ -2492,29 +2495,52 @@ such as an I/O slave's pins, must be changed by hand.
 
 ### Your HAL files
 
-So that the two do not clash, these lines in the INI file's HAL files are
-commented out with `#ecatsetup: ` in front:
+EtherCAT Setup writes only its own two files, and writes them again each
+time. Your files are changed only where *Apply* shows it before writing,
+and what you write there applies before the window.
 
-- loading `lcec_conf`, `lcec`, `lcec_uspace` or `ecat`, and adding their
-  functions;
-- `net` lines with a pin that `ecatsetup.hal` connects (joints and
-  inputs and outputs);
-- `setp` of a connected drive's `pos-scale`.
+The only lines it comments out (with `#ecatsetup: ` in front) stand in for
+hardware:
+
+- lcec's: loading `lcec_conf`, `lcec`, `lcec_uspace` or `ecat`, adding
+  their functions, and lines with lcec's pins, which come back with the new
+  pins below the commented line ([From an lcec configuration](#from-an-lcec-configuration));
+- the simulation's, where the window connects a real pin in its place: a
+  line whose signal is written by the simulation (a simulated home switch,
+  QtPlasmaC's panel, a file of LinuxCNC's simulation such as
+  `simulated_home.hal`), or by LinuxCNC's own pin looped back (the
+  simulated joint's `motor-pos-cmd` to `motor-pos-fb`, the E-stop loop
+  `user-enable-out` to `emc-enable-in`).
 
 The signal names of those lines are kept in `ecatsetup.hal`. Other lines
-using the signals, such as `net x-enable => pyvcp.x-led` in a
-POSTGUI file, keep working. Other pins of a commented `net` line are put
-on the same signal in `ecatsetup.hal`.
+using the signals, such as `net x-enable => pyvcp.x-led` in a POSTGUI file,
+keep working. Other pins of a commented `net` line are put on the same
+signal in `ecatsetup.hal`.
+
+Every other line is yours and stays, even one with a pin the window connects
+(a line with a slave's pin is always yours):
+
+- a `net` line: the window's pins join your signal; when your signal has a
+  writer already (`hm2_7i96.0.gpio.010.in` for the E-stop) and the window
+  would add another, the window's connection is left out, and *Apply* names
+  your line. Take your line out to use the window's;
+- a `setp` (a drive's `pos-scale`, a parameter, a setting's HAL parameter):
+  it applies, since `ecatsetup-load.hal` sets the window's values before
+  your files are read; *Apply* says so when the values differ.
+
+A line that is not known to stand in for hardware counts as yours: that way
+a mistake leaves a line too many, never takes away one of yours.
+
+When a change in the window would break a line of yours, such as a slave
+renamed or a PDO entry taken away, *Apply* names each line LinuxCNC would
+stop at, and the pin it was probably meant to be. Renaming a slave in the
+window offers to rename its pins in your files.
 
 Each write starts from your files as you wrote them: lines with
-`#ecatsetup: ` are taken as uncommented. A joint taken back out of the
-program therefore gets its lines back, and writing twice changes nothing.
+`#ecatsetup: ` are taken as uncommented. Writing twice changes nothing.
 
 Not written:
 
-- when a joint reaches its drive through other components (a filter
-  between `joint.N.motor-pos-cmd` and the drive's `pos-cmd`): connect it
-  by hand;
 - when a HAL file outside the configuration folder (from LinuxCNC's
   `hallib`) would have to change: copy it into the folder.
 

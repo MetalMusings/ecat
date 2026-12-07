@@ -3983,7 +3983,7 @@ class SlaveView(QWidget):
     def hal_value_tip(self, s):
         joints = [j.get("joint") for j in integrate.joints(self.win.session.cfg) if j.get("slave") == s.get("name")]
         where = "[JOINT_%s]KEY" % joints[0] if joints else "[SECTION]KEY"
-        return ("What ecatsetup.hal sets the HAL parameter to: %s of the INI file (you put the key "
+        return ("What ecatsetup-load.hal sets the HAL parameter to: %s of the INI file (you put the key "
                 "there yourself), or a number. Leave it empty to set the parameter in your own HAL "
                 "files." % where)
 
@@ -8670,9 +8670,9 @@ class HalPage(QWidget):
         self.pins_filter = TableFilter(pins, self.pins)
         row = QHBoxLayout()
         self.take_over_io = QPushButton("Take over from the HAL files")
-        self.take_over_io.setToolTip("Connect the slaves' pins here as your HAL files (not the "
-                                     "POSTGUI ones) connect them now; those lines are then "
-                                     "commented out there")
+        self.take_over_io.setToolTip("Show the slaves' pins here as your HAL files (not the "
+                                     "POSTGUI ones) connect them now; your lines stay where they "
+                                     "are and apply: change a connection there")
         self.take_over_io.clicked.connect(self.do_take_over_io)
         row.addWidget(self.take_over_io)
         self.take_over_io_text = label("", "hint", wrap=True)
@@ -9479,9 +9479,9 @@ class HalPage(QWidget):
             self.write_button.setEnabled(False)
             return
         self.apply_text.setText(
-            "Written in the configuration folder %s. Your own HAL files are changed only where "
-            "they would clash with ecatsetup.hal: those lines are commented out. Every changed "
-            "file is kept as .bak." % d)
+            "Written in the configuration folder %s. In your own HAL files only what stands in "
+            "for hardware is commented out (the simulation's lines, lcec's); your other lines "
+            "stay and apply before the window's. Every changed file is kept as .bak." % d)
         dest = os.path.join(d, self.yaml_name())
         rows = [("change" if os.path.exists(dest) else "new", self.yaml_name(), "the bus")]
         rows += [(c.kind, c.name, c.what) for c in p.changes]

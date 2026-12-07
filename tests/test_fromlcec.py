@@ -448,13 +448,17 @@ class TestPlan(Folder):
                      # a pin taken out: the others stay on the signal
                      "net raw => sampler.0.pin.0"):
             self.assertIn(line + integrate.ADDED + "\n", hal)
-        # the joint's lines are in ecatsetup.hal, with the user's signal names
+        # the user's joint halves stay where they are (no lcec pin in them); the
+        # drive's pins join their signals in ecatsetup.hal; the line with the
+        # cia402 component's fault is replaced
+        for line in ("net x-pos-cmd <= joint.0.motor-pos-cmd", "net x-pos-fb  <= joint.0.motor-pos-fb",
+                     "net x-enable  <= joint.0.amp-enable-out"):
+            self.assertIn("\n" + line + "\n", hal)
         main = self.read("ecatsetup.hal")
-        for line in ("setp X.pos-scale [JOINT_0]SCALE", "net x-pos-cmd joint.0.motor-pos-cmd => X.pos-cmd",
-                     "net x-pos-fb X.pos-fb => joint.0.motor-pos-fb",
-                     "net x-enable joint.0.amp-enable-out => X.enable",
+        for line in ("net x-pos-cmd X.pos-cmd", "net x-pos-fb X.pos-fb", "net x-enable X.enable",
                      "net x-fault X.drv-fault => joint.0.amp-fault-in"):
             self.assertIn(line + "\n", main)
+        self.assertIn("setp X.pos-scale [JOINT_0]SCALE\n", self.read("ecatsetup-load.hal"))
         # the scale is in the INI file, which ecatsetup.hal reads
         self.assertEqual(integrate.ini_scales(self.ini)[0], 100.0)
         # the POSTGUI file is left as it is: its signals still exist
@@ -620,7 +624,7 @@ class TestCard(Folder):
         self.assertEqual(page.lcec_hints, [])
         self.assertEqual(page.problems.text(), "")
         self.assertTrue(page.write_button.isEnabled())
-        self.assertIn("net x-pos-cmd joint.0.motor-pos-cmd => X.pos-cmd", page.code.toPlainText())
+        self.assertIn("net x-pos-cmd X.pos-cmd", page.code.toPlainText())
 
 
 if __name__ == "__main__":

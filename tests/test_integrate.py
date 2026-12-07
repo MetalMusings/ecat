@@ -219,7 +219,8 @@ class TestPlan(Folder):
 
     def test_feedforward_sets_velo_scale(self):
         # 0x60B1 is in counts/s: with feedforward the drive's velo-scale is set with
-        # its pos-scale, and a user's own velo-scale line is commented
+        # its pos-scale, before the user's files; a user's own velo-scale line stays
+        # and applies
         self.write("machine.hal", MACHINE + "setp x.velo-scale 1\n")
         c = cfg()
         c["slaves"][0]["cia402"]["feedforward"] = {"velocity": 1.0}
@@ -228,10 +229,12 @@ class TestPlan(Folder):
         p = integrate.plan(self.ini, c)
         self.assertEqual(p.errors, [])
         integrate.apply(p)
-        main = self.read("ecatsetup.hal")
-        self.assertIn("setp x.pos-scale [JOINT_0]SCALE\nsetp x.velo-scale [JOINT_0]SCALE\n", main)
-        self.assertNotIn("y.velo-scale", main)       # y has no feedforward
-        self.assertIn(integrate.COMMENT + "setp x.velo-scale 1", self.read("machine.hal"))
+        load = self.read("ecatsetup-load.hal")
+        self.assertIn("setp x.pos-scale [JOINT_0]SCALE\nsetp x.velo-scale [JOINT_0]SCALE\n", load)
+        self.assertNotIn("y.velo-scale", load)       # y has no feedforward
+        self.assertIn("\nsetp x.velo-scale 1\n", self.read("machine.hal"))
+        self.assertTrue(any("x.velo-scale is set in machine.hal line 16" in n
+                            and "your line applies" in n for n in p.notes), p.notes)
 
     def test_plan_and_apply(self):
         c = cfg()
@@ -247,32 +250,26 @@ class TestPlan(Folder):
         machine = self.read("machine.hal").splitlines()
         commented = [x[len(integrate.COMMENT):] for x in machine
                      if x.startswith(integrate.COMMENT)]
-        # lcec's lines and the joint's connections, both lines of a continued
-        # statement, and the scale; not motion's lines or other nets
+        # lcec's lines only: the user's own connections of joint 0 stay where they
+        # are and apply (they make the connections already), and so does the scale
         self.assertEqual(commented, [
             "loadusr -W lcec_conf ethercat-conf.xml", "loadrt lcec",
-            "addf lcec.read-all servo-thread",
-            "net x-pos-cmd    <= joint.0.motor-pos-cmd", "net x-pos-cmd    => x.pos-cmd",
-            "net x-pos-fb     x.pos-fb => joint.0.motor-pos-fb ddt.0.in",
-            "net x-enable     joint.0.amp-enable-out \\", "                 => x.enable",
-            "setp x.pos-scale [JOINT_0]SCALE",
-            "net x-fault      x.drv-fault => joint.0.amp-fault-in",
-            "addf lcec.write-all servo-thread"])
-        self.assertIn("net io-out       io.out-1 <= motion.digital-out-00", machine)
+            "addf lcec.read-all servo-thread", "addf lcec.write-all servo-thread"])
+        for line in ("net x-pos-cmd    => x.pos-cmd", "setp x.pos-scale [JOINT_0]SCALE",
+                     "net io-out       io.out-1 <= motion.digital-out-00"):
+            self.assertIn(line, machine)
         main = self.read("ecatsetup.hal")
-        # the user's signal names are kept, so that postgui.hal's x-enable
-        # and ddt.0.in still work
         for line in ("addf ecat.read-all  servo-thread 1", "addf ecat.write-all servo-thread",
-                     "setp x.pos-scale [JOINT_0]SCALE",
-                     "net x-pos-cmd joint.0.motor-pos-cmd => x.pos-cmd",
-                     "net x-pos-fb x.pos-fb => joint.0.motor-pos-fb",
-                     "net x-enable joint.0.amp-enable-out => x.enable",
-                     "net x-fault x.drv-fault => joint.0.amp-fault-in",
-                     "net x-pos-fb ddt.0.in",
                      # joint 1 had no connections: new names
                      "net y-pos-cmd joint.1.motor-pos-cmd => y.pos-cmd",
                      "net y-amp-fault y.drv-fault => joint.1.amp-fault-in"):
             self.assertIn(line + "\n", main)
+        self.assertNotIn("x.pos-cmd", main)
+        self.assertNotIn("setp", main)
+        # the scales come first, before the user's files: a line of the user's applies
+        load = self.read("ecatsetup-load.hal")
+        self.assertLess(load.index("loadrt ecat config=[ETHERCAT]CONFIG"),
+                        load.index("setp x.pos-scale [JOINT_0]SCALE\nsetp y.pos-scale [JOINT_1]SCALE\n"))
         self.assertIn("loadrt ecat config=[ETHERCAT]CONFIG", self.read("ecatsetup-load.hal"))
         # the scales are in the INI file only: joint 0's was 100 there already
         # (the same number, the line stays), joint 1 gets its 50
@@ -285,20 +282,52 @@ class TestPlan(Folder):
         self.assertEqual((again.changes, again.errors), ([], []))
 
     def test_joint_taken_back(self):
+        # the user's own connections were never moved: taking the joint back
+        # changes nothing in their file
         c = cfg()
         integrate.set_joint(c, 0, "x", 100.0)
         integrate.apply(integrate.plan(self.ini, c))
         integrate.set_joint(c, 0, None)
         p = integrate.plan(self.ini, c)
-        what = [ch.what for ch in p.changes if ch.name == "machine.hal"]
-        self.assertEqual(what, ["4 lines commented out, 7 back as you wrote them"])
+        self.assertEqual([ch.name for ch in p.changes if ch.name == "machine.hal"], [])
+        integrate.apply(p)
+        self.assertNotIn("joint.0", self.read("ecatsetup.hal"))
+        self.assertIn("\nnet x-pos-cmd    <= joint.0.motor-pos-cmd\n", self.read("machine.hal"))
+
+    def test_feedback_of_the_users_stays(self):
+        # the user's own encoder writes the joint's feedback: the drive's
+        # pos-fb is not made a second writer of that signal
+        self.write("machine.hal", "net x-pos-fb hm2_7i96.0.encoder.00.position => "
+                                  "joint.0.motor-pos-fb\n")
+        c = cfg()
+        integrate.set_joint(c, 0, "x", 100.0)
+        p = integrate.plan(self.ini, c)
+        self.assertEqual(p.errors, [])
+        self.assertIn("x.pos-fb: not connected here: signal x-pos-fb (machine.hal line 1) is "
+                      "written by hm2_7i96.0.encoder.00.position already, and your line applies; "
+                      "take it out there to use the window's connection", p.notes)
+        main = next(ch.new for ch in p.changes if ch.name == integrate.MAIN_FILE)
+        self.assertNotIn("x.pos-fb", main)
+        self.assertIn("net x-pos-cmd joint.0.motor-pos-cmd => x.pos-cmd\n", main)
+
+    def test_lines_an_older_version_moved_come_back(self):
+        # up to 0.29 Apply commented out the user's own connections and wrote them
+        # into its file: they are the user's, and come back where they were
+        moved = ("net x-pos-cmd", "net x-pos-fb", "net x-enable", "                 => x.enable",
+                 "setp x.pos-scale", "net x-fault", "loadusr -W lcec", "loadrt lcec",
+                 "addf lcec.")
+        self.write("machine.hal", "".join(integrate.COMMENT + x if x.startswith(moved) else x
+                                          for x in MACHINE.splitlines(keepends=True)))
+        c = cfg()
+        integrate.set_joint(c, 0, "x", 100.0)
+        p = integrate.plan(self.ini, c)
+        self.assertEqual([ch.what for ch in p.changes if ch.name == "machine.hal"],
+                         ["4 lines commented out, 7 back as you wrote them"])
         integrate.apply(p)
         machine = self.read("machine.hal")
-        # the joint's lines are back; lcec's stay out
         self.assertIn("\nnet x-pos-cmd    <= joint.0.motor-pos-cmd\n", machine)
         self.assertIn("\nsetp x.pos-scale [JOINT_0]SCALE\n", machine)
         self.assertIn(integrate.COMMENT + "loadrt lcec\n", machine)
-        self.assertNotIn("joint.0", self.read("ecatsetup.hal"))
 
     def test_without_joints(self):
         p = integrate.plan(self.ini, cfg())
@@ -314,27 +343,33 @@ class TestPlan(Folder):
         c = cfg()
         integrate.set_joint(c, 0, "x", 1.0)
         p = integrate.plan(self.ini, c)
-        self.assertTrue(any("different signals" in e for e in p.errors))
-        with self.assertRaises(ValueError):
-            integrate.apply(p)
+        # the user's filter applies: the window leaves that connection to them
+        self.assertEqual(p.errors, [])
+        self.assertTrue(any("joint.0.motor-pos-cmd and x.pos-cmd: not connected here" in n
+                            and "your lines apply" in n for n in p.notes), p.notes)
+        integrate.apply(p)
+        self.assertNotIn("x.pos-cmd", self.read("ecatsetup.hal"))
+        self.assertEqual(self.read("machine.hal"), "net a joint.0.motor-pos-cmd => filter.in\n"
+                                                   "net b filter.out => x.pos-cmd\n")
 
     def test_library_file_is_copied_not_changed(self):
         lib = os.path.join(self.lib.name, "basic.hal")
+        loop = "net estop-loop iocontrol.0.user-enable-out => iocontrol.0.emc-enable-in\n"
         with open(lib, "w") as f:
-            f.write("net x-fault x.drv-fault => joint.0.amp-fault-in\n")
+            f.write(loop)
         c = cfg()
-        integrate.set_joint(c, 0, "x", 1.0)
+        integrate.set_net(c, "io.in-1", ["iocontrol.0.emc-enable-in"])
         p = integrate.plan(self.ini, c)
         self.assertEqual(p.errors, [])
         copy = next(ch for ch in p.changes if ch.name == "basic.hal")
         self.assertEqual((copy.kind, os.path.dirname(copy.path)), ("new", self.dir.name))
-        self.assertIn(integrate.COMMENT + "net x-fault", copy.new)
+        self.assertIn(integrate.COMMENT + "net estop-loop", copy.new)
         integrate.apply(p)
         # LIB:basic.hal now names the copy; LinuxCNC's file is as it was
         self.assertIn("HALFILE = basic.hal\n", self.read("machine.ini"))
         self.assertNotIn("LIB:basic.hal", self.read("machine.ini"))
         with open(lib) as f:
-            self.assertEqual(f.read(), "net x-fault x.drv-fault => joint.0.amp-fault-in\n")
+            self.assertEqual(f.read(), loop)
         again = integrate.plan(self.ini, c)
         self.assertEqual((again.changes, again.errors), ([], []))
 
@@ -406,8 +441,10 @@ class TestHalPage(Folder):
         row.drive.setCurrentIndex(row.drive.findData("y"))
         self.assertEqual(integrate.joints(s.cfg)[1]["slave"], "y")
         self.assertTrue(page.write_button.isEnabled())
-        self.assertIn("net x-pos-cmd joint.0.motor-pos-cmd => x.pos-cmd",
-                      page.code.toPlainText())
+        # joint 0's connections are the user's own lines, which stay: ecatsetup.hal
+        # does not make them again; joint 1's are the window's
+        self.assertNotIn("x.pos-cmd", page.code.toPlainText())
+        self.assertIn("net y-pos-cmd joint.1.motor-pos-cmd => y.pos-cmd", page.code.toPlainText())
         with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
             page.write()
         self.assertEqual(config.load(s.path)["linuxcnc"]["joints"][1]["slave"], "y")
@@ -487,7 +524,11 @@ class TestHalPage(Folder):
         self.app.processEvents()
         self.assertEqual(integrate.nets(s.cfg), [
             {"signal": "io-out", "pins": ["io.out-1", "spindle.0.on"]}])
-        self.assertIn("net io-out spindle.0.on => io.out-1", page.code.toPlainText())
+        # the user's line (io.out-1 <= motion.digital-out-00) applies: the window
+        # says so rather than writing a second writer
+        self.assertNotIn("spindle.0.on", page.code.toPlainText())
+        self.assertTrue(any(n.startswith("spindle.0.on: not connected here: signal io-out")
+                            for n in page.plan.notes), page.plan.notes)
         self.assertTrue(s.dirty)
 
 
@@ -567,10 +608,9 @@ class TestNets(Folder):
         self.assertIn("\nnet io-out       io.out-1 <= motion.digital-out-00\n", self.read("machine.hal"))
         self.assertNotIn("io.out-1", self.read("ecatsetup.hal"))
 
-    def test_a_net_that_makes_only_part_of_it_moves(self):
-        # the configuration puts a second reader on the slave's pin: the
-        # user's line has only one, so ecatsetup.hal makes the whole connection
-        # under the user's name, and the line is commented out
+    def test_a_net_that_makes_only_part_of_it_joins_the_users_signal(self):
+        # the configuration puts a second reader on the slave's pin: the user's
+        # line stays as it is, and ecatsetup.hal puts the other reader on its signal
         c = cfg()
         integrate.set_net(c, "io.out-1", ["motion.digital-out-00", "io.out-2"], "my-name")
         p = integrate.plan(self.ini, c)
@@ -578,23 +618,34 @@ class TestNets(Folder):
         self.assertIn("signal my-name is called io-out in your HAL files; that name is kept",
                       p.notes)
         integrate.apply(p)
-        self.assertIn(integrate.COMMENT + "net io-out       io.out-1 <= motion.digital-out-00",
-                      self.read("machine.hal"))
-        self.assertIn("net io-out motion.digital-out-00 => io.out-1 io.out-2\n",
-                      self.read("ecatsetup.hal"))
+        self.assertIn("\nnet io-out       io.out-1 <= motion.digital-out-00\n", self.read("machine.hal"))
+        self.assertIn("\nnet io-out io.out-2\n", self.read("ecatsetup.hal"))
 
-    def test_tidied_files_keep_their_signals(self):
-        # the user deleted the lines Apply had commented out: the joint's
-        # connections are only in ecatsetup.hal, postgui.hal still reads
-        # x-enable; a new Apply keeps the signal names (only ddt.0.in, which was
-        # only in a deleted line, is no longer on x-pos-fb)
+    def test_a_writer_of_the_users_stays_and_the_windows_is_left_out(self):
+        # the user's line writes the signal (motion.digital-out-00): the window's
+        # other writer is not put on it, and the plan says where the line is
+        c = cfg()
+        integrate.set_net(c, "io.out-1", ["spindle.0.on"])
+        p = integrate.plan(self.ini, c)
+        self.assertEqual(p.errors, [])
+        self.assertIn("spindle.0.on: not connected here: signal io-out (machine.hal line 14) is "
+                      "written by motion.digital-out-00 already, and your line applies; take it "
+                      "out there to use the window's connection", p.notes)
+        integrate.apply(p)
+        self.assertNotIn("spindle.0.on", self.read("ecatsetup.hal"))
+        self.assertIn("\nnet io-out       io.out-1 <= motion.digital-out-00\n", self.read("machine.hal"))
+
+    def test_older_files_keep_their_signals(self):
+        # an older version had moved the joint's connections into its own file and
+        # the user deleted the commented lines: a new Apply keeps the signal names
+        # (postgui.hal still reads x-enable)
+        self.write("machine.hal", "".join(
+            x for x in MACHINE.splitlines(keepends=True)
+            if not x.startswith(("net x-", "                 => x.enable", "setp x.pos-scale"))))
+        self.write(integrate.MAIN_FILE, integrate.HEADER + "net x-fault x.drv-fault => joint.0.amp-fault-in\n"
+                   "net x-enable joint.0.amp-enable-out => x.enable\n")
         c = cfg()
         integrate.set_joint(c, 0, "x", 100.0)
-        integrate.apply(integrate.plan(self.ini, c))
-        tidy = "".join(x for x in self.read("machine.hal").splitlines(keepends=True)
-                       if not x.startswith(integrate.COMMENT))
-        self.write("machine.hal", tidy)
-        self.assertIn("x-enable", self.read("postgui.hal"))
         again = integrate.plan(self.ini, c)
         self.assertEqual(again.errors, [])
         main = next(ch.new for ch in again.changes if ch.name == integrate.MAIN_FILE)
@@ -604,7 +655,6 @@ class TestNets(Folder):
                      "net x-fault x.drv-fault => joint.0.amp-fault-in"):
             self.assertIn(line + "\n", main)
         self.assertNotIn("ecat-", main)
-        self.assertEqual([ch.name for ch in again.changes], [integrate.MAIN_FILE])
 
     def test_an_added_line_without_its_source_stays(self):
         added = "net home-x <= io.in-1" + integrate.ADDED + "\n"
@@ -625,32 +675,77 @@ class TestNets(Folder):
                       "or connect it there", p.errors)
 
     def test_a_postgui_reader_stays_on_the_signal(self):
-        # the slave's pin exists before the GUI: ecatsetup.hal connects it, and
-        # the GUI's LED goes on reading the signal after the GUI is up
+        # the user's POSTGUI line stays: ecatsetup.hal, read before it, puts the
+        # window's writer on its signal, and the GUI's LED goes on reading it
         self.write("machine.hal", MACHINE.replace("net io-out       io.out-1 <= motion.digital-out-00\n", ""))
         self.write("postgui.hal", "net led io.out-1 => pyvcp.led\n")
         c = cfg()
         integrate.set_net(c, "io.out-1", ["motion.digital-out-01"], "led")
         p = integrate.plan(self.ini, c)
         self.assertEqual(p.errors, [])
-        new = next(ch.new for ch in p.changes if ch.path.endswith("postgui.hal"))
-        self.assertEqual(new, integrate.COMMENT + "net led io.out-1 => pyvcp.led\n"
-                         "net led => pyvcp.led" + integrate.ADDED + "\n")
+        self.assertNotIn("postgui.hal", [ch.name for ch in p.changes])
         main = next(ch.new for ch in p.changes if ch.path.endswith(integrate.MAIN_FILE))
-        self.assertIn("net led motion.digital-out-01 => io.out-1", main)
+        self.assertIn("\nnet led motion.digital-out-01\n", main)
         self.assertNotIn("pyvcp", main)
-        # once is enough
-        integrate.apply(p)
-        self.assertNotIn(os.path.join(self.dir.name, "postgui.hal"),
-                         [ch.path for ch in integrate.plan(self.ini, c).changes])
 
-    def test_postgui_pin_is_refused(self):
-        # a pin only the GUI has cannot be connected before it
+    def test_the_users_e_stop_stays_and_the_simulations_goes(self):
+        # E-stop from the user's own chain (a real input of another card): it
+        # applies, and the window's E-stop input is left out (io.slave-oper stands
+        # in for an input here: the test configuration's io slave has none)
+        machine = MACHINE.replace("net io-out       io.out-1 <= motion.digital-out-00\n", "")
+        self.write("machine.hal", machine + "net estop-ext hm2_7i96.0.gpio.010.in => "
+                   "iocontrol.0.emc-enable-in\n")
+        c = cfg()
+        integrate.set_net(c, "io.slave-oper", ["iocontrol.0.emc-enable-in"])
+        p = integrate.plan(self.ini, c)
+        # (the library file's loop-back is the simulation's: it goes)
+        self.assertEqual(p.errors, [])
+        self.assertEqual([x for x in p.commented if x[0] == "machine.hal" and x[1] > 14], [])
+        self.assertTrue(any(n.startswith("io.slave-oper: not connected here: signal estop-ext "
+                                         "(machine.hal line 15) is written by "
+                                         "hm2_7i96.0.gpio.010.in") for n in p.notes), p.notes)
+        main = next(ch.new for ch in p.changes if ch.name == integrate.MAIN_FILE)
+        self.assertNotIn("io.slave-oper", main)
+        # the simulation's loop instead (no arrows): it stands in for the
+        # E-stop chain, and the real input takes its place
+        self.write("machine.hal", machine + "net estop-loop iocontrol.0.user-enable-out "
+                   "iocontrol.0.emc-enable-in\n")
+        p = integrate.plan(self.ini, c)
+        self.assertEqual(p.errors, [])
+        self.assertIn(("machine.hal", 15, "net estop-loop iocontrol.0.user-enable-out "
+                       "iocontrol.0.emc-enable-in"), p.commented)
+        main = next(ch.new for ch in p.changes if ch.name == integrate.MAIN_FILE)
+        self.assertIn("net estop-loop io.slave-oper => iocontrol.0.emc-enable-in\n", main)
+
+    def test_a_line_that_a_change_breaks_is_said(self):
+        # the slave renamed in the configuration but not in the user's files:
+        # the plan names each line LinuxCNC would stop at, with the new name
+        old = cfg()
+        config.write(old, os.path.join(self.dir.name, "ethercat.yaml"))
+        self.write("machine.ini", INI.replace("[HAL]", "[ETHERCAT]\nCONFIG = ethercat.yaml\n\n[HAL]"))
+        c = cfg()
+        c["slaves"][0]["name"] = "gantry"
+        p = integrate.plan(self.ini, c)
+        self.assertIn("machine.hal line 8 uses x.pos-cmd, which the configuration does not have "
+                      "(did you mean gantry.pos-cmd?): LinuxCNC stops at that line; change it "
+                      "there (renaming a slave in the window offers to rename its pins in your "
+                      "files)", p.warnings)
+        self.assertTrue(any("line 12 uses x.pos-scale" in w for w in p.warnings), p.warnings)
+        # as it is, nothing to say
+        self.assertFalse([w for w in integrate.plan(self.ini, old).warnings if " uses " in w])
+
+    def test_a_gui_pin_on_a_signal_of_the_users(self):
+        # a pin only the GUI has is never named before the GUI: the user's
+        # POSTGUI line puts it on its signal, and the slave's pin joins that
+        self.write("machine.hal", MACHINE.replace("net io-out       io.out-1 <= motion.digital-out-00\n", ""))
         c = cfg()
         integrate.set_net(c, "io.out-1", ["pyvcp.led"])
         self.write("postgui.hal", "net led pyvcp.led => pyvcp.other\n")
         p = integrate.plan(self.ini, c)
-        self.assertTrue(any("postgui.hal (a POSTGUI file" in e for e in p.errors), p.errors)
+        self.assertEqual(p.errors, [])
+        main = next(ch.new for ch in p.changes if ch.path.endswith(integrate.MAIN_FILE))
+        self.assertIn("\nnet led io.out-1\n", main)
+        self.assertNotIn("pyvcp", main)
 
     def test_check(self):
         c = cfg()
@@ -704,7 +799,8 @@ class TestAxes(Folder):
         self.assertEqual(p.errors, [])
         main = next(ch.new for ch in p.changes if ch.name == "ecatsetup.hal")
         self.assertIn("net y-pos-cmd joint.1.motor-pos-cmd => x-2.pos-cmd", main)
-        self.assertIn("setp x-1.pos-scale [JOINT_0]SCALE", main)
+        load = next(ch.new for ch in p.changes if ch.name == "ecatsetup-load.hal")
+        self.assertIn("setp x-1.pos-scale [JOINT_0]SCALE", load)
         # the slave renamed: its axes and their joints follow
         c["slaves"][0]["name"] = "gantry"
         integrate.rename_slave(c, "x", "gantry")
@@ -1080,7 +1176,27 @@ class TestHomecomp(Folder):
         integrate.set_joint_homing(c, 0, "index")
         self.assertNotIn("homing", c["linuxcnc"]["joints"][0])
 
+    def test_the_users_direct_lines_keep_the_module_out(self):
+        # the user's own lines connect the joint straight to the drive: they
+        # apply, and no pin of theirs is put on a second signal
+        c = self.homecomp_cfg()
+        with mock.patch.dict(os.environ, {"ECATSETUP_MODULE_DIR": self.lib.name}):
+            open(os.path.join(self.lib.name, "cia402_homecomp.so"), "w").close()
+            p = integrate.plan(self.ini, c)
+        self.assertEqual(p.errors, [])
+        self.assertTrue(any("joint.0.cia-pos-fb-in => x.pos-fb: not connected here: x.pos-fb is "
+                            "on signal x-pos-fb (machine.hal line 9)" in n for n in p.notes), p.notes)
+        main = next(ch.new for ch in p.changes if ch.name == integrate.MAIN_FILE)
+        for pin in ("x.pos-fb", "x.enable", "x.drv-fault", "joint.0.motor-pos-fb"):
+            self.assertNotIn(pin + " ", main + " ")
+            self.assertNotIn(pin + "\n", main)
+
     def test_apply_writes_the_module_between_joint_and_drive(self):
+        # the joint's connections were the window's (an older version had moved
+        # them): no line of the user's stands between joint and drive
+        self.write("machine.hal", "".join(
+            x for x in MACHINE.splitlines(keepends=True)
+            if not x.startswith(("net x-", "                 => x.enable", "setp x.pos-scale"))))
         c = self.homecomp_cfg()
         with mock.patch.dict(os.environ, {"ECATSETUP_MODULE_DIR": self.lib.name}):
             open(os.path.join(self.lib.name, "cia402_homecomp.so"), "w").close()
@@ -1089,15 +1205,15 @@ class TestHomecomp(Folder):
         self.assertEqual(p.warnings, [])
         integrate.apply(p)
         main = self.read("ecatsetup.hal")
-        # the user's signal names are kept where the pins stay together
         for line in ("net x-pos-cmd joint.0.motor-pos-cmd => x.pos-cmd",
                      "net x-pos-cmd joint.0.cia-pos-cmd",
                      "net x-pos-fb joint.0.cia-pos-fb-out => joint.0.motor-pos-fb",
                      "net x-pos-actual x.pos-fb => joint.0.cia-pos-fb-in",
-                     "net x-enable joint.0.amp-enable-out => joint.0.cia-enable-in",
+                     # postgui.hal reads a signal x-enable: the joint's gets another name
+                     "net ecat-x-enable joint.0.amp-enable-out => joint.0.cia-enable-in",
                      "net x-drive-enable joint.0.cia-enable-out => x.enable",
-                     "net x-fault x.drv-fault => joint.0.amp-fault-in",
-                     "net x-fault joint.0.cia-stat-fault",
+                     "net x-amp-fault x.drv-fault => joint.0.amp-fault-in",
+                     "net x-amp-fault joint.0.cia-stat-fault",
                      "net x-home joint.0.cia-home => x.home",
                      "net x-homed x.stat-homed => joint.0.cia-stat-homed",
                      "net x-home-error x.home-error => joint.0.cia-stat-homing-error",
@@ -1211,12 +1327,15 @@ class TestParams(Folder):
         self.write("machine.hal", MACHINE + "setp y.enc.pos-scale 1000\n")
         p = integrate.plan(self.ini, c)
         self.assertEqual(p.errors, [])
-        main = next(ch.new for ch in p.changes if ch.name == "ecatsetup.hal")
+        # in ecatsetup-load.hal, before the user's files: the user's own line applies
+        load = next(ch.new for ch in p.changes if ch.name == "ecatsetup-load.hal")
         for line in ("setp y.enc.pos-scale 4096.0", "setp x.auto-fault-reset FALSE",
                      "setp y.enc.velocity-window-ms 20"):
-            self.assertIn("\n" + line + "\n", main)
-        self.assertGreater(main.index("# parameters"), main.index("setp x.pos-scale [JOINT_0]SCALE"))
-        self.assertTrue([n for n in p.notes if "y.enc.pos-scale is set in your HAL files" in n])
+            self.assertIn("\n" + line + "\n", load)
+        self.assertGreater(load.index("# parameters"), load.index("setp x.pos-scale [JOINT_0]SCALE"))
+        self.assertNotIn("setp", next(ch.new for ch in p.changes if ch.name == "ecatsetup.hal"))
+        self.assertIn("y.enc.pos-scale is set in machine.hal line 16 too (to 1000): your line "
+                      "applies in LinuxCNC, not the window's 4096.0", p.notes)
         self.assertFalse([n for n in p.notes if "x.auto-fault-reset is set" in n])
 
     def test_removed_again(self):
@@ -1342,7 +1461,7 @@ class TestScaleInIni(Folder):
 
 class TestSettingParams(Folder):
     """Settings from HAL parameters: param: makes <slave>.<param>, hal-value: is what
-    ecatsetup.hal sets it to (docs/reference.md, settings)."""
+    ecatsetup-load.hal sets it to (docs/reference.md, settings)."""
 
     def cfg(self, **kw):
         c = cfg()
@@ -1389,24 +1508,38 @@ class TestSettingParams(Folder):
         c["slaves"][0]["settings"].append({"object": "0x2011:00", "type": "BOOL", "value": 0, "param": "own"})
         p = integrate.plan(self.ini, c)
         self.assertEqual(p.errors, [])
-        main = next(ch.new for ch in p.changes if ch.name == "ecatsetup.hal")
+        main = next(ch.new for ch in p.changes if ch.name == "ecatsetup-load.hal")
         self.assertIn("\nsetp x.command-filter [JOINT_0]COMMAND_FILTER\n", main)
         self.assertNotIn("x.own", main)         # no hal-value: the user's own HAL files set it
         # the INI file lacks the key: said, not written (the INI file is the user's)
         self.assertTrue([n for n in p.notes if "[JOINT_0]COMMAND_FILTER, which is not in your INI file" in n])
-        self.assertTrue([n for n in p.notes if "x.command-filter is set in your HAL files too" in n])
+        self.assertIn("x.command-filter is set in machine.hal line 16 too (to 100): your line "
+                      "applies in LinuxCNC, not [JOINT_0]COMMAND_FILTER", p.notes)
         ini = next((ch.new for ch in p.changes if ch.name == "machine.ini"), "")
         self.assertNotIn("COMMAND_FILTER", ini)
         self.write("machine.ini", INI + "COMMAND_FILTER = 2000\n")
         p = integrate.plan(self.ini, c)
         self.assertFalse([n for n in p.notes if "not in your INI file" in n])
 
+    def test_set_in_a_postgui_file_is_too_late(self):
+        # the drive gets the value when the master starts, before POSTGUI files
+        self.write("postgui.hal", POSTGUI + "setp x.command-filter 100\n")
+        p = integrate.plan(self.ini, self.cfg())
+        self.assertIn("postgui.hal line 2 sets x.command-filter in a POSTGUI file, read after the "
+                      "master has started: the drive gets that value at the next start only. Set "
+                      "it in a HALFILE (or with hal-value in the window)", p.warnings)
+        # in a HALFILE it is in time
+        self.write("postgui.hal", POSTGUI)
+        self.write("machine.hal", MACHINE + "setp x.command-filter 100\n")
+        p = integrate.plan(self.ini, self.cfg())
+        self.assertFalse([w for w in p.warnings if "POSTGUI" in w])
+
     def test_a_number_and_none(self):
         p = integrate.plan(self.ini, self.cfg(**{"hal-value": 2000}))
-        main = next(ch.new for ch in p.changes if ch.name == "ecatsetup.hal")
+        main = next(ch.new for ch in p.changes if ch.name == "ecatsetup-load.hal")
         self.assertIn("\nsetp x.command-filter 2000\n", main)
         self.assertFalse([n for n in p.notes if "not in your INI file" in n])
         c = cfg()
         integrate.set_joint(c, 0, "x", 100.0)
-        main = next(ch.new for ch in integrate.plan(self.ini, c).changes if ch.name == "ecatsetup.hal")
+        main = next(ch.new for ch in integrate.plan(self.ini, c).changes if ch.name == "ecatsetup-load.hal")
         self.assertNotIn("settings written at start", main)
