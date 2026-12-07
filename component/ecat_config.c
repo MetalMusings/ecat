@@ -749,8 +749,8 @@ static int setting_param(ctx_t *c, yaml_node_t *slave, yaml_node_t *st, const ch
     error(c, "setting %s: %s.%s is longer than HAL's %d characters", object, slave_name, name, HAL_NAME_LEN);
     return -1;
   }
-  if (get(c, st, "value") == NULL || (dt = find_dtype(get_str(c, st, "type"))) == NULL) {
-    error(c, "setting %s: param needs value and type (the value is the parameter's until HAL sets it)", object);
+  if (get_str(c, st, "data") != NULL || (dt = find_dtype(get_str(c, st, "type"))) == NULL) {
+    error(c, "setting %s: param needs a type, and a value or none (then the slave's own), not data", object);
     return -1;
   }
   if (c->cia402 && (ax = cia402_axis(c, index, 0x6060)) >= 0 && subindex == 0) {
@@ -785,9 +785,12 @@ static int setting_param(ctx_t *c, yaml_node_t *slave, yaml_node_t *st, const ch
   }
   objects[*n] = (uint32_t)index << 8 | subindex;
   strcpy(names[(*n)++], name);
-  if (dt->is_float) return ECAT_SDOPARAM_FLOAT;
-  if (!strcmp(dt->name, "BOOL")) return ECAT_SDOPARAM_BOOL;
-  return dt->is_signed ? ECAT_SDOPARAM_SIGNED : ECAT_SDOPARAM_UNSIGNED;
+  {
+    int from_slave = get(c, st, "value") == NULL ? ECAT_SDOPARAM_FROM_SLAVE : 0;
+    if (dt->is_float) return ECAT_SDOPARAM_FLOAT | from_slave;
+    if (!strcmp(dt->name, "BOOL")) return ECAT_SDOPARAM_BOOL | from_slave;
+    return (dt->is_signed ? ECAT_SDOPARAM_SIGNED : ECAT_SDOPARAM_UNSIGNED) | from_slave;
+  }
 }
 
 static void settings(ctx_t *c, buf_t *b, yaml_node_t *slave, yaml_node_t *list, size_t slave_off) {
@@ -818,7 +821,22 @@ static void settings(ctx_t *c, buf_t *b, yaml_node_t *slave, yaml_node_t *list, 
     if ((ax = cia402_axis(c, index, 0x607D)) >= 0 && (subindex == 1 || subindex == 2)) c->pp_limits[ax] |= 1u << (subindex - 1);
     if ((ax = cia402_axis(c, index, 0x6060)) >= 0 && subindex == 0 && get(c, st, "value") != NULL)
       c->mode_setting[ax] = (int)get_int(c, st, "value", 0);
-    len = sdo_bytes(c, st, "setting", object, data, sizeof(data));
+    {
+      // a setting with param and no value: the slave's own, read at load (zeros until then)
+      const dtype_t *dt = find_dtype(get_str(c, st, "type"));
+      const char *pv = get_str(c, st, "param");
+      if (get(c, st, "value") == NULL && get(c, st, "data") == NULL && pv != NULL && strcmp(pv, "false") &&
+          strcmp(pv, "False") && strcmp(pv, "no")) {
+        if (dt == NULL) {
+          error(c, "setting %s: param needs a type, and a value or none (then the slave's own), not data", object);
+          continue;
+        }
+        len = dt->bytes;
+        memset(data, 0, len);
+      } else {
+        len = sdo_bytes(c, st, "setting", object, data, sizeof(data));
+      }
+    }
     if (len == 0) continue;
     kind = setting_param(c, slave, st, object, index, subindex, param_names, param_objects, &n_params, param);
     if (kind < 0) continue;

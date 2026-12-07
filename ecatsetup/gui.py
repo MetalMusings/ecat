@@ -3950,9 +3950,12 @@ class SlaveView(QWidget):
             if "value" not in st and "data" in st:
                 value = "data %s" % st["data"]
             tip = note_tip(s, st.get("object"))
+            own = ("Empty: the slave keeps its own value; the HAL parameter starts with it (read when "
+                   "LinuxCNC starts)" if config.setting_param(st) else
+                   "Empty is allowed with a HAL parameter only (the slave's own value)")
             for c, v in enumerate((st.get("object"), st.get("name", ""), st.get("type", ""), value)):
                 self.st.setItem(r, c, item(v, editable=True, font=mono() if c == 0 else None,
-                                           tip=tip if c in (0, 1) else None))
+                                           tip=tip if c in (0, 1) else own if c == 3 else None))
             now = self.present.get((self.position, st.get("object")), "")
             try:
                 now = str(show_value(int(now, 0), st.get("type"), self.win.hex_values))
@@ -3977,7 +3980,8 @@ class SlaveView(QWidget):
                     "set in HAL, such as from the INI file (HAL value), written at start, and a "
                     "change while LinuxCNC runs written too (not more often than every 5 s). "
                     "Type true for sdo-<index>-<sub>." % s.get("name"))
-        return ("The HAL parameter %s.%s: starts with Value, is written to the slave at start, "
+        return ("The HAL parameter %s.%s: starts with Value (empty: the slave's own), is written to "
+                "the slave at start when it differs from the slave's own, "
                 "after the HAL files have set it; a change while LinuxCNC runs (halcmd setp) is "
                 "written too, not more often than every 5 s. The window's tests use Value."
                 % (s.get("name"), name))
@@ -4355,10 +4359,13 @@ class SlaveView(QWidget):
                 st["data"] = text[5:].strip()
             else:
                 st.pop("data", None)
-                try:
-                    st["value"] = float(text) if st.get("type") in ("REAL", "LREAL") else parse_int(text)
-                except ValueError:
-                    st["value"] = text
+                if not text.strip():
+                    st.pop("value", None)   # with a HAL parameter: the slave's own value
+                else:
+                    try:
+                        st["value"] = float(text) if st.get("type") in ("REAL", "LREAL") else parse_int(text)
+                    except ValueError:
+                        st["value"] = text
         elif col == 5:
             if not text:
                 st.pop("param", None)

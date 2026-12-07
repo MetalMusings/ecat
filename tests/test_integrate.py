@@ -1516,7 +1516,7 @@ class TestSettingParams(Folder):
         self.assertEqual(halpins.pins(self.cfg(type="REAL", value=1.5))["x.command-filter"], ("real", "rw"))
         for kw, text in (({"param": "a b"}, "is not a HAL name"),
                          ({"param": "pos-scale"}, "is a pin or parameter of the slave already"),
-                         ({"value": None, "data": "01 02"}, "param needs value and type"),
+                         ({"value": None, "data": "01 02"}, "param needs a type"),
                          ({"object": "0x607A:00"}, "is in the process data"),
                          ({"param": None}, "hal-value needs param"),
                          ({"hal-value": "1 2"}, "is not a HAL value")):
@@ -1525,6 +1525,13 @@ class TestSettingParams(Folder):
             for k in [k for k, v in st.items() if v is None]:
                 del st[k]
             self.assertTrue([e for e in config.check(c) if text in e], (kw, config.check(c)))
+        # no value: the slave's own (with param only)
+        c = self.cfg(value=None)
+        del c["slaves"][0]["settings"][-1]["value"]
+        self.assertEqual(config.check(c), [])
+        del c["slaves"][0]["settings"][-1]["param"]
+        del c["slaves"][0]["settings"][-1]["hal-value"]
+        self.assertTrue([e for e in config.check(c) if "has neither value nor data" in e], config.check(c))
         # the drive's mode, and a drive that homes: its homing values
         c = cfg()
         c["slaves"][0]["settings"][0]["param"] = True

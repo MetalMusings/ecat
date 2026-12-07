@@ -339,6 +339,8 @@ typedef struct {
 typedef struct {
   lcec_slave_sdoconf_t *sdo;           ///< its record: the bytes are written from the parameter before queueing
   uint8_t kind;                        ///< ECAT_SDOPARAM_*
+  uint8_t from_slave;                  ///< no value in the file: starts with the slave's own (read at load)
+  uint8_t skip;                        ///< from_slave, unchanged by the HAL files: nothing written at start
   char name[LCEC_CONF_STR_MAXLEN];     ///< the parameter's name after the slave's
   hal_bool_t b;                        ///< the parameter, one of these by kind
   hal_sint_t si;

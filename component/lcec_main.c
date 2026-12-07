@@ -1291,11 +1291,20 @@ static void ecat_monitor(lcec_master_t *master) {
 
 /// Queues the slave's SDOs (init-cmds and settings, in their order) with the master: written
 /// in PREOP whenever the master configures the slave.
+/// A setting from a parameter that keeps the slave's own value: not written (ecat_apply_sdoparams).
+static int ecat_sdo_skipped(lcec_slave_t *slave, const lcec_slave_sdoconf_t *sdo) {
+  int k;
+  for (k = 0; k < slave->n_sdo_params; k++)
+    if (slave->sdo_params[k].sdo == sdo) return slave->sdo_params[k].skip;
+  return 0;
+}
+
 static void ecat_queue_sdos(lcec_master_t *master, lcec_slave_t *slave) {
   lcec_slave_sdoconf_t *sdo_config;
   if (slave->sdo_config != NULL) {
     for (sdo_config = slave->sdo_config; sdo_config->index != 0xffff;
          sdo_config = (lcec_slave_sdoconf_t *)&sdo_config->data[sdo_config->length]) {
+      if (ecat_sdo_skipped(slave, sdo_config)) continue;
       if (sdo_config->subindex == LCEC_CONF_SDO_COMPLETE_FROM1) {
 #ifdef EC_HAVE_COMPLETE_SDO_FROM
         if (ecrt_slave_config_complete_sdo_from(slave->config, sdo_config->index, 1, &sdo_config->data[0],
@@ -1328,6 +1337,13 @@ static int ecat_make_sdoparams(lcec_master_t *master, lcec_slave_t *slave) {
     ecat_sdoparam_slot_t *p = &slave->sdo_params[k];
     size_t len = p->sdo->length;
     const uint8_t *d = p->sdo->data;
+    // no value in the file: the slave's own is the start value (read now, at load, not in real time)
+    if (p->from_slave && lcec_read_sdo(slave, p->sdo->index, p->sdo->subindex, p->sdo->data, len) != 0) {
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "slave %s.%s: %s.%s has no value in the configuration and the "
+          "slave's own (setting %04x:%02x) could not be read\n", master->name, slave->name, slave->name, p->name,
+          p->sdo->index, p->sdo->subindex);
+      return -EIO;
+    }
     switch (p->kind) {
       case ECAT_SDOPARAM_BOOL:
         err = lcec_param_newf(HAL_BOOL, HAL_RW, &p->b, "%s.%s", slave->name, p->name);
@@ -1394,12 +1410,16 @@ static int ecat_apply_sdoparams(lcec_slave_t *slave) {
   int k, failed = 0;
   for (k = 0; k < slave->n_sdo_params; k++) {
     ecat_sdoparam_slot_t *p = &slave->sdo_params[k];
+    uint8_t own[8];
+    memcpy(own, p->sdo->data, p->sdo->length);
     if (ecat_sdoparam_bytes(p, p->sdo->data) != 0) {
       rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s.%s does not fit setting %04x:%02x (%u bytes); the master is not "
           "started\n", slave->name, p->name, p->sdo->index, p->sdo->subindex, (unsigned int)p->sdo->length);
       failed = 1;
     }
     memcpy(p->used, p->sdo->data, p->sdo->length);
+    // the slave's own value, not changed by the HAL files: nothing to write
+    p->skip = p->from_slave && memcmp(own, p->sdo->data, p->sdo->length) == 0;
     ecat_sdolive_init(&p->live, p->sdo->length, p->used);
   }
   return failed ? -1 : 0;
@@ -2417,7 +2437,8 @@ int lcec_parse_config(void) {
           slot = &slave->sdo_params[slave->n_sdo_params++];
           memset(slot, 0, sizeof(*slot));
           slot->sdo = sdo_config;
-          slot->kind = sdo_conf->kind;
+          slot->kind = sdo_conf->kind & ~ECAT_SDOPARAM_FROM_SLAVE;
+          slot->from_slave = (sdo_conf->kind & ECAT_SDOPARAM_FROM_SLAVE) != 0;
           memcpy(slot->name, sdo_conf->param, sizeof(slot->name));  // NUL-terminated by ecat_config.c
           slot->name[sizeof(slot->name) - 1] = 0;
         }

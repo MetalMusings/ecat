@@ -241,9 +241,9 @@ def setting_param_errors(slave, where, other_modes, n_axes):
         if len(name) >= 48:
             out.append("%s: setting %s: param %r is too long" % (where, o, name))
             continue
-        if "value" not in st or st.get("type") not in DATA_TYPES:
-            out.append("%s: setting %s: param needs value and type (the value is the parameter's until "
-                       "HAL sets it)" % (where, o))
+        if "data" in st or st.get("type") not in DATA_TYPES:
+            out.append("%s: setting %s: param needs a type, and a value or none (then the slave's own), "
+                       "not data" % (where, o))
             continue
         try:
             obj_ = parse_obj(o)
@@ -1268,7 +1268,8 @@ def check(cfg, series=None):
                         err("%s: setting %s data is longer than %d bytes" % (where, st.get("object"), SDO_DATA_MAX))
                 except ValueError:
                     err("%s: setting %s data %r is not hex bytes" % (where, st.get("object"), st["data"]))
-            else:
+            elif setting_param(st) is None:
+                # with param: none is the slave's own value (setting_param_errors checks the type)
                 err("%s: setting %s has neither value nor data" % (where, st.get("object")))
         for e in setting_param_errors(s, where, other_modes, n_axes):
             err(e)

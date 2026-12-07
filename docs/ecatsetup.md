@@ -2123,28 +2123,30 @@ setp X.command-filter [JOINT_0]COMMAND_FILTER
 There are then two values:
 - *Value* in the configuration. The window's tests (Workbench, I/O test)
   write this one, and so does LinuxCNC where nothing in HAL sets the
-  parameter;
+  parameter. Left empty, the slave keeps its own value: the parameter
+  starts with it (read from the slave when LinuxCNC starts), and nothing is
+  written unless HAL sets another;
 - the INI file's, which LinuxCNC writes.
 
+Which applies: a value set with `setp`, else *Value*, else the slave's own.
 The parameter is read at start, after the HAL files have run, and the
 setting is written from it. A line of yours in a HALFILE that sets the
 parameter applies, not the *HAL value*.
 
-A setting is not a live value, but it can be changed while LinuxCNC runs
-(`halcmd setp X.peak-current 3500`, or `hal.set_p` from a GUI panel): the
-component writes it to the drive when the value has changed, not more often
-than once every 5 seconds per parameter; the latest value always arrives.
-Some drives keep every such write in their EEPROM, which wears it: change a
-setting by hand, not from a loop. When the drive comes back after leaving
-OP (power, a fault), the master writes the start value again and the
-component writes the current one back. A new start of LinuxCNC begins from
-the start values. A value the drive does not take, or one that does not fit
-the setting, is shown in LinuxCNC's error window and in the event log
-(*Slave status*), and tried again when it changes; a written value is in the
-event log only. A line in a POSTGUI file that sets the parameter works the
-same way: the drive starts with the start value and gets that one a moment
-later (*Apply* notes it). A setting the drive can take in its process data
-(its PDO mapping) is better mapped there: it is then written every cycle.
+The parameter is meant to be set with `setp` in a HAL file; what it is set
+to is up to you. A change while LinuxCNC runs (`halcmd setp X.peak-current
+3500`) is written to the drive too, when the value has changed and not more
+often than once every 5 seconds per parameter; the latest value always
+arrives. When the drive comes back after leaving OP (power, a fault), the
+master writes the start value again and the component writes the current
+one back. A new start of LinuxCNC begins from the start values. A value the
+drive does not take, or one that does not fit the setting, is shown in
+LinuxCNC's error window and in the event log (*Slave status*), and tried
+again when it changes; a written value is in the event log only. A line in
+a POSTGUI file that sets the parameter works the same way: the drive starts
+with the start value and gets that one a moment later (*Apply* notes it).
+An object the drive takes in its process data (its PDO mapping) is a pin of
+the slave, written every cycle.
 
 The key in the INI file is yours to add and keep right: the window does not
 write it. *Apply* says when the INI file lacks it, because LinuxCNC then

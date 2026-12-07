@@ -24,6 +24,11 @@ enum {
   ECAT_SDOPARAM_FLOAT,     ///< REAL, LREAL: a real parameter
 };
 
+/// Or'ed into the kind in the configuration record: the setting has no value in the file; the
+/// parameter starts with the slave's own value, read at load, and nothing is written at start
+/// unless the HAL files changed it (the user's design, 2026-12-07).
+#define ECAT_SDOPARAM_FROM_SLAVE 0x80
+
 /// At most this many settings of a slave from parameters.
 #define ECAT_SDOPARAM_MAX 16
 

@@ -646,6 +646,12 @@ class TestWindow(WindowBase):
         page.st.item(0, 6).setText("")
         self.assertNotIn("hal-value", s["settings"][0])
         self.assertEqual(s["settings"][0]["param"], "filter")
+        # Value emptied: the slave's own value, allowed with a parameter only
+        page.st.item(0, 3).setText("")
+        self.assertNotIn("value", s["settings"][0])
+        self.assertIn("slave keeps its own value", page.st.item(0, 3).toolTip())
+        self.assertEqual(config.check(w.session.cfg), [])
+        page.st.item(0, 3).setText("255")
         # no parameter name: neither
         page.st.item(0, 6).setText("5")
         page.st.item(0, 5).setText("")

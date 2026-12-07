@@ -667,7 +667,18 @@ static void test_settings_param(void) {
   CHECK_EQ(SDO(5)->kind, ECAT_SDOPARAM_UNSIGNED);  // 64 bits: refused on 2.9 by lcec_main.c, not here
   CHECK_EQ(SDO(6)->kind, ECAT_SDOPARAM_NONE);
 
-  CHECK_FAILS(SETTINGS("  - {object: '0x8000:01', data: '01 02', param: p}\n"), "param needs value and type");
+  CHECK_FAILS(SETTINGS("  - {object: '0x8000:01', data: '01 02', param: p}\n"), "param needs a type");
+  CHECK_FAILS(SETTINGS("  - {object: '0x8000:01', param: p}\n"), "param needs a type");
+  // no value: the slave's own, read at load; zeros of the type's size until then
+  CHECK_EQ(load(SETTINGS("  - {object: '0x8000:01', type: UINT, param: own}\n"
+                         "  - {object: '0x8000:02', type: UINT, value: 3}\n")),
+      0);
+  CHECK_EQ(SDO(0)->kind, ECAT_SDOPARAM_UNSIGNED | ECAT_SDOPARAM_FROM_SLAVE);
+  CHECK_EQ(SDO(0)->length, 2);
+  CHECK(!memcmp(SDO(0)->data, "\0\0", 2));
+  CHECK_EQ(SDO(1)->kind, ECAT_SDOPARAM_NONE);
+  // without param a setting still needs its value
+  CHECK_FAILS(SETTINGS("  - {object: '0x8000:01', type: UINT}\n"), "give value and type, or data");
   CHECK_FAILS(SETTINGS("  - {object: '0x8000:01', type: UINT, value: 1, param: 'a b'}\n"), "is not a HAL name");
   CHECK_FAILS(SETTINGS("  - {object: '0x8000:01', type: UINT, value: 1, param: .a}\n"), "is not a HAL name");
   CHECK_FAILS(SETTINGS("  - {object: '0x8000:01', type: UINT, value: 1, param: "
