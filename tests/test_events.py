@@ -286,6 +286,25 @@ class TestMasterMessages(unittest.TestCase):
         other = [T(0, 1, 4, "EtherCAT WARNING 0-4: Slave seems not to support distributed clocks!")]
         self.assertEqual([t.text for t, _ in events.folded(other)], [other[0].text])
 
+    def test_event_numbers_as_in_the_c_header(self):
+        # ecat_events.h and events.py are kept in step by hand: every ECAT_EV_<NAME> = n
+        # the reader knows has the same number
+        import re
+        here = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(here, "..", "component", "ecat_events.h")) as f:
+            c = dict(re.findall(r"ECAT_EV_([A-Z_]+) = (\d+),", f.read()))
+        self.assertIn("PARAM_CHANGED", c)
+        for name, n in c.items():
+            if hasattr(events, name):
+                self.assertEqual(getattr(events, name), int(n), name)
+
+    def test_a_setting_parameter_changed_after_start(self):
+        e = events.Event(1, 0, events.PARAM_CHANGED, 0, 0x2000 << 8 | 0x00, 0)
+        self.assertEqual(events.text(e, {0: "X-drive"}),
+                         ("warn", "slave 0 (X-drive): the HAL parameter of setting 0x2000:00 was "
+                                  "changed while LinuxCNC runs: the new value is ignored; the value "
+                                  "set when LinuxCNC started applies"))
+
     def test_text_line_names_the_source(self):
         T = events.Text
         self.assertEqual(events.text_line(T(0, 0, 4, "EtherCAT 0-1: x")), "master: EtherCAT 0-1: x")

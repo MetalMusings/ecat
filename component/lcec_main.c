@@ -698,6 +698,8 @@ typedef struct {
   int quit;
 } lcec_activator_t;
 
+static void ecat_queue_param_sdos(lcec_master_t *master);
+
 static void *lcec_activator_main(void *arg) {
   lcec_master_t *master = (lcec_master_t *)arg;
   lcec_activator_t *act = (lcec_activator_t *)master->activator;
@@ -710,6 +712,7 @@ static void *lcec_activator_main(void *arg) {
   }
 
   t0 = rtapi_get_time();
+  ecat_queue_param_sdos(master);
   // The master adds its own datagrams (mailbox transfers: SDOs, the object
   // dictionaries it reads by itself a few seconds after start) to each
   // cycle's frames up to what the send interval leaves wire time for. Not
@@ -1377,8 +1380,9 @@ static int ecat_sdoparam_bytes(const ecat_sdoparam_slot_t *p, uint8_t *out) {
 }
 
 /// At the first cycle: the settings from parameters take the parameters' values (the HAL files
-/// have run), and the slave's SDOs are queued. -1 when a value does not fit its setting.
-static int ecat_apply_sdoparams(lcec_master_t *master, lcec_slave_t *slave) {
+/// have run). -1 when a value does not fit its setting. The slave's SDOs are queued later, by
+/// ecat_queue_param_sdos, outside the servo thread.
+static int ecat_apply_sdoparams(lcec_slave_t *slave) {
   int k, failed = 0;
   for (k = 0; k < slave->n_sdo_params; k++) {
     ecat_sdoparam_slot_t *p = &slave->sdo_params[k];
@@ -1389,12 +1393,22 @@ static int ecat_apply_sdoparams(lcec_master_t *master, lcec_slave_t *slave) {
     }
     memcpy(p->used, p->sdo->data, p->sdo->length);
   }
-  if (failed) return -1;
-  ecat_queue_sdos(master, slave);
-  return 0;
+  return failed ? -1 : 0;
 }
 
-/// A parameter changed after start: said once (it is written at LinuxCNC's next start).
+/// The SDOs of the slaves with settings from parameters, held back at load until the first
+/// cycle gave the parameters' values. Each is downloaded at once (lcec_write_sdo waits for the
+/// slave's answer, ~13 ms over the mailbox), so this runs before activation in the helper
+/// thread, never in the servo thread: there six of them stalled it for 79 ms (2026-12-07).
+static void ecat_queue_param_sdos(lcec_master_t *master) {
+  lcec_slave_t *slave;
+  for (slave = master->first_slave; slave != NULL; slave = slave->next)
+    if (slave->n_sdo_params > 0) ecat_queue_sdos(master, slave);
+}
+
+/// A parameter changed after start: the change is ignored, the slave keeps the value it got when
+/// LinuxCNC started. Said once, as an error, the level motion shows in the GUI's error window (a
+/// warning reaches only the console), and in the flight recorder.
 static void ecat_check_sdoparams(lcec_slave_t *slave) {
   int k;
   for (k = 0; k < slave->n_sdo_params; k++) {
@@ -1402,8 +1416,12 @@ static void ecat_check_sdoparams(lcec_slave_t *slave) {
     uint8_t now[8];
     if (p->warned) continue;
     if (ecat_sdoparam_bytes(p, now) != 0 || memcmp(now, p->used, p->sdo->length) != 0) {
-      rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX "%s.%s changed after start: the slave has the value it got at "
-          "start; the new one is written at LinuxCNC's next start\n", slave->name, p->name);
+      char was[32];
+      ecat_sdoparam_format(p->kind, p->sdo->length, p->used, was, sizeof(was));
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s.%s was changed while LinuxCNC runs: the new value is ignored; "
+          "the value set when LinuxCNC started (%s) applies\n", slave->name, p->name, was);
+      ecat_events_add(slave->master->events, ECAT_EV_PARAM_CHANGED, slave->index,
+                      (uint32_t)p->sdo->index << 8 | p->sdo->subindex, 0);
       p->warned = 1;
     }
   }
@@ -2687,6 +2705,7 @@ static int lcec_activate_master(lcec_master_t *master) {
   // Activate master
   {
     long long t0 = rtapi_get_time();
+    ecat_queue_param_sdos(master);
     if (ecrt_master_activate(master->master)) {
       rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failed to activate master %s\n", master->name);
       return -1;
@@ -2718,7 +2737,7 @@ void lcec_read_master(void *arg, long period) {
     master->app_time_period = period;
     if (master->events != NULL) master->events->period_ns = (uint32_t)period;
     for (slave = master->first_slave; slave != NULL; slave = slave->next)
-      if (slave->n_sdo_params > 0 && ecat_apply_sdoparams(master, slave) != 0) master->sdoparam_failed = 1;
+      if (slave->n_sdo_params > 0 && ecat_apply_sdoparams(slave) != 0) master->sdoparam_failed = 1;
     ecat_config_dc(master);
     ecat_select_ref_clock(master);
     ecat_config_eoe(master);

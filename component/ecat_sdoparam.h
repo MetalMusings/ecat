@@ -40,4 +40,7 @@ uint64_t ecat_sdoparam_get_uint(size_t len, const uint8_t *data);
 int64_t ecat_sdoparam_get_sint(size_t len, const uint8_t *data);
 double ecat_sdoparam_get_real(size_t len, const uint8_t *data);
 
+/// A setting's bytes as text, as HAL shows the parameter of that kind (1, -5, 0.25, true).
+void ecat_sdoparam_format(int kind, size_t len, const uint8_t *data, char *out, size_t size);
+
 #endif

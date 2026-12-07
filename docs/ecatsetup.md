@@ -2129,8 +2129,10 @@ There are then two values:
 The parameter is read once at start, after the HAL files have run (so not
 from a POSTGUI file: *Apply* warns about a POSTGUI line that sets one), and
 the setting is written from it. A line of yours in a HALFILE that sets the
-parameter applies, not the *HAL value*. A value changed later is written at
-LinuxCNC's next start, and the component says so once.
+parameter applies, not the *HAL value*. A value changed while LinuxCNC runs
+is ignored: the value set when LinuxCNC started applies, and the component
+says so once, in LinuxCNC's error window and in the event log (*Slave
+status*).
 
 The key in the INI file is yours to add and keep right: the window does not
 write it. *Apply* says when the INI file lacks it, because LinuxCNC then

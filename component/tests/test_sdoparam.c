@@ -81,6 +81,24 @@ int main(void) {
     CHECK(ecat_sdoparam_get_real(8, (const uint8_t *)&d) == -2.25);
   }
 
+  // as text, for the message about a change while LinuxCNC runs
+  {
+    char t[32];
+    uint8_t v[8];
+    float f = 0.25f;
+    ecat_sdoparam_uint(2, 3900, v);
+    ecat_sdoparam_format(ECAT_SDOPARAM_UNSIGNED, 2, v, t, sizeof(t));
+    CHECK(strcmp(t, "3900") == 0);
+    ecat_sdoparam_sint(2, -5, v);
+    ecat_sdoparam_format(ECAT_SDOPARAM_SIGNED, 2, v, t, sizeof(t));
+    CHECK(strcmp(t, "-5") == 0);
+    ecat_sdoparam_format(ECAT_SDOPARAM_FLOAT, 4, (const uint8_t *)&f, t, sizeof(t));
+    CHECK(strcmp(t, "0.25") == 0);
+    v[0] = 1;
+    ecat_sdoparam_format(ECAT_SDOPARAM_BOOL, 1, v, t, sizeof(t));
+    CHECK(strcmp(t, "true") == 0);
+  }
+
   if (failures == 0) printf("test_sdoparam: all passed\n");
   return failures != 0;
 }

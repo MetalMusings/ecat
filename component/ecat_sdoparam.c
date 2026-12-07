@@ -17,6 +17,7 @@
 #include "ecat_sdoparam.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 static void put(size_t len, uint64_t u, uint8_t *out) {
@@ -78,4 +79,23 @@ double ecat_sdoparam_get_real(size_t len, const uint8_t *data) {
     return d;
   }
   return 0.0;
+}
+
+void ecat_sdoparam_format(int kind, size_t len, const uint8_t *data, char *out, size_t size) {
+  switch (kind) {
+    case ECAT_SDOPARAM_BOOL:
+      snprintf(out, size, "%s", ecat_sdoparam_get_uint(len, data) ? "true" : "false");
+      break;
+    case ECAT_SDOPARAM_SIGNED:
+      snprintf(out, size, "%lld", (long long)ecat_sdoparam_get_sint(len, data));
+      break;
+    case ECAT_SDOPARAM_UNSIGNED:
+      snprintf(out, size, "%llu", (unsigned long long)ecat_sdoparam_get_uint(len, data));
+      break;
+    case ECAT_SDOPARAM_FLOAT:
+      snprintf(out, size, "%g", ecat_sdoparam_get_real(len, data));
+      break;
+    default:
+      snprintf(out, size, "?");
+  }
 }

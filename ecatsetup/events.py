@@ -34,7 +34,7 @@ LEVELS = {0: "error", 1: "error", 2: "error", 3: "error", 4: "warn"}
 START, ACTIVATED, STOP = 1, 2, 3
 LINK, MASTER_AL, RESPONDING, WC = 10, 11, 12, 13
 SLAVE_AL, SLAVE_ONLINE, SLAVE_OP, DC_SYNC = 20, 21, 22, 23
-DRIVE_FAULT, DRIVE_BLOCK, DRIVE_CLEAR = 30, 31, 32
+DRIVE_FAULT, DRIVE_BLOCK, DRIVE_CLEAR, PARAM_CHANGED = 30, 31, 32, 33
 GUARD, LATE, SHIFT, TAKE_DOWN = 40, 41, 42, 43
 # long-term monitoring (component/ecat_monitor_core.h): a code is kind << 8 | port
 MON_DC, MON_DC_OVER, MON_ONSET, MON_SUM, MON_WC, MON_START = 50, 51, 52, 53, 54, 55
@@ -315,6 +315,10 @@ def text(e, names=None):
             who, diagnose.error_text(e.a), e.b)
     if t == DRIVE_CLEAR:
         return "info", "%s: drive fault cleared%s" % (who, " (axis %d)" % e.b if e.b else "")
+    if t == PARAM_CHANGED:
+        return "warn", ("%s: the HAL parameter of setting 0x%04X:%02X was changed while LinuxCNC "
+                        "runs: the new value is ignored; the value set when LinuxCNC started "
+                        "applies" % (who, e.a >> 8, e.a & 0xFF))
     if t == DRIVE_BLOCK:
         return "error", "%s: the profile shut the drive down%s: fault-reason %d, %s" % (
             who, " (axis %d)" % e.b if e.b else "", e.a, FAULT_REASONS.get(e.a, "?"))
