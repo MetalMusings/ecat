@@ -1545,6 +1545,22 @@ class TestDiagnose(unittest.TestCase):
         self.assertIn("Failed to set DC cycle times: No response. (3 times)", text)
         self.assertIn("the master gave up bringing the slave up", text)
 
+    def test_watchdog_codes_give_the_register_commands_for_the_slave(self):
+        regs = {0x0130: 0x14, 0x0134: 0x1B, 0x0110: 0x13}    # SAFEOP + error, SM watchdog
+        _, text = self.run_diagnose(FakeBus(regs, {}))
+        self.assertIn("error 0x001B: Sync manager watchdog", text)
+        self.assertIn("ethercat-uspace reg_read -p 0 -t uint16 0x0420", text)
+        self.assertIn("ethercat-uspace reg_write -p 0 -t uint16 0x0420 1000", text)
+        self.assertNotIn("-p N", text)
+        for code in (0x001B, 0x001F):
+            _, hint = diagnose.al_hint(code, 7)
+            self.assertIn("reg_read -p 7 -t uint16 0x0400", hint)
+            self.assertIn("reg_write -p 7 -t uint16 0x0400 2498", hint)
+            self.assertIn("powered off", hint)
+            self.assertNotIn("-p N", hint)
+        self.assertEqual(diagnose.al_hint(0x001D, 7), diagnose.AL_CODES[0x001D])
+        self.assertEqual(diagnose.al_hint(0x9999), ("unknown code", ""))
+
     def test_state_error_cable_and_drive_fault(self):
         regs = {0x0130: 0x14, 0x0134: 0x1D,          # SAFEOP + error, invalid output configuration
                 0x0110: 0x33, 0x0303: 3}             # link on ports 0 and 1; port 1 phy errors

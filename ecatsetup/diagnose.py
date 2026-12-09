@@ -14,7 +14,17 @@ from . import coe, dcinfo, sii as sii_mod, tool
 
 AL_STATES = {1: "INIT", 2: "PREOP", 3: "BOOT", 4: "SAFEOP", 8: "OP"}
 
-# AL status codes (ETG.1000.6), with what usually lies behind them.
+# Until ethercat.yaml can set the sync manager watchdog: the registers are
+# written by hand. The master writes them only when configured to (ecat never
+# does), so a value written by hand stays until the slave is powered off.
+WATCHDOG_BY_HAND = (
+    "ecat cannot set them yet; until it can, write them by hand before LinuxCNC starts: "
+    "ethercat-uspace reg_write -p N -t uint16 0x0400 2498 and "
+    "ethercat-uspace reg_write -p N -t uint16 0x0420 1000 (100 ms; 2000 for 200 ms). "
+    "They stay until the slave is powered off")
+
+# AL status codes (ETG.1000.6), with what usually lies behind them. "-p N" in a
+# hint is a command for the slave: al_hint() puts its position in.
 AL_CODES = {
     0x0000: ("No error", ""),
     0x0001: ("Unspecified error", ""),
@@ -33,11 +43,24 @@ AL_CODES = {
     0x0019: ("No valid outputs", ""),
     0x001A: ("Synchronization error", "check the slave's DC settings"),
     0x001B: ("Sync manager watchdog",
-             "the process data stopped coming: LinuxCNC stopped, or cycles were missed"),
+             "the process data stopped coming for longer than the slave's watchdog time "
+             "(normally 100 ms): LinuxCNC stopped, or cycles were missed (see the event log). "
+             "If it comes while LinuxCNC runs without missed cycles, read the slave's watchdog "
+             "registers with the master started: ethercat-uspace reg_read -p N -t uint16 "
+             "0x0400 (divider, normally 2498: 100 us) and ethercat-uspace reg_read -p N -t uint16 "
+             "0x0420 (intervals, normally 1000: 100 ms). A slave whose "
+             "EtherCAT chip is emulated in its firmware, or that another master set up, can "
+             "have other values or 0. " + WATCHDOG_BY_HAND),
     0x001C: ("Invalid sync manager types", ""),
     0x001D: ("Invalid output configuration", "the output mapping is not accepted"),
     0x001E: ("Invalid input configuration", "the input mapping is not accepted"),
-    0x001F: ("Invalid watchdog configuration", ""),
+    0x001F: ("Invalid watchdog configuration",
+             "the slave does not accept its watchdog registers, 0x0400 (divider) and 0x0420 "
+             "(intervals). ecat does not write them: they are the chip's own or left by another "
+             "master. Read them with the master started: ethercat-uspace reg_read -p N -t uint16 "
+             "0x0400 and ethercat-uspace reg_read -p N -t uint16 0x0420 (normally 2498 and 1000: "
+             "100 ms). "
+             + WATCHDOG_BY_HAND),
     0x0020: ("Slave needs cold start", "switch the slave's power off and on"),
     0x0021: ("Slave needs INIT", ""),
     0x0022: ("Slave needs PREOP", ""),
@@ -71,6 +94,15 @@ AL_CODES = {
     0x0051: ("EEPROM error", "the slave's SII is damaged"),
     0x0060: ("Slave restarted locally", "the slave lost power or reset itself"),
 }
+
+
+def al_hint(code, position=None):
+    """(text, hint) of an AL status code, the slave's position in its commands."""
+    text, hint = AL_CODES.get(code, ("unknown code", ""))
+    if position is not None:
+        hint = hint.replace("-p N ", "-p %d " % position)
+    return text, hint
+
 
 # 0x603F error code classes (CiA 301/402).
 ERROR_CLASSES = [
@@ -516,7 +548,7 @@ def diagnose(positions, seconds=2.0, out=print):
         out("Slave %d: %s" % (r.position, r.name))
 
         # application layer state
-        text, hint = AL_CODES.get(r.code, ("unknown code", ""))
+        text, hint = al_hint(r.code, r.position)
         line = "  State: %s" % r.state_name
         if r.error or r.state != 8:
             problems += 1
@@ -526,7 +558,7 @@ def diagnose(positions, seconds=2.0, out=print):
             out("    -> %s" % hint)
         elif r.flagged and not r.error and r.state != 8:
             if r.last_code:
-                text, hint = AL_CODES.get(r.last_code, ("unknown code", ""))
+                text, hint = al_hint(r.last_code, r.position)
                 out("    -> refused with 0x%04X: %s (kept by the master; the slave's own code was "
                     "cleared when the master acknowledged the error)" % (r.last_code, text))
                 if hint:

@@ -2548,6 +2548,11 @@ class TestWindow(WindowBase):
         self.assertIn("grew on port 0", page.cable_verdict.text())
         self.assertIn("no diagnosis history", page.history_none.text())
         self.assertTrue(page.cpu.isHidden())        # nothing read about the processor
+        # a watchdog code: its register commands name this slave
+        w.reports[0] = diagnose.Report(0, "io", True, 4, True, 0x1B, ports=[port], seconds=2)
+        w.show_current()
+        self.assertIn("Sync manager watchdog", page.headline.text())
+        self.assertIn("reg_write -p 0 -t uint16 0x0420 1000", page.explain.text())
         self.assertTrue(page.step_note.isHidden())
         # a non-standard SII (PDOs on the mailbox) is said under the steps
         w.reports[0].mailbox_pdos = [(0x1701, 0)]

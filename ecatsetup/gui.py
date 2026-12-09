@@ -5608,7 +5608,7 @@ class TroubleshootPage(QWidget):
         # what it says
         code = r.code if r.error else r.last_code
         if code:
-            text, hint = diagnose.AL_CODES.get(code, ("unknown code", ""))
+            text, hint = diagnose.al_hint(code, r.position)
             self.headline.setText("AL status 0x%04X  %s" % (code, text))
             self.explain.setText((hint[:1].upper() + hint[1:] + "." if hint else "") + (
                 "" if r.error else "\nKept by the master: the slave's own code was cleared when "

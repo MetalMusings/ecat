@@ -1257,8 +1257,37 @@ it should): the fault is only in the EEPROM image made from it.
    | 0x0017, 0x001D, 0x001E, 0x0024, 0x0025 | The process data mapping is not accepted. | Choose another PDO set (*PDO assignment*, with the ESI file), or, as a last resort, the slave's own (not advised: it can change at a power-off). If LinuxCNC does not use the slave at all, untick *Used by LinuxCNC* on its page: the slave is then left alone. A slave of the file that does not reach OP stops every drive (the working counter is incomplete), a slave that is not used does not. |
    | 0x0026, 0x0043 | A setting (start-up SDO) was refused, or does not fit the others. | Read the master's messages for the object; check it in the Settings card (*Read present values*), take it out and try again. |
    | 0x0027, 0x0028, 0x002C, 0x002D, 0x0030, 0x0035, 0x0036 | Distributed clocks: needed, wrong, or not possible at this period (0x0036, "DC Sync0 Cycle Time": the slave does not take the servo period as its SYNC0 cycle; the Rtelligent ECT60 refuses 100 us and takes 125 us and up: use a longer period). | [Distributed clocks](#distributed-clocks): the Sync choice and its warnings; [Servo period and performance](#servo-period-and-performance). |
-   | 0x001B | Sync manager watchdog: the process data stopped. | LinuxCNC or the workbench stopped, or the servo thread missed cycles: see the event log. |
+   | 0x001B | Sync manager watchdog: the process data stopped for longer than the slave's watchdog time (normally 100 ms). | LinuxCNC or the workbench stopped, or the servo thread missed cycles: see the event log. If it comes while nothing was missed, check the slave's watchdog registers (below the table). |
+   | 0x001F | Invalid watchdog configuration: the slave does not accept its watchdog registers. | Check them (below the table). |
    | 0x0020, 0x0060, 0x0011 | The slave needs a power cycle, reset itself, or follows an earlier error. | Power the slave off and on; restart the master. |
+
+   **The slave's watchdog registers.** Each slave's EtherCAT chip has a
+   process data watchdog: 0x0400 (divider, the time base) and 0x0420
+   (intervals of that base). After power-on they are normally 2498
+   (100 us) and 1000: 100 ms. ecat does not write them, so a slave keeps
+   what it has. A slave whose EtherCAT chip is emulated in its firmware can
+   start with other values or 0, and values that another master (or an lcec
+   `<watchdog divider="..." intervals="..."/>`) wrote stay until the slave
+   is powered off. Read them with the master started (`-p` is the slave's
+   position):
+
+   ```
+   ethercat-uspace reg_read -p 3 -t uint16 0x0400    # divider, normally 2498
+   ethercat-uspace reg_read -p 3 -t uint16 0x0420    # intervals, normally 1000
+   ```
+
+   ecat cannot set them yet. Until it can, write them by hand before
+   LinuxCNC starts; they stay until the slave is powered off, so do it after
+   each power-on:
+
+   ```
+   ethercat-uspace reg_write -p 3 -t uint16 0x0400 2498
+   ethercat-uspace reg_write -p 3 -t uint16 0x0420 1000    # 2000 for 200 ms
+   ```
+
+   A longer time only hides missed cycles: if the event log shows them,
+   [Servo period and performance](#servo-period-and-performance) is the
+   place to look.
 
 3. "The master stopped bringing the slave up" (the master's error flag, no
    status code) means the master gave up while configuring it. The
