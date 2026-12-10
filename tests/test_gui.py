@@ -4491,7 +4491,7 @@ class TestBringup(WindowBase):
         # the expert view's cards are in boxes of their own (ExpertBox)
         def at_(c):
             return lay.indexOf(c) if lay.indexOf(c) >= 0 else lay.indexOf(c.parentWidget())
-        at = [at_(c) for c in (p.summary, p.bringup_card, p.op_card, p.details)]
+        at = [at_(c) for c in (p.bringup_card, p.op_card, p.details)]
         self.assertEqual(at, sorted(at))
         self.assertTrue(all(i >= 0 for i in at))
         self.assertEqual(at_(p.details), lay.count() - 2)     # then the stretch
@@ -4937,7 +4937,7 @@ class TestNewUser(WindowBase):
         p = w.slave_page
         expert = (p.pd_card, p.settings_card, p.sync_box, p.details_button, w.test_page.sdo_card,
                   w.test_page.all_card, w.trouble_page.events, w.hal_page.params_card)
-        self.assertTrue(p.summary.isVisibleTo(p))
+        self.assertTrue(p.name.isVisibleTo(p))      # the slave's head is there
         self.assertFalse(p.pd_card.isVisibleTo(p))
         self.assertTrue(all(c.parentWidget().isHidden() for c in expert))
         self.assertTrue(w.header.info.isHidden())
@@ -4970,28 +4970,38 @@ class TestNewUser(WindowBase):
         self.assertIs(shown, w.slave_page.settings_card)
         self.assertEqual(why, "")
 
-    def test_the_slave_says_what_it_is(self):
+    def test_the_slave_says_only_what_needs_doing(self):
         from ecatsetup import integrate
         w = self.window()
-        lines, todo = gui.slave_summary(w, 0)
-        self.assertRegex(lines[0], r"It gives LinuxCNC \d+ digital input")
-        self.assertIn("PREOP: as it should be", " ".join(lines))
-        self.assertIn(("Try it on the workbench", "test"), todo)
+        # an I/O slave in order: nothing
+        self.assertEqual(gui.slave_attention(w, 0), ([], None))
+        w.select_slave(0)
+        self.assertTrue(w.slave_page.attention.isHidden())
+        # a CSP drive without a joint: said, with the way there
         s = w.session.slave(0)
         s["profile"] = "cia402"
         s["cia402"] = {"mode": "csp"}
-        lines, todo = gui.slave_summary(w, 0)
-        self.assertIn("a joint", lines[0])
-        self.assertIn("Not connected to a joint yet", lines[0])
-        self.assertIn(("Connect it to a joint", "hal"), todo)
-        integrate.set_joint(w.session.cfg, 2, s["name"], 100.0)
-        self.assertIn("It moves joint 2.", gui.slave_summary(w, 0)[0][0])
-        w.messages_by_slave[0] = ["slave 0: something"]
-        lines, todo = gui.slave_summary(w, 0)
-        self.assertIn("1 problem in the file", lines[-1])
-        self.assertNotIn(("Try it on the workbench", "test"), todo)
+        lines, button = gui.slave_attention(w, 0)
+        self.assertEqual(lines, ["%s: not connected to a joint yet." % s["name"]])
+        self.assertEqual(button, ("Connect it to a joint", "hal"))
         w.select_slave(0)
-        self.assertIn("1 problem in the file", w.slave_page.summary_text.text())
+        self.assertFalse(w.slave_page.attention.isHidden())
+        self.assertEqual(w.slave_page.attention_button.text(), "Connect it to a joint")
+        integrate.set_joint(w.session.cfg, 2, s["name"], 100.0)
+        self.assertEqual(gui.slave_attention(w, 0), ([], None))
+        # unused: nothing, joint or not
+        integrate.set_joint(w.session.cfg, 2, None)
+        s["unused"] = True
+        self.assertEqual(gui.slave_attention(w, 0), ([], None))
+        del s["unused"]
+        # not on the bus that was read
+        bus = w.session.bus.pop(0)
+        self.assertIn("Not on the bus that was read", gui.slave_attention(w, 0)[0][0])
+        w.session.bus[0] = bus
+        # on the bus, not in the file
+        w.session.cfg["slaves"].remove(s)
+        self.assertEqual(gui.slave_attention(w, 0),
+                         (["On the bus, but not in the file."], ("Update the file from the bus", "update")))
 
     def test_diagnose_answers_first(self):
         from ecatsetup import diagnose

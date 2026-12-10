@@ -252,13 +252,11 @@ Choosing a slave shows:
   shows the [notes on the device](#notes-on-a-device) under it (and *Hide*
   on the card, or *Notes* again, puts them away: it stays so as you go
   from slave to slave);
-- **What it is**, in sentences: what the slave does for LinuxCNC (a drive
-  and the joint it moves, or "not connected to a joint yet"; how many
-  digital inputs and outputs and other values an I/O slave gives), where it
-  stands on the bus (a slave in PREOP while neither the workbench nor
-  LinuxCNC runs is where it should be) and whether the file has problems for
-  it, with a button for what to do next (*Connect it to a joint*, *Try it on
-  the workbench*);
+- under them, only when something needs doing that the page shows
+  nowhere else, one line with a button: a slave on the bus but not in the
+  file (*Update the file from the bus*), one in the file but not on the bus
+  that was read, a CSP drive not connected to a joint yet (*Connect it to a
+  joint*);
 - **Bringing it up**, for a drive: the way to OP and a first move, row by
   row, each leading to the card where it is done;
 - **Problems**, when the proposal or the check found any;

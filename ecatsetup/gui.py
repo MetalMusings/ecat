@@ -460,85 +460,27 @@ def bus_answer(win, meaning=""):
 
 PROFILE_TEXT = {"cia402": "CiA 402 drive", "mdp": "Modular device", "generic": "Generic"}
 
-MODE_ROLE = {"csp": "moves to positions LinuxCNC gives every cycle (CSP): a joint",
-             "csv": "runs at the speed LinuxCNC gives every cycle (CSV)",
-             "pv": "runs at a speed (PV): a spindle or a conveyor",
-             "pp": "moves to a position on its own (PP): not a joint"}
-
-
-def io_counts(slave):
-    """(digital inputs, digital outputs, other inputs, other outputs) a slave's
-    process data gives as pins; the profile's own objects are not counted."""
-    n = {"inputs": [0, 0], "outputs": [0, 0]}
-    for kind in ("inputs", "outputs"):
-        for pdo in ((slave or {}).get("process-data") or {}).get(kind) or []:
-            for e in pdo.get("entries") or []:
-                if e.get("use") == "profile":
-                    continue
-                bits = [b for b in e.get("split") or [] if b]
-                if bits:
-                    n[kind][0] += len(bits)
-                elif e.get("pin"):
-                    n[kind][0 if e.get("hal-type") == "bool" else 1] += 1
-    return n["inputs"][0], n["outputs"][0], n["inputs"][1], n["outputs"][1]
-
-
-def slave_summary(win, pos):
-    """What a slave is, in sentences a new user reads first: what it does for
-    LinuxCNC, where it stands on the bus, and what to do next. Returns
-    (lines, [(button text, MainWindow.go target)])."""
+def slave_attention(win, pos):
+    """What needs doing about a slave that its page does not show elsewhere: on
+    the bus but not in the file, in the file but not on the bus, a CSP drive
+    not connected to a joint. Returns ([sentence], (button text,
+    MainWindow.go target) or None); nothing when all is in order."""
     from . import integrate
     s = win.session
     sl = s.slave(pos)
-    b = s.bus.get(pos)
-    lines, todo = [], []
     if sl is None:
-        lines.append("On the bus, but not in the file: Update the file from the bus takes it in.")
-        return lines, [("Update the file from the bus", "update")]
-    if sl.get("unused"):
-        lines.append("Not used by LinuxCNC: ecat checks that it is there, and leaves it in PREOP.")
-    elif sl.get("profile") == "cia402":
-        joints = {j.get("slave"): j.get("joint") for j in integrate.joints(s.cfg)}
-        mode = (sl.get("cia402") or {}).get("mode")
-        for name in config.axes(sl):
-            what = "A drive (<b>%s</b>) that %s." % (name, MODE_ROLE.get(mode, mode or "?"))
-            if mode == "csp":
-                j = joints.get(name)
-                if j is None:
-                    what += " Not connected to a joint yet."
-                    if ("Connect it to a joint", "hal") not in todo:
-                        todo.append(("Connect it to a joint", "hal"))
-                else:
-                    what += " It moves joint %s." % j
-            lines.append(what)
-    else:
-        di, do, ai, ao = io_counts(sl)
-        parts = [x for x in (
-            "%d digital input%s" % (di, "" if di == 1 else "s") if di else "",
-            "%d digital output%s" % (do, "" if do == 1 else "s") if do else "",
-            "%d other input value%s" % (ai, "" if ai == 1 else "s") if ai else "",
-            "%d other output value%s" % (ao, "" if ao == 1 else "s") if ao else "") if x]
-        lines.append("It gives LinuxCNC %s." % (", ".join(parts) if parts else "no pins yet"))
-    if b is None:
-        if s.bus:
-            lines.append("<b>Not on the bus</b> that was read: the cable, its power, or another bus.")
-    else:
-        state = b.info.get("state")
-        live = win.live_states.get(pos)
-        if live:
-            lines.append("On the bus: %s." % live[0])
-        elif state == "PREOP" and win.owner in (None, busowner.NONE, busowner.MASTER):
-            lines.append("On the bus, in PREOP: as it should be while neither the workbench nor "
-                         "LinuxCNC runs.")
-        elif state:
-            lines.append("On the bus, in %s." % state)
-    n = len(win.messages_by_slave.get(pos, []))
-    if n:
-        lines.append("<b>%d problem%s in the file</b>, listed below." % (n, "" if n == 1 else "s"))
-    elif not sl.get("unused"):
-        lines.append("No problems in the file.")
-        todo.append(("Try it on the workbench", "test"))
-    return lines, todo
+        return (["On the bus, but not in the file."], ("Update the file from the bus", "update"))
+    lines, button = [], None
+    if s.bus and s.bus.get(pos) is None:
+        lines.append("Not on the bus that was read: the cable, its power, or another bus.")
+    if not sl.get("unused") and sl.get("profile") == "cia402" \
+            and (sl.get("cia402") or {}).get("mode") == "csp":
+        joints = {j.get("slave") for j in integrate.joints(s.cfg)}
+        loose = [x for x in config.axes(sl) if x not in joints]
+        if loose:
+            lines.append("%s: not connected to a joint yet." % ", ".join(loose))
+            button = ("Connect it to a joint", "hal")
+    return lines, button
 
 
 # -- small building blocks
@@ -2021,7 +1963,7 @@ class SlaveView(QWidget):
                 grid.addWidget(head_label, 0, c)
                 grid.addWidget(v, 1, c)
             else:
-                # the device's numbers: the expert view's (the title and What it is name it)
+                # the device's numbers: the expert view's (the title names it)
                 grid.addWidget(expert_only(win, head_label), 0, c)
                 grid.addWidget(expert_only(win, v), 1, c)
         grid.addWidget(label("NAME (PIN PREFIX)", "fieldName"), 0, 4)
@@ -2033,22 +1975,20 @@ class SlaveView(QWidget):
         head.add(grid)
         head.add(row)
         self.bus_ident = head.add(label("", "hint", wrap=True))
+        # what needs doing that the page shows nowhere else (slave_attention); hidden
+        # when all is in order
+        arow = QHBoxLayout()
+        self.attention_text = label("", wrap=True)
+        arow.addWidget(self.attention_text, 1)
+        self.attention_button = QPushButton()
+        self.attention_button.clicked.connect(lambda: win.go(self.attention_button.property("target")))
+        arow.addWidget(self.attention_button, 0, Qt.AlignTop)
+        self.attention = QWidget()
+        self.attention.setLayout(arow)
+        arow.setContentsMargins(0, 0, 0, 0)
+        head.add(self.attention)
         lay.addWidget(head)
 
-        # what the slave is, in sentences: first on the page (slave_summary)
-        self.summary = Card("What it is")
-        self.summary_text = self.summary.add(label("", wrap=True))
-        self.summary_text.setTextFormat(Qt.RichText)
-        srow = QHBoxLayout()
-        self.summary_buttons = []
-        for _ in range(2):
-            sb = QPushButton()
-            sb.clicked.connect(lambda _=False, b=sb: win.go(b.property("target")))
-            srow.addWidget(sb)
-            self.summary_buttons.append(sb)
-        srow.addStretch(1)
-        self.summary.add(srow)
-        lay.addWidget(self.summary)
         # what the simple view hides and needs putting right (a mode set that lacks objects)
         self.expert_note = ExpertNote(win, self, [
             ("Add what is missing", lambda: self.add_pd_missing(),
@@ -4484,13 +4424,13 @@ class SlaveView(QWidget):
         self.show_bringup()
 
     def show_summary(self):
-        lines, todo = slave_summary(self.win, self.position)
-        self.summary_text.setText("<br>".join(lines))
-        for i, b in enumerate(self.summary_buttons):
-            b.setVisible(i < len(todo))
-            if i < len(todo):
-                b.setText(todo[i][0])
-                b.setProperty("target", todo[i][1])
+        lines, button = slave_attention(self.win, self.position)
+        self.attention.setVisible(bool(lines))
+        self.attention_text.setText(" ".join(lines))
+        self.attention_button.setVisible(button is not None)
+        if button:
+            self.attention_button.setText(button[0])
+            self.attention_button.setProperty("target", button[1])
 
     def show_bringup(self):
         """The card Bringing it up (a CiA 402 drive only), from the file, the bus, the
