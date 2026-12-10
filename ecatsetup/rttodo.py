@@ -132,13 +132,13 @@ def text(flow, grub_path=GRUB, now=None):
     day = time.strftime("%Y%m%d", time.localtime(now))
     its = items(flow)
     inv = flow.inventory or (flow.run(flow.latest).inventory if flow.latest else None)
-    head = ["# Real-time settings to make yourself", "",
+    head = ["# Real-time settings to make by hand", "",
             "Written %s by EtherCAT Setup on %s%s." % (
                 time.strftime("%Y-%m-%d %H:%M", time.localtime(now)), os.uname().nodename,
                 " (%s, kernel %s)" % (inv.data.get("cpu_model") or "?", inv.data.get("kernel") or "?")
                 if inv is not None else ""), "",
             "EtherCAT Setup changes nothing that lasts after a restart. These are the real-time check's "
-            "changes in the forms that do last, for you to make. Make one group at a time and measure again "
+            "changes in the forms that do last, to make by hand. Make one group at a time and measure again "
             "afterwards, the same way as before (the Computer tab, or ecatsetup --rt-check). Lines that start "
             "with sudo need an administrator. Each group says how to take it back.", ""]
     kept = [i for i in its if i.origin == "kept"]
@@ -194,7 +194,7 @@ def text(flow, grub_path=GRUB, now=None):
                     "start only; then take it back as above)." % (backup, grub_path), ""]
             out += ["Files in /etc/default/grub.d/ can set the line too: if one does, change it there.", ""]
         else:
-            out += ["%s was not found: add these to your boot loader's kernel command line:" % grub_path, ""]
+            out += ["%s was not found: add these to the boot loader's kernel command line:" % grub_path, ""]
             out += _block([" ".join(params)])
 
     def keep_group(form):

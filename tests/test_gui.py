@@ -2729,7 +2729,7 @@ class TestWindow(WindowBase):
             page = w.trouble_page
             w.tabs.setCurrentWidget(page)
             self.assertIsNone(w.news_mark)
-            self.assertIn("1 new since you last looked", page.events_info.text())
+            self.assertIn("1 new since last looked at", page.events_info.text())
             t = page.events_table
             bold = [t.item(r, 2).text() for r in range(t.rowCount()) if t.item(r, 2).font().bold()]
             self.assertEqual(len(bold), 1)
@@ -2792,14 +2792,14 @@ class TestMonitorRows(unittest.TestCase):
                 "drive-1.error-count": "0", "io.error-count": "0", "ecat.0.wc-bad-cycles": "0"}
         rows = gui.monitor_rows(self.CFG, pins, seen)
         self.assertEqual(rows[0], (True, "DC clocks against the reference clock (drive-0): drive-1 -7 ns; "
-                                         "at most 12 ns since the bus started, 7 ns since you began looking"))
+                                         "at most 12 ns since the bus started, 7 ns since watching began"))
         self.assertEqual(rows[1], (True, "No error counter of a slave grew since the bus started"))
         self.assertEqual(len(rows), 2)
         pins.update({"drive-1.dc-diff-ns": "3", "drive-1.dc-diff-max-ns": "4000", "io.error-count": "5",
                      "ecat.0.wc-bad-cycles": "9"})
         rows = gui.monitor_rows(self.CFG, pins, seen)
         self.assertFalse(rows[0][0])
-        self.assertIn("7 ns since you began looking", rows[0][1])     # the largest seen is kept
+        self.assertIn("7 ns since watching began", rows[0][1])     # the largest seen is kept
         self.assertEqual(rows[1], (False, "Error counters grew since the bus started: io 5 (Bus, the master, Diagnose: "
                                           "the event log says which, and when)"))
         self.assertIn("9 cycles in OP with the working counter not complete", rows[2][1])
@@ -3777,7 +3777,7 @@ class TestDeviceNotes(WindowBase):
         text = page.device_notes_text.text()
         self.assertIn("<p>Bit 3 of 0x7000:00 switches the ohmic-sensing relay.</p>", text)
         self.assertIn("<p>A second paragraph", text)
-        self.assertIn("Yours (", text)                         # the test file is a user's file
+        self.assertIn("Local (", text)                         # the test file is a user's file
         rows = {page.pd.item(r, 1).text(): r for r in range(page.pd.rowCount())}
         tip = page.pd.item(rows["0x7000:00"], 1).toolTip()
         self.assertIn("From the notes on this device:\n- Bit 3 of 0x7000:00", tip)
@@ -3804,7 +3804,7 @@ class TestDeviceNotes(WindowBase):
             self.assertFalse(page.device_notes.isHidden())
             self.assertEqual(page.notes_button.text(), "Device notes (none yet)")
             self.assertIn("No notes on this device yet", page.device_notes_text.text())
-        self.assertEqual(page.device_notes_edit.text(), "Your notes...")
+        self.assertEqual(page.device_notes_edit.text(), "Notes...")
         # Hide on the card lets the button up again
         hide = next(b for b in page.device_notes.findChildren(gui.QPushButton) if b.text() == "Hide")
         hide.click()
@@ -3878,7 +3878,7 @@ class TestTimingPage(WindowBase):
         self.assertTrue(tp.bound.isHidden())
         self.assertIn("per hour", tp.length.toolTip())
         self.add_run(tp, 30, "r1.json")
-        self.assertIn("<b>Yes.</b>", tp.answer.text())
+        self.assertIn("<b>Suitable.</b>", tp.answer.text())
         self.assertIn("left in the slowest thread", tp.answer.text())
         with mock.patch.object(gui.QMessageBox, "question", return_value=gui.QMessageBox.Yes):
             tp.improve.setChecked(True)
@@ -3886,12 +3886,12 @@ class TestTimingPage(WindowBase):
         run = mock.Mock()
         run.bus = None
         run.budgets.return_value = [mock.Mock(share_left=0.1, period=1000000, thread="servo-thread")]
-        self.assertIn("Not reliably", gui.timing_answer(run))
+        self.assertIn("Not reliable", gui.timing_answer(run))
         run.budgets.return_value = [mock.Mock(share_left=0.3, period=1000000, thread="servo-thread")]
         self.assertIn("less margin", gui.timing_answer(run))
         run.budgets.return_value[0].share_left = 0.9
         run.bus = {"wc_bad": 3, "wc_bad_per_s": 0.1}
-        self.assertIn("Not reliably", gui.timing_answer(run))
+        self.assertIn("Not reliable", gui.timing_answer(run))
 
     def test_start_again_where_the_hint_names_it(self):
         from ecatsetup import rtcheck
@@ -3926,7 +3926,7 @@ class TestTimingPage(WindowBase):
         tp = self.page(w)
         # one card on top asks it of the period; the threads' measurement is the diagnosis below
         self.assertIs(tp.answer_card, tp.period_card)
-        self.assertEqual(tp.period_card.name, "Does the servo period suit this computer?")
+        self.assertEqual(tp.period_card.name, "Servo period for this computer")
         self.assertEqual(tp.measure_card.name, "Why: measure the threads")
         # nothing measured: says what each Measure does
         if not tp.period_result.isVisibleTo(tp):
@@ -3940,7 +3940,7 @@ class TestTimingPage(WindowBase):
         tp.show_answer(run)
         self.assertTrue(tp.answer.isVisibleTo(tp))
         self.assertIn("From the threads' measurement", tp.answer.text())
-        self.assertIn("<b>Yes.</b>", tp.answer.text())
+        self.assertIn("<b>Suitable.</b>", tp.answer.text())
         # a period test replaces it, also one saved before (its time is said)
         prun = rtperiod.PeriodRun(125)
         st = rtperiod.Step("rest")
@@ -4262,7 +4262,7 @@ class TestTimingPage(WindowBase):
             tp.todo_button.click()
         d = shown[0]
         text = d.text.toPlainText()
-        self.assertIn("# Real-time settings to make yourself", text)
+        self.assertIn("# Real-time settings to make by hand", text)
         found, _ = tp.flow.findings()
         self.assertTrue(any(f.title in text for f in found if f.kind != "measure"))
         path = os.path.join(self.tmp.name, "todo.md")
@@ -4997,14 +4997,14 @@ class TestNewUser(WindowBase):
         from ecatsetup import diagnose
         w = self.window()
         kind, head, text, todo = gui.bus_answer(w)
-        self.assertEqual((kind, head), ("green", "It looks so."))
+        self.assertEqual((kind, head), ("green", "Looks fine."))
         self.assertEqual(todo, [("Examine all", "examine")])
         w.reports[1] = diagnose.Report(1, "x", False, 8, False, 0)
-        self.assertEqual(gui.bus_answer(w)[:2], ("green", "Yes."))
+        self.assertEqual(gui.bus_answer(w)[:2], ("green", "Working."))
         self.assertEqual(gui.bus_answer(w, "<b>late frames</b>")[0], "amber")
         w.reports[1] = diagnose.Report(1, "x", True, 2, True, 0x1B)
         kind, head, text, todo = gui.bus_answer(w)
-        self.assertEqual((kind, head), ("red", "No."))
+        self.assertEqual((kind, head), ("red", "Problems found."))
         self.assertIn("Slave 1", text)
         w.session.bus = {}
         with mock.patch.object(w, "owner", gui.busowner.NONE):

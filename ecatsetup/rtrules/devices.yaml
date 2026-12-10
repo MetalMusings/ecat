@@ -124,7 +124,7 @@
     kind: runtime
     text: >
       Switch that GPE off for this boot. If it helps, keep it off with the
-      kernel parameter acpi_mask_gpe. Check that nothing you use (a lid, a
+      kernel parameter acpi_mask_gpe. Check that nothing in use (a lid, a
       power button, a temperature alarm) stops working.
     commands: ["echo disable > /sys/firmware/acpi/interrupts/{top_gpe.name}"]
     kernel-param: "acpi_mask_gpe=0x{top_gpe.number}"

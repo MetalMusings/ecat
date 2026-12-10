@@ -279,7 +279,7 @@ def unknowns(slave, raw, measured_results):
     if (slave or {}).get("profile") == "cia402" and not raw.get("notes"):
         out.append(("Notes", "No notes on this device yet: what its manual says that matters here "
                     "(commands, inputs, homing, tuning objects, error codes) is worth writing down "
-                    "under Your notes above.", None))
+                    "under Notes above.", None))
     if (slave or {}).get("dc") and not measured_results:
         out.append(("Timing", "No SYNC0 period measured for this device: after a run, Remember this period "
                     "under Bus, Run.", "sync"))

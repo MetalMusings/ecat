@@ -325,10 +325,10 @@ class TestHal(Folder):
         self.assertNotIn("edge", self.main(p))
         # reset is the user's
         p = integrate.plan(self.ini, self.cfg("net my-reset halui.machine.is-on => x-stm.reset\n"))
-        self.assertTrue(any("x-stm.reset is connected in your HAL files" in n for n in p.notes))
+        self.assertTrue(any("x-stm.reset is connected in the machine's HAL files" in n for n in p.notes))
         # edge loaded by the user: HAL loads a component once
         p = integrate.plan(self.ini, self.cfg("loadrt edge names=mine\n"))
-        self.assertTrue(any("your HAL files load edge" in n for n in p.notes))
+        self.assertTrue(any("the machine's HAL files load edge" in n for n in p.notes))
         # no pin for the error bit
         c = self.cfg()
         c["slaves"][0]["process-data"]["inputs"] = []

@@ -49,11 +49,11 @@ CARD_NAMES = {"settings": "Settings", "process-data": "Process data", "homing": 
               "diagnose": "Diagnose"}
 UNKNOWNS_SETTING = "device-data-unknowns"
 NOTHING_TO_SHARE = (
-    "You have nothing of your own about %s yet: what came with the program is shared already.\n\n"
-    "Write what you learn about the device under Your notes above (what its manual says that "
+    "Nothing local about %s yet: what came with the program is shared already.\n\n"
+    "Write what is learnt about the device under Notes above (what its manual says that "
     "matters: commands, inputs, homing, tuning objects, error codes), or remember a setting on "
     "the Settings card (Remember for the device type...), then share it here.\n\n"
-    "Your pin names and scales are never shared.")
+    "Pin names and scales are never shared.")
 
 KINDS = [("tried", "Tried on this machine"), ("manual", "The device's manual"),
          ("observed", "Seen by the program on this machine"), ("other", "Somewhere else")]
@@ -84,8 +84,8 @@ class SourceDialog(QDialog):
         self.revision = revision
         lay = QVBoxLayout(self)
         lay.addWidget(label("<b>%s</b>%s" % (what, "" if value is None else ": %s" % value), wrap=True))
-        lay.addWidget(label("Kept in your own device file for the device (vendor and product), so that "
-                            "the next one of these devices starts from it, here or anywhere you share it. "
+        lay.addWidget(label("Kept in the local device file for the device (vendor and product), so that "
+                            "the next one of these devices starts from it, here or anywhere it is shared. "
                             "Say where it comes from: others weigh it by that.", "hint", wrap=True))
         form = QFormLayout()
         self.note = None
@@ -101,7 +101,7 @@ class SourceDialog(QDialog):
             self.kind.setCurrentIndex(self.kind.findData(kind))
         form.addRow("Where it comes from:", self.kind)
         self.ref = QLineEdit()
-        self.ref.setPlaceholderText("the manual's name, version and section; or what you did")
+        self.ref.setPlaceholderText("the manual's name, version and section; or what was done")
         form.addRow("Reference:", self.ref)
         # experience holds in the machine it comes from: say which (docs/development.md
         # "Device facts: properties, advice, ..."); a list says whether it is all there is
@@ -186,7 +186,7 @@ class ReportDialog(QDialog):
         self.setWindowTitle("Report - %s" % TITLE)
         self.entry, self.used, self.revision = entry, used, revision
         lay = QVBoxLayout(self)
-        lay.addWidget(label("How did the shared file #%s work for you?" % entry.get("discussion"), wrap=True))
+        lay.addWidget(label("How the shared file #%s worked:" % entry.get("discussion"), wrap=True))
         self.buttons = []
         for r in devicedata.RESULTS:
             b = QRadioButton(r[0].upper() + r[1:])
@@ -196,15 +196,15 @@ class ReportDialog(QDialog):
         self.buttons[0].setChecked(True)
         form = QFormLayout()
         self.firmware = QLineEdit()
-        self.firmware.setPlaceholderText("if you know it")
+        self.firmware.setPlaceholderText("if known")
         form.addRow("Firmware:", self.firmware)
         lay.addLayout(form)
         self.words = QPlainTextEdit()
-        self.words.setPlaceholderText("Your own words: the machine, what you used, what happened")
+        self.words.setPlaceholderText("In words: the machine, what was used, what happened")
         lay.addWidget(self.words, 1)
-        lay.addWidget(label("The report is copied and the thread opens in your browser: paste it there as "
-                            "a comment (GitHub does not take a comment from a link). You can edit it "
-                            "later, or add another.", "hint", wrap=True))
+        lay.addWidget(label("The report is copied and the thread opens in the browser: paste it there as "
+                            "a comment (GitHub does not take a comment from a link). It can be edited "
+                            "later, or another added.", "hint", wrap=True))
         ok = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         ok.button(QDialogButtonBox.Ok).setText("Copy and open the thread")
         ok.accepted.connect(self.accept)
@@ -279,7 +279,7 @@ def _mark(src, mine):
     if not mine:
         return "came with the program"
     if not src:
-        return "yours"
+        return "local"
     return devicedata.source_text(src)
 
 
@@ -385,14 +385,14 @@ class DeviceDataDialog(QDialog):
         lay.addWidget(self.program_notes, 2)
         self.notes_edit = QPlainTextEdit()
         self.notes_edit.setPlaceholderText(
-            "Your notes, such as: 0x2007:03-06 give IN3-IN6 their function (manual 2.2.7). "
+            "Notes, such as: 0x2007:03-06 give IN3-IN6 their function (manual 2.2.7). "
             "A blank line starts a new paragraph.")
         self.notes_edit.setMinimumHeight(90)
         lay.addWidget(self.notes_edit, 1)
         row = QHBoxLayout()
-        self.notes_save = QPushButton("Save your notes")
-        self.notes_save.setToolTip("Keep them in your own device file for this device type; empty: "
-                                   "no notes of yours")
+        self.notes_save = QPushButton("Save the notes")
+        self.notes_save.setToolTip("Keep them in the local device file for this device type; empty: "
+                                   "no local notes")
         self.notes_save.clicked.connect(self.save_notes)
         row.addWidget(self.notes_save)
         row.addStretch(1)
@@ -424,22 +424,22 @@ class DeviceDataDialog(QDialog):
         lay = lay_all
         lay.addWidget(split, 1)
         row = QHBoxLayout()
-        self.share_button = QPushButton("Share yours...")
-        self.share_button.setToolTip("Post your notes and settings for this device (not your pin names or "
+        self.share_button = QPushButton("Share...")
+        self.share_button.setToolTip("Post the local notes and settings for this device (not the pin names or "
                                      "scales) so that others can use them; needs a GitHub account")
         self.share_button.clicked.connect(self.share)
         row.addWidget(self.share_button)
         self.whole_button = QPushButton("Show the whole shared file")
         self.whole_button.setCheckable(True)
-        self.whole_button.setToolTip("Show the chosen shared file above, grouped like yours, each fact marked "
+        self.whole_button.setToolTip("Show the chosen shared file above, grouped like the local one, each fact marked "
                                      "against what is in use")
         self.whole_button.toggled.connect(lambda _: self.show_facts())
         row.addWidget(self.whole_button)
         row.addStretch(1)
         lay.addLayout(row)
 
-        lay.addWidget(label("<b>Shared by others</b>: fetched only when you ask; nothing is used until you "
-                            "choose it, fact by fact.", wrap=True))
+        lay.addWidget(label("<b>Shared by others</b>: fetched only when asked for; nothing is used until it "
+                            "is chosen, fact by fact.", wrap=True))
         row = QHBoxLayout()
         self.fetch_button = QPushButton("Fetch shared data")
         self.fetch_button.clicked.connect(self.fetch)
@@ -476,8 +476,8 @@ class DeviceDataDialog(QDialog):
         lay.addWidget(self.step)
         row = QHBoxLayout()
         self.use_button = QPushButton("Use it")
-        self.use_button.setToolTip("Put this fact into your own device file, with where it came from "
-                                   "(shared notes go under yours, headed by where they came from)")
+        self.use_button.setToolTip("Put this fact into the local device file, with where it came from "
+                                   "(shared notes go under the local ones, headed by where they came from)")
         self.use_button.clicked.connect(self.use)
         self.try_button = QPushButton("Try it")
         self.try_button.setToolTip("Write the setting into the drive's RAM now (the drive's own value is kept "
@@ -532,7 +532,7 @@ class DeviceDataDialog(QDialog):
         except devicedata.Error as e:
             QMessageBox.warning(self, TITLE, str(e))
             return None
-        self.win.status("Your notes on %s: %s" % (self.name, "kept in %s" % path if text else "none"))
+        self.win.status("Notes on %s: %s" % (self.name, "kept in %s" % path if text else "none"))
         self.show_facts()
         sp = getattr(self.win, "slave_page", None)
         if sp is not None and sp.position is not None and hasattr(sp, "show_device_notes"):
@@ -553,9 +553,9 @@ class DeviceDataDialog(QDialog):
                                     unknown, measured.describe(res), other))
         self.page.verticalScrollBar().setValue(bar)
         self.share_button.setToolTip(
-            "Post your notes and settings for this device (not your pin names or scales) so that "
+            "Post the local notes and settings for this device (not the pin names or scales) so that "
             "others can use them; needs a GitHub account" if devicedata.facts(devicedata.strip(own))
-            else "Nothing of yours to share yet: write your notes first (press to see how)")
+            else "Nothing local to share yet: write notes first (press to see how)")
 
     def unknown_toggled(self, on):
         try:
@@ -599,7 +599,7 @@ class DeviceDataDialog(QDialog):
         long_ = len(url) > URL_MAX
         if confirm and QMessageBox.question(
                 self, TITLE, "Share %d fact%s about %s?\n\nThe browser opens a new post in %s with "
-                "them (your pin names and scales are left out). Send it from there; it needs a GitHub "
+                "them (pin names and scales are left out). Send it from there; it needs a GitHub "
                 "account. It is checked automatically and shared under CC0: anyone may use it.%s"
                 % (len(devicedata.facts(s)), "" if len(devicedata.facts(s)) == 1 else "s", self.name,
                    devicedata.REPO, "\n\nThe post is long: it is copied, paste it into the post."
@@ -610,7 +610,7 @@ class DeviceDataDialog(QDialog):
             url = "https://github.com/%s/discussions/new?%s" % (devicedata.REPO, urllib.parse.urlencode(
                 {"category": devicedata.CATEGORY, "title": title}, quote_via=urllib.parse.quote))
         open_url(url)
-        self.win.status("Opened the post in your browser: send it from there")
+        self.win.status("Opened the post in the browser: send it from there")
         return url
 
     # -- shared
@@ -731,7 +731,7 @@ class DeviceDataDialog(QDialog):
         why = {"conflict": "Both are said to hold for every one of these devices: one is wrong, or "
                            "the firmware or revision differs. Look at both sources.",
                "context": "From another machine: both can be right, each in its own. Its source "
-                          "says where it worked; try it if your machine is like that one.",
+                          "says where it worked; worth trying on a machine like that one.",
                "new": "Nothing is in use for it now."}.get(r.get("differs"), "")
         self.step.setText(
             "<b>%d of %d: %s</b> <span style='color:#6b7280'>(%s)</span><br>In use: <tt>%s</tt><br>"
@@ -750,8 +750,8 @@ class DeviceDataDialog(QDialog):
             QMessageBox.warning(self, TITLE, str(e))
             return
         self.used.append(devicedata.key(r["path"]))
-        self.win.status("In your own device file now: %s" % (
-            "the shared notes, under yours" if r["path"] == ("notes",) else r["label"]))
+        self.win.status("In the local device file now: %s" % (
+            "the shared notes, under the local ones" if r["path"] == ("notes",) else r["label"]))
         if r["path"] == ("notes",):
             self.show_notes()
         self.show_facts()

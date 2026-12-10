@@ -162,7 +162,7 @@ def main(argv=None):
                     help="for --capture, seconds of frames on the wire (0: none; needs "
                          "tcpdump and root)")
     ap.add_argument("--device-data", action="store_true",
-                    help="list the device files and measured results, yours and the shipped ones, and "
+                    help="list the device files and measured results, the user's own and the shipped ones, and "
                          "what looks stale or wrong")
     ap.add_argument("--capture-info", metavar="FILE", help="show what a capture holds")
     ap.add_argument("--rt-check", nargs="?", const="", metavar="INI",
@@ -191,7 +191,7 @@ def main(argv=None):
     ap.add_argument("--rt-report", metavar="FILE",
                     help="--rt-check --improve: write the check's report there at the end")
     ap.add_argument("--rt-todo", metavar="FILE", nargs="?", const="-",
-                    help="the real-time check's lasting changes for you to make (kernel parameters, sysctl, a "
+                    help="the real-time check's lasting changes to make by hand (kernel parameters, sysctl, a "
                          "start-up service, BIOS), from what was kept and found so far; to FILE, or printed")
     ap.add_argument("--fastest-period", action="store_true",
                     help="beside a running LinuxCNC with ecat (best with a program running, tool off): whether "
@@ -231,7 +231,7 @@ def main(argv=None):
     ap.add_argument("--apply", metavar="FILE",
                     help="write an ecat configuration into the LinuxCNC configuration of --ini: "
                          "the file, ecatsetup-load.hal, ecatsetup.hal and the INI changes, after "
-                         "showing them; joints connected to drives in your HAL files are taken over")
+                         "showing them; joints connected to drives in the machine's HAL files are taken over")
     ap.add_argument("--export-hal", nargs=2, metavar=("FILE", "DIR"),
                     help="write ecat's HAL files for an ecat configuration into DIR as they are on "
                          "their own, without a LinuxCNC configuration: ecatsetup-load.hal, "
@@ -245,7 +245,7 @@ def main(argv=None):
                     help="for --apply, connect a slave's pin to LinuxCNC pins (repeatable); "
                          "PIN= with nothing after it removes the connection")
     ap.add_argument("--take-over-io", action="store_true",
-                    help="for --apply, also take over the slaves' I/O pins as your HAL files "
+                    help="for --apply, also take over the slaves' I/O pins as the machine's HAL files "
                          "(not the POSTGUI ones) connect them")
     ap.add_argument("--gui", nargs="?", const="", metavar="FILE",
                     help="open the EtherCAT Setup window, with this configuration file if given")
@@ -362,12 +362,12 @@ def apply_file(args):
         return 1
     for j, (name, scale) in sorted(integrate.propose_joints(args.ini, cfg).items()):
         integrate.set_joint(cfg, j, name, scale)
-        print("joint %d -> %s, scale %g (as connected in your HAL files)" % (j, name, scale))
+        print("joint %d -> %s, scale %g (as connected in the machine's HAL files)" % (j, name, scale))
     if args.take_over_io:
         for sig, pins in sorted(integrate.propose_nets(args.ini, cfg).items()):
             own = [x for x in pins if integrate.is_own(cfg, x)]
             integrate.set_net(cfg, own[0], [x for x in pins if x != own[0]], sig)
-            print("net %s: %s (as connected in your HAL files)" % (sig, " ".join(pins)))
+            print("net %s: %s (as connected in the machine's HAL files)" % (sig, " ".join(pins)))
     for spec in args.net:
         pin, _, rest = spec.partition("=")
         others = [x.strip() for x in rest.split(",") if x.strip()]
@@ -389,8 +389,8 @@ def apply_file(args):
     if p.errors:
         return 1
     if p.edited and not args.overwrite_edited:
-        print("\nNothing written: %s changed by hand. Move the change into a HAL file of your "
-              "own, or give --overwrite-edited." % ", ".join(p.edited))
+        print("\nNothing written: %s changed by hand. Move the change into a HAL file of the "
+              "machine's own, or give --overwrite-edited." % ", ".join(p.edited))
         return 1
     if not args.yes:
         try:
@@ -713,7 +713,7 @@ def _rt_improve(args, flow, way, threads, load, input_fn=input):
         with open(args.rt_report, "w") as f:
             f.write(rtflow.report(flow))
         print("Report: %s" % args.rt_report)
-    print("Lasting changes for you to make: ecatsetup --rt-todo [FILE]")
+    print("Lasting changes to make by hand: ecatsetup --rt-todo [FILE]")
     return 0
 
 

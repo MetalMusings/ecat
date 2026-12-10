@@ -161,7 +161,7 @@ class TestList(unittest.TestCase):
         self.assertIn("(found, not tried yet: try it first", t)
         # no GRUB: the parameters to add by hand
         t = rttodo.text(self.flow(), grub_path=os.path.join(self.tmp.name, "none"))
-        self.assertIn("was not found: add these to your boot loader's kernel command line", t)
+        self.assertIn("was not found: add these to the boot loader's kernel command line", t)
         self.assertIn("irqaffinity=0-2 isolcpus=managed_irq,domain,3 acpi_mask_gpe=0x6F", t)
 
     def test_service(self):
@@ -268,7 +268,7 @@ class TestCommandLine(unittest.TestCase):
             out = io.StringIO()
             with redirect_stdout(out):
                 self.assertEqual(cli.rt_todo("-"), 0)
-            self.assertIn("# Real-time settings to make yourself", out.getvalue())
+            self.assertIn("# Real-time settings to make by hand", out.getvalue())
             path = os.path.join(d, "todo.md")
             with redirect_stdout(io.StringIO()):
                 cli.rt_todo(path)

@@ -274,7 +274,7 @@ def ini_help(cfg, slave, axis=0):
            ("# homing; the drive gives the home point the position of its home offset", False),
            ("# (0x607C) or 0. HOME is where the joint goes after homing.", False),
            ("# Coming from cia402_homecomp: measure HOME_OFFSET again, and take its lines", False),
-           ("# (joint.N.cia-*) out of your HAL files: LinuxCNC does not start with them.", False),
+           ("# (joint.N.cia-*) out of the machine's HAL files: LinuxCNC does not start with them.", False),
            ("HOME_OFFSET = 0", True),
            ("HOME = 0", True),
            ("# Joints with the same number home together, lower numbers first.", False),
@@ -410,7 +410,7 @@ def hal_help(cfg, slave, axis=0, ini_path=None):
         except (TypeError, ValueError, OSError):
             length = None
     out.append(("# Optional, recommended for a method that moves the axis: motion does not see", False))
-    out.append(("# the axis while the drive homes. Put these in one of your own HAL files.", False))
+    out.append(("# the axis while the drive homes. These go in one of the machine's own HAL files.", False))
     if length:
         travel = int(math.ceil(length * 1.05 / 10.0) * 10)
         out.append(("# The axis is %g long ([AXIS_%s] MAX_LIMIT - MIN_LIMIT), and a margin:"

@@ -218,7 +218,7 @@ def report(today=None):
     quirks.load(reload=True)
     lines.append("Device files (pins, settings, limits, HAL lines):")
     shipped = {os.path.basename(p) for p in glob.glob(os.path.join(quirks.SHIPPED, "*.yaml"))}
-    for label_, d in (("yours", quirks.user_dir()), ("shipped", quirks.SHIPPED)):
+    for label_, d in (("own", quirks.user_dir()), ("shipped", quirks.SHIPPED)):
         names = sorted(os.path.basename(p) for p in glob.glob(os.path.join(d, "*.yaml")))
         lines.append("  %s (%s): %s" % (label_, d, ", ".join(names) or "none"))
     def matches(d):
@@ -233,12 +233,12 @@ def report(today=None):
     theirs = matches(quirks.SHIPPED)
     for key, name in matches(quirks.user_dir()).items():
         if key in theirs:
-            notes.append("your %s is laid over the shipped %s for the same device: where both "
-                         "say something, yours is used" % (name, theirs[key]))
+            notes.append("the own %s is laid over the shipped %s for the same device: where both "
+                         "say something, the own one is used" % (name, theirs[key]))
     for pr in quirks.problems:
         notes.append("device file not read: " + pr)
     lines.append("Measured SYNC0 results:")
-    for label_, path in (("shipped", SHIPPED), ("yours", user_file())):
+    for label_, path in (("shipped", SHIPPED), ("own", user_file())):
         entries = _read(path)
         lines.append("  %s (%s): %s" % (label_, path, "" if entries else "none"))
         for e in entries:
@@ -265,7 +265,7 @@ def report(today=None):
         for r in e.get("results") or []:
             old = shipped_by.get((_key(e), r.get("period-us")))
             if old and old != r.get("result"):
-                notes.append("%s %s us: you found %s, the shipped result is %s (yours is used)"
+                notes.append("%s %s us: measured here %s, the shipped result is %s (the one measured here is used)"
                              % (e.get("name"), r.get("period-us"), r.get("result"), old))
     if notes:
         lines.append("To look at:")

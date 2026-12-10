@@ -1658,10 +1658,10 @@ normalise, but stopping the job for it is too harsh):
   `sched_setscheduler` (rtapi_app's effective uid is root). A card whose interrupt has no thread
   (r8169, or a kernel without PREEMPT_RT) is left, with a note in the log. Tried on both machines
   2026-12-05: the N100 (igc, five threads) and turner (I210, igb, five threads, 50 -> 99 on CPU 1 at
-  LinuxCNC start; *Does the servo period suit this computer?* at 1 ms while moving: no lost cycle).
+  LinuxCNC start; *Servo period for this computer* at 1 ms while moving: no lost cycle).
 
 The way to a period that fits is to measure the servo thread's send time under memory load while
-the machine moves: *Does the servo period suit this computer?* on the Timing tab (`ecatsetup/rtperiod.py`,
+the machine moves: *Servo period for this computer* on the Timing tab (`ecatsetup/rtperiod.py`,
 `--fastest-period`) does that beside the user's own running LinuxCNC, with no added load, memory load
 and memory and graphics load. The verdict is the lost cycles at the period now, per step (changed
 2026-12-05 on the user's word: the latest send time plus the longest round trip with a quarter free
@@ -3317,7 +3317,7 @@ that each group is one edit:
 - other commands of permanent findings (apt install), then the BIOS and advice.
 
 The change log keeps each change's `keep` (an older entry without it: its
-commands at each start). The Timing tab's *To do yourself: the lasting
+commands at each start). The Timing tab's *To do by hand: the lasting
 changes...* (`TodoDialog`: Save..., Copy) and `ecatsetup --rt-todo [FILE]`.
 Tests: tests/test_rttodo.py (groups, GRUB line, the unit, every form, every
 run-time rule has a lasting form, keep validation, the log), TestTimingPage
@@ -4004,7 +4004,7 @@ documents do not teach it, and the documents are reachable from the window.
   a card (by its title) points to. `tests/test_helpdocs.py` checks that every topic
   and every link between the documents exists.
 - **`ecatsetup/helpview.py`**: `HelpView`, a widget of its own (it can move into a
-  dock or a window later): Back button, *Contents* toggle, *Where you are* line,
+  dock or a window later): Back button, *Contents* toggle, *Here* line,
   search field; a `QTextBrowser` with Qt's `setMarkdown` (Qt 5.15 on Debian 12 and
   13: no new dependency, no network). Qt makes no heading anchors, hence the split.
   Images are scaled to the text's width from their own size.
@@ -4012,7 +4012,7 @@ documents do not teach it, and the documents are reachable from the window.
   page (`help_context`: on the Bus page the chosen slave's kind) and remembers the
   page for *Back*; F1 again or Esc returns; a `Card` whose title is a topic gets a
   `?` button. The text changes only on request; clicking the tab shows the last
-  section, and *Where you are* is a suggestion to click.
+  section, and *Here* is a suggestion to click.
 - **Installed** with the program: the deb puts the documents in
   `ecatsetup/docs` (`/usr/share/doc/linuxcnc-ecat/docs` links there), the rip
   archive has them beside `ecatsetup/`, a checkout reads `docs/`; `$ECATSETUP_DOCS`
@@ -4242,7 +4242,7 @@ the user's word.
   *Remember it as a command...* (SDO card's Run command, for an object not known as
   one), *Name input bit ...* (Switches card, after a test that reached one physical
   input), each asking where the fact comes from; the *Device data...* dialog (slave
-  page): facts in use with From and Source, Share yours, Forget, Fetch, the files
+  page): facts in use with From and Source, Share, Forget, Fetch, the files
   with votes and reports, the differing facts one at a time with Use it / Skip /
   Back, Try it / Undo for a setting (`tuning.try_value`: drive disabled, its own
   value kept and put back at Undo or when the workbench stops), Report (copied, the
@@ -4805,7 +4805,7 @@ Revisit after feedback.
 
 Device data around the notes (the same day, the user: "the notes largely replace
 device data"): the page shows the program's notes and yours in a field to write
-(*Save your notes*; the card *Notes on this device* has *Your notes...* for it, and
+(*Save the notes*; the card *Notes on this device* has *Notes...* for it, and
 is shown for a drive without notes too), the rest (settings, timing, pins, HAL)
 below as before. Sharing posts your notes and settings; a shared or opened file's
 notes are taken *under* yours, headed by where they came from

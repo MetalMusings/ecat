@@ -1,4 +1,4 @@
-"""Does the servo period suit this computer: measured beside a running LinuxCNC.
+"""The servo period for this computer: measured beside a running LinuxCNC.
 
 A frame is lost when it comes back after the next cycle's read: when the
 time the servo thread sends it (ecat's send-offset, from the nominal start
@@ -184,7 +184,7 @@ class PeriodRun:
             if e is not None and e < p:
                 out.append("A shorter period may suit as well: about %d us (an estimate); set it and measure "
                            "again." % e)
-        out.append("You choose: set [EMCMOT]SERVO_PERIOD in the INI yourself.")
+        out.append("The period is set by hand: [EMCMOT]SERVO_PERIOD in the INI file.")
         return out
 
     def rows(self):

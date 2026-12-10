@@ -166,7 +166,7 @@ LinuxCNC; when neither runs it offers to start the workbench.
 ![Start](images/gui-start.png)
 
 The line at the top tells what is open: configuration, bus, INI file.
-Under it the card **Your way to a running machine** shows six steps: read
+Under it the card **To a running machine** shows six steps: read
 the bus, choose the machine (its INI file), drives to joints, connect the
 rest (limit and home switches, e-stop, spindle), write into LinuxCNC, try
 it. A step that is done has a green tick, the next one is blue; *Open ▸*
@@ -586,13 +586,13 @@ its pins, read only.)
 
 ![Diagnose](images/gui-diagnose.png)
 
-The **Diagnose** mode. With the master chosen, first the answer: **Is the
-bus working?** *No.* names the slaves that are in the file but not on the
+The **Diagnose** mode. With the master chosen, first **Bus health**:
+*Problems found.* names the slaves that are in the file but not on the
 bus, those examined that need attention, and those not in OP while the
-workbench or LinuxCNC runs; *Yes, but the event log has something to say.*
+workbench or LinuxCNC runs; *Working; the event log has something to say.*
 gives what the event log means on this computer (as *What this means* does
-in the event log); *It looks so.* when every slave answers and none was
-examined yet (*Examine all* reads their error counters too); *Yes.* when they were
+in the event log); *Looks fine.* when every slave answers and none was
+examined yet (*Examine all* reads their error counters too); *Working.* when they were
 and nothing was found; *Not known yet.* before the bus is read. Then the
 guide *When something
 goes wrong in a running machine*, the **Event log**, the **Symptoms**,
@@ -661,7 +661,7 @@ comes from and what to do.
 
 ![LinuxCNC](images/gui-hal.png)
 
-Without an INI file the page shows only **Which machine?**: what is
+Without an INI file the page shows only **Machine INI file**: what is
 written where, *Choose the INI file...*, and where a new machine comes from
 (a simulated configuration copied with LinuxCNC's configuration picker).
 The rest of the page comes with the INI file.
@@ -743,8 +743,8 @@ started](getting-started.md) and the [reference](reference.md).
   page. A **?** at the top right of a card opens the section for that card.
   **F1** again, **Esc** or *← Back to ...* returns to the page and card
   you were on.
-- Clicking the *Help* tab shows the section you read last. The line *Where
-  you are* names the section for what you work with now; it changes the
+- Clicking the *Help* tab shows the section you read last. The line *Here*
+  names the section for what you work with now; it changes the
   text only when you click it.
 - *Contents* shows or hides the headings; the search field lists the
   sections that have all its words, those with a word in the heading first.
@@ -2653,7 +2653,7 @@ reports:
 
 | | |
 |---|---|
-| error | a pin of a slave, an axis or `ecat` that the configuration does not have, with the nearest one (`did you mean io.out-1?`), also under the slaves' old names (`lcec.0.E7000.out-1` after a rename) |
+| error | a pin of a slave, an axis or `ecat` that the configuration does not have, with the nearest one (`the nearest pin is io.out-1`), also under the slaves' old names (`lcec.0.E7000.out-1` after a rename) |
 | error | a pin on two signals, a `setp` of a connected pin, a `setp` of an output of a slave: HAL refuses these |
 | error | a signal with two writers |
 | warning | a signal on a slave's input with other pins but nothing that writes it (a signal with only the slave's pin may be written by a GUI's Python code, as in QtPlasmaC, and is not reported) |
@@ -4402,19 +4402,19 @@ machine, for any LinuxCNC computer (EtherCAT, Mesa Ethernet, a parallel
 port): how late the real-time threads start, what comes with the late
 cycles, and what to change. "Fast enough" is always for a servo period, and a
 longer period is the simplest cure for most of what makes a computer too
-slow, so the top card asks it of the period: **Does the servo period suit
-this computer?** With LinuxCNC and ecat running, its *Measure* tests the
-period beside the machine with load in steps ([Does the servo period suit
-this computer?](#does-the-servo-period-suit-this-computer)); the latest test
+slow, so the top card is about the period: **Servo period for this
+computer**. With LinuxCNC and ecat running, its *Measure* tests the
+period beside the machine with load in steps ([Servo period for this
+computer](#servo-period-for-this-computer)); the latest test
 stays shown, with its time, until the next. Without one it answers from the
-threads' measurement: *Yes*, *Yes, with less margin* or *Not reliably*, with
+threads' measurement: *Suitable*, *Suitable, with less margin* or *Not reliable*, with
 how much of the slowest thread's cycle was left and whether EtherCAT frames
 came back every cycle. **Why: measure the threads** below is the diagnosis:
 for when the period does not suit and a longer one does not help (a network
 card whose interrupt has no thread, a kernel without PREEMPT_RT, the wrong
 CPU for the interrupts, a bus fault), when you want to keep a short period,
 and for I/O other than ecat (Mesa, a parallel port). In Improve mode it leads you
-through the work in steps (*Where you are*: every step in order, the ones
+through the work in steps (*Progress*: every step in order, the ones
 done ticked, the present one marked; the check moves on by itself, the
 steps are not buttons), and says when it is done; Look only measures, and
 the choice of mode sits beside the findings. What a run's length can prove
@@ -4501,8 +4501,8 @@ shows which.
 6. Back to the findings, until the check says no more changes are needed (at
    least half the period left and nothing of high gain), or nothing is left
    that it can change at run time.
-7. **To do yourself.** A kept change lasts until the next restart:
-   EtherCAT Setup changes nothing that lasts. *To do yourself: the lasting
+7. **To do by hand.** A kept change lasts until the next restart:
+   EtherCAT Setup changes nothing that lasts. *To do by hand: the lasting
    changes...* (top of *Findings*) shows a list to save or copy, made from
    the changes you kept and the findings not yet done, in the forms that
    last, one group per edit: the kernel parameters as one new
@@ -4540,7 +4540,7 @@ on its evidence: what the computer is, or what came with the late cycles.
 | Area | What it looks at |
 |---|---|
 | Kernel | PREEMPT_RT, a virtual machine; isolated CPUs (`isolcpus`): none, one isolated but used by no real-time thread and not sharing its core (`isolcpus=1,2,3` with the threads on 3 and 1 its sibling: `isolcpus=1,3` frees CPU 2 for the rest), the `managed_irq` flag; `irqaffinity`, irqbalance; `nohz_full`, `rcu_nocbs`; memory statistics, timer migration, transparent huge pages; signals between CPUs (RES, CAL, TLB, IWI) that came with late cycles |
-| Processor | hyperthread sibling not isolated, deep idle states, frequency governor, turbo, heat throttling, battery, SMIs (as root); the caches the real-time CPU shares with the other CPUs and whether the processor can divide them (CAT) or limit the others' memory bandwidth (MBA), as a finding at a servo period of 250 us or less or with more than half of the period used (see [Does the servo period suit this computer?](#does-the-servo-period-suit-this-computer)) |
+| Processor | hyperthread sibling not isolated, deep idle states, frequency governor, turbo, heat throttling, battery, SMIs (as root); the caches the real-time CPU shares with the other CPUs and whether the processor can divide them (CAT) or limit the others' memory bandwidth (MBA), as a finding at a servo period of 250 us or less or with more than half of the period used (see [Servo period for this computer](#servo-period-for-this-computer)) |
 | Devices | interrupts on the real-time CPU (USB, wireless, any other), ACPI GPE storms, Intel graphics power states, sound card and NVMe power saving, PCIe ASPM |
 | Network | the I/O card's interrupt on the real-time CPU (EtherCAT: *Network card's interrupts*; Mesa: moved at run time), EtherCAT's card handling its frames at normal priority (its interrupt without a thread, no isolated CPU), the frames' round trip (frames back later than a cycle while the bus itself is quick: the computer held them; a bus that takes much of the cycle on the wire), the I/O card losing its link during the run, coalescing (`rx-usecs`) on a Mesa card, EEE on the I/O card, the I/O card also carrying the LAN, NetworkManager on the Mesa card, Realtek r8169 with Mesa, ethtool missing |
 | LinuxCNC | too little of the period left, a HAL function taking much of it, a tight base thread, measured without load |
@@ -4595,9 +4595,9 @@ a cycle), and the findings use them. From a terminal: `ethercat-uspace
 roundtrip start`, then `ethercat-uspace roundtrip show` (or `bins`, one line
 per microsecond) and `stop`, beside any running master.
 
-### Does the servo period suit this computer?
+### Servo period for this computer
 
-*Does the servo period suit this computer?* (the top of the *Timing* tab)
+*Servo period for this computer* (the top of the *Timing* tab)
 answers whether the servo period LinuxCNC runs now suits this computer, with
 this bus and your LinuxCNC configuration, and estimates a longer or a shorter
 one. Start LinuxCNC as usual and, best, run a program with
@@ -5127,12 +5127,12 @@ from `ecatsetup --check`.
 ### Shared device data (prototype)
 
 **A prototype, being tried; it uses a test repository that will go.**
-*Device data...* on a slave's page (or *Your notes...* on the card
+*Device data...* on a slave's page (or *Notes...* on the card
 *Notes on this device*) opens the window *Notes and device data*, with
 everything known about its device type in one place. First the notes
 (drag the bar under them to give them or the rest more room; the window
 can be made as low as you like, and then scrolls): those that came with the program, and yours
-in a field to write in (*Save your notes*; empty: none of yours). What the
+in a field to write in (*Save the notes*; empty: none of yours). What the
 manual says that matters goes there, in plain words: which objects are
 commands, where the inputs get their function, what the drive's own
 homing methods do and the settings they need, what its tuning objects
@@ -5161,7 +5161,7 @@ When you remember a fact, you say where it comes from (the manual with its
 version and section, a test, ...); for experience also where it worked,
 and for a list whether it is all there is or only what worked.
 
-- **Share yours...** opens a new post in the data repository
+- **Share...** opens a new post in the data repository
   ([MetalMusings/ecat-devices-test](https://github.com/MetalMusings/ecat-devices-test))
   in your browser with your notes and settings; your pin names and scales
   are left out.

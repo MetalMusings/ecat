@@ -1,4 +1,4 @@
-"""Does the servo period suit (ecatsetup/rtperiod.py): the verdict, and
+"""The servo period for this computer (ecatsetup/rtperiod.py): the verdict, and
 the measurement against a fake HAL, fake loads and a fake clock."""
 
 import os
@@ -238,7 +238,7 @@ class TestMeasure(unittest.TestCase):
                       "No added load        none         70 us         100 %   110 us          147 us\n"
                       "Memory               none         98 us         100 %   138 us          184 us\n"
                       "Memory and graphics  none         95 us         100 %   135 us          180 us", text)
-        self.assertIn("You choose: set [EMCMOT]SERVO_PERIOD in the INI yourself.", text)
+        self.assertIn("The period is set by hand: [EMCMOT]SERVO_PERIOD in the INI file.", text)
         self.assertNotIn("standing still", text)
         back = rtperiod.PeriodRun.from_json(run.to_json())
         self.assertEqual(back.text(), text)

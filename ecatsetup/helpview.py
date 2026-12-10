@@ -31,7 +31,7 @@ class HelpView(QWidget):
         lay.setContentsMargins(12, 8, 12, 8)
         bar = QHBoxLayout()
         self.back_button = QPushButton("Back")
-        self.back_button.setToolTip("Back to where you were (F1 or Esc)")
+        self.back_button.setToolTip("Back to the page before (F1 or Esc)")
         self.back_button.clicked.connect(self.back.emit)
         self.back_button.hide()
         bar.addWidget(self.back_button)
@@ -259,5 +259,5 @@ class HelpView(QWidget):
         if i is None or i == self.current:
             self.where.hide()
             return
-        self.where.setText("Where you are: %s  →  %s" % (where, self.docs.sections[i].title))
+        self.where.setText("Here: %s  →  %s" % (where, self.docs.sections[i].title))
         self.where.show()

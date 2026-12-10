@@ -212,7 +212,7 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
         ok = [r for r in res if r.get("result") == "ok"]
         refused = sorted(r["period-us"] for r in res if r.get("result") == "refused")
         if period_us and any(period_us <= x for x in refused):
-            out.append(Row("sync", BAD, "Sync", "DC; the device refused SYNC0 at %g us, and your "
+            out.append(Row("sync", BAD, "Sync", "DC; the device refused SYNC0 at %g us, and the "
                            "servo period is %g us: choose a longer one" % (max(refused), period_us),
                            "sync"))
         elif ok:
@@ -220,7 +220,7 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
             text = "measured: runs at %g us%s" % (shortest, " (refused %s us)" % ", ".join(
                 "%g" % x for x in refused) if refused else "")
             if period_us and period_us < shortest:
-                out.append(Row("sync", MISSING, "Sync", "DC; your period %g us is shorter than any "
+                out.append(Row("sync", MISSING, "Sync", "DC; the period %g us is shorter than any "
                                "measured on this device (%s)" % (period_us, text), "sync"))
             else:
                 out.append(Row("sync", OK, "Sync", "DC, SYNC0; " + text, "operation"))
@@ -275,8 +275,8 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
                        "stays in \"Switch on disabled\" while enable is held: usually the hardware "
                        "(STO, an enable input, the power stage), not the configuration", "move"))
     else:
-        out.append(Row("enable", TRY, "Enables", "shows when you write limits and hold Enable "
-                       "on the Move card", "move"))
+        out.append(Row("enable", TRY, "Enables", "shows once the limits are written and Enable "
+                       "is held on the Move card", "move"))
     if s.enabled and s.fault:
         out.append(Row("follows", BAD, "Follows", "%s%s: Reset fault on the Move card and jog "
                        "again" % (fault(), " after a move of %.2f mm" % s.moved if s.moved else ""),
@@ -284,7 +284,7 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
     elif s.moved:
         out.append(Row("follows", OK, "Follows", "followed a move of %.2f mm" % s.moved, "move"))
     else:
-        out.append(Row("follows", TRY, "Follows", "shows when you jog it on the Move card", "move"))
+        out.append(Row("follows", TRY, "Follows", "shows once it is jogged on the Move card", "move"))
     out.append(_start_position(slave, s))
     return out
 

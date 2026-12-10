@@ -445,7 +445,7 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
         elif plan.way is not None:
             p.recommendation = {"way": plan.way.title, "pdo-set": plan.way.set_name,
                                 "why": "the assignment lacks what %s needs" % modes_text}
-            p.notes.append("recommended PDO mapping: %s (%s); not applied until you choose it"
+            p.notes.append("recommended PDO mapping: %s (%s); not applied until it is chosen"
                            % (plan.way.title, p.recommendation["why"]))
         elif plan.verdict is not None:
             p.notes += ["the PDOs cannot give %s: %s" % (mode.upper(), t) for t in plan.verdict.problems[:3]]
@@ -467,8 +467,8 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
             else:
                 p.recommendation = {"way": "predefined set \"%s\"" % set_.name, "pdo-set": set_.name,
                                     "why": "the assignment has no %s channel (sub-profile %d)" % (kind, sub)}
-                p.notes.append("recommended PDO assignment: \"%s\" (%s); not applied until you "
-                               "choose it" % (set_.name, p.recommendation["why"]))
+                p.notes.append("recommended PDO assignment: \"%s\" (%s); not applied until it "
+                               "is chosen" % (set_.name, p.recommendation["why"]))
             break
 
     pdos = []

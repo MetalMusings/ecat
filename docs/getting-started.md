@@ -117,7 +117,7 @@ ecatsetup --import path/to/ethercat-conf.xml --ini machine.ini --write /tmp/ethe
 ```
 
 The window opens on a *Start* page (a tour of it: [the window](ecatsetup.md#the-window)).
-*Guide me, one step at a time* there leads through the way to a running
+*Step-by-step guide* there leads through the way to a running
 machine, one step and one page at a time ([the guide](ecatsetup.md#the-guide)).
 The window starts in the simple view; *Expert* on top shows everything
 ([the two views](ecatsetup.md#the-simple-and-the-expert-view)). `--import` turns an lcec XML file

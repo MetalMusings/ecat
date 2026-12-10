@@ -417,7 +417,7 @@ def report_bad(r, owner):
 
 
 def bus_answer(win, meaning=""):
-    """The Diagnose page's answer to "Is the bus working?", first on the page:
+    """The Diagnose page's Bus health, first on the page:
     (pill kind, the answer, what it rests on (HTML), [(button text, go target)]).
     meaning: what the event log means (explain.py, HTML), when it says something."""
     s = win.session
@@ -443,18 +443,18 @@ def bus_answer(win, meaning=""):
             out.append("%s is %s." % (name, live[0]))
     n = len(s.bus)
     if out:
-        return ("red", "No.", "<br>".join(out[:4]) + ("<br>... and %d more." % (len(out) - 4)
+        return ("red", "Problems found.", "<br>".join(out[:4]) + ("<br>... and %d more." % (len(out) - 4)
                                                       if len(out) > 4 else ""),
                 [("Examine all", "examine")])
     if meaning:
-        return ("amber", "Yes, but the event log has something to say.", meaning, [])
+        return ("amber", "Working; the event log has something to say.", meaning, [])
     where = ("in OP" if owner in (busowner.WORKBENCH, busowner.LINUXCNC, busowner.WATCHING)
              else "waiting in PREOP for LinuxCNC or the workbench, as they should")
     if not win.reports:
-        return ("green", "It looks so.",
+        return ("green", "Looks fine.",
                 "All %d slaves answer, %s. <i>Examine all</i> also reads their error counters "
                 "(cables, connectors)." % (n, where), [("Examine all", "examine")])
-    return ("green", "Yes.", "All %d slaves answer, %s, and nothing was found when they were "
+    return ("green", "Working.", "All %d slaves answer, %s, and nothing was found when they were "
                              "examined." % (n, where), [])
 
 
@@ -601,7 +601,7 @@ def hal_connection_item(pin, uses, sigs):
         others = sorted(dict.fromkeys(p for p in sigs.get(sig, []) if p != pin))
         parts.append("%s: %s" % (sig, " ".join(others)) if others else sig)
     it = item("  ".join(parts), font=mono(), colour=GREY)
-    it.setToolTip("Connected in your HAL files:\n" + "\n".join(
+    it.setToolTip("Connected in the machine's HAL files:\n" + "\n".join(
         "  %s:%d net %s" % (u.file, u.line, u.signal) for u in uses) +
         "\nChange it there (or on the From lcec card); a connection here would put the pin "
         "on a second signal.")
@@ -1196,8 +1196,8 @@ class BusList(Card):
         self.rescan.setMinimumWidth(self.rescan.sizeHint().width())
         self.head.addWidget(self.rescan)
         self.start_master = QPushButton("Start the master...")
-        self.start_master.setToolTip("Run sudo ethercat-uspace start, after you have seen "
-                                     "the command and confirmed it")
+        self.start_master.setToolTip("Run sudo ethercat-uspace start, after the command "
+                                     "is shown and confirmed")
         self.start_master.clicked.connect(lambda: win.offer_master_start(force=True))
         self.head.addWidget(self.start_master)
         self.list = QListWidget()
@@ -2066,8 +2066,8 @@ class SlaveView(QWidget):
             "A sentence that names an object (0x2010) shows as its tooltip on the Settings and "
             "Process data cards, in the workbench's watch list and on From lcec.", "hint", wrap=True)
         row.addWidget(self.device_notes_hint, 1)
-        self.device_notes_edit = QPushButton("Your notes...")
-        self.device_notes_edit.setToolTip("Write your own notes on this device type (Device data)")
+        self.device_notes_edit = QPushButton("Notes...")
+        self.device_notes_edit.setToolTip("Notes on this device type, kept locally (Device data)")
         self.device_notes_edit.clicked.connect(lambda: self.device_data())
         row.addWidget(self.device_notes_edit, 0, Qt.AlignTop)
         hide = QPushButton("Hide")
@@ -2142,14 +2142,14 @@ class SlaveView(QWidget):
         esi_row.addWidget(self.esi_button)
         self.quirk_button = QPushButton("Save as device file...")
         self.quirk_button.setToolTip(
-            "Save this slave's pins and settings as your own device file for the device "
+            "Save this slave's pins and settings as a local device file for the device "
             "(vendor and product), so the next proposal for one starts from them")
         self.quirk_button.clicked.connect(self.save_quirk)
         esi_row.addWidget(self.quirk_button)
         self.device_data_button = QPushButton("Device data...")
         self.device_data_button.setToolTip(
             "What is known about this device type beyond its ESI file and where each fact comes "
-            "from; share yours, fetch what others shared (prototype)")
+            "from; share the local facts, fetch what others shared (prototype)")
         self.device_data_button.clicked.connect(self.device_data)
         esi_row.addWidget(self.device_data_button)
         esi_row.addStretch(1)
@@ -2231,7 +2231,7 @@ class SlaveView(QWidget):
         self.used = QCheckBox()
         self.used.setToolTip("Untick for a slave that is only on the bus: ecat checks that it is the slave "
                              "the file says (at start), and then leaves it alone (no configuration, no pins, "
-                             "it stays in PREOP). What the entry holds is kept for when you tick this again. "
+                             "it stays in PREOP). What the entry holds is kept for when this is ticked again. "
                              "A slave with a network address (EoE) is used.")
         self.used.toggled.connect(self.general_edited)
         used_row = QHBoxLayout()
@@ -2387,7 +2387,7 @@ class SlaveView(QWidget):
         self.home_ini_title.setToolTip("The [JOINT_n] lines for a joint that homes through the drive, "
                                        "and the HAL lines: the index-enable net Apply writes, and the "
                                        "guards home-max-travel and home-timeout-ms, to copy into "
-                                       "your files: Apply writes only the index-enable net")
+                                       "the machine's files: Apply writes only the index-enable net")
         self.home_ini_title.toggled.connect(self.home_ini_toggled)
         self.homing_card.add(self.home_ini_title)
         self.home_ini = QPlainTextEdit()
@@ -2559,8 +2559,8 @@ class SlaveView(QWidget):
         self.read_now_button.setToolTip("Read each setting's object from the slave, to compare")
         self.read_now_button.clicked.connect(self.read_present_values)
         self.hex_box = QCheckBox("Values in hex")
-        self.hex_box.setToolTip("Show the values (and what the slave has now) as 0x hex. You can "
-                                "type a value in either form: 255 or 0xFF")
+        self.hex_box.setToolTip("Show the values (and what the slave has now) as 0x hex. A value "
+                                "can be typed in either form: 255 or 0xFF")
         self.hex_box.setChecked(self.win.hex_values)
         self.hex_box.toggled.connect(self.win.set_hex_values)
         buttons.addWidget(add)
@@ -2578,8 +2578,8 @@ class SlaveView(QWidget):
         buttons.addWidget(self.init_button)
         self.remember_setting_button = QPushButton("Remember for the device type...")
         self.remember_setting_button.setToolTip(
-            "Keep the chosen setting in your own device file for this device type, with where it "
-            "comes from, so the next one gets it and you can share it (Device data...)")
+            "Keep the chosen setting in the local device file for this device type, with where it "
+            "comes from, so the next one gets it and it can be shared (Device data...)")
         self.remember_setting_button.clicked.connect(self.remember_setting)
         buttons.addWidget(self.remember_setting_button)
         buttons.addStretch(1)
@@ -2816,7 +2816,7 @@ class SlaveView(QWidget):
         parts = []
         for path, text in found:
             mine = not os.path.abspath(path).startswith(os.path.abspath(quirks.SHIPPED))
-            head = ("Yours (%s)" % html.escape(path)) if mine else "Came with the program"
+            head = ("Local (%s)" % html.escape(path)) if mine else "Came with the program"
             paras = "".join("<p>%s</p>" % html.escape(" ".join(x.split()))
                             for x in re.split(r"\n\s*\n", text) if x.strip())
             parts.append("<p><i>%s</i></p>%s" % (head, paras) if len(found) > 1 or mine else paras)
@@ -2833,7 +2833,7 @@ class SlaveView(QWidget):
         ("host-ip", "The computer's address", "192.168.10.1",
          "This computer's own address in the slave's subnet. The master gives it to the "
          "slave's network device and brings the device up. Empty: the device is left down, "
-         "yours to configure"),
+         "left to configure by hand"),
         ("gateway", "Gateway", "none", "An IPv4 address, sent to the slave"),
         ("dns", "DNS server", "none", "An IPv4 address, sent to the slave"),
         ("hostname", "Host name", "none", "At most 31 characters, sent to the slave"),
@@ -3186,7 +3186,7 @@ class SlaveView(QWidget):
         chosen = homing.choice(s, axis)
         self.loading = True
         self.home_method.clear()
-        self.home_method.addItem("Not set here (the drive's own 0x6098, or a setting of yours)", None)
+        self.home_method.addItem("Not set here (the drive's own 0x6098, or a setting on the Settings card)", None)
         for m, ok in homing.choices(s, axis, read):
             text = "%d  %s" % (m.number, m.text)
             # the drive's own list (0x60E3) is its description: a rule
@@ -3989,8 +3989,8 @@ class SlaveView(QWidget):
     def hal_value_tip(self, s):
         joints = [j.get("joint") for j in integrate.joints(self.win.session.cfg) if j.get("slave") == s.get("name")]
         where = "[JOINT_%s]KEY" % joints[0] if joints else "[SECTION]KEY"
-        return ("What ecatsetup-load.hal sets the HAL parameter to: %s of the INI file (you put the key "
-                "there yourself), or a number. Leave it empty to set the parameter in your own HAL "
+        return ("What ecatsetup-load.hal sets the HAL parameter to: %s of the INI file (the key goes "
+                "there by hand), or a number. Empty: the parameter is set in the machine's own HAL "
                 "files." % where)
 
     def dictionary_lines(self):
@@ -4250,10 +4250,10 @@ class SlaveView(QWidget):
             return
         files = "\n".join("%s: %s" % (c.name, c.what) for c in p.changes)
         if QMessageBox.question(
-                self, TITLE, "Your HAL files use the old name:\n\n%s\n\nRename the pins there "
+                self, TITLE, "The machine's HAL files use the old name:\n\n%s\n\nRename the pins there "
                 "too? Each file is kept as .bak first; comments are left as they are."
                 % files, QMessageBox.Yes | QMessageBox.No) != QMessageBox.Yes:
-            self.win.status("Your HAL files still use the old name: rename the pins there by "
+            self.win.status("The machine's HAL files still use the old name: rename the pins there by "
                             "hand, or the HAL check (LinuxCNC tab) lists them")
             return
         try:
@@ -5172,7 +5172,7 @@ class TroubleshootPage(QWidget):
         lay.addWidget(head)
 
         # the answer first (bus_answer); what it rests on under it
-        self.answer_card = Card("Is the bus working?")
+        self.answer_card = Card("Bus health")
         arow = QHBoxLayout()
         self.answer_pill = pill()
         arow.addWidget(self.answer_pill, 0, Qt.AlignTop)
@@ -5415,7 +5415,7 @@ class TroubleshootPage(QWidget):
             new += fresh
             lines.append((events.stamp(when), sev, msg, kind, " bold" if fresh else ""))
         if new:
-            info += "; %d new since you last looked, in bold" % new
+            info += "; %d new since last looked at, in bold" % new
         self.events_info.setText("; ".join(x for x in (info, free_status) if x))
         put_rows(t, [((when, None, "mono" + bold), (marks[sev], colours[sev], bold.strip()),
                       (msg, colours[sev] if kind == "event" else colours[sev] or GREY,
@@ -6167,7 +6167,7 @@ class MoveCard(Card):
         self.prepare.setObjectName("primary")
         self.prepare.setToolTip("Reads the drive's own values, writes the workbench's limits to it, and "
                                 "sets velocity, acceleration and travel in HAL. The drive stays "
-                                "disabled; its values are written back when you are done.")
+                                "disabled; its values are written back at the end.")
         self.prepare.clicked.connect(self.do_prepare)
         form.addRow(self.prepare)
         self.add(self.setup)
@@ -6903,7 +6903,7 @@ class ResponseCard(Card):
             self.external.setText("Tune with %s..." % tuner.name)
             self.external.setToolTip("%s is made for this drive: the workbench stops, it runs the bus "
                                      "in its own window with this drive as its axis, and the "
-                                     "free master comes back when you close it" % tuner.name)
+                                     "free master comes back when it is closed" % tuner.name)
 
     def external_tune(self):
         dt = self.drive()
@@ -7245,7 +7245,7 @@ class ResponseCard(Card):
         res = response.analyse(rec)
         self.kinds = [k for k, _t in res.findings if k in response.KINDS]
         self.progress.setText("Done%s" % (" (ended early: %s)" % m.ended if m.ended else
-                                          ": you may release the button"))
+                                          ": the button may be released"))
         self.plot.show_recording(rec, self.last)
         lines = response.report(res, rec)
         if self.last is not None and self.last_res is not None:
@@ -7380,7 +7380,7 @@ def monitor_rows(cfg, pins, seen):
     if diffs:
         rows.append((worst <= events.MON_DC_LIMIT_NS,
                      "DC clocks against the reference clock (%s): %s; at most %d ns since the bus "
-                     "started, %d ns since you began looking" % (ref, ", ".join(diffs), worst,
+                     "started, %d ns since watching began" % (ref, ", ".join(diffs), worst,
                                                                max(seen.values() or [0]))))
     errors = []
     for s in (cfg or {}).get("slaves") or []:
@@ -7528,7 +7528,7 @@ class SyncCard(Card):
             "Keep what this run shows about the drives' SYNC0 cycle: after a minute or more with all "
             "slaves in OP and the turn-around at two cycles, that the servo period works; when a drive "
             "does not go to OP because it does not take the cycle (AL status 0x0030, 0x0035, 0x0036), "
-            "that it refused it. Written to your own file, ~/.config/ecatsetup/measured/sync0.yaml, and "
+            "that it refused it. Written to a local file, ~/.config/ecatsetup/measured/sync0.yaml, and "
             "shown on the slave's page; only the periods that were tried count.")
         self.remember.clicked.connect(self.remember_period)
         brow.addWidget(self.remember)
@@ -7614,7 +7614,7 @@ class SyncCard(Card):
             secs = time.monotonic() - self.ok_since if self.ok_since else 0
             if secs < 60:
                 QMessageBox.information(self, TITLE, "The bus has run well for %s. Let it run for a minute or "
-                                        "more first: a result is worth more after a while under the load you use."
+                                        "more first: a result is worth more after a while under the machine's usual load."
                                         % _duration_text(secs))
                 return
             names = ", ".join("%s (%s)" % (g[0].get("device") or g[0].get("name"), ", ".join(x["name"] for x in g))
@@ -7860,8 +7860,8 @@ class TestPage(QWidget):
         run_cmd.clicked.connect(self.sdo_run_command)
         f2.addWidget(run_cmd)
         self.hex_box = QCheckBox("Hex")
-        self.hex_box.setToolTip("Show a value read as 0x hex instead of decimal. You can write "
-                                "a value in either form: 255 or 0xFF")
+        self.hex_box.setToolTip("Show a value read as 0x hex instead of decimal. A value can "
+                                "be written in either form: 255 or 0xFF")
         self.hex_box.setChecked(self.win.hex_values)
         self.hex_box.toggled.connect(self.win.set_hex_values)
         f2.addWidget(self.hex_box)
@@ -8604,7 +8604,7 @@ class HalPage(QWidget):
         lay.addWidget(self.running_card)
 
         # without an INI file there is nothing to connect or write: only the choice
-        self.no_ini = Card("Which machine?")
+        self.no_ini = Card("Machine INI file")
         self.no_ini.add(label(
             "EtherCAT Setup writes the EtherCAT part into a LinuxCNC configuration: the "
             "joints connected to the drives, the slaves' pins to the machine's, and two HAL "
@@ -8650,7 +8650,7 @@ class HalPage(QWidget):
         self.axes.lay.addLayout(self.rows_box)
         row = QHBoxLayout()
         self.take_over = QPushButton("Take over from the HAL files")
-        self.take_over.setToolTip("Connect the joints to the drives as your HAL files connect "
+        self.take_over.setToolTip("Connect the joints to the drives as the machine's HAL files connect "
                                   "them now, with their pos-scale")
         self.take_over.clicked.connect(self.do_take_over)
         row.addWidget(self.take_over)
@@ -8661,7 +8661,7 @@ class HalPage(QWidget):
 
         # an lcec configuration: the old pins and what takes their place
         self.lcec_card = Card("From lcec",
-                              "Your HAL files use lcec. Each pin of lcec (and of the cia402 "
+                              "The machine's HAL files use lcec. Each pin of lcec (and of the cia402 "
                               "component, where the profile does not replace it) needs the ecat "
                               "pin that takes its place, or to be taken out; writing then "
                               "comments those lines out and puts them back with the new pins.")
@@ -8723,15 +8723,15 @@ class HalPage(QWidget):
 
         pins = Card("Inputs and outputs",
                     "The pins this configuration gives. Connect a slave's pin to LinuxCNC pins "
-                    "here (several separated by spaces), or in your own HAL files.")
+                    "here (several separated by spaces), or in the machine's own HAL files.")
         self.pins = table(["Slave", "Signal", "HAL pin", "Type", "Direction", "Connected to"], 5)
         pins.add(self.pins)
         self.pins_filter = TableFilter(pins, self.pins)
         row = QHBoxLayout()
         self.take_over_io = QPushButton("Take over from the HAL files")
-        self.take_over_io.setToolTip("Show the slaves' pins here as your HAL files (not the "
-                                     "POSTGUI ones) connect them now; your lines stay where they "
-                                     "are and apply: change a connection there")
+        self.take_over_io.setToolTip("Show the slaves' pins here as the machine's HAL files (not the "
+                                     "POSTGUI ones) connect them now; those lines stay where they "
+                                     "are and apply: a connection is changed there")
         self.take_over_io.clicked.connect(self.do_take_over_io)
         row.addWidget(self.take_over_io)
         self.take_over_io_text = label("", "hint", wrap=True)
@@ -8758,7 +8758,7 @@ class HalPage(QWidget):
         wlay.addWidget(expert_only(win, self.params_card))
 
         # the HAL files against the configuration
-        self.check_card = Card("HAL check", "Your HAL files, ecatsetup-load.hal and ecatsetup.hal "
+        self.check_card = Card("HAL check", "The machine's HAL files, ecatsetup-load.hal and ecatsetup.hal "
                                             "against this configuration, as LinuxCNC would read "
                                             "them: pins that do not exist (a slave renamed, an "
                                             "entry removed), pins on two signals, two writers.")
@@ -8802,7 +8802,7 @@ class HalPage(QWidget):
         self.export_button = QPushButton("Export HAL files...")
         self.export_button.setToolTip(
             "ecatsetup-load.hal, ecatsetup.hal, the configuration and what the INI file needs "
-            "(ecatsetup-ini.txt), into a folder of your choice: the files as they are in a "
+            "(ecatsetup-ini.txt), into a chosen folder: the files as they are in a "
             "configuration of their own. No INI file is needed or changed.")
         self.export_button.clicked.connect(self.export)
         ex = QHBoxLayout()
@@ -9055,7 +9055,7 @@ class HalPage(QWidget):
                 it = item("  ".join("%s: %s" % (sig, " ".join(x for x in ps if x)) if any(ps)
                                     else sig for sig, ps in sorted(planned.items())),
                           font=mono(), colour=GREY)
-                it.setToolTip("Takes the place of %s (From lcec card); written into your HAL "
+                it.setToolTip("Takes the place of %s (From lcec card); written into the machine's HAL "
                               "files by Apply, on this page." % ", ".join(olds))
                 self.pins.setItem(r, 5, it)
                 continue
@@ -9082,7 +9082,7 @@ class HalPage(QWidget):
             theirs = [(sig, sorted(p for p in pins if p != pin))
                       for sig, pins in self.hal_signals.items() if pin in pins]
             for sig, pins in theirs:
-                tip.append("In your HAL files: %s %s" % (sig, " ".join(pins)))
+                tip.append("In the machine's HAL files: %s %s" % (sig, " ".join(pins)))
             for u in self.hal_uses.get(pin, []):
                 tip.append("  %s:%d %s" % (u.file, u.line, "net %s" % u.signal if u.signal
                                            else "setp"))
@@ -9100,7 +9100,7 @@ class HalPage(QWidget):
         self.other_nets.setVisible(bool(rest))
         self.take_over_io.setVisible(bool(self.io_proposal))
         self.take_over_io_text.setVisible(bool(self.io_proposal))
-        self.take_over_io_text.setText("Your HAL files connect " + ", ".join(
+        self.take_over_io_text.setText("The machine's HAL files connect " + ", ".join(
             "%s (%s)" % (sig, " ".join(p for p in pins if integrate.is_own(s.cfg, p)))
             for sig, pins in sorted(self.io_proposal.items())) + ".")
 
@@ -9173,7 +9173,7 @@ class HalPage(QWidget):
             box.lineEdit().setPlaceholderText(r.suggestion or "")
             box.setFont(mono())
             box.setMinimumWidth(260)
-            box.setToolTip("The ecat pin that takes the place of %s in your HAL files, or %s: "
+            box.setToolTip("The ecat pin that takes the place of %s in the machine's HAL files, or %s: "
                            "its lines go" % (r.pin, self.TAKE_OUT))
             box.lineEdit().editingFinished.connect(lambda r=r, b=box: self.lcec_edited(r, b))
             box.activated.connect(lambda _i, r=r, b=box: self.lcec_edited(r, b))
@@ -9378,7 +9378,7 @@ class HalPage(QWidget):
         pin = self.wiring_rows[rows[0].row()].pin
         doc = pindocs.info(pin)
         if doc is None:
-            self.wiring_info.setText("<b>%s</b>: no documentation known (a pin of your own "
+            self.wiring_info.setText("<b>%s</b>: no documentation known (a pin of the machine's own "
                                      "component, or one LinuxCNC does not document)."
                                      % html.escape(pin))
             return
@@ -9420,8 +9420,8 @@ class HalPage(QWidget):
             if conflicts:
                 QMessageBox.information(
                     self, "Signal with another writer",
-                    "%s is written by %s in your HAL files. A signal has one writer: take that "
-                    "line out of your HAL files, or choose another signal." % (
+                    "%s is written by %s in the machine's HAL files. A signal has one writer: take that "
+                    "line out there, or choose another signal." % (
                         signal or "The signal", ", ".join(conflicts)))
                 QTimer.singleShot(0, self.win.changed)
                 return
@@ -9508,7 +9508,7 @@ class HalPage(QWidget):
                    if j not in {x.get("joint") for x in integrate.joints(s.cfg)}}
         self.take_over.setVisible(bool(pending))
         self.take_over_text.setVisible(bool(pending))
-        self.take_over_text.setText("Your HAL files connect " + ", ".join(
+        self.take_over_text.setText("The machine's HAL files connect " + ", ".join(
             "joint.%d to %s" % (j, name) for j, (name, _) in sorted(pending.items())) + ".")
 
     def do_take_over(self):
@@ -9556,8 +9556,8 @@ class HalPage(QWidget):
             self.write_button.setEnabled(False)
             return
         self.apply_text.setText(
-            "Written in the configuration folder %s. In your own HAL files only what stands in "
-            "for hardware is commented out (the simulation's lines, lcec's); your other lines "
+            "Written in the configuration folder %s. In the machine's own HAL files only what stands in "
+            "for hardware is commented out (the simulation's lines, lcec's); their other lines "
             "stay and apply before the window's. Every changed file is kept as .bak." % d)
         dest = os.path.join(d, self.yaml_name())
         rows = [("change" if os.path.exists(dest) else "new", self.yaml_name(), "the bus")]
@@ -9685,7 +9685,7 @@ class HalPage(QWidget):
         if self.plan.edited and QMessageBox.warning(
                 self, TITLE, "%s was changed by hand since EtherCAT Setup wrote it. Writing "
                 "replaces the change (Show all changes shows it as removed); move it into a "
-                "HAL file of your own first if it is needed.\n\nWrite anyway?"
+                "HAL file of the machine's own first if it is needed.\n\nWrite anyway?"
                 % ", ".join(self.plan.edited),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             return
@@ -9708,7 +9708,7 @@ class HalPage(QWidget):
 
 # -- the computer's timing (the real-time check)
 
-PERIOD_CARD = "Does the servo period suit this computer?"
+PERIOD_CARD = "Servo period for this computer"
 MEASURE_CARD = "Why: measure the threads"
 RT_WAYS = [("attach", "Beside LinuxCNC that runs"), ("threads", "The threads only (halrun, no I/O)")]
 RT_LOADS = [("as-used", "As the computer is used"), ("rest", "At rest"), ("stress", "With load (stress-ng)"),
@@ -9801,11 +9801,11 @@ def timing_answer(run):
               ", and EtherCAT frames came back every cycle" if not bad_frames else
               ", but EtherCAT frames were lost: see the findings")
     if worst.share_left >= 0.5 and not bad_frames:
-        return "<b>Yes.</b> This computer keeps up with ease: %s%s." % (left, frames)
+        return "<b>Suitable.</b> This computer keeps up with ease: %s%s." % (left, frames)
     if worst.share_left >= 0.2 and not bad_frames:
-        return ("<b>Yes, with less margin.</b> %s%s. The findings below say what would give "
+        return ("<b>Suitable, with less margin.</b> %s%s. The findings below say what would give "
                 "more." % (left[0].upper() + left[1:], frames))
-    return ("<b>Not reliably.</b> %s%s. The findings below say what to change, most to gain "
+    return ("<b>Not reliable.</b> %s%s. The findings below say what to change, most to gain "
             "first." % (left[0].upper() + left[1:], frames))
 
 
@@ -9841,7 +9841,7 @@ class TimingPage(QWidget):
         self.improve.hide()
         self.save_report = QPushButton("Save report...")
         self.save_report.setToolTip("One file with the computer, every run, the changes and what is "
-                                    "left: what you saw, did and got. Only reads.")
+                                    "left: what was seen, done and got. Only reads.")
         self.save_report.clicked.connect(self.write_report)
         row.addWidget(self.save_report)
         lay.addLayout(row)
@@ -9853,10 +9853,10 @@ class TimingPage(QWidget):
         # below answers (timing_answer).
         self.period_card = Card(
             PERIOD_CARD,
-            "Whether cycles are lost at the servo period now, beside your running LinuxCNC with ecat. Best "
+            "Whether cycles are lost at the servo period now, beside the running LinuxCNC with ecat. Best "
             "with a program running and the tool off (torch off, spindle off); with no added load and with "
             "the loads chosen below, and an estimate of the period each needs. If it does not suit, a longer "
-            "period is the simplest cure. Nothing is changed: you set the period in the INI yourself.")
+            "period is the simplest cure. Nothing is changed: the period is set in the INI file by hand.")
         self.answer_card = self.period_card
         self.answer = label("", wrap=True)
         self.answer.setTextFormat(Qt.RichText)
@@ -9937,8 +9937,8 @@ class TimingPage(QWidget):
         self.mode_card.add(mrow0)
 
         # where the work is
-        self.step_card = Card("Where you are", "The check leads and moves on by itself as you work; "
-                              "you can stop anywhere: the change log and its undo commands stay.")
+        self.step_card = Card("Progress", "The check leads and moves on by itself as the work goes on; "
+                              "it can be stopped anywhere: the change log and its undo commands stay.")
         # every step in order, the present one marked; they only show, they are not buttons
         from . import rtflow
         strip = QHBoxLayout()
@@ -10044,7 +10044,7 @@ class TimingPage(QWidget):
         self.goto_result = QPushButton("The whole result")
         self.goto_result.clicked.connect(lambda: self.scroll_to(self.result_card))
         grow.addWidget(self.goto_result)
-        self.summary_todo = QPushButton("To do yourself...")
+        self.summary_todo = QPushButton("To do by hand...")
         self.summary_todo.setToolTip("The lasting changes, as a list to save (the same as in Findings).")
         self.summary_todo.clicked.connect(lambda: self.show_todo())
         grow.addWidget(self.summary_todo)
@@ -10070,12 +10070,12 @@ class TimingPage(QWidget):
         # findings
         self.find_card = Card("Findings", "Most to gain first. Run-time changes can be tried "
                               "here in Improve mode; kernel parameters, the BIOS and advice are "
-                              "for you to do (a restart).")
+                              "done by hand (a restart).")
         trow = QHBoxLayout()
-        self.todo_button = QPushButton("To do yourself: the lasting changes...")
+        self.todo_button = QPushButton("To do by hand: the lasting changes...")
         self.todo_button.setToolTip(
             "A list to save: kernel parameters (one new GRUB line), sysctl, a start-up service and the BIOS, "
-            "from the changes you kept and the findings; each with how to take it back. EtherCAT Setup itself "
+            "from the changes kept and the findings; each with how to take it back. EtherCAT Setup itself "
             "changes nothing that lasts after a restart.")
         self.todo_button.clicked.connect(self.show_todo)
         trow.addWidget(self.todo_button)
@@ -10384,7 +10384,7 @@ class TimingPage(QWidget):
             v.try_button.setEnabled(self.improve.isChecked() and self.flow.tryable(fd) and self.worker is None)
             if not self.improve.isChecked():
                 v.try_button.setToolTip("Tick Improve at the top first: then this runs the command(s) "
-                                        "below as root, and you measure again to see what it did.")
+                                        "below as root; measure again to see what it did.")
             elif not self.flow.tryable(fd):
                 v.try_button.setToolTip("One change at a time: keep or undo the change being tried "
                                         "first (or this one is in force already).")
@@ -10435,7 +10435,7 @@ class TimingPage(QWidget):
 
     def improve_toggled(self, on):
         if on and QMessageBox.question(
-                self, TITLE, "Improve mode lets you change this computer from the findings, one change "
+                self, TITLE, "Improve mode changes this computer from the findings, one change "
                 "at a time, with sudo. Every change is logged with the command that takes it back, and "
                 "run-time changes are gone after a restart anyway.\n\nTurn Improve mode on?") != QMessageBox.Yes:
             self.improve.blockSignals(True)
@@ -10481,7 +10481,7 @@ class TimingPage(QWidget):
             (self.period_progress if self.period_running else self.progress).setText("Stopping...")
 
     def measure_period(self):
-        """Does the servo period suit (rtperiod), beside the running LinuxCNC."""
+        """The servo period for this computer (rtperiod), beside the running LinuxCNC."""
         import threading
         from . import rtperiod
         if self.worker is not None:
@@ -10705,11 +10705,11 @@ class TodoDialog(QDialog):
 
     def __init__(self, parent, text):
         super().__init__(parent)
-        self.setWindowTitle("To do yourself - %s" % TITLE)
+        self.setWindowTitle("To do by hand - %s" % TITLE)
         self.resize(900, 700)
         lay = QVBoxLayout(self)
         lay.addWidget(label("EtherCAT Setup changes nothing that lasts after a restart. These are the changes "
-                            "in the forms that do last, for you to make one group at a time, measuring again "
+                            "in the forms that do last, to make by hand one group at a time, measuring again "
                             "after each. Save the list or copy it.", "hint", wrap=True))
         self.text = QPlainTextEdit()
         self.text.setReadOnly(True)
@@ -10932,7 +10932,7 @@ def guide_step(win, key):
         return ("Written: LinuxCNC's folder has what the configuration gives.", None)
     if key == "try":
         return ("Start the workbench and try each slave: an output, an input, a drive's first "
-                "move (with you at the machine). Then start LinuxCNC.", ("To the workbench", "test"))
+                "move (with someone at the machine). Then start LinuxCNC.", ("To the workbench", "test"))
     return ("", None)
 
 
@@ -11011,11 +11011,11 @@ class StartPage(QWidget):
         content = QWidget()
         lay = page_layout(content)
         outer.addWidget(scroll(content))
-        lay.addWidget(label("What do you want to do?", "bigTitle"))
+        lay.addWidget(label("Start", "bigTitle"))
         self.state = label("", "hint", wrap=True)
         lay.addWidget(self.state)
         # the way to a running machine, and the next step on it (next_step)
-        self.next_card = Card("Your way to a running machine")
+        self.next_card = Card("To a running machine")
         self.path_rows = {}
         for n, (key, title, what) in enumerate(PATH, 1):
             r = QHBoxLayout()
@@ -11038,7 +11038,7 @@ class StartPage(QWidget):
         row = QHBoxLayout()
         self.next_text = label("", wrap=True)
         row.addWidget(self.next_text, 1)
-        self.guide_button = QPushButton("Guide me, one step at a time")
+        self.guide_button = QPushButton("Step-by-step guide")
         self.guide_button.setObjectName("primary")
         self.guide_button.setToolTip("A bar under the tabs leads through the steps: what to do "
                                      "in each, its button, Back and Next")
@@ -11050,7 +11050,7 @@ class StartPage(QWidget):
         self.next_card.add(row)
         self.next_target = None
         lay.addWidget(self.next_card)
-        lay.addWidget(label("How do I ...", "bigTitle"))
+        lay.addWidget(label("Common tasks", "bigTitle"))
         lay.addWidget(label("Each task with its steps in order; open one to see them.", "hint"))
         self.buttons = []
         self.task_cards = []
@@ -11848,7 +11848,7 @@ class MainWindow(QMainWindow):
         box.setInformativeText("\n".join(p.notes + ([""] if p.notes else []) + [
             masterstart.text(p), "",
             "The window itself does not run as root; sudo must work without a password "
-            "here, or you start the master in a terminal."]))
+            "here, or the master is started in a terminal."]))
         again = QCheckBox("Don't ask again this session")
         box.setCheckBox(again)
         box.setStandardButtons(QMessageBox.Yes | QMessageBox.No)
@@ -11915,7 +11915,7 @@ class MainWindow(QMainWindow):
         box.setInformativeText("\n".join(p.notes + ([""] if p.notes else []) + [
             masterstart.text(p), "",
             "The window itself does not run as root; sudo must work without a password "
-            "here, or you run the commands in a terminal."]))
+            "here, or the commands are run in a terminal."]))
         box.setStandardButtons(QMessageBox.Yes | QMessageBox.No)
         box.setDefaultButton(QMessageBox.No)
         if box.exec_() != QMessageBox.Yes:
@@ -11979,7 +11979,7 @@ class MainWindow(QMainWindow):
                 text += "\n\nWhat depends on the missing slaves:\n" + "\n".join(then[:12])
                 if len(then) > 12:
                     text += "\n... and %d more (the HAL check lists them)" % (len(then) - 12)
-            text += "\n\nUpdate the configuration? (The file is written only when you save.)"
+            text += "\n\nUpdate the configuration? (The file is written only on Save.)"
             if QMessageBox.question(self, TITLE, text,
                                     QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
                 return
@@ -11995,7 +11995,7 @@ class MainWindow(QMainWindow):
                 self, TITLE, "Replace slave %d's process data, pins, DC and settings with a new "
                 "proposal from the bus? Its name, and the pin names of objects it still maps, are "
                 "kept; other changes made to it are lost "
-                "(until you save, the file is not changed)." % pos,
+                "(until Save, the file is not changed)." % pos,
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             self.refresh(keep_page=True)     # the PDO assignment box back to the one in use
             return
@@ -12184,7 +12184,7 @@ class MainWindow(QMainWindow):
                 "this configuration (as edited, saved or not) in halrun with a servo thread of %s, "
                 "and takes the slaves to OP. LinuxCNC must not run.\n\nOutputs of I/O slaves can "
                 "then be set: make sure nothing wired to them can do harm. CiA 402 drives stay "
-                "disabled until you write limits to one and hold a button."
+                "disabled until limits are written to one and a button is held."
                 % period_text(self.session.period or 1000000),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             return
@@ -12325,7 +12325,7 @@ class MainWindow(QMainWindow):
             return
         self.external = handover
         self.external_timer.start(250)
-        self.set_messages([(GREY, "", ["%s is starting; it runs the bus until you close it."
+        self.set_messages([(GREY, "", ["%s is starting; it runs the bus until it is closed."
                                        % handover.tuner.name])])
 
     def end_external(self):
@@ -12906,7 +12906,7 @@ class MainWindow(QMainWindow):
         self.news_mark.setStyleSheet("color: %s; font-size: 14px;" % (RED if errors else AMBER).name())
         parts = (["%d error%s" % (errors, "s" if errors != 1 else "")] if errors else []) + \
                 (["%d warning%s" % (warnings, "s" if warnings != 1 else "")] if warnings else [])
-        tip = "New since you last looked: %s from the master or the event log%s.\n" \
+        tip = "New since last looked at: %s from the master or the event log%s.\n" \
               "Bus, the master, Diagnose: the event log card shows them in bold." % (
                   " and ".join(parts), ", the first:\n" + first if first else "")
         bar.setTabToolTip(i, tip)

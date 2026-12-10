@@ -166,7 +166,7 @@ def check(ini_path, cfg):
         if os.path.exists(path) and edited(integrate.read_text(path)):
             out.append(Finding("warn", name, 0, "was changed by hand since EtherCAT Setup wrote "
                                "it; writing again replaces it: move the change into a HAL file "
-                               "of your own"))
+                               "of the machine's own"))
 
     def known(p):
         return have.get(p) or integrate.known_pin(p)
@@ -179,7 +179,7 @@ def check(ini_path, cfg):
             close = suggest(pin, have)
             out.append(Finding("error", first.file, first.line,
                                "%s is not a pin of the configuration%s" % (
-                                   pin, "; did you mean %s?" % close if close else
+                                   pin, "; the nearest pin is %s" % close if close else
                                    " (renamed or removed?)")))
             continue
         on = sorted({u.signal for u in us if u.signal})

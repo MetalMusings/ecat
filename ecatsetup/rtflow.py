@@ -211,7 +211,7 @@ def write_undo_script(log, path=None):
     live = [c for c in log.changes if c.in_force]
     lines = ["#!/bin/sh",
              "# Takes back the real-time check's changes that are still in force, newest first.",
-             "# Written by EtherCAT Setup %s. Read it before you run it: sudo sh %s"
+             "# Written by EtherCAT Setup %s. Read it before running it: sudo sh %s"
              % (time.strftime("%Y-%m-%d %H:%M"), path),
              "# Run-time changes are gone after a restart anyway; this is for the running system.",
              "set -x"]

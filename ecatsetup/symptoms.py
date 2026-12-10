@@ -68,14 +68,14 @@ FLOW = [
     ("Save a report now (Save report...).",
      "It holds the event log of this run and the one before, which is what happened while "
      "nobody looked. Only this run and the one before are kept: each start of LinuxCNC "
-     "drops the older of the two, so save the report before you restart."),
+     "drops the older of the two, so save the report before restarting."),
     ("If the fault is still there or can be repeated, keep LinuxCNC running and press Watch "
      "LinuxCNC (read only).",
      "It shows the ecat pins live, the sync state and each drive's state and status word, and "
      "changes nothing. Repeat what went wrong and watch which value changes first."),
     ("Look the symptom up below, and save a second report afterwards.",
-     "The event log then also holds what you did while watching. Post the report with a few "
-     "words on what you saw in LinuxCNC; look it through first, it holds paths from your "
+     "The event log then also holds what was done while watching. Post the report with a few "
+     "words on what LinuxCNC showed; look it through first, it holds paths from this "
      "computer."),
 ]
 

@@ -115,7 +115,7 @@ class TestCheck(Folder):
                                   "net f joint.0.amp-fault-in => io.out-1\n")
         found = self.check()
         texts = [t for _, _, _, t in found]
-        self.assertIn("io.out1 is not a pin of the configuration; did you mean io.out-1?", texts)
+        self.assertIn("io.out1 is not a pin of the configuration; the nearest pin is io.out-1", texts)
         self.assertIn("x.pos-fb is on two signals, b and c; HAL refuses the second", texts)
         self.assertIn("setp of x.pos-fb, which is on signal b; HAL refuses to set a connected pin",
                       texts)
@@ -125,7 +125,7 @@ class TestCheck(Folder):
         self.assertIn("io.out-1 is on two signals, d and f; HAL refuses the second", texts)
         self.assertTrue(any(t.startswith("io.out-9 is not a pin") for t in texts))
         self.assertIn(("error", "machine.hal", 1, texts[texts.index(
-            "io.out1 is not a pin of the configuration; did you mean io.out-1?")]), found)
+            "io.out1 is not a pin of the configuration; the nearest pin is io.out-1")]), found)
 
     def test_unlinkp_and_delsig(self):
         # as LinuxCNC's axis_manualtoolchange.hal: unlink, then connect anew
@@ -196,8 +196,8 @@ class TestCheck(Folder):
         self.assertEqual(self.check(c), [])
         c["slaves"][1]["name"] = "lcec.0.board"
         texts = [t for _, _, _, t in self.check(c)]
-        self.assertEqual(texts, ["lcec.0.io.out-1 is not a pin of the configuration; did you "
-                                 "mean lcec.0.board.out-1?"])
+        self.assertEqual(texts, ["lcec.0.io.out-1 is not a pin of the configuration; the nearest "
+                                 "pin is lcec.0.board.out-1"])
 
 
 class TestHandEdits(Folder):
@@ -336,7 +336,7 @@ class TestWindow(Folder):
         page.refresh()
         self.assertEqual(page.check_table.rowCount(), 1)
         self.assertEqual(page.check_table.item(0, 1).text(), "machine.hal:1")
-        self.assertIn("did you mean io.out-1", page.check_table.item(0, 2).text())
+        self.assertIn("the nearest pin is io.out-1", page.check_table.item(0, 2).text())
         page.check_at_start.setChecked(True)
         self.assertIs(s.cfg["linuxcnc"]["check-hal-at-start"], True)
         page.check_at_start.setChecked(False)

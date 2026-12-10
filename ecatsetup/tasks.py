@@ -6,7 +6,7 @@ for the Help tab at a helpdocs.TOPICS key."""
 # (title, when, [(step, target or None, button text)])
 TASKS = [
     ("A new machine, from a simulated configuration",
-     "You copied a LinuxCNC sim configuration into configs/ and want its axes on real drives.",
+     "A LinuxCNC sim configuration copied into configs/, its axes to go on real drives.",
      [("Read the bus: the slaves and what they can do.", "scan", "Read the bus"),
       ("Check the slaves' names, modes and pins.", "bus", "Bus"),
       ("Choose the INI file, connect each joint to a drive, and write: the simulation is "
@@ -24,21 +24,21 @@ TASKS = [
        "hal", "LinuxCNC"),
       ("Try the I/O and the drives on the workbench before LinuxCNC.", "test", "Run")]),
     ("Changing a configuration that runs",
-     "You edited HAL files, or the bus changed (a slave added, moved or replaced).",
+     "HAL files edited, or the bus changed (a slave added, moved or replaced).",
      [("Open the machine's ethercat.yaml.", "open", "Open..."),
       ("See what changed on the bus and what depends on it.", "update", "Update the file from the bus"),
-      ("Check your HAL files against the configuration.", "hal", "LinuxCNC"),
+      ("Check the machine's HAL files against the configuration.", "hal", "LinuxCNC"),
       ("Write the files again; edits by hand are noticed first.", "hal", "LinuxCNC")]),
     ("Bringing up a new slave",
-     "A device you have not used with ecat before.",
-     [("Give it ESI files if you have them: they add PDO sets, DC modes and names.", "esi",
+     "A device not used with ecat before.",
+     [("Give it ESI files where there are some: they add PDO sets, DC modes and names.", "esi",
        "Choose ESI files..."),
       ("Read the bus, and look at where the proposal comes from.", "scan", "Read the bus"),
       ("Check its process data, pins, sync and settings; for a drive the card Bringing it up "
        "says what is known, what is missing and what shows only on the workbench.", "bus", "Bus"),
       ("Run it on the workbench.", "test", "Run"),
       ("Watch the synchronisation and the slaves' state.", "live", "Run"),
-      ("Keep what you chose and learnt in its device file (Save as device file..., Notes).", "bus", "Bus"),
+      ("Keep the choices and findings in its device file (Save as device file..., Notes).", "bus", "Bus"),
       ("If it does not work, save a capture of the bus for the developer: the device as the "
        "program sees it.", "status", "Diagnose")]),
     ("Using a slave by hand",
@@ -54,11 +54,11 @@ TASKS = [
       ("Start the workbench: check the switches on the Switches card, then hold Home (hold) on "
        "the Move card, with the emergency stop within reach.", "test", "Run"),
       ("Write into LinuxCNC; put the homing card's INI lines into the joint's section and its "
-       "HAL lines (the guard) into your own HAL file.", "hal", "LinuxCNC"),
+       "HAL lines (the guard) into one of the machine's own HAL files.", "hal", "LinuxCNC"),
       ("Home in LinuxCNC and measure HOME_OFFSET: the guide's step 7.", "help:guide:homing",
        "The guide")]),
     ("Tuning a servo drive",
-     "A CSP drive lags or overshoots, or you want FERROR right: measure what its following "
+     "A CSP drive lags or overshoots, or FERROR is to be set right: measure what its following "
      "error is made of and change one thing at a time, with no LinuxCNC.",
      [("Open the machine's ethercat.yaml.", "open", "Open..."),
       ("Have the drive's own following error (0x60F4) and torque (0x6077) in its process data "
@@ -78,8 +78,8 @@ TASKS = [
       ("Read the computer and measure twice the same way: beside LinuxCNC while the machine is "
        "used, or the threads alone with load.", "timing", "Computer"),
       ("Read the findings; in Improve mode try one run-time change, measure again, keep or undo "
-       "it. Kernel parameters and the BIOS are for you to do.", "timing", "Computer"),
-      ("Save the report: what you saw, did and got.", "timing", "Computer")]),
+       "it. Kernel parameters and the BIOS are changed by hand.", "timing", "Computer"),
+      ("Save the report: what was seen, done and got.", "timing", "Computer")]),
     ("When something goes wrong in a running machine",
      "Something unexpected happens and a slave may be the cause.",
      [("A red or amber dot on the Bus tab (Diagnose): open it; what is new is in bold in the event "
