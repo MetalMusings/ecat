@@ -12118,9 +12118,7 @@ class MainWindow(QMainWindow):
     def start_test(self):
         if self.session.cfg is None or self.test is not None:
             return
-        if self.external is not None:
-            QMessageBox.information(self, TITLE, "%s runs the bus: close it first."
-                                    % self.external.tuner.name)
+        if self.external is not None and not self.end_external():
             return
         errors = config.check(self.session.cfg)
         if errors:
@@ -12276,6 +12274,25 @@ class MainWindow(QMainWindow):
         self.set_messages([(GREY, "", ["%s is starting; it runs the bus until you close it."
                                        % handover.tuner.name])])
 
+    def end_external(self):
+        """Ask to end the tuning program that runs the bus (its page may be a
+        browser tab, closed without ending it). True when it has ended."""
+        h = self.external
+        why = h.busy()
+        if why:
+            QMessageBox.information(self, TITLE, "%s: finish there first, then try again." % why)
+            return False
+        if QMessageBox.question(
+                self, TITLE, "%s still runs the bus (closing its page in the browser does not end "
+                "it). End it and give the bus back?" % h.tuner.name,
+                QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
+            return False
+        h.close()
+        # the workbench takes the bus next: the free master is not started again
+        self.external_timer.stop()
+        self.external = None
+        return True
+
     def step_external(self):
         h = self.external
         if h is None:
@@ -12284,7 +12301,8 @@ class MainWindow(QMainWindow):
         was = h.state
         state = h.step()
         if state == "running" and was == "starting":
-            lines = ["%s runs the bus, with %s as its axis. Close it to give the bus back."
+            lines = ["%s runs the bus, with %s as its axis. Close it to give the bus back; if its "
+                     "page is in the browser, Start the workbench here ends it."
                      % (h.tuner.name, h.machine["axes"][0]["name"])]
             lines += ["%s: %s" % (h.tuner.name, w) for w in h.warnings]
             self.set_messages([(GREY, "", lines)])

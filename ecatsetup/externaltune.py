@@ -214,6 +214,32 @@ class Handover:
         self.state, self.error = "failed", why
         return self.state
 
+    def busy(self):
+        """Why the program should not be ended now (an axis armed or enabled,
+        a tuning running), or None. Asked before close()."""
+        try:
+            st = self._request("GET", "/api/status") or {}
+        except (urllib.error.URLError, OSError, ValueError):
+            return None         # not answering: nothing it does can be spoiled
+        if (st.get("tune") or {}).get("running"):
+            return "%s is tuning" % self.tuner.name
+        moving = [a.get("name") for a in st.get("axes") or [] if a.get("armed") or a.get("enabled")]
+        if moving:
+            return "%s has %s armed" % (self.tuner.name, ", ".join(str(n) for n in moving))
+        return None
+
+    def close(self):
+        """Give the bus back: the program leaves the bus, then it is ended.
+        Without its own window (no pywebview) its page is in the browser, and
+        closing the page leaves the program running; this ends it."""
+        if self.proc is None or self.proc.poll() is not None:
+            return
+        try:
+            self._request("POST", "/api/disconnect", {})
+        except (urllib.error.URLError, OSError, ValueError):
+            pass
+        self.stop()
+
     def stop(self):
         """End the program (the window closes while it runs)."""
         if self.proc is not None and self.proc.poll() is None:

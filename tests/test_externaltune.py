@@ -319,6 +319,9 @@ class TestWindow(unittest.TestCase):
             def step(self):
                 self.state = self.states.pop(0)
                 return self.state
+
+            def busy(self):
+                return None
         stopped, back = [], []
 
         def stop_test(then=None):
@@ -346,12 +349,11 @@ class TestWindow(unittest.TestCase):
         # starts one: a real workbench would take the bus)
         def no_work(*a, **k):
             raise AssertionError("the workbench was started")
-        with mock.patch.object(gui.QMessageBox, "information") as info, \
-                mock.patch.object(gui.QMessageBox, "warning", no_work), \
+        with mock.patch.object(gui.QMessageBox, "warning", no_work), \
                 mock.patch.object(w, "run", no_work), \
-                mock.patch.object(gui.testmode, "TestRun", no_work):
+                mock.patch.object(gui.testmode, "TestRun", no_work), \
+                mock.patch.object(w, "end_external", lambda: False):
             w.start_test()
-        self.assertIn("close it first", info.call_args[0][2])
         self.assertIsNone(w.test)
         w.step_external()
         w.step_external()
@@ -389,6 +391,71 @@ class TestWindow(unittest.TestCase):
             w.test = Run()
             w.stop_test(False)
             self.assertEqual(calls, ["disable", "stop", "master"])
+
+    def test_ending_a_program_whose_page_was_closed(self):
+        # its page in the browser closed, its server still holds the bus (2026-12-10)
+        w = self.window()
+        closed = []
+
+        class H:
+            tuner = TUNER
+            why = None
+
+            def busy(self):
+                return self.why
+
+            def close(self):
+                closed.append(True)
+        h = H()
+        w.external = h
+        w.external_timer.start(250)
+        answers = []
+        with mock.patch.object(gui.QMessageBox, "information") as info, \
+                mock.patch.object(gui.QMessageBox, "question",
+                                  lambda *a: answers.pop(0)), \
+                mock.patch.object(w, "master_back", lambda: closed.append("master")):
+            h.why = "DJR A6 Autotune is tuning"
+            self.assertFalse(w.end_external())
+            self.assertIn("is tuning", info.call_args[0][2])
+            h.why = None
+            answers[:] = [gui.QMessageBox.Cancel, gui.QMessageBox.Yes]
+            self.assertFalse(w.end_external())
+            self.assertEqual(closed, [])
+            self.assertIs(w.external, h)
+            self.assertTrue(w.end_external())
+        # ended, and the workbench takes the bus: no free master in between
+        self.assertEqual(closed, [True])
+        self.assertIsNone(w.external)
+        self.assertFalse(w.external_timer.isActive())
+
+
+class TestClose(unittest.TestCase):
+    def test_busy_and_close(self):
+        answers = []
+        calls = []
+
+        def urlopen(req, timeout=None):
+            calls.append((req.get_method(), req.full_url.rsplit("/", 1)[-1]))
+            a = answers.pop(0)
+            if isinstance(a, Exception):
+                raise a
+            return FakeResponse(a)
+        proc = FakeProc()
+        h = externaltune.Handover(TUNER, "/x/p", {}, popen=lambda *a, **k: proc, urlopen=urlopen,
+                                  hal_running=lambda: False, master_running=lambda: False)
+        h.start()
+        answers[:] = [{"tune": {"running": True}, "axes": []},
+                      {"tune": {"running": False}, "axes": [{"name": "X", "armed": True}]},
+                      {"tune": {"running": False}, "axes": [{"name": "X", "armed": False}]},
+                      urllib.error.URLError("gone")]
+        self.assertIn("is tuning", h.busy())
+        self.assertIn("X armed", h.busy())
+        self.assertIsNone(h.busy())
+        self.assertIsNone(h.busy())             # not answering
+        answers[:] = [{"connected": False}]
+        h.close()
+        self.assertEqual(calls[-1], ("POST", "disconnect"))
+        self.assertTrue(proc.terminated)
 
 
 if __name__ == "__main__":
