@@ -15,7 +15,8 @@ kept first in TRIALS_FILE, and measuring again: response.compare() says what
 changed. One that helps is kept as a setting of the slave (keep), which ecat
 writes at every start; one that does not is put back (undo). Values still
 being tried are put back when the test stops, and offered back after a
-crash (undo_all). Nothing is stored in the drive's EEPROM.
+crash (undo_all). ecat does not ask the drive to store anything in its
+EEPROM; a drive may store every SDO write by itself (the A6-EC does).
 """
 
 import json

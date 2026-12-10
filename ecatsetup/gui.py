@@ -45,7 +45,7 @@ from PyQt5.QtWidgets import (QLayout,
     QProxyStyle, QSizePolicy, QSpinBox, QStackedWidget, QStyle, QStyledItemDelegate, QTabBar, QTableWidget,
     QTableWidgetItem, QToolButton, QVBoxLayout, QWidget, QCompleter, QShortcut)
 
-from . import (busowner, config, dcinfo, helpdocs, diagnose, drivetest, esi, events, explain, fromlcec, guidance, halcheck, halpins, pdoedit, pdoreq,
+from . import (busowner, config, dcinfo, externaltune, helpdocs, diagnose, drivetest, esi, events, explain, fromlcec, guidance, halcheck, halpins, pdoedit, pdoreq,
                homing,
                integrate, lcnc_env, masterlog, masterstart, measured,
                netif, pindocs, propose, quirks, response, sdowatch, settings, switches, symptoms, tasks, testmode, tool,
@@ -6791,6 +6791,10 @@ class ResponseCard(Card):
                              "the notes on the device say of one shows with it. Nothing is written.")
         self.look.clicked.connect(self.look_for_settings)
         row.addWidget(self.look)
+        # a tuning program made for this drive (externaltune.py)
+        self.external = QPushButton()
+        self.external.clicked.connect(lambda: self.external_tune())
+        row.addWidget(self.external)
         row.addStretch(1)
         self.add(row)
         # trying the chosen one: written in RAM, the drive's own value kept;
@@ -6886,6 +6890,58 @@ class ResponseCard(Card):
         self.objects.setText(text)
         self.add_button.setVisible(bool(missing))
         self.show_feedforward(slave, dt)
+        self.show_external(slave)
+
+    # -- a tuning program made for the drive
+
+    def show_external(self, slave):
+        tuner = externaltune.tuner_for(slave)
+        self.external.setVisible(tuner is not None)
+        if tuner is None:
+            return
+        program = externaltune.find_program(tuner)
+        self.external.setEnabled(program is not None)
+        if program:
+            self.external.setText("Tune with %s..." % tuner.name)
+            self.external.setToolTip("%s is made for this drive: the workbench stops, it runs the bus "
+                                     "in its own window with this drive as its axis, and the "
+                                     "free master comes back when you close it" % tuner.name)
+        else:
+            self.external.setText("%s: not installed" % tuner.name)
+            self.external.setToolTip("A tuning program made for this drive, not found here "
+                                     "(%s on the PATH): %s" % (tuner.command, tuner.url))
+
+    def external_tune(self):
+        dt = self.drive()
+        if dt is None or (self.measurement is not None and self.measurement.active):
+            return
+        tuner = externaltune.tuner_for(dt.slave)
+        program = externaltune.find_program(tuner) if tuner else None
+        if program is None:
+            return
+        session = self.win.session
+        ini = response.ini_values(session.ini_path, session.cfg, dt.name)
+        machine = externaltune.setup(session.cfg, dt.slave, dt.settings, ini, session.period,
+                                     dt.axis)
+        a = machine["axes"][0]
+        text = ("Tune %s with %s?\n\nThe workbench stops first (the drive's own limits are "
+                "written back). Then %s starts in its own window and runs the bus, with this drive "
+                "as axis %s: %g counts per mm, up to %g mm either way from where it stands, at "
+                "most %g mm/s and %g mm/s². Tune there and close it; the free master then starts "
+                "again, and the workbench can measure the drive once more.\n\n%s keeps what it "
+                "tunes in the drive (its EEPROM), not in this configuration."
+                % (dt.name, tuner.name, tuner.name, a["name"], a["counts_per_unit"],
+                   a["travel_pos"], a["max_vel"], a["max_accel"], tuner.name))
+        clash = externaltune.conflicts(dt.slave, tuner)
+        if clash:
+            text += ("\n\nThe configuration sets objects it tunes, at every start, over what it "
+                     "stores: %s. Remove them from the slave's Settings to keep its tuning."
+                     % ", ".join(clash))
+        if QMessageBox.question(self, TITLE, text, QMessageBox.Yes | QMessageBox.Cancel) \
+                != QMessageBox.Yes:
+            return
+        handover = externaltune.Handover(tuner, program, machine)
+        self.win.stop_test(then=lambda: self.win.start_external(handover))
 
     # -- LinuxCNC's feedforward
 
@@ -7099,8 +7155,8 @@ class ResponseCard(Card):
             cl.setContentsMargins(0, 0, 0, 0)
             keep = QPushButton("Keep as setting")
             keep.setToolTip("Adds it to the slave's Settings in the configuration (written at "
-                            "every start); save the file to keep it. Nothing is stored in the "
-                            "drive's EEPROM.")
+                            "every start); save the file to keep it. ecat does not ask the drive "
+                            "to store it in its EEPROM (some drives store every write themselves).")
             keep.clicked.connect(lambda _c=False, x=e: self.keep_trial(x))
             back = QPushButton("Undo")
             back.setToolTip("Writes the drive's own value back")
@@ -11073,6 +11129,9 @@ class MainWindow(QMainWindow):
         self.master_just_started = False    # a failed read after a start is not offered again
         self.restore_offered = False        # left drive values offered once a master answers
         self.test_timer = QTimer(self)
+        self.external = None    # an externaltune.Handover while a tuning program runs the bus
+        self.external_timer = QTimer(self)
+        self.external_timer.timeout.connect(self.step_external)
         self.test_timer.setInterval(200)
         self.test_timer.timeout.connect(self.poll_test)
         self.pending_timer = QTimer(self)
@@ -12059,6 +12118,10 @@ class MainWindow(QMainWindow):
     def start_test(self):
         if self.session.cfg is None or self.test is not None:
             return
+        if self.external is not None:
+            QMessageBox.information(self, TITLE, "%s runs the bus: close it first."
+                                    % self.external.tuner.name)
+            return
         errors = config.check(self.session.cfg)
         if errors:
             self.check()
@@ -12149,7 +12212,9 @@ class MainWindow(QMainWindow):
         elif choice == "stop":
             self.stop_test()
 
-    def stop_test(self):
+    def stop_test(self, then=None):
+        """Stop the workbench; then(), if given, runs once it has stopped, in
+        place of starting the free master again."""
         if self.test is None:
             return
         self.test_timer.stop()
@@ -12185,11 +12250,51 @@ class MainWindow(QMainWindow):
                 self.refresh()
                 return
             self.set_messages([(GREY, "", ["The workbench stopped."])])
+            if then is not None:
+                then()
+                return
             try:
                 tool.master_mac()
             except tool.ToolError:
                 self.master_back()
         self.run("Stopping the workbench...", work, stopped)
+
+    # -- a tuning program that runs the bus itself (externaltune.py)
+
+    def start_external(self, handover):
+        try:
+            handover.start()
+        except (testmode.TestError, OSError) as e:
+            QMessageBox.warning(self, TITLE, "%s was not started:\n%s" % (handover.tuner.name, e))
+            self.master_back()
+            return
+        self.external = handover
+        self.external_timer.start(250)
+        self.set_messages([(GREY, "", ["%s is starting; it runs the bus until you close it."
+                                       % handover.tuner.name])])
+
+    def step_external(self):
+        h = self.external
+        if h is None:
+            self.external_timer.stop()
+            return
+        was = h.state
+        state = h.step()
+        if state == "running" and was == "starting":
+            lines = ["%s runs the bus, with %s as its axis. Close it to give the bus back."
+                     % (h.tuner.name, h.machine["axes"][0]["name"])]
+            lines += ["%s: %s" % (h.tuner.name, w) for w in h.warnings]
+            self.set_messages([(GREY, "", lines)])
+        if state not in ("ended", "failed"):
+            return
+        self.external_timer.stop()
+        self.external = None
+        if state == "failed":
+            QMessageBox.warning(self, TITLE, h.error)
+        else:
+            self.set_messages([(GREY, "", ["%s was closed. Start the workbench again to measure "
+                                           "the drive." % h.tuner.name])])
+        self.master_back()
 
     def set_pin(self, pin, value):
         if self.test is None:

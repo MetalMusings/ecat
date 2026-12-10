@@ -1684,9 +1684,10 @@ The first lines say where most of the error comes from. What to do:
   and how much the lag, the error and the stops moved.
 - *Keep as setting* when it helped: the value goes into the slave's
   Settings in the configuration, which ecat writes at every start (save
-  the file). *Undo* puts the drive's own value back. Nothing is stored in
-  the drive's EEPROM; what is still being tried is put back when the workbench
-  stops.
+  the file). *Undo* puts the drive's own value back. ecat does not ask the
+  drive to store anything in its EEPROM, but some drives store every SDO write
+  by themselves (the StepperOnline A6-EC does: its notes say how to stop
+  it); what is still being tried is put back when the workbench stops.
 
 ##### Feedforward from LinuxCNC
 
@@ -1848,7 +1849,9 @@ first part of tuning, the measuring.
   cent. Try one setting at a time.
 - **Keep as setting** adds the value to the slave's Settings in the
   configuration (save the file), which ecat writes at every start; the
-  drive keeps it in RAM meanwhile. Nothing is stored in the drive's EEPROM.
+  drive keeps it in RAM meanwhile. ecat does not ask the drive to store it
+  in its EEPROM; a drive that stores every SDO write by itself (the
+  StepperOnline A6-EC) keeps it there too.
   **Undo** writes the drive's own value back. Values still being tried are
   written back when the workbench stops or the window closes, and offered back
   at the next start if the program ended without that.
@@ -1864,6 +1867,25 @@ first part of tuning, the measuring.
   speed lasted less than five times the lag; use a longer distance or a
   lower velocity then. A test near the joint's `MAX_VELOCITY` gives the
   best `FERROR`.
+- **Tune with a program made for the drive**: for a drive that has a
+  tuning program of its own, the card offers it (*Tune with DJR A6
+  Autotune...* for the StepperOnline A6-EC, when
+  [DJR A6 Autotune](https://github.com/jayem1427/djr_a6_autotune) is
+  installed: `djr_a6_autotune` on the PATH or in its own venv,
+  `~/djr_a6_autotune-venv`; *not installed* otherwise). Such a program is its
+  own EtherCAT master, so the workbench stops first and the program runs the
+  bus until you close it. It starts in its own window with this drive as its
+  one axis: the slave position, the workbench's scale and travel (either way
+  from where the drive stands), the joint's `MAX_VELOCITY`,
+  `MAX_ACCELERATION` and `FERROR` from the INI file (else the workbench's),
+  and the servo period. Tune there and close it; the free master then starts
+  again, and the workbench can measure the drive once more to see what the
+  tuning did. The program keeps what it tunes in the drive (its EEPROM), not
+  in the configuration; settings in the configuration of the objects it tunes
+  (for the A6-EC `0x2000:05`-`07` and `0x2001`) are named before it starts,
+  since ecat writes them at every start, over the tuned values. The program
+  is run as it is installed; nothing of it is changed. Tried with a simulated
+  A6-EC only (a test card), not yet with a real drive.
 - **The samples** are kept in `~/.local/state/ecatsetup/responses/`
   (`<drive>-<date>-<time>.samples`, text with a header line); `ecatsetup
   --response FILE [--ini <machine>.ini]` shows the result again.

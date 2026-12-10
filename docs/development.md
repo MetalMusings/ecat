@@ -2007,6 +2007,67 @@ pll-err -4 ns, the drive model's results as before. With every slave used
 (`bus5-serial.yaml`, X with `dc:` at 0): slave 0 as before. Not tried on
 turner (its clock would move to the ECT60 at position 4).
 
+## An external tuning program: DJR A6 Autotune (2026-12-10)
+
+[DJR A6 Autotune](https://github.com/jayem1427/djr_a6_autotune) (GPL-3) tunes
+the StepperOnline A6-EC by itself: its own EtherCAT master (SOEM), CSP at 1 kHz
+with DC, a ladder of gain steps scored on the drive's own following error
+(`0x60F4`), the result stored in the drive's EEPROM. ecat's own tuning stays
+general for every drive (the Response card); a program made for one drive is a
+welcome complement (the user, 2026-12-10). `ecatsetup/externaltune.py` hands
+the bus over to it from the Response card:
+
+- `TUNERS`: the programs, by drive identity (vendor, product), with the
+  objects they tune and where they are often installed. Data, not a quirk
+  key: quirk files are notes since 2026-11-28.
+- `setup()`: the program's `MachineSetup` (its `PUT /api/setup` JSON) for the
+  one drive: slave position, scale, travel, the joint's `MAX_VELOCITY`,
+  `MAX_ACCELERATION`, `FERROR` (INI first, else the workbench's), interface,
+  servo period.
+- `Handover`: refuses while a HAL session or the free master holds the card;
+  starts `<program> serve`, waits for `/api/status`, puts the setup, waits
+  until the program is closed. The window stops the workbench first
+  (`stop_test(then=...)`) and starts the free master again afterwards
+  (`master_back`).
+- `conflicts()`: the slave's settings of objects the program tunes, named
+  before it starts (ecat would write them over the tuning at every start).
+
+Nothing of the program is changed. What it needs that ecat does not set up:
+`cap_net_raw,cap_net_admin` on a copied interpreter in its own venv (its
+docs/PERMISSIONS.md), and real-time priority (`cap_sys_nice`, or an `rtprio`
+limit): without it, on the plasma bus here, the two ECT60s that were not in
+its setup left OP with AL 0x001A (synchronisation error) within seconds;
+with it the run was clean. Its venv must not be on a `nosuid` mount (`/tmp`
+here), or the capabilities are ignored.
+
+**The chain tried on a simulated A6-EC** (the EaserCAT 3000 as slave 4 with
+an A6 personality: the A6's dictionary from its ESI file, its gains driving
+a servo model with a two-mass load, delay and encoder noise, its stiffness
+level rules and EEPROM storing; local firmware, not published), ECT60s 0-2
+and the EaserCAT 7000 unused. The Response card's measurement (8 mm at
+50 mm/s, 1000 mm/s^2, twice back and forth), then the program (conservative
+profile, headless `tune`), then the card again:
+
+| | factory gains | speed feedforward 100 % by hand | after the program |
+|---|---|---|---|
+| the drive's own following error (0x60F4), peak | 1.22 mm | 0.203 mm | 0.0063 mm |
+| overshoot at the stops | 0 | 0.184 mm | 0.0024 mm |
+| settled within 2 um after | 220 ms | 185 ms | 26 ms |
+| the card's verdict | lag 22 ms: feedforward or a higher gain | overshoot; torque feedforward | follows within the bus's delay: nothing to tune |
+
+The program's own verify: peak 0.0021 mm, rms 0.0006 mm (its move); speed
+gain 25 -> 115.7 Hz, position gain 40 -> 248 rad/s, integral 31.8 -> 3.0 ms,
+torque filter 200 -> 695 Hz, 57 EEPROM writes counted, no ALF1.3. The two
+measurements agree. The values are plausible, not a real servo's: the model
+is calibrated only to ring above about 200 Hz and to rest noise like the
+program's own mill data.
+
+Found on the way and fixed: the workbench's heartbeat and disabling failed
+on a bus with an unused cia402 slave (it listed unused slaves); a
+measurement hung in "moving" when halcmd printed its target rounded (7
+significant digits). The card's model step takes up to 0.6 ms: 1 ms works
+(no stale cycles in OP), 0.5 ms would not.
+
 ## EoE
 
 Use case (the user, 2026-11-15): web pages for a drive's settings through
@@ -2629,6 +2690,7 @@ sends a capture or report (way 1 below), or the device comes here.
 |---|---|---|
 | Feedforward from LinuxCNC (`cia402.feedforward`, 0x60B1 / 0x60B2) on a real drive | unit tests; a simulated drive on the bus (an EaserCAT 3000 acting as a CiA 402 drive), the Response card, LinuxCNC 2.10 | a servo drive with velocity and torque offset in its PDOs, and a setting to use them (StepperOnline A6: C01.13 / C01.16 = 5; Leadshine, Delta and others) |
 | The Response card's *Look for settings* / *Try it* on another drive than the ECT60 | the ECT60 (filter, Kp, Ki) at the machine; dictionary search unit-tested | any other CiA 402 drive, ideally a real servo (A6: the quirk file's `tuning:` is not filled in) |
+| Handing a drive to DJR A6 Autotune (Response card, `externaltune.py`) | unit tests with a stand-in program; the whole chain on a simulated A6-EC (the EaserCAT 3000), see "An external tuning program" | a real StepperOnline A6-EC with a motor, and the program's window run from the card |
 | `cia402.axes`: several axes in one slave | unit tests, objects 0x800 apart | a two-axis drive (ECT60x2, ECR60x2) or an EL72xx with channels |
 | Serial channels (`serial:`, EL6021 / EL6022) on a Beckhoff terminal | the EL6021 protocol emulated by the EaserCAT 3000 over a real wire, 2400-115200 baud, mb2hal | an EL6021 or EL6022 (and, for RS-485, a Modbus device on it) |
 | Home and limit switch inputs set from the homing card (quirk `homing: inputs`) on the A6-EC and the GeRui EC1 | the ECT60 (IN5, normally open) at the plasma cutter; A6 and EC1 data from their manuals, unit-tested | an A6-EC and an EC1 drive with a switch on an input |
