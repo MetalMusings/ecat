@@ -325,7 +325,8 @@ class TestRun:
         self.read_only = read_only_prefixes(cfg)
         self.drives = csp_drives(cfg)
         # the axes' pin prefixes (a slave's name, or its cia402.axes)
-        self.cia402 = [a for s in cfg.get("slaves") or [] for a in config.axes(s)]
+        # (an unused slave has no pins: no enable, no watchdog)
+        self.cia402 = [a for s in used_slaves(cfg) for a in config.axes(s)]
         self.heartbeat = 0
         self.proc = None
         self.dir = None

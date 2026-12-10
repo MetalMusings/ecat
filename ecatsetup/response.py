@@ -370,7 +370,9 @@ class Measurement:
                     at = float(self._pin("%s.out" % self.jog))
                 except (TypeError, ValueError):
                     at = None
-                if at is not None and abs(at - self.targets[self.step_no]) < 1e-9:
+                # halcmd prints a real with 7 significant digits
+                goal = self.targets[self.step_no]
+                if at is not None and abs(at - goal) <= max(1e-9, 1e-6 * abs(goal)):
                     self.state, self.since = "dwell", now
             elif self.state == "dwell" and now - self.since >= self.spec["dwell"]:
                 self.step_no += 1

@@ -652,6 +652,29 @@ class TestMeasurement(unittest.TestCase):
         res = response.analyse(response.Recording.load(m.path))
         self.assertAlmostEqual(res.lag, 0.002, delta=0.0003)
 
+    def test_a_target_halcmd_prints_rounded_is_reached(self):
+        # halcmd prints a real with 7 significant digits: from a start of 8.000499 the
+        # target 16.000499 shows as "16.0005" and was never "reached" (the measurement
+        # hung in "moving"; the A6 sim chain test 2026-12-10)
+        dt = self.prepared()
+        clock = Clock()
+        m = self.measurement(dt, {"distance": 8.0, "repeats": 1, "dwell": 0.5}, clock=clock)
+        dt.start = 8.000499
+        m.start()
+        self.assertAlmostEqual(m.targets[0], 16.000499, places=9)
+        self.set_fake_pin("x.stat-op-enabled", "TRUE")
+        m.step()
+        clock.t += 0.31
+        self.assertEqual(m.step(), "moving")
+        self.set_fake_pin("ecatjog0.out", "16.0004")    # one printed digit short: still moving
+        self.assertEqual(m.step(), "moving")
+        self.set_fake_pin("ecatjog0.out", "16.0005")
+        self.assertEqual(m.step(), "dwell")
+        clock.t += 0.5
+        self.assertEqual(m.step(), "moving")
+        self.set_fake_pin("ecatjog0.out", "8.000499")
+        self.assertEqual(m.step(), "dwell")
+
     def test_released_early(self):
         dt = self.prepared()
         clock = Clock()

@@ -4,6 +4,7 @@ Run with: python3 -m unittest discover -s tests
 """
 
 import json
+import copy
 import os
 import stat
 import subprocess
@@ -393,6 +394,22 @@ class TestTestMode(unittest.TestCase):
         run.tick_watchdogs()
         with open(self.state + ".setp") as f:
             self.assertEqual(f.read().splitlines(), ["x.watchdog 1", "x.watchdog 2"])
+
+    def test_heartbeat_leaves_out_an_unused_drive(self):
+        # an unused cia402 slave has no watchdog pin: ticking it failed every step of the
+        # Response measurement on a bus with unused drives (2026-12-10, the A6 sim on slave 4)
+        c = cfg()
+        c["slaves"].insert(0, copy.deepcopy(c["slaves"][0]))
+        c["slaves"][0].update(position=9, name="spare", unused=True)
+        run = testmode.TestRun(c, 1000000)
+        run.start(timeout=10)
+        self.addCleanup(run.stop)
+        self.assertEqual(run.cia402, ["x"])
+        run.tick_watchdogs()
+        run.disable_drives()
+        with open(self.state + ".setp") as f:
+            lines = f.read().splitlines()
+        self.assertEqual(lines, ["x.watchdog 1", "x.enable FALSE"])
 
     def test_parse_pins(self):
         pins = testmode.parse_pins("ecat real IN 0 lcec.0.E7000.Level-1\n\n")
