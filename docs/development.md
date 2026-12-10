@@ -2068,6 +2068,20 @@ measurement hung in "moving" when halcmd printed its target rounded (7
 significant digits). The card's model step takes up to 0.6 ms: 1 ms works
 (no stale cycles in OP), 0.5 ms would not.
 
+**Tried from the window (2026-12-10).** The button started the program in its
+own window (pywebview with Qt, `--system-site-packages` so the venv uses
+Debian's PyQt5 WebEngine); closing that window ended it and the free master
+came back. A balanced run that started from the already tuned gains failed
+once for a reason worth knowing: the scale had been typed as 100000 counts/mm
+instead of the axis's 838860.8. The program then saw the model's rest noise
+(about 105 counts rms, 0.13 um) as 1.05 um, above its 0.5 um floor for
+judging a move (`min_meaningful_rms`); with no tracking error left that noise
+is white (96 % of the energy above 40 Hz, ring score 1.63), so every baseline
+was called ringing, and its rescue (a notch, then a lower speed gain with the
+position gain kept) made the axis oscillate at 54 Hz. With the right scale
+the run went through (score 6.4 % better). Its moves are slow on purpose (travel check at F9,
+measurements at F90): not a fault.
+
 ## EoE
 
 Use case (the user, 2026-11-15): web pages for a drive's settings through
