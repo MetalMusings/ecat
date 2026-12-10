@@ -1871,8 +1871,9 @@ first part of tuning, the measuring.
   tuning program of its own, the card offers it (*Tune with DJR A6
   Autotune...* for the StepperOnline A6-EC, when
   [DJR A6 Autotune](https://github.com/jayem1427/djr_a6_autotune) is
-  installed: `djr_a6_autotune` on the PATH or in its own venv,
-  `~/djr_a6_autotune-venv`; *not installed* otherwise). Such a program is its
+  installed: `djr_a6_autotune` on the PATH, as its `packaging/install.sh`
+  puts it (`--window` for its own window), or in its own venv,
+  `~/djr_a6_autotune-venv`; without the program there is no button). Such a program is its
   own EtherCAT master, so the workbench stops first and the program runs the
   bus until you close it (without pywebview its page opens in the browser,
   and closing the page does not end it: *Start the workbench* then offers to

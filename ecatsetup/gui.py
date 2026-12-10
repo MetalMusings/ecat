@@ -6895,21 +6895,15 @@ class ResponseCard(Card):
     # -- a tuning program made for the drive
 
     def show_external(self, slave):
+        # only when the program is installed here: no button for one that is not
         tuner = externaltune.tuner_for(slave)
-        self.external.setVisible(tuner is not None)
-        if tuner is None:
-            return
-        program = externaltune.find_program(tuner)
-        self.external.setEnabled(program is not None)
+        program = externaltune.find_program(tuner) if tuner else None
+        self.external.setVisible(program is not None)
         if program:
             self.external.setText("Tune with %s..." % tuner.name)
             self.external.setToolTip("%s is made for this drive: the workbench stops, it runs the bus "
                                      "in its own window with this drive as its axis, and the "
                                      "free master comes back when you close it" % tuner.name)
-        else:
-            self.external.setText("%s: not installed" % tuner.name)
-            self.external.setToolTip("A tuning program made for this drive, not found here "
-                                     "(%s on the PATH): %s" % (tuner.command, tuner.url))
 
     def external_tune(self):
         dt = self.drive()

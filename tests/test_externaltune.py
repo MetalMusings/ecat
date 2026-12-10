@@ -283,9 +283,10 @@ class TestWindow(unittest.TestCase):
         self.assertEqual(card.external.text(), "Tune with DJR A6 Autotune...")
         with mock.patch.object(externaltune, "find_program", lambda t: None):
             card.show_external(A6)
-        self.assertFalse(card.external.isEnabled())
-        self.assertIn("not installed", card.external.text())
-        self.assertIn(TUNER.url, card.external.toolTip())
+        self.assertTrue(card.external.isHidden())  # not installed: no button
+        with mock.patch.object(externaltune, "find_program", lambda t: "/x/djr_a6_autotune"):
+            card.show_external(A6)
+        self.assertFalse(card.external.isHidden())
         card.show_external(ECT60)
         self.assertTrue(card.external.isHidden())
 
