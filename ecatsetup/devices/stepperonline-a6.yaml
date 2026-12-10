@@ -10,3 +10,32 @@ notes: |
   positive limit, 7 negative limit, 0 none; factory DI1 6, DI2 7, DI3 5), the logic
   at 2, 6, 10, 14, 18 (0 active low, 1 active high; factory 0). Two inputs with one
   function is error Er82.0. From the manual; not tried on a drive.
+
+  Tuning (manual 7.3-7.6 and the C01 list; parameter Cxx.yy is object 0x20xx
+  subindex yy+1). 0x2000:05 (C00.04) is the gain mode: 0 manual, 1 standard
+  (factory), 2 positioning; in 1 and 2 the drive sets the loop gains itself from the
+  stiffness level 0x2000:06 (C00.05, 1-31, factory 12), so gains set by hand hold
+  only with 0x2000:05 = 0. 0x2000:07 (C00.06) is the load inertia ratio (%, factory
+  100). 0x2001:01 is the position loop gain (0.1 rad/s, factory 400), 0x2001:02 the
+  speed loop gain (0.1 Hz, factory 250), 0x2001:03 the speed integral time (0.01 ms,
+  factory 3184), 0x2001:04 the torque filter cutoff (Hz, factory 200); 0x2001:09-0C
+  are the second gain set. 0x2001:14 (C01.13) is the speed feedforward source (0
+  none, factory; 1 from the position command; 5 from 0x60B1 in CSP), 0x2001:15 its
+  gain (0.1 %, factory 0) and 0x2001:16 its filter (Hz, factory 318); 0x2001:17-19
+  are the same for the torque feedforward. 0x2001:1C (C01.1B) is the PDFF
+  coefficient (0.1 %, 1000 = PI, less damps overshoot). 0x2001:41-4F are notches 1
+  to 5 (frequency in Hz, 8000 = off; width; depth). The adaptive notch 0x2001:31
+  (C01.30) uses notches 3 and 4, so a notch set by hand belongs in 1 or 2.
+
+  The stiffness levels, measured by DJR A6 Autotune
+  (https://github.com/jayem1427/djr_a6_autotune, docs/RIGIDITY.md, firmware
+  AS715N_sAxis_V0.10): position gain 1.6 x the speed gain in Hz, integral time 5 / (2 pi x speed gain), torque filter
+  8 x the speed gain (at most 3200 Hz); level 12 is 25 Hz, 15 is 40 Hz, 18 is 75 Hz,
+  20 is 115 Hz. Its tuned X axis ended at 150 Hz, 360 rad/s, 3 ms with the speed
+  feedforward at 100 %.
+
+  Every SDO write is stored in the drive's EEPROM while 0x2013:11 (C13.10, EtherCAT
+  parameter storage) is 1, the factory value, and writing too often gives alarm
+  ALF1.3. A value tried on the Response card is then not only in RAM, and a
+  setting written at every start is stored at every start. 0x2013:11 = 0 stops the
+  storing (from the manual; not tried on a drive).
