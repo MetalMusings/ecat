@@ -2141,6 +2141,35 @@ HAL files, so that the slaves' pins exist for them, but its functions can
 only be added once the servo thread exists, which `motmod` creates in
 your first HAL file.
 
+### HAL files without a LinuxCNC configuration
+
+*Export HAL files...* on the same card writes ecat's side of the machine
+into a folder of your choice, without an INI file or the machine's HAL
+files: to see what a configuration gives in HAL, to put it into a
+configuration by hand, or to show it to someone. Without an INI file
+chosen, the card shows the `ecatsetup.hal` it would write. On the command
+line:
+
+```
+ecatsetup --export-hal ethercat.yaml <folder>
+```
+
+| File | |
+|---|---|
+| `ethercat.yaml` | The configuration (the name of the file being edited), without the joints' scales. |
+| `ecatsetup-load.hal`, `ecatsetup.hal` | The two files as *Write* gives them in a configuration where nothing of your own connects the slaves' pins: the joints to `joint.<n>.*` on signals `j<n>-pos-cmd` and so on (*Write* uses the axis letter where the INI file gives one), the inputs and outputs as connected in the window, each with its signal; a pin connected to nothing is left out. |
+| `ecatsetup-ini.txt` | What the INI file needs: `[ETHERCAT]CONFIG`, the two `HALFILE` lines and where they go, each joint's `[JOINT_n]SCALE` with the window's value, `[EMCMOT]HOMEMOD` when a joint homes through `cia402_homecomp`, and the INI values the settings' *HAL value* read. |
+
+The HAL files read the scales and the configuration file from the INI file
+(`[JOINT_n]SCALE`, `[ETHERCAT]CONFIG`), as they do after *Write*: with the
+lines of `ecatsetup-ini.txt` in the INI file they work unchanged, and a
+later *Write* into that configuration takes them over as its own. Nothing
+is checked against a machine: the number of joints, your own lines on the
+same pins and the signal names in use are *Write*'s to check. A folder
+that holds the INI file is refused: *Write* is the way there. Existing
+files are kept as `.bak`; an `ecatsetup*.hal` changed by hand is named
+first.
+
 ### Files changed outside the window
 
 `ethercat.yaml`, the INI file and the files it `#INCLUDE`s may be changed

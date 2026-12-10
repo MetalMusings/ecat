@@ -744,6 +744,7 @@ ecatsetup --rt-todo [todo.md]
 ecatsetup --fastest-period [--rt-seconds 60] [--no-memory-load] [--no-graphics-load]
 ecatsetup --from-run ~/.local/state/ecatsetup/rt-runs/<file>.json
 ecatsetup --apply ethercat.yaml --ini <machine>.ini
+ecatsetup --export-hal ethercat.yaml <folder>
 ecatsetup --gui ethercat.yaml --ini <machine>.ini --esi <ESI folder>
 ```
 
@@ -843,6 +844,11 @@ ecatsetup --gui ethercat.yaml --ini <machine>.ini --esi <ESI folder>
   connects I/O pins, `--take-over-io` reads the connections your HAL
   files already make, `--yes` does not ask, and `--overwrite-edited`
   replaces files edited by hand. `ecatsetup --help` lists them all.
+- `--export-hal FILE DIR` writes the HAL files of a configuration into a
+  folder without a LinuxCNC configuration, with `ecatsetup-ini.txt` for
+  the INI file ([HAL files without a LinuxCNC
+  configuration](ecatsetup.md#hal-files-without-a-linuxcnc-configuration));
+  `--yes` and `--overwrite-edited` as for `--apply`.
 
 ## Device files
 

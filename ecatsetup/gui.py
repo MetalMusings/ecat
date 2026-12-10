@@ -8798,6 +8798,17 @@ class HalPage(QWidget):
                                        "a pin the configuration does not have. Takes a second.")
         self.check_at_start.toggled.connect(self.check_at_start_edited)
         side.addWidget(self.check_at_start)
+        # ecat's HAL files on their own, without a LinuxCNC configuration
+        self.export_button = QPushButton("Export HAL files...")
+        self.export_button.setToolTip(
+            "ecatsetup-load.hal, ecatsetup.hal, the configuration and what the INI file needs "
+            "(ecatsetup-ini.txt), into a folder of your choice: the files as they are in a "
+            "configuration of their own. No INI file is needed or changed.")
+        self.export_button.clicked.connect(self.export)
+        ex = QHBoxLayout()
+        ex.addWidget(self.export_button)
+        ex.addStretch(1)
+        side.addLayout(ex)
         # Write and Show all changes are in the bar under the page (always in view)
         self.write_button = QPushButton("Write")
         self.write_button.setObjectName("primary")
@@ -9518,12 +9529,19 @@ class HalPage(QWidget):
             if w is not None:
                 w.setParent(None)
         self.plan = None
+        self.export_button.setEnabled(s.cfg is not None and not self.win.busy)
         if ini is None or s.cfg is None:
             self.bar_text.setText("Choose the machine's INI file first (Joints card): the "
                                   "files are written in its folder.")
             self.apply_text.setText("Choose the machine's INI file (Bus page, Master, or the "
-                                    "Joints card): the files are written in its folder.")
-            self.code.setPlainText("")
+                                    "Joints card): the files are written in its folder. "
+                                    "Without one, Export HAL files gives ecat's HAL files as "
+                                    "they are on their own (shown here).")
+            text = ""
+            if s.cfg is not None:
+                ep = integrate.export_hal(s.cfg, None, self.yaml_name())
+                text = next((c.new for c in ep.changes if c.name == integrate.MAIN_FILE), "")
+            self.code.setPlainText(text)
             self.problems.setText("")
             self.notes.setText("")
             self.write_button.setEnabled(False)
@@ -9581,6 +9599,48 @@ class HalPage(QWidget):
         self.write_button.setText("Write to %s" % os.path.basename(d))
         self.write_button.setEnabled(not errors and not self.win.busy and self.win.test is None)
         self.show_button.setEnabled(True)
+
+    def export(self):
+        """ecat's HAL files, the configuration and ecatsetup-ini.txt into a
+        folder (integrate.export_hal): no INI file needed or changed."""
+        s = self.win.session
+        if s.cfg is None:
+            return
+        ini = self.ini()
+        start = os.path.dirname(os.path.abspath(ini)) if ini else os.path.expanduser("~")
+        d = QFileDialog.getExistingDirectory(self, "Export the HAL files to", start)
+        if not d:
+            return
+        p = integrate.export_hal(s.cfg, d, self.yaml_name())
+        if p.errors:
+            QMessageBox.warning(self, TITLE, "Not exported, the configuration has errors:\n\n%s"
+                                % "\n".join("- " + e for e in p.errors))
+            return
+        if ini and os.path.samefile(d, os.path.dirname(os.path.abspath(ini))):
+            QMessageBox.warning(self, TITLE, "%s is the folder of the INI file: there, Write puts "
+                                "the files in place and changes the INI file. Export to "
+                                "another folder." % d)
+            return
+        if not p.changes:
+            self.win.status("Nothing to change: the files in %s are up to date" % d)
+            return
+        if QMessageBox.question(
+                self, TITLE, "Write these files in %s?\n\n%s\n\nEvery existing file is kept "
+                "as .bak." % (d, "\n".join("%s: %s" % (c.name, c.what) for c in p.changes)
+                              + ("\n\n" + "\n".join("- " + n for n in p.notes) if p.notes else "")),
+                QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
+            return
+        if p.edited and QMessageBox.warning(
+                self, TITLE, "%s in %s was changed by hand since EtherCAT Setup wrote it. "
+                "Exporting replaces the change.\n\nWrite anyway?" % (", ".join(p.edited), d),
+                QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
+            return
+        try:
+            written = integrate.apply(p, overwrite_edited=True)
+        except (OSError, ValueError) as e:
+            QMessageBox.warning(self, TITLE, "Not all was written:\n%s" % e)
+            return
+        self.win.status("Exported %s to %s" % (", ".join(os.path.basename(x) for x in written), d))
 
     def changes_text(self):
         out = []

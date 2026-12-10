@@ -1440,19 +1440,8 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
             "which a run-in-place build otherwise runs where it is), and write there" % (
                 os.path.basename(ini_path), tree))
     ini_e = read_ini(ini_path)
-    ds = drives(cfg)
     njoints = len(ini_joints(ini_path))
-    seen = set()
-    for j in joints(cfg):
-        n = j.get("joint")
-        if not isinstance(n, int) or not 0 <= n < njoints:
-            p.errors.append("joint %r: the INI file has %d joints" % (n, njoints))
-        if j.get("slave") not in ds:
-            p.errors.append("joint %s: %r is not a CSP drive in the configuration"
-                            % (n, j.get("slave")))
-        if j.get("slave") in seen:
-            p.errors.append("%s is connected to two joints" % j.get("slave"))
-        seen.add(j.get("slave"))
+    p.errors += joint_errors(cfg, njoints)
     if uses_homecomp(cfg):
         if not lcnc_env.has_module(HOMECOMP):
             p.warnings.append(
@@ -2267,6 +2256,86 @@ def ecat_hal(cfg, ctx, p):
     main = HEADER + "\n# The last HALFILE: the servo thread exists now. ecat.read-all goes first\n" \
         "# in the thread, ecat.write-all last.\n" + "\n".join(body).rstrip() + "\n"
     return load, main
+
+def joint_errors(cfg, njoints=None):
+    """What is wrong with the configuration's joints: a joint number the INI
+    file does not have (njoints: its number of joints; None: not checked), a
+    slave that is not a CSP drive, a drive on two joints."""
+    out = []
+    ds = drives(cfg)
+    seen = set()
+    for j in joints(cfg):
+        n = j.get("joint")
+        if njoints is not None and (not isinstance(n, int) or not 0 <= n < njoints):
+            out.append("joint %r: the INI file has %d joints" % (n, njoints))
+        elif njoints is None and (not isinstance(n, int) or n < 0):
+            out.append("joint %r is not a joint number" % (n,))
+        if j.get("slave") not in ds:
+            out.append("joint %s: %r is not a CSP drive in the configuration" % (n, j.get("slave")))
+        if j.get("slave") in seen:
+            out.append("%s is connected to two joints" % j.get("slave"))
+        seen.add(j.get("slave"))
+    return out
+
+
+INI_SNIPPET = "ecatsetup-ini.txt"
+
+
+def ini_snippet(cfg, yaml_name):
+    """What an INI file needs for exported HAL files (export_hal): the
+    configuration file, the two HALFILEs in their places, the homing module,
+    the joints' scales, and the INI values the HAL files read."""
+    out = ["# What the INI file needs for the HAL files beside this one, written by",
+           "# EtherCAT Setup. Put each line into the section of that name.", "",
+           "[ETHERCAT]", "CONFIG = %s" % yaml_name, "",
+           "[HAL]",
+           "# first, before the configuration's own HAL files (it loads ecat):",
+           "HALFILE = %s" % LOAD_FILE,
+           "# ... the configuration's own HALFILEs ...",
+           "# last (it adds ecat's functions to the servo thread):",
+           "HALFILE = %s" % MAIN_FILE, ""]
+    if uses_homecomp(cfg):
+        out += ["[EMCMOT]", "HOMEMOD = %s" % HOMECOMP, ""]
+    scales = scales_of(cfg)
+    reads = sorted({v for _, v in setting_hal_values(cfg) if re.fullmatch(r"\[[^\]]+\]\S+", v)})
+    for n in sorted({m[0] for m in _managed(cfg)} | set(scales)):
+        out += ["[JOINT_%d]" % n, "SCALE = %s" % (scale_text(scales[n]) if n in scales else
+                                                   "<counts per machine unit>"), ""]
+    if reads:
+        out += ["# %s also reads these; LinuxCNC stops at that line until they are there:"
+                % LOAD_FILE] + ["#   %s" % v for v in reads] + [""]
+    return "\n".join(out)
+
+
+def export_hal(cfg, directory, yaml_name="ethercat.yaml"):
+    """A plan for ecat's HAL files as they are in a LinuxCNC configuration of
+    their own, without one: ecatsetup-load.hal, ecatsetup.hal, the
+    configuration (yaml_name) and ecatsetup-ini.txt, what the INI file needs,
+    in directory (None: only the texts, as new files). The same texts Apply writes where nothing of the machine's
+    own connects the pins (ecat_hal with an empty Context): every connection
+    to LinuxCNC has its signal on ecat's side only, the joints' as j<n>-...;
+    the scales are read from [JOINT_n]SCALE. Nothing is written (apply())."""
+    from . import halcheck
+    p = Plan()
+    p.errors += config.check(cfg) + joint_errors(cfg)
+    if uses_homecomp(cfg):
+        p.notes.append("a joint homes through %s: [EMCMOT]HOMEMOD in %s" % (HOMECOMP, INI_SNIPPET))
+    load, main = ecat_hal(cfg, Context(), p)
+    texts = [(yaml_name, config.dumps(without_scales(cfg)), "the bus"),
+             (LOAD_FILE, halcheck.with_checksum(load), "loads ecat"),
+             (MAIN_FILE, halcheck.with_checksum(main), "functions and joints"),
+             (INI_SNIPPET, ini_snippet(cfg, yaml_name) + "\n", "what the INI file needs")]
+    for name, text, what in texts:
+        path = os.path.join(directory, name) if directory else name
+        old = read_text(path) if directory and os.path.exists(path) else ""
+        if name in (LOAD_FILE, MAIN_FILE) and old and halcheck.edited(old):
+            p.edited.append(name)
+        if old != text:
+            p.changes.append(FileChange(path, "change" if old else "new", old, text, what))
+    if joints(cfg):
+        p.notes.append("the joints' scales are read from [JOINT_n]SCALE and the files from "
+                       "[ETHERCAT]CONFIG: %s has the lines for the INI file" % INI_SNIPPET)
+    return p
 
 def broken_lines(p, ini_path, ini_e, cfg, hal_files, hits, text_of):
     """A line of the user's that uses a pin of ecat the configuration no

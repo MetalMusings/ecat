@@ -232,9 +232,14 @@ def main(argv=None):
                     help="write an ecat configuration into the LinuxCNC configuration of --ini: "
                          "the file, ecatsetup-load.hal, ecatsetup.hal and the INI changes, after "
                          "showing them; joints connected to drives in your HAL files are taken over")
-    ap.add_argument("--yes", action="store_true", help="for --apply, write without asking")
+    ap.add_argument("--export-hal", nargs=2, metavar=("FILE", "DIR"),
+                    help="write ecat's HAL files for an ecat configuration into DIR as they are on "
+                         "their own, without a LinuxCNC configuration: ecatsetup-load.hal, "
+                         "ecatsetup.hal, the configuration and ecatsetup-ini.txt (what the INI "
+                         "file needs)")
+    ap.add_argument("--yes", action="store_true", help="for --apply and --export-hal, write without asking")
     ap.add_argument("--overwrite-edited", action="store_true",
-                    help="for --apply, replace ecatsetup.hal or ecatsetup-load.hal even though "
+                    help="for --apply and --export-hal, replace ecatsetup.hal or ecatsetup-load.hal even though "
                          "they were changed by hand")
     ap.add_argument("--net", action="append", default=[], metavar="PIN=PIN[,PIN...]",
                     help="for --apply, connect a slave's pin to LinuxCNC pins (repeatable); "
@@ -283,6 +288,8 @@ def main(argv=None):
 
     if args.apply:
         sys.exit(apply_file(args))
+    if args.export_hal:
+        sys.exit(export_hal(args))
     if args.check_hal is not None:
         sys.exit(check_hal(args))
     if args.report is not None:
@@ -397,6 +404,41 @@ def apply_file(args):
         shutil.copyfile(dest, dest + ".bak")
     config.write(yaml_cfg, dest)
     for path in [dest] + integrate.apply(p, overwrite_edited=args.overwrite_edited):
+        print("Wrote %s" % path)
+    return 0
+
+
+def export_hal(args):
+    """Write ecat's HAL files on their own (integrate.export_hal). Returns an exit code."""
+    src, d = args.export_hal
+    try:
+        cfg = config.load(src)
+    except (OSError, ValueError) as e:
+        print("Cannot read %s: %s" % (src, e))
+        return 1
+    if not os.path.isdir(d):
+        print("%s is not a folder" % d)
+        return 2
+    p = integrate.export_hal(cfg, d, os.path.basename(src))
+    if not p.changes and not p.errors:
+        print("Nothing to change: the files in %s are up to date" % d)
+        return 0
+    integrate.describe(p)
+    if p.errors:
+        return 1
+    if p.edited and not args.overwrite_edited:
+        print("\nNothing written: %s changed by hand. Give --overwrite-edited to replace it."
+              % ", ".join(p.edited))
+        return 1
+    if not args.yes:
+        try:
+            if input("\nWrite these files in %s? [y/N] " % d).strip().lower() not in ("y", "yes"):
+                print("Nothing written.")
+                return 1
+        except EOFError:
+            print("Nothing written.")
+            return 1
+    for path in integrate.apply(p, overwrite_edited=args.overwrite_edited):
         print("Wrote %s" % path)
     return 0
 
