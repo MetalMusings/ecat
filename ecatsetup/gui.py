@@ -12214,7 +12214,10 @@ class MainWindow(QMainWindow):
 
     def stop_test(self, then=None):
         """Stop the workbench; then(), if given, runs once it has stopped, in
-        place of starting the free master again."""
+        place of starting the free master again. (A button's clicked passes its
+        checked state, False, here: only a callable counts.)"""
+        if not callable(then):
+            then = None
         if self.test is None:
             return
         self.test_timer.stop()

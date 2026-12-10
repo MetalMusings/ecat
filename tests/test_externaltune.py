@@ -384,6 +384,11 @@ class TestWindow(unittest.TestCase):
             w.test = Run()
             w.stop_test()
             self.assertEqual(calls, ["disable", "stop", "master"])
+            # the STOP button: clicked passes checked = False (the window died on it, 2026-12-10)
+            calls.clear()
+            w.test = Run()
+            w.stop_test(False)
+            self.assertEqual(calls, ["disable", "stop", "master"])
 
 
 if __name__ == "__main__":
