@@ -4492,7 +4492,7 @@ Done 2026-11-27:
   the workbench is seen); not stored, the card is worked out again. Each row's button
   goes to its card (`devicedataview.CARDS` gained operation, source, workbench,
   diagnose). Later the same day: the goal *Homing and switches* (`bringup.homing_rows`,
-  the card's Goal box, title now *Bringing it up*), fed by the Switches card's test
+  the card's Goal box, title now *Commissioning*), fed by the Switches card's test
   (`Seen.switches`) and the Move card's homing and follow check (`Seen.homed`,
   `follows_after`); every drive is seen, not only the one shown
   (`TestPage.saw_every_drive`, all pins once a second). The Device data page keeps its

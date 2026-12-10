@@ -134,7 +134,7 @@ or the homing fields' "(SDO 0x6098:00)"; the simple view says the same in
 words. Nothing in
 the configuration changes with the view; it is kept in
 `~/.config/ecatsetup/settings.yaml` (`expert: true` or `false`). A link to
-a card of the expert view (a row of *Bringing it up*, a device note) turns
+a card of the expert view (a row of *Commissioning*, a device note) turns
 the expert view on. When such a card holds an error or a warning, the simple
 view says so on the page, in the amber card **To put right in the expert
 view** (which card, and *Show it in the expert view*, which turns the expert
@@ -257,7 +257,7 @@ Choosing a slave shows:
   file (*Update the file from the bus*), one in the file but not on the bus
   that was read, a CSP drive not connected to a joint yet (*Connect it to a
   joint*);
-- **Bringing it up**, for a drive: the way to OP and a first move, row by
+- **Commissioning**, for a drive: the way to OP and a first move, row by
   row, each leading to the card where it is done;
 - **Problems**, when the proposal or the check found any;
 - **Operation and sync**: first the *Profile*: how ecat runs the slave.
@@ -4407,7 +4407,7 @@ computer](#servo-period-for-this-computer)); the latest test
 stays shown, with its time, until the next. Without one it answers from the
 threads' measurement: *Suitable*, *Suitable, with less margin* or *Not reliable*, with
 how much of the slowest thread's cycle was left and whether EtherCAT frames
-came back every cycle. **Why: measure the threads** below is the diagnosis:
+came back every cycle. **Measure the threads** below is the diagnosis:
 for when the period does not suit and a longer one does not help (a network
 card whose interrupt has no thread, a kernel without PREEMPT_RT, the wrong
 CPU for the interrupts, a bus fault), when you want to keep a short period,
@@ -4477,7 +4477,7 @@ shows which.
    later change counts as better or worse only by more than that. From then
    on the way, load and length stay the baseline's (*Start again* to change
    them).
-3. **Findings**, most to gain first, each with what was seen, why it
+3. **Findings and proposals**, most to gain first, each with what was seen, why it
    matters, what to do, the risk and cost, how to check it, how to undo it,
    where the knowledge comes from and whether we have seen it on our own
    computers. A late cycle that came with a counter no rule knows is listed
@@ -4493,7 +4493,7 @@ shows which.
    logged. If sudo needs a password, the window shows the commands for a
    terminal and you press *I ran it* when done. Kernel parameters, the BIOS
    and advice are for you to do (a restart).
-5. **Measure again**, the same way. *The latest run* says better, worse or
+5. **Measure again**, the same way. *Thread timing* says better, worse or
    no change against the run before, with the noise taken into account.
    Then *Keep the change* or *Undo the change*.
 6. Back to the findings, until the check says no more changes are needed (at
@@ -4501,7 +4501,7 @@ shows which.
    that it can change at run time.
 7. **To do by hand.** A kept change lasts until the next restart:
    EtherCAT Setup changes nothing that lasts. *To do by hand: the lasting
-   changes...* (top of *Findings*) shows a list to save or copy, made from
+   changes...* (top of *Findings and proposals*) shows a list to save or copy, made from
    the changes you kept and the findings not yet done, in the forms that
    last, one group per edit: the kernel parameters as one new
    `GRUB_CMDLINE_LINUX_DEFAULT` line (your present line from
@@ -4517,7 +4517,7 @@ shows which.
    finding not tried yet is marked so: try it first. Make one group at a
    time and measure again. `ecatsetup --rt-todo [FILE]` writes the same.
 
-*History: changes made to this computer* lists every change already made
+*History* lists every change already made
 (from the window or the command line) with its state: tried, kept or
 undone (taken back); the changes still to try are the findings; *Undo the
 selected change* takes one back. Everything is in
@@ -4558,7 +4558,7 @@ the rules for unused isolated CPUs and the Mesa card's interrupt.
 
 With *Measure the frames' round trip* ticked (under *Measure*; beside a
 running HAL with ecat only: LinuxCNC, or the workbench), the
-EtherCAT master stamps every frame during the run and *The latest run*
+EtherCAT master stamps every frame during the run and *Thread timing*
 shows a figure: for each frame the time from when the master sent it until
 its answer was back, as the share of frames per microsecond on a
 logarithmic scale, with the cycle as a dashed line, and which run it is (when,

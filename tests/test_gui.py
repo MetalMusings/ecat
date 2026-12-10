@@ -3927,7 +3927,7 @@ class TestTimingPage(WindowBase):
         # one card on top asks it of the period; the threads' measurement is the diagnosis below
         self.assertIs(tp.answer_card, tp.period_card)
         self.assertEqual(tp.period_card.name, "Servo period for this computer")
-        self.assertEqual(tp.measure_card.name, "Why: measure the threads")
+        self.assertEqual(tp.measure_card.name, "Measure the threads")
         # nothing measured: says what each Measure does
         if not tp.period_result.isVisibleTo(tp):
             self.assertIn("Not measured yet", tp.answer.text())
@@ -4375,7 +4375,7 @@ class TestHelp(WindowBase):
 
 @unittest.skipIf(gui is None, "PyQt5 is not installed")
 class TestBringup(WindowBase):
-    """The slave page's card Bringing it up (bringup.py)."""
+    """The slave page's card Commissioning (bringup.py)."""
 
     def setUp(self):
         super().setUp()

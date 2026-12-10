@@ -2020,15 +2020,15 @@ class SlaveView(QWidget):
 
         # a drive's way to OP and its first move (bringup.py): what is known, missing, or
         # shows only when tried, each row leading to the card where it is filled
-        self.bringup_card = Card("Bringing it up")
+        self.bringup_card = Card("Commissioning")
         grow = QHBoxLayout()
         grow.addWidget(label("Goal:"))
         self.bringup_goal = QuietCombo()
         from . import bringup as _bringup
         for g in _bringup.GOALS:
             self.bringup_goal.addItem(g, g)
-        self.bringup_goal.setToolTip("What to bring the drive to: first to OP and moving, then "
-                                     "homing by the drive and its switches")
+        self.bringup_goal.setToolTip("The goal: first OP and moving, then homing by the drive "
+                                     "and its switches")
         self.bringup_goal.activated.connect(lambda _i: self.show_bringup())
         grow.addWidget(self.bringup_goal)
         self.bringup_summary = label("", "hint", wrap=True)
@@ -4414,7 +4414,7 @@ class SlaveView(QWidget):
         self.win.changed()
 
     def show_problems(self):
-        """The check's messages for this slave and the card Bringing it up: again after
+        """The check's messages for this slave and the card Commissioning: again after
         every edit (MainWindow.changed), so that what was put right goes away."""
         problems = self.win.messages_by_slave.get(self.position, [])
         self.problems.setVisible(bool(problems))
@@ -4433,7 +4433,7 @@ class SlaveView(QWidget):
             self.attention_button.setProperty("target", button[1])
 
     def show_bringup(self):
-        """The card Bringing it up (a CiA 402 drive only), from the file, the bus, the
+        """The card Commissioning (a CiA 402 drive only), from the file, the bus, the
         device files and what the workbench saw in this session."""
         from . import bringup
         win, pos = self.win, self.position
@@ -5178,7 +5178,7 @@ class TroubleshootPage(QWidget):
 
         two = QHBoxLayout()
         two.setSpacing(16)
-        self.says = Card("What the slave says")
+        self.says = Card("State and messages")
         self.headline = self.says.add(label(wrap=True))
         self.headline.setStyleSheet("font-size: 15px; font-weight: 600;")
         self.explain = self.says.add(label(wrap=True))
@@ -8082,7 +8082,7 @@ class TestPage(QWidget):
         return codes[position]
 
     def saw_for_bringup(self, run, position, op, st, v, dt=None):
-        """Tell the slave page's card Bringing it up what the workbench sees of a drive.
+        """Tell the slave page's card Commissioning what the workbench sees of a drive.
         v(pin) gives a pin's value without the slave's prefix; dt: its drive test."""
         from . import bringup
 
@@ -9649,7 +9649,7 @@ class HalPage(QWidget):
 # -- the computer's timing (the real-time check)
 
 PERIOD_CARD = "Servo period for this computer"
-MEASURE_CARD = "Why: measure the threads"
+MEASURE_CARD = "Measure the threads"
 RT_WAYS = [("attach", "Beside LinuxCNC that runs"), ("threads", "The threads only (halrun, no I/O)")]
 RT_LOADS = [("as-used", "As the computer is used"), ("rest", "At rest"), ("stress", "With load (stress-ng)"),
             ("heavy", "With heavy load (stress-ng, also the caches)")]
@@ -9995,7 +9995,7 @@ class TimingPage(QWidget):
         lay.addWidget(self.measure_card)
 
         # the result
-        self.result_card = Card("The latest run", "Its budget, the spikes and the counters that "
+        self.result_card = Card("Thread timing", "The latest run: its budget, the spikes and the counters that "
                                 "came with them, and the comparison with the run before.")
         self.rt_plot = RoundtripPlot()
         self.rt_plot.hide()
@@ -10008,7 +10008,7 @@ class TimingPage(QWidget):
         lay.addWidget(self.result_card)
 
         # findings
-        self.find_card = Card("Findings", "Most to gain first. Run-time changes can be tried "
+        self.find_card = Card("Findings and proposals", "Most to gain first. Run-time changes can be tried "
                               "here in Improve mode; kernel parameters, the BIOS and advice are "
                               "done by hand (a restart).")
         trow = QHBoxLayout()
@@ -10028,7 +10028,7 @@ class TimingPage(QWidget):
         lay.addWidget(self.find_card)
 
         # changes
-        self.change_card = Card("History: changes made to this computer", "")
+        self.change_card = Card("History", "")
         self.change_table = table(["Change", "State", "Measured", "When"], stretch=0)
         self.change_card.add(self.change_table)
         crow = QHBoxLayout()
@@ -10040,8 +10040,7 @@ class TimingPage(QWidget):
         lay.addWidget(self.change_card)
 
         # the computer: one line, the whole table on request
-        self.inv_card = Card("The computer", "What it is, each fact with where it was read (the "
-                             "tooltip). A fact matters only when a finding says so.")
+        self.inv_card = Card("The computer")
         irow = QHBoxLayout()
         self.inv_summary = label("", wrap=True)
         irow.addWidget(self.inv_summary, 1)
@@ -12437,7 +12436,7 @@ class MainWindow(QMainWindow):
         except testmode.TestError:
             return
         self.service_pending()
-        # every drive's way to OP and its first move, for the card Bringing it up: once a second
+        # every drive's way to OP and its first move, for the card Commissioning: once a second
         self.bringup_polls = getattr(self, "bringup_polls", 0) + 1
         if self.bringup_polls % 5 == 1:
             try:

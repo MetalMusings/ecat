@@ -133,8 +133,8 @@ def _start_position(slave, seen):
         return Row("start", OK, "Start position",
                    "the drive keeps its position over a restart of the bus (%d counts at the end "
                    "of one run, %d at the start of the next). Nothing is needed: LinuxCNC takes "
-                   "the position as it is, and the profile holds it while the drive enables. Tick "
-                   "Start position: Position counts from 0 at start only if the machine should "
+                   "the position as it is, and the profile holds it while the drive enables. Start "
+                   "position: Position counts from 0 at start is only for a machine that should "
                    "read 0 at start" % (before, after), "operation")
     if kept is False:
         return Row("start", OK, "Start position",
@@ -157,13 +157,13 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
     p = proposal
     # the ESI file: PDO sets, DC modes, names
     if p is None:
-        out.append(Row("esi", TRY, "ESI file", "the slave was not read from the bus: Read the bus"))
+        out.append(Row("esi", TRY, "ESI file", "the slave has not been read from the bus (Read the bus)"))
     elif not getattr(p, "esi_path", None):
         out.append(Row("esi", MISSING, "ESI file",
                        "none: the PDO choice and DC modes come from one (Choose ESI files...)", "source"))
     elif not getattr(p, "esi_exact", True):
         out.append(Row("esi", MISSING, "ESI file",
-                       "for revision 0x%08X, the slave is 0x%08X: check what it gave"
+                       "for revision 0x%08X, the slave is 0x%08X: what it gave is worth a check"
                        % (p.esi_revision or 0, p.revision or 0), "source"))
     else:
         out.append(Row("esi", OK, "ESI file", os.path.basename(p.esi_path)))
@@ -201,9 +201,9 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
                        "operation", plain="%s, seen in the drive's status: the drive must be in it "
                        "already" % mode.upper()))
     else:
-        out.append(Row("mode", BAD, "Mode", "neither set nor seen: map 0x6060 or 0x6061, or set "
-                       "0x6060:00", "process-data",
-                       plain="neither set nor seen: put it right in the expert view (Process data)"))
+        out.append(Row("mode", BAD, "Mode", "neither set nor seen: 0x6060 or 0x6061 mapped, or 0x6060:00 "
+                       "set, is needed", "process-data",
+                       plain="neither set nor seen: put right in the expert view (Process data)"))
 
     # sync
     dc = slave.get("dc") or {}
@@ -213,7 +213,7 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
         refused = sorted(r["period-us"] for r in res if r.get("result") == "refused")
         if period_us and any(period_us <= x for x in refused):
             out.append(Row("sync", BAD, "Sync", "DC; the device refused SYNC0 at %g us, and the "
-                           "servo period is %g us: choose a longer one" % (max(refused), period_us),
+                           "servo period is %g us: a longer one is needed" % (max(refused), period_us),
                            "sync"))
         elif ok:
             shortest = min(r["period-us"] for r in ok)
@@ -229,7 +229,7 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
                            "known: shows when the workbench runs (Remember this period)", "sync"))
     else:
         out.append(Row("sync", MISSING, "Sync", "free run: a CSP drive usually needs DC (SYNC0); "
-                       "choose its DC mode", "operation"))
+                       "no DC mode is chosen", "operation"))
 
     # PP and PV: the drive plans its own moves, so its velocity limit belongs in the settings
     c = slave.get("cia402") or {}
@@ -257,8 +257,8 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
         out.append(Row("op", BAD, "Reaches OP", s.not_op + ": Diagnose shows its AL status code "
                        "and what it means%s" % (
                            "; when it is 0x0036 (SYNC0 cycle time), the device refused this servo "
-                           "period: remember that on the Synchronisation card (Bus, the master, Run), so "
-                           "that it is known for the device" if dc.get("assign-activate") else ""),
+                           "period: worth remembering on the Synchronisation card (Bus, the master, Run), "
+                           "so that it is known for the device" if dc.get("assign-activate") else ""),
                        "diagnose"))
     else:
         out.append(Row("op", TRY, "Reaches OP", "shows when the workbench runs", "workbench"))
@@ -278,8 +278,8 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
         out.append(Row("enable", TRY, "Enables", "shows once the limits are written and Enable "
                        "is held on the Move card", "move"))
     if s.enabled and s.fault:
-        out.append(Row("follows", BAD, "Follows", "%s%s: Reset fault on the Move card and jog "
-                       "again" % (fault(), " after a move of %.2f mm" % s.moved if s.moved else ""),
+        out.append(Row("follows", BAD, "Follows", "%s%s: Reset fault on the Move card clears it for "
+                       "the next jog" % (fault(), " after a move of %.2f mm" % s.moved if s.moved else ""),
                        "move"))
     elif s.moved:
         out.append(Row("follows", OK, "Follows", "followed a move of %.2f mm" % s.moved, "move"))
@@ -300,7 +300,7 @@ def homing_rows(slave, seen=None, support=(None, None), axis=0):
     c = slave.get("cia402") or {}
     if "hm" not in (c.get("modes") or []):
         return [Row("hm", MISSING, "Homing by the drive",
-                    "not among the drive's modes: tick Homing (hm) under Operation and sync for the "
+                    "not among the drive's modes: Homing (hm) under Operation and sync gives the "
                     "homing card", "operation")]
     out.append(Row("hm", OK, "Homing by the drive", "among the drive's modes"))
     nums, where = support or (None, None)
@@ -312,7 +312,7 @@ def homing_rows(slave, seen=None, support=(None, None), axis=0):
                        "lists them (the notes on this device may say)", "homing"))
     chosen = homing.choice(slave, axis)
     if not chosen:
-        out.append(Row("method", MISSING, "Method", "none chosen: choose one on the homing card", "homing"))
+        out.append(Row("method", MISSING, "Method", "none chosen yet (the homing card)", "homing"))
         return out
     n = chosen["method"]
     m = homing.method(n, slave)
@@ -324,8 +324,8 @@ def homing_rows(slave, seen=None, support=(None, None), axis=0):
                        "homing"))
         out.append(Row("extras", TRY, "Settings it needs",
                        "a method of the drive's own may need settings of the drive's own (such as "
-                       "torque limits for torque homing): see its manual and the notes on this "
-                       "device, and add them under Settings", "settings"))
+                       "torque limits for torque homing): its manual and the notes on this "
+                       "device say which; they go under Settings", "settings"))
     else:
         out.append(Row("method", OK, "Method", "%d: %s" % (n, m.text), "homing"))
     need = switches.needed(slave, axis)
@@ -350,14 +350,14 @@ def homing_rows(slave, seen=None, support=(None, None), axis=0):
         out.append(Row("homed", BAD, "Homes", "homing failed on the workbench: Diagnose shows the "
                        "drive's error code", "diagnose"))
     else:
-        out.append(Row("homed", TRY, "Homes", "Home (hold) on the Move card, with the emergency stop "
-                       "within reach", "move"))
+        out.append(Row("homed", TRY, "Homes", "shows with Home (hold) on the Move card, the emergency "
+                       "stop within reach", "move"))
     if s.follows_after is True:
         out.append(Row("after", OK, "Follows after homing", "it followed its target after homing"))
     elif s.follows_after is False:
         out.append(Row("after", BAD, "Follows after homing",
-                       "it did not follow its target after homing: tick Enable the drive again "
-                       "after homing on the homing card, save and home again", "homing"))
+                       "it did not follow its target after homing: the homing card's Enable the drive "
+                       "again after homing, saved, and a new homing put that right", "homing"))
     else:
         out.append(Row("after", TRY, "Follows after homing", "the Move card checks it after a homing",
                        "move"))

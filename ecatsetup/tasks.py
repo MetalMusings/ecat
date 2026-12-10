@@ -34,7 +34,7 @@ TASKS = [
      [("Give it ESI files where there are some: they add PDO sets, DC modes and names.", "esi",
        "Choose ESI files..."),
       ("Read the bus, and look at where the proposal comes from.", "scan", "Read the bus"),
-      ("Check its process data, pins, sync and settings; for a drive the card Bringing it up "
+      ("Check its process data, pins, sync and settings; for a drive the card Commissioning "
        "says what is known, what is missing and what shows only on the workbench.", "bus", "Bus"),
       ("Run it on the workbench.", "test", "Run"),
       ("Watch the synchronisation and the slaves' state.", "live", "Run"),
