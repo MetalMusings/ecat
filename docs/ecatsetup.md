@@ -814,6 +814,7 @@ matching) or – (not used):
 | Source | What it gives |
 |---|---|
 | The slave's EEPROM (SII) | Identity, PDOs, sync managers; always read. |
+| The master | The PDO assignment the master read from the slave (over CoE, 0x1C12/0x1C13): the process data only when neither the SII nor an ESI file describes any PDO (some slaves of own making). |
 | The CoE dictionary | The names and types of settings, the drive's supported modes. Without it names come from the SII. |
 | An ESI file | Predefined PDO sets (the *PDO assignment* box offers them), DC modes, units and value names of settings. The line says which file matched and whether it is for the slave's revision; a file for another revision is used, with a warning to check what it gave. |
 | Process data, DC, profile | Which of the above each came from. |

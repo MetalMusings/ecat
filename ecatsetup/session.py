@@ -84,14 +84,16 @@ def read_slave(pos, esi_devices, mode, pdo_set=None, progress=None, extra_modes=
             listed.objects = {0xF050: "Detected module ident list", 0xF030: "Configured module ident list"}
         detected = read_modules(pos, listed, 0xF050)
         configured = read_modules(pos, listed, 0xF030)
-    p = propose.propose(info, sii, coe, device_type, modes, dev, exact, mode, pdo_set, extra_modes,
-                        way, profile, modules=detected, assignment=assignment)
-    # what was read, so that the PDOs can be proposed again without the bus (assign_pdos);
-    # "own": the slave's own PDO mapping as the master read it (no SDO traffic)
+    # "own": the slave's own PDO mapping as the master read it (no SDO traffic); the
+    # proposal's PDOs when neither the ESI file nor the SII describes any
     try:
         own = tool.pdos(pos)
     except tool.ToolError:
         own = None
+    p = propose.propose(info, sii, coe, device_type, modes, dev, exact, mode, pdo_set, extra_modes,
+                        way, profile, modules=detected, assignment=assignment,
+                        read_pdos=_read_pdos(own, dev, coe))
+    # what was read, so that the PDOs can be proposed again without the bus (assign_pdos)
     p.reads = {"sii": sii, "device_type": device_type, "drive_modes": modes, "dev": dev,
                "exact": exact, "detected": detected, "configured": configured, "own": own}
     p.dc_info.sync = dcinfo.read_sync(pos, known)
@@ -118,6 +120,12 @@ def read_slave(pos, esi_devices, mode, pdo_set=None, progress=None, extra_modes=
                            "0x%04X:%02X=%d" % (i, s_, v) for (i, s_), v in sorted(p.pp_limits.items()))
                            or "none could be read"))
     return info, coe, p
+
+
+def _read_pdos(own, dev, coe):
+    """The slave's PDO mapping as the master read it (tool.pdos), as EsiPdos for
+    propose(read_pdos=...), or None."""
+    return pdoreq.own_pdos(own, dev, coe) if own else None
 
 
 def _mods(mods):
@@ -650,7 +658,8 @@ class Session:
             p = propose.propose(info, reads["sii"], coe, reads["device_type"], reads["drive_modes"],
                                 reads["dev"], reads["exact"], mode, None,
                                 self._slave_modes(position, mode), None, old.get("profile"),
-                                modules=reads["detected"], assignment=list(indexes))
+                                modules=reads["detected"], assignment=list(indexes),
+                                read_pdos=_read_pdos(reads.get("own"), reads["dev"], coe))
             if reads["detected"] is not None:
                 propose.add_modules(p, reads["detected"], reads["configured"])
             was = b.proposal
@@ -695,7 +704,8 @@ class Session:
         own = pdoreq.own_pdos(reads["own"], reads["dev"], self.dictionary(position))
         p = propose.propose(b.info, reads["sii"], b.coe, reads["device_type"], reads["drive_modes"],
                             reads["dev"], reads["exact"], mode, None, self._slave_modes(position, mode),
-                            None, old.get("profile"), modules=reads["detected"], own=own)
+                            None, old.get("profile"), modules=reads["detected"], own=own,
+                            read_pdos=_read_pdos(reads["own"], reads["dev"], b.coe))
         was = b.proposal
         p.reads, p.dc_info.sync = reads, was.dc_info.sync
         p.max_velocity, p.pp_limits = was.max_velocity, was.pp_limits

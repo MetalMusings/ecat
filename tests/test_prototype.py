@@ -78,6 +78,29 @@ class TestPropose(unittest.TestCase):
         self.assertTrue(any("no ESI file matches it" in n and "Standard 32 Bit (MDP 511)" in n
                             for n in p.notes), p.notes)
 
+    def test_pdos_as_read_when_neither_sii_nor_esi_has_any(self):
+        # MetalMusings' THCAD reader (2026-12-11): its SII has no PDO categories, 0x1000
+        # says MDP, no ESI file; the master read 0x1C12/0x1C13 over CoE
+        from ecatsetup import pdoreq
+        d = coe.Dictionary('SDO 0x6000, "Velocity"\n  0x6000:00, r-r-r-, float, 32 bit, "Velocity"\n'
+                           'SDO 0x7000, "Scale"\n  0x7000:00, r-r-r-, float, 32 bit, "Scale"\n')
+        own = [(2, "rx", 0x1600, "Scale", [(0x7000, 0, 32, "Scale")]),
+               (3, "tx", 0x1A00, "Velocity", [(0x6000, 0, 32, "Velocity")])]
+        read = pdoreq.own_pdos(own, None, d)
+        self.assertEqual([pd.entries[0].data_type for pd in read], ["REAL", "REAL"])  # not UDINT
+        s = sii.Sii(0xAAA, 0xCADCAD, 3, 1, 0x04, name="THCAD Reader", pdos=[])
+        p = propose.propose({"position": 4, "dc": False}, s, d, device_type=5001, read_pdos=read)
+        entries = {(e.index, e.subindex): e for pd in p.pdos for e in pd.entries}
+        self.assertEqual(sorted(entries), [(0x6000, 0), (0x7000, 0)])
+        self.assertEqual(entries[(0x6000, 0)].hal_type, "real")
+        self.assertIn("as the master read it", p.pdo_source)
+        self.assertFalse(any("no process data" in n for n in p.notes), p.notes)
+        # the SII's own PDOs come first: what was read is only the last resort
+        s.pdos = [sii.Pdo(0x1A00, "tx", 3, "Inputs", False, False, [sii.PdoEntry(0x6000, 0, "V", "UDINT", 32)])]
+        p = propose.propose({"position": 4, "dc": False}, s, d, device_type=5001, read_pdos=read)
+        self.assertEqual([pd.index for pd in p.pdos], [0x1A00])
+        self.assertIn("SII", p.pdo_source)
+
     def test_mdp_slave(self):
         s, d = easercat()
         p = propose.propose({"position": 3, "dc": False}, s, d, device_type=5001)

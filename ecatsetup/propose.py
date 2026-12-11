@@ -317,7 +317,7 @@ def _set_with_channel(esi_dev, chosen, sub):
 
 def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
             esi_exact=False, mode="csp", pdo_set=None, extra_modes=(), way=None, profile=None,
-            modules=None, assignment=None, own=None):
+            modules=None, assignment=None, own=None, read_pdos=None):
     """Make a Proposal for one slave.
 
     info: tool.slave_info(); sii: sii.Sii; coe: coe.Dictionary (may be empty);
@@ -330,7 +330,9 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
     assignment: the PDO indexes the user chose (the window's PDO assignment list), taken as
     they are; an open one among them is filled with what the profile needs. own: the
     slave's own mapping as EsiPdos (pdoreq.own_pdos), taken as it is, and written by
-    nobody (configure-pdos false).
+    nobody (configure-pdos false). read_pdos: the same mapping as read, used only when
+    neither an ESI file nor the SII describes any PDO (a slave whose SII has no PDO
+    categories, such as MetalMusings' THCAD reader): then it is the only description.
     """
     from . import lcnc_env
     wide = lcnc_env.wide_pins()  # 64-bit integer pins (LinuxCNC 2.10)
@@ -391,8 +393,11 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
                       for sm, pdos in sorted(chosen_set.sms.items()) for i in pdos if i in by_index]
     elif esi_dev and any(d.sm is not None for d in esi_dev.pdos):
         source, candidates = "ESI default assignment", esi_dev.pdos
-    else:
+    elif sii.pdos or not read_pdos:
         source, candidates = "slave's SII default assignment", sii.pdos
+    else:
+        source, candidates = ("slave's PDO assignment as the master read it (the SII and ESI "
+                              "describe none)"), list(read_pdos)
     p.pdo_source = source
     chosen = [c for c in candidates if c.sm is not None]
     layout = None

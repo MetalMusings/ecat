@@ -556,6 +556,12 @@ def own_pdos(own, esi_dev=None, dictionary=None):
                     dname = None
             if k is not None and k.bitlen == bits:
                 dtype = k.data_type
+            elif dictionary is not None:
+                # the slave's own dictionary: its type (a float is REAL, not UDINT)
+                ce = getattr(dictionary, "entries", {}).get((i, sub))
+                if ce is not None and ce.bitlen == bits:
+                    from .propose import COE_TYPES
+                    dtype = COE_TYPES.get(ce.data_type)
             es.append(EsiEntry(i, sub, bits, ename or (k.name if k else None) or dname or "",
                                dtype or _TYPES.get(bits, "")))
         e = esi_pdos.get(index)
