@@ -569,6 +569,7 @@ static int lcec_start_check(lcec_master_t *master) {
   return 0;
 }
 
+#ifndef EC_HAVE_IRQ_THREAD_PRIORITY
 /// @brief Raise the network card's interrupt threads above the servo thread.
 ///
 /// With irq-cpu the card's interrupts are handled on the servo thread's CPU.
@@ -597,6 +598,7 @@ static void lcec_raise_irq_threads(lcec_master_t *master, const char *interface)
         interface, found, prio);
   }
 }
+#endif
 
 /// @brief Start a master inside this process (userspace IgH master).
 ///
@@ -666,6 +668,11 @@ static ec_master_t *lcec_request_master(lcec_master_t *master) {
   // rtapi_app is the user's.
   uid_t user_fsuid = 0;
   if (master->irq_cpu >= 0) user_fsuid = (uid_t)setfsuid(0);
+#ifdef EC_HAVE_IRQ_THREAD_PRIORITY
+  // The master raises the card's interrupt threads when it pins them, one above the servo thread
+  // (see lcec_raise_irq_threads()), and puts them back when it is released.
+  if (master->irq_cpu >= 0) ecrt_lib_set_irq_thread_priority(sched_get_priority_max(SCHED_FIFO));
+#endif
   ec_master = ecrt_startup_master(master->index, transport, NULL, 0, master->cpu, master->irq_cpu);
   if (master->irq_cpu >= 0) setfsuid(user_fsuid);
   if (ec_master == NULL) {
@@ -674,7 +681,10 @@ static ec_master_t *lcec_request_master(lcec_master_t *master) {
     return NULL;
   }
   rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "userspace master started on %s (%s)\n", interface, transport_name);
+#ifndef EC_HAVE_IRQ_THREAD_PRIORITY
+  // an older master: raised here, and left raised when LinuxCNC stops
   if (master->irq_cpu >= 0) lcec_raise_irq_threads(master, interface);
+#endif
   return ec_master;
 }
 
@@ -2562,7 +2572,15 @@ void lcec_clear_config(void) {
 
     // release master
     if (master->master) {
+#ifdef EC_USPACE_MASTER
+      // the master puts the card's interrupts back on their CPUs (irq-cpu): /proc/irq needs root
+      uid_t user = 0;
+      if (master->irq_cpu >= 0) user = (uid_t)setfsuid(0);
+#endif
       ecrt_release_master(master->master);
+#ifdef EC_USPACE_MASTER
+      if (master->irq_cpu >= 0) setfsuid(user);
+#endif
     }
 
     master = prev_master;
