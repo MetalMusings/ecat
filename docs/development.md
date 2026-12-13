@@ -1664,9 +1664,9 @@ normalise, but stopping the job for it is too harsh):
   before `ecrt_startup_master()`; `ec_master --irq-prio`). The master records each IRQ's
   `smp_affinity` before it pins it and each thread's policy and priority before it raises it, and
   writes them back when the transport closes (`ecrt_release_master()`, under `setfsuid(0)` like the
-  start). A thread whose pid now has another name is left alone. Built against an older master,
-  ecat raises the threads itself as before (`ecat_irqprio.c`, `EC_HAVE_IRQ_THREAD_PRIORITY` not
-  defined), and nothing is put back.
+  start). A thread whose pid now has another name is left alone. With an older master (built
+  against one, or an ecat.so built against 1.10 run with one: the function is a weak symbol), ecat
+  raises the threads itself as before (`ecat_irqprio.c`), and nothing is put back.
 
 The way to a period that fits is to measure the servo thread's send time under memory load while
 the machine moves: *Servo period for this computer* on the Timing tab (`ecatsetup/rtperiod.py`,
