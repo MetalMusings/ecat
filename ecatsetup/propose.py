@@ -262,6 +262,24 @@ def _entry_base(e):
     return kebab(name.split("__")[-1]) or "0x%04x-%02x" % (e.index, e.subindex)
 
 
+# Types an entry may have in an ESI or SII that ecat's files do not use: bit
+# arrays (BITARR8/16/32, CoE 0x002D-0x002F), BYTE/WORD/DWORD, or no type at all
+# (SII type 0). An entry of 8, 16, 32 or 64 bits is then the unsigned integer of
+# its length.
+_PLAIN_TYPES = {"BOOL", "SINT", "INT", "DINT", "LINT", "USINT", "UINT", "UDINT",
+                "ULINT", "REAL", "LREAL"}
+_UNSIGNED_BY_BITS = {8: "USINT", 16: "UINT", 32: "UDINT", 64: "ULINT"}
+
+
+def _plain_type(data_type, bitlen):
+    """The type ecat uses for an entry's data type, or None to keep it."""
+    if data_type in _PLAIN_TYPES:
+        return None
+    if bitlen == 1:
+        return "BOOL"
+    return _UNSIGNED_BY_BITS.get(bitlen)
+
+
 def _coe_type(coe, index, subindex):
     e = coe.entries.get((index, subindex)) if coe else None
     return COE_TYPES.get(e.data_type) if e else None
@@ -547,6 +565,11 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
                                % (e.index, e.subindex, "ESI" if esi_dev else "SII",
                                   e.data_type, coe_t, coe_t))
                 e.data_type = coe_t
+            plain = _plain_type(e.data_type, e.bitlen)
+            if plain:
+                p.notes.append("0x%04X:%02X: %s taken as %s (%d bits)"
+                               % (e.index, e.subindex, e.data_type or "no type", plain, e.bitlen))
+                e.data_type = plain
             if p.profile == 402 and any(e.index - a * AXIS_OFFSET in CIA402_PROFILE
                                         for a in range(p.axes)):
                 e.role = "profile"

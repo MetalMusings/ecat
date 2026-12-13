@@ -101,6 +101,23 @@ class TestPropose(unittest.TestCase):
         self.assertEqual([pd.index for pd in p.pdos], [0x1A00])
         self.assertIn("SII", p.pdo_source)
 
+    def test_entries_of_bit_array_or_no_type_are_plain_unsigned(self):
+        # EaserCAT 5000 (2026-12-13): a LAN9252 in Digital I/O mode, no mailbox, so no
+        # CoE; its ESI types the bytes BITARR8, an SII made without types has type 0
+        pdos = [sii.Pdo(0x1A00, "rx", 0, "Byte 0", False, False, [
+                    sii.PdoEntry(0x3101, 1, "Output", "BITARR8", 8)]),
+                sii.Pdo(0x1600, "tx", 1, "Byte 0", False, False, [
+                    sii.PdoEntry(0x3001, 1, "Input", "type 0x00", 8),
+                    sii.PdoEntry(0x3002, 1, "Word", "BITARR16", 16),
+                    sii.PdoEntry(0x3003, 1, "Flag", "type 0x00", 1)])]
+        s = sii.Sii(0x4D8, 0xD, 1, 0, 0, name="LAN9252-DIGIO", pdos=pdos)
+        p = propose.propose({"position": 4, "dc": False}, s, coe.Dictionary())
+        types = {(e.index, e.subindex): (e.data_type, e.hal_type) for pd in p.pdos for e in pd.entries}
+        self.assertEqual(types, {(0x3101, 1): ("USINT", "uint"), (0x3001, 1): ("USINT", "uint"),
+                                 (0x3002, 1): ("UINT", "uint"), (0x3003, 1): ("BOOL", "bool")})
+        self.assertTrue(any("BITARR8 taken as USINT" in n for n in p.notes), p.notes)
+        self.assertEqual(config.check(config.from_proposals([p], "enp2s0", "raw")), [])
+
     def test_mdp_slave(self):
         s, d = easercat()
         p = propose.propose({"position": 3, "dc": False}, s, d, device_type=5001)
