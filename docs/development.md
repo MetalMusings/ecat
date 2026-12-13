@@ -2015,6 +2015,14 @@ pll-err -4 ns, the drive model's results as before. With every slave used
 (`bus5-serial.yaml`, X with `dc:` at 0): slave 0 as before. Not tried on
 turner (its clock would move to the ECT60 at position 4).
 
+Left after that fix: a configuration without any `dc:` selects no clock,
+so the master took the first DC-capable slave and requested OP for it even
+when the slave was unused (seen 2026-12-13 with only the THCAD reader at 4
+in the file: the ECT60 at 0 refused SAFEOP, AL 0x001E). Fork 97e59dc5 (not
+released yet) requests OP for the reference clock only when the application
+configured it. The clock runs in PREOP. tests/test_sim_dc_ref_unused fails
+without the fix. Tried on the plasma bus: no error, slave 0 in PREOP.
+
 ## An external tuning program: DJR A6 Autotune (2026-12-10)
 
 [DJR A6 Autotune](https://github.com/jayem1427/djr_a6_autotune) (GPL-3) tunes
