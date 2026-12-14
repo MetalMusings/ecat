@@ -2,13 +2,14 @@
 
 EtherCAT Setup (`ecatsetup`) reads the slaves on the bus (SII, CoE
 dictionary, ESI files), proposes their process data, distributed clocks
-and HAL pins, lets you check and edit the result (kept as an
-`ethercat.yaml` that you do not need to edit yourself), tests it
+and HAL pins, lets you check and edit the result (kept in the machine's
+INI file, in its section `[ETHERCAT]`, which you do not need to edit
+yourself), tests it
 without LinuxCNC, and writes it into a LinuxCNC configuration. It also
 diagnoses slaves that do not reach OP and watches a running LinuxCNC.
 
 ```
-ecatsetup --gui [ethercat.yaml] [--ini machine.ini] [--esi folder]
+ecatsetup --gui [--ini machine.ini] [--esi folder]
 ```
 
 The window is the way to use it. Apart from the workbench it only reads
@@ -55,7 +56,7 @@ taken from the window against a fake bus of two EaserCAT 7000 slaves, so
 they show the layout, not a real machine.
 
 ```
-ecatsetup --gui [ethercat.yaml] [--ini machine.ini] [--esi folder]
+ecatsetup --gui [--ini machine.ini] [--esi folder]
 ```
 
 Without a file the window starts empty. Nothing is read from the bus until
@@ -154,7 +155,7 @@ choose on the right in three modes, the row of words above it:
 
 | Mode | A slave | The master |
 |---|---|---|
-| **Configure** | its part of `ethercat.yaml`: mode and sync, process data and pins, settings ([Bus](#bus)) | the network card and the distributed clocks |
+| **Configure** | its part of the configuration: mode and sync, process data and pins, settings ([Bus](#bus)) | the network card and the distributed clocks |
 | **Run** | the workbench's controls for it: outputs, SDOs, moving, homing and tuning a drive ([Run: the workbench](#run-the-workbench)); while LinuxCNC is watched, its pins (the unconnected inputs can be set) and SDOs | what runs, the synchronisation, every slave's state ([Run: the master](#run-the-master)) |
 | **Diagnose** | examining it: its way to OP, what it says, cables, messages, long-term ([Diagnose](#diagnose)) | the guide for a running machine, the event log, the symptoms, report and capture |
 
@@ -685,8 +686,11 @@ The long tables (From lcec, Inputs and outputs, Parameters) have a
 **Filter** box in their head; From lcec can show *Only those without a new
 pin* and Parameters *Only those with a value*.
 
-*Save* (top right) writes only `ethercat.yaml`; *Write to <folder>* also
-writes the HAL files and the INI file. When the INI file's folder is behind
+*Save* (top right) writes the configuration into the INI file and ecat's
+two HAL files; *Write to <folder>* also changes the machine's own files
+where needed (the HAL files' lines that stand in for hardware, the INI
+file's HALFILEs and SCALEs). Without a machine, *Save as* writes an INI
+file of the bus alone. When the INI file's folder is behind
 what Write would put there now, the top strip shows **LinuxCNC: not
 written** (its tooltip names the files); a click brings you here.
 
@@ -1302,7 +1306,7 @@ it should): the fault is only in the EEPROM image made from it.
    **Messages from the master** under it say why, for example "Slave seems
    not to support distributed clocks!" or an SDO abort for a setting.
 4. Check the file: the check list on the *Bus* page, or
-   `ecatsetup --check ethercat.yaml` with a master running, also warns
+   `ecatsetup --check <machine>.ini` with a master running, also warns
    about DC settings the slave cannot take.
 
 ### Step 3: cable and connectors
@@ -1421,7 +1425,7 @@ The workbench does not start when the master's network interface is missing,
 does not exist on this computer, or is set to `xdp-native` on a driver
 that cannot do it (such as `r8169`): the Master page says why. If the
 component does not load, the workbench stops at once with the end of the
-`halrun` log. A test's files (`ethercat.yaml`, `test.hal`, `halrun.log`) are
+`halrun` log. A test's files (`ethercat.ini`, `test.hal`, `halrun.log`) are
 in a folder `/tmp/ecatsetup-test-*`, kept until the next test starts, which
 removes the earlier ones.
 
@@ -2057,7 +2061,7 @@ The version matters: LinuxCNC 2.9's integer pins have 32 bits, 2.10's 64. On
 2.9 EtherCAT Setup proposes a `LINT`/`ULINT` entry as a `real` pin and
 `extend` only for 16-bit counters (a 32-bit counter wraps as the pin does),
 and the check refuses what the 2.9 component cannot do. The same
-`ethercat.yaml` otherwise works on both.
+configuration otherwise works on both.
 
 ## Starting the master
 
@@ -2113,18 +2117,19 @@ The code is in `ecatsetup/masterstart.py`.
 
 ## Writing the configuration into LinuxCNC
 
-EtherCAT Setup writes an `ethercat.yaml` into a LinuxCNC configuration,
-together with the HAL lines that load the `ecat` component and connect
-the joints to their drives. In the window this is the *LinuxCNC*
+EtherCAT Setup writes the bus into a LinuxCNC configuration's INI file
+(its section `[ETHERCAT]`), together with the HAL lines that load the
+`ecat` component and connect the joints to their drives. In the window this is the *LinuxCNC*
 page, *Write to <folder>*, which asks first and lists each file with what
 is done to it (such as a `.tcl` HALFILE turned into `.hal`); on the
 command line:
 
 ```
-ecatsetup --apply ethercat.yaml --ini <machine>.ini
+ecatsetup --apply <machine>.ini --ini <machine>.ini
 ```
 
-`--apply` shows every change as a diff and asks before writing (`--yes`
+(or `--apply` an INI file of the bus alone, or an old `ethercat.yaml`, into
+the machine). `--apply` shows every change as a diff and asks before writing (`--yes`
 writes without asking). Nothing is written while the configuration has
 errors.
 
@@ -2153,7 +2158,7 @@ for the next start:
   leaves them for the next start. After such a change, home the axes again;
 - **at the next start**: a component loaded or a function added
   (`loadrt`, `addf`), a `setp` removed (the value stays until then), other
-  INI keys (such as `HOME_SEARCH_VEL`), and `ethercat.yaml` itself, which
+  INI keys (such as `HOME_SEARCH_VEL`), and `[ETHERCAT]` itself, which
   ecat reads when it is loaded: a new slave, PDOs, settings. A bit pin's
   *Invert* is the exception: it changes at once while LinuxCNC is
   watched (its `<pin>-invert` parameter).
@@ -2167,16 +2172,28 @@ signal, each `setp` value (with the INI file's values). A change made by
 hand with `halcmd`, or one *Write* could not make while LinuxCNC ran, shows
 there; the machine's own HAL files are not compared.
 
+### A configuration with ethercat.yaml
+
+Up to version 0.32 the bus was in a file of its own, `ethercat.yaml`,
+which the INI file named (`[ETHERCAT]CONFIG`). When the window opens such
+a machine it offers once to move it into the INI file: *Move into
+<machine>.ini* shows every change first; the file is kept as
+`ethercat.yaml.bak`, the bus goes into `[ETHERCAT]` and the joints and
+connections into ecat's two HAL files. Lines of those HAL files that were
+changed by hand and that the program cannot make again are named in the
+offer. *Not now* keeps the machine as it is: LinuxCNC still starts with
+it for a while (the component reads the old file too), and *Write* moves
+it as well.
+
 ### What is written
 
 In the folder of the INI file:
 
 | File | |
 |---|---|
-| `ethercat.yaml` | The configuration (the name of the file being edited). |
-| `ecatsetup-load.hal` | New. Loads the component: `loadrt ecat config=[ETHERCAT]CONFIG`, then sets the values of the configuration: the joints' scales from the INI file, the *Parameters* card's values and the settings' *HAL value* ([Settings set in HAL](#settings-set-in-hal)). They come before your HAL files, so that a line of yours that sets one comes later and applies. |
+| `ecatsetup-load.hal` | New. Loads the component: `loadrt ecat config=$(INI_FILE_NAME)` (the INI file, which LinuxCNC names), then sets the values of the configuration: the joints' scales from the INI file, the *Parameters* card's values and the settings' *HAL value* ([Settings set in HAL](#settings-set-in-hal)). They come before your HAL files, so that a line of yours that sets one comes later and applies. |
 | `ecatsetup.hal` | New. Adds `ecat.read-all` first and `ecat.write-all` last to the servo thread, and connects the joints to the drives and the inputs and outputs. |
-| `<machine>.ini` (or the file it `#INCLUDE`s that holds `[HAL]`) | `[ETHERCAT]CONFIG = ethercat.yaml`; `HALFILE = ecatsetup-load.hal` before the other HAL files, `HALFILE = ecatsetup.hal` after them; each connected joint's `SCALE` in its `[JOINT_n]` section ([Joints](#joints)). |
+| `<machine>.ini` (or the file it `#INCLUDE`s that holds `[HAL]`) | The bus in `[ETHERCAT]` ([the lines](reference.md#the-lines)); `HALFILE = ecatsetup-load.hal` before the other HAL files, `HALFILE = ecatsetup.hal` after them; each connected joint's `SCALE` in its `[JOINT_n]` section ([Joints](#joints)). |
 | your HAL files | Only what stands in for hardware is commented out: the simulation's lines and lcec's ([Your HAL files](#your-hal-files)). Everything else stays as you wrote it and applies. |
 
 Every file that existed is kept as `.bak` first. `ecatsetup-load.hal` and
@@ -2209,14 +2226,13 @@ chosen, the card shows the `ecatsetup.hal` it would write. On the command
 line:
 
 ```
-ecatsetup --export-hal ethercat.yaml <folder>
+ecatsetup --export-hal <machine>.ini <folder>
 ```
 
 | File | |
 |---|---|
-| `ethercat.yaml` | The configuration (the name of the file being edited), without the joints' scales. |
 | `ecatsetup-load.hal`, `ecatsetup.hal` | The two files as *Write* gives them in a configuration where nothing of your own connects the slaves' pins: the joints to `joint.<n>.*` on signals `j<n>-pos-cmd` and so on (*Write* uses the axis letter where the INI file gives one), the inputs and outputs as connected in the window, each with its signal; a pin connected to nothing is left out. |
-| `ecatsetup-ini.txt` | What the INI file needs: `[ETHERCAT]CONFIG`, the two `HALFILE` lines and where they go, each joint's `[JOINT_n]SCALE` with the window's value, `[EMCMOT]HOMEMOD` when a joint homes through `cia402_homecomp`, and the INI values the settings' *HAL value* read. |
+| `ecatsetup-ini.txt` | What the INI file needs: the bus as `[ETHERCAT]` lines, the two `HALFILE` lines and where they go, each joint's `[JOINT_n]SCALE` with the window's value, `[EMCMOT]HOMEMOD` when a joint homes through `cia402_homecomp`, and the INI values the settings' *HAL value* read. |
 
 The HAL files read the scales and the configuration file from the INI file
 (`[JOINT_n]SCALE`, `[ETHERCAT]CONFIG`), as they do after *Write*: with the
@@ -2236,11 +2252,10 @@ LinuxCNC configuration of its own from the configuration in the window,
 in a new folder: `~/linuxcnc/configs/ecat-try` (or `ecat-try-2`, `-3`,
 ... when that is taken). It asks nothing: what the bus cannot say is
 guessed, to be seen in AXIS and put right afterwards. The window then
-works on it as the machine (its INI file chosen, its `ethercat.yaml`
-open). On the command line:
+works on it as the machine (its INI file chosen and open). On the command line:
 
 ```
-ecatsetup --try-config ethercat.yaml [<folder>]
+ecatsetup --try-config <configuration>.ini [<folder>]
 ```
 
 What it holds:
@@ -2252,7 +2267,7 @@ What it holds:
 | The limits | Slow (5 units/s, 50 units/s²) and short: soft limits at ±50 around where the joint is homed. Homing does not move: *Home All* takes the position where each joint stands. |
 | The e-stop | **Only in the program**: AXIS's F1, and machine off (F2) drops the drives' enable. No input of the machine stops it. The INI file and the window say so; keep the drives' power switch within reach. |
 | The rest | Servo period 1 ms, a tool table with one tool, the tool change looped back. The slaves' other pins are not connected (*Still to connect* lists what LinuxCNC has for them). Connections to another machine's pins (`linuxcnc.nets`, `linuxcnc.old-pins`) are left out, with a note. |
-| The files | `ecat-try.ini`, `machine.hal` (motion, the loops), `tool.tbl`, and `ethercat.yaml`, `ecatsetup-load.hal`, `ecatsetup.hal` as *Write* gives them. |
+| The files | `ecat-try.ini` (the bus in its `[ETHERCAT]`), `machine.hal` (motion, the loops), `tool.tbl`, and `ecatsetup-load.hal`, `ecatsetup.hal` as *Write* gives them. |
 
 Then start it (`linuxcnc ~/linuxcnc/configs/ecat-try/ecat-try.ini`, or
 *My Configurations* in LinuxCNC's picker), home, and jog each axis a
@@ -2296,15 +2311,15 @@ workbench, then the machine in LinuxCNC, then the workbench again.
   read; each `[JOINT_n]` has a comment with the same.
 
 The folder is an ordinary configuration: it can
-become the start of the real machine, or the configuration's
-`ethercat.yaml` can be written into the machine's own configuration as
+become the start of the real machine, or its configuration can be
+written into the machine's own as
 [usual](#writing-the-configuration-into-linuxcnc). A folder that is
 already there and not empty is never written into.
 
 ### Files changed outside the window
 
-`ethercat.yaml`, the INI file and the files it `#INCLUDE`s may be changed
-with an editor while the window is open. The window looks every two
+The INI file, the files it `#INCLUDE`s and ecat's two HAL files may be
+changed with an editor while the window is open. The window looks every two
 seconds: a changed file is read again, and the status bar says so. With
 changes in the window that are not saved, it asks first: *Yes* reads the
 files again and drops those changes; *No* keeps what the window shows, and
@@ -2413,14 +2428,14 @@ net x-amp-fault x.drv-fault => joint.0.amp-fault-in
 and `index-enable` both ways if the drive homes by itself (`modes:
 [hm]`; then `HOME_USE_INDEX = YES` must be set in the joint's INI section, which
 the INI check says if it is not). The choice is kept in
-`ethercat.yaml` (see [file format](reference.md#linuxcnc)).
+`ecatsetup.hal` (`setp joint.N.request-custom-homing 1`; see [file format](reference.md#linuxcnc)).
 
 The scale is counts per machine unit, and it is in one place only: the INI
 file, `SCALE` in the joint's section (`[JOINT_0]SCALE = 100.0`), which
 `ecatsetup.hal` reads. Change it on the *Joints* card or in the INI file
 with an editor; the window reads the INI file again when it changes
 ([Files changed outside the window](#files-changed-outside-the-window)).
-Up to 0.29 the scale was in `ethercat.yaml` too (`scale:` beside the joint),
+Up to 0.29 the scale was in the configuration too (`scale:` beside the joint),
 and `ecatsetup.hal` had the number: an older file still works, and the next
 *Apply* moves its number into the INI file. A line of yours that reads
 `[JOINT_0]SCALE` for something else is named in the list before writing.
@@ -2684,8 +2699,8 @@ joint already takes, or without any slave pin.
 On the command line:
 
 ```
-ecatsetup --apply ethercat.yaml --ini <machine>.ini --net io.din-0=joint.0.home-sw-in
-ecatsetup --apply ethercat.yaml --ini <machine>.ini --net io.din-0=      # removes it
+ecatsetup --apply <machine>.ini --ini <machine>.ini --net io.din-0=joint.0.home-sw-in
+ecatsetup --apply <machine>.ini --ini <machine>.ini --net io.din-0=      # removes it
 ```
 
 **Taking over from the HAL files.** *Take over from the HAL files* (or
@@ -2712,7 +2727,7 @@ already used in your HAL files for something else is refused.
 
 ### Names
 
-A slave's pins are `<name>.<pin>`, with the name from `ethercat.yaml`
+A slave's pins are `<name>.<pin>`, with the name from the configuration
 (letters, digits, `-`, `_`, `.`, unique). A configuration imported from
 lcec keeps lcec's names, such as `lcec.0.X`, so that its HAL files work
 unchanged; any other name works too, such as `x-drive` (`x-drive.pos-cmd`).
@@ -2776,7 +2791,7 @@ Not written:
 
 ### Checking the HAL files
 
-HAL files are edited by hand, and drift from `ethercat.yaml`: a slave
+HAL files are edited by hand, and drift from the configuration: a slave
 renamed in the program but not in a HAL file, a PDO entry removed, a pin
 connected twice. The HAL check reads every HAL file of the INI file,
 with `ecatsetup-load.hal` and `ecatsetup.hal`, as LinuxCNC would, and
@@ -5066,7 +5081,7 @@ writes one Markdown file (`ethercat-report-<date>-<time>.md`) with:
   LinuxCNC), the kernel (and whether it is PREEMPT_RT), the system, and
   where EtherCAT Setup runs from (a run-in-place archive's version from its
   `BUILD-INFO`, a checkout's `git describe`);
-- `ethercat.yaml` (from `[ETHERCAT]CONFIG`, or `--check FILE`), its check,
+- the configuration (the INI file's `[ETHERCAT]`, an old `[ETHERCAT]CONFIG`, or `--check FILE`), its check,
   the network card's driver, whether it can do `xdp-native`, and the
   transport the file asks for;
 - the INI lines that matter: `SERVO_PERIOD`, `[ETHERCAT]`, `[HAL]` files,
@@ -5208,7 +5223,7 @@ file of yours is read without them (put such lines in your own HAL file:
 *Apply* leaves them). How lcec's settings translate is not in the device
 files ([lcec translations](reference.md#lcec-translations)).
 
-Device files act only through what EtherCAT Setup writes (`ethercat.yaml`,
+Device files act only through what EtherCAT Setup writes (`[ETHERCAT]`,
 `ecatsetup.hal`) or does in its workbench. The `ecat` component never reads
 them, so the written files say everything that happens.
 
@@ -5351,7 +5366,7 @@ Most of what the window does can be done from the command line too; two
 commands are worth knowing:
 
 ```
-ecatsetup --gui ethercat.yaml --ini <machine>.ini --esi <ESI folder>
+ecatsetup --gui --ini <machine>.ini --esi <ESI folder>
 ecatsetup --report --ini <machine>.ini
 ```
 

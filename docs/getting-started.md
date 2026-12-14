@@ -112,8 +112,8 @@ sudo apt remove linuxcnc-ecat linuxcnc-ethercat-uspace
 
 ```
 ecatsetup --gui
-ecatsetup --check path/to/ethercat.yaml
-ecatsetup --import path/to/ethercat-conf.xml --ini machine.ini --write /tmp/ethercat.yaml
+ecatsetup --check path/to/machine.ini
+ecatsetup --import path/to/ethercat-conf.xml --ini machine.ini --write /tmp/ethercat.ini
 ```
 
 The window opens on a *Start* page (a tour of it: [the window](ecatsetup.md#the-window)).
@@ -121,7 +121,8 @@ The window opens on a *Start* page (a tour of it: [the window](ecatsetup.md#the-
 machine, one step and one page at a time ([the guide](ecatsetup.md#the-guide)).
 The window starts in the simple view; *Expert* on top shows everything
 ([the two views](ecatsetup.md#the-simple-and-the-expert-view)). `--import` turns an lcec XML file
-into an ecat file; `--check` checks a file (see
+into an ecat configuration (an INI file of the bus alone, `[ETHERCAT]`);
+`--check` checks one (see
 [file format](reference.md#the-configuration)). Open the result and look at what
 it proposes.
 
@@ -171,15 +172,16 @@ on the configuration that runs your machine:
 
 ```
 cp -r ~/linuxcnc/configs/mymachine ~/linuxcnc/configs/mymachine-ecat
-ecatsetup --gui ~/linuxcnc/configs/mymachine-ecat/ethercat.yaml \
-          --ini ~/linuxcnc/configs/mymachine-ecat/mymachine.ini
+ecatsetup --gui --ini ~/linuxcnc/configs/mymachine-ecat/mymachine.ini
 ```
 
-*LinuxCNC* then shows what would be written (`ethercat.yaml`,
-`ecatsetup-load.hal`, `ecatsetup.hal`, the INI changes, and the lines of
+*LinuxCNC* then shows what would be written (the bus in the INI file's
+`[ETHERCAT]`, `ecatsetup-load.hal`, `ecatsetup.hal`, the other INI changes, and the lines of
 your HAL files that stand in for hardware, the simulation's and lcec's,
 which are commented out; your other lines stay and apply) before it writes,
-and keeps each changed file as `.bak`. [writing into LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc) says what is written and how
+and keeps each changed file as `.bak`. A copy that already has an
+`ethercat.yaml` from an earlier ecat is offered into its INI file when it
+is opened ([a configuration with ethercat.yaml](ecatsetup.md#a-configuration-with-ethercatyaml)). [writing into LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc) says what is written and how
 the check of your HAL files works.
 
 **4. The workbench.** It runs the `ecat` component in `halrun` without

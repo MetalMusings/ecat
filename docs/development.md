@@ -4995,7 +4995,7 @@ device file only proposes the fix in text and the user adds it, which makes the 
 visible than the user wants. Leaning to the exception (a closed list of known fixes);
 not decided.
 
-## The configuration in the INI file (experiment, 2026-12-14, branch ini-config)
+## The configuration in the INI file (decided 2026-12-14, branch ini-config)
 
 The user's aim: no invisible step between the window and LinuxCNC. One
 place for the configuration, where LinuxCNC's own files are, without the
@@ -5030,9 +5030,9 @@ How it is built, so that nothing is checked twice:
 - Not checked by the component: the plan refuses an INI name other than
   the INI file's own. The component never reads the wiring: it is HAL's.
 
-What is not done on the branch:
+Tried in LinuxCNC on the bus 2026-12-14 (ecat-try-3-ini: AXIS up, the
+slaves in OP, a drive renamed and a net added from the window; no motion).
 
-- Not tried in LinuxCNC on the bus (unit tests and the record comparison only).
 - `#INCLUDE`d INI files: only the main file's `[ETHERCAT]` is read and written.
 - Step 2 (same day, the user: "läsbarheten är okej. kör steg 2"): the HAL
   files are the one place of the wiring (`ecatsetup/halwiring.py`).
@@ -5059,4 +5059,16 @@ What is not done on the branch:
   file kept as .bak). Lines changed by hand in ecat's old (checksummed)
   files are named in the offer. Tried on a copy of QtPlasma: the same
   joints, nets, parameters and slaves read back, nothing more to change.
-  On the command line: `--apply ... --into-ini`.
+  On the command line: `--apply ethercat.yaml --ini machine.ini`.
+- Everything that wrote ethercat.yaml writes the INI file now: Write and
+  `--apply` (From lcec too; `--into-ini` stays hidden as a no-op), Save as
+  and `--write`/`--import`/`--update` with an INI file of the bus alone
+  (its wiring in the section, `iniconfig.bus_only`), the workbench's run
+  folder (`ethercat.ini`), Export HAL files (the bus in
+  `ecatsetup-ini.txt`). Opening a machine's INI file in the window chooses
+  the machine. Reading an old ethercat.yaml stays during the transition:
+  `config.load`, the component's YAML branch (`ecat_config.c`), the move.
+- Left for the end of the transition (the user's word): the component and
+  `config.load` stop reading YAML files, the move goes, and the tests'
+  fixtures are written as INI. The component still turns the INI lines
+  into YAML text internally (libyaml stays).
