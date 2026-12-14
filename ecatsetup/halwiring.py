@@ -125,8 +125,10 @@ def read(ini_path, cfg, base=True):
             m = re.fullmatch(r"joint\.(\d+)\.motor-pos-cmd", p)
             if m:
                 of_joint.setdefault(sig, int(m.group(1)))
+    # the drive's pos-cmd in ecat's file, or in the machine's own (a joint taken
+    # over: the user's lines stay where they are, the HAL principle of 2026-12-07)
     found = {}
-    for sig, pins in nets:
+    for sig, pins in nets + user:
         if sig not in of_joint:
             continue
         for d in ig.drives(cfg):

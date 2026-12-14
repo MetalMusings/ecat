@@ -499,13 +499,46 @@ def write(cfg, path, without_check=False):
         errors = config.check(cfg)
         if errors:
             raise ValueError("not written, the configuration has errors:\n  " + "\n  ".join(errors))
-    with open(path) as f:
-        text = f.read()
-    # the wiring is the HAL files' (halwiring): not written twice
-    from . import halwiring
-    new = section_text(text, halwiring.without_wiring(cfg))
+    try:
+        with open(path) as f:
+            text = f.read()
+    except FileNotFoundError:
+        text = ""
+    if not bus_only(text):
+        # the wiring is the machine's HAL files' (halwiring): not written twice
+        from . import halwiring
+        cfg = halwiring.without_wiring(cfg)
+    if text:
+        with open(path + ".bak", "w") as f:
+            f.write(text)
     with open(path, "w") as f:
-        f.write(new)
+        f.write(section_text(text, cfg))
+
+
+def sections(text):
+    """The names of an INI text's sections, in order."""
+    out = []
+    for raw in text.splitlines():
+        s = raw.strip()
+        if s.startswith("[") and "]" in s:
+            out.append(s[1:s.index("]")].strip())
+    return out
+
+
+def bus_only(text):
+    """Whether an INI text is the bus alone (no section but [ETHERCAT], or
+    empty): a file to load ecat by hand with (halrun), without a machine.
+    Its JOINT, NET and PARAM lines are the configuration's, as there are no
+    ecat HAL files beside it."""
+    return all(n == SECTION for n in sections(text))
+
+
+def is_bus_only(path):
+    try:
+        with open(path) as f:
+            return bus_only(f.read())
+    except FileNotFoundError:
+        return True
 
 
 def is_ini(path):

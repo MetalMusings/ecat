@@ -568,7 +568,14 @@ class Session:
         if beside is None:
             beside = integrate.belongs(self.ini_path, path)
         if iniconfig.is_ini(path):
-            self._save_into_ini(path)
+            if iniconfig.is_bus_only(path) and not (
+                    self.ini_path and os.path.abspath(path) == os.path.abspath(self.ini_path)):
+                # the bus alone, without a machine (loaded by hand: loadrt ecat config=FILE)
+                config.write(self.cfg, path)
+                self.path, self.saved = path, copy.deepcopy(self.cfg)
+                self.stamp()
+            else:
+                self._save_into_ini(path)
             return
         if beside and write_ini:
             integrate.write_scales(self.ini_path, integrate.scales_of(self.cfg))

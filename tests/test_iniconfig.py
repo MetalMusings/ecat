@@ -628,5 +628,57 @@ class MovedFromItsOwnFile(unittest.TestCase):
         self.assertTrue(integrate.ini_holds_config(self.ini))
 
 
+class TheBusAlone(unittest.TestCase):
+    """The bus without a machine: an INI file with only [ETHERCAT] (to load
+    ecat by hand, loadrt ecat config=FILE), its wiring in the section."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = os.path.join(self.tmp.name, "bus.ini")
+        self.cfg = drives(2)
+        integrate.set_net(self.cfg, "io.out-1", ["and2.0.in0"], "spark")
+        integrate.set_joint(self.cfg, 0, "d0", 100.0)
+
+    def text(self):
+        with open(self.path) as f:
+            return f.read()
+
+    def test_saved_and_read_back(self):
+        s = session.Session()
+        s.cfg = self.cfg
+        s.save(self.path)
+        self.assertEqual(iniconfig.sections(self.text()), ["ETHERCAT"])
+        self.assertIn("\nNET = spark ", self.text())
+        self.assertIn("\nJOINT = 0 d0", self.text())
+        self.assertEqual(norm(config.load(self.path)), norm(config.canonical_hal_types(self.cfg)))
+        self.assertEqual(s.path, self.path)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp.name, integrate.MAIN_FILE)))
+        # saved again: the old one kept
+        s.save(self.path)
+        self.assertTrue(os.path.exists(self.path + ".bak"))
+
+    def test_a_machine_ini_is_not_the_bus_alone(self):
+        self.assertTrue(iniconfig.bus_only(""))
+        self.assertTrue(iniconfig.bus_only("# x\n[ETHERCAT]\nFORMAT = 1\n"))
+        self.assertFalse(iniconfig.bus_only("[ETHERCAT]\n[HAL]\nHALFILE = a.hal\n"))
+        self.assertTrue(iniconfig.is_bus_only(os.path.join(self.tmp.name, "none.ini")))
+
+    def test_imported_from_lcec_on_the_command_line(self):
+        from ecatsetup import tool
+        import test_fromlcec
+        xml = os.path.join(self.tmp.name, "ethercat-conf.xml")
+        with open(xml, "w") as f:
+            f.write(test_fromlcec.XML)
+        out = io.StringIO()
+        with mock.patch.object(tool, "slave_positions", side_effect=tool.ToolError("no master")), \
+                contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as e:
+            cli.main(["--import", xml, "--write", self.path])
+        self.assertEqual(e.exception.code, 0, out.getvalue())
+        self.assertEqual(iniconfig.sections(self.text()), ["ETHERCAT"])
+        self.assertIn("SLAVE = ", self.text())
+        self.assertEqual(config.check(config.load(self.path)), [])
+
+
 if __name__ == "__main__":
     unittest.main()

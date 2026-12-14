@@ -480,7 +480,11 @@ class TestHalPage(Folder):
         self.assertIn("net y-pos-cmd joint.1.motor-pos-cmd => y.pos-cmd", page.code.toPlainText())
         with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
             page.write()
-        self.assertEqual(config.load(s.path)["linuxcnc"]["joints"][1]["slave"], "y")
+        # into the INI file; the joint taken over (its lines in machine.hal) read back too
+        self.assertEqual(s.path, self.ini)
+        self.assertFalse(os.path.exists(os.path.join(self.dir.name, "ethercat.yaml")))
+        self.assertEqual([(j["joint"], j["slave"]) for j in config.load(s.path)["linuxcnc"]["joints"]],
+                         [(0, "x"), (1, "y")])
         self.assertTrue(os.path.exists(os.path.join(self.dir.name, "ecatsetup.hal")))
         self.assertIn("HALFILE = ecatsetup-load.hal", self.read("machine.ini"))
         self.assertFalse(s.dirty)

@@ -713,7 +713,7 @@ class TestWindow(WindowBase):
         self.assertFalse(os.path.exists(os.path.join(self.dir.name, "ethercat.yaml")))   # nothing written
 
     def test_the_header_says_when_linuxcncs_files_are_older(self):
-        # Save writes the yaml only; Write the HAL files and the INI too: the
+        # Write puts the bus into the INI file and writes the HAL files: the
         # header says when the INI file's folder is behind the configuration
         from unittest import mock
         w = self.window()
@@ -732,7 +732,7 @@ class TestWindow(WindowBase):
         w.session.ini_path = ini
         w.session.path = os.path.join(d, "ethercat.yaml")
         stale = w.linuxcnc_stale()
-        self.assertIn("ethercat.yaml", stale)
+        self.assertIn("machine.ini", stale)     # the bus goes into its [ETHERCAT]
         w.refresh()
         # the header's step is before Write (it was a "not written" mark, 2026-12-01)
         self.assertNotEqual(gui.path_steps(w)["write"], "done")
@@ -747,8 +747,10 @@ class TestWindow(WindowBase):
         self.assertIsNone(w.linuxcnc_stale())
         w.refresh()
         self.assertEqual(w.header.step.text(), "Step 6 of 6: Try it ▸")
+        self.assertFalse(os.path.exists(os.path.join(d, "ethercat.yaml")))
+        self.assertTrue(gui.integrate.ini_holds_config(ini))
         w.session.cfg["slaves"][0]["name"] = "renamed"
-        self.assertIn("ethercat.yaml", w.linuxcnc_stale())
+        self.assertIn("machine.ini", w.linuxcnc_stale())
 
     def test_write_while_linuxcnc_runs_makes_the_changes_in_it(self):
         """Write while LinuxCNC runs with the configuration (watched): the files are

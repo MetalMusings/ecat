@@ -9503,8 +9503,13 @@ class HalPage(QWidget):
         self.win.changed()
 
     def yaml_name(self):
+        """Where Write puts the configuration: the INI file itself ([ETHERCAT];
+        ethercat.yaml is being moved out, the user 2026-12-14)."""
+        ini = self.ini()
+        if ini:
+            return os.path.basename(ini)
         return os.path.basename(self.win.session.path) if self.win.session.path \
-            else "ethercat.yaml"
+            else "ethercat.ini"
 
     def show_plan(self):
         s, ini = self.win.session, self.ini()
@@ -9703,8 +9708,13 @@ class HalPage(QWidget):
         try:
             # the plan writes the INI file, with the joints' scales
             if integrate.in_ini(ini, self.yaml_name()):
-                # and the configuration in its [ETHERCAT] (branch ini-config)
+                # and the configuration in its [ETHERCAT]; the file of its own the INI
+                # file named before is kept as .bak
+                moved = s.yaml_to_move()
                 written = integrate.apply(self.plan, overwrite_edited=True)
+                if moved:
+                    os.replace(moved, moved + ".bak")
+                    written.append(moved + ".bak")
                 s.written_by_plan(dest)
             else:
                 s.save(dest, write_ini=False, beside=True)
@@ -12700,7 +12710,8 @@ class MainWindow(QMainWindow):
         if not self.ask_save():
             return
         path, _ = QFileDialog.getOpenFileName(self, "Open an ecat configuration", self.start_dir(),
-                                              "ecat configuration (*.yaml *.yml);;All files (*)")
+                                              "ecat configuration (*.ini);;Old ecat configuration "
+                                              "(*.yaml *.yml);;All files (*)")
         if path:
             self.load(path)
 
@@ -12732,14 +12743,19 @@ class MainWindow(QMainWindow):
         self.refresh()
 
     def save(self):
-        if not self.session.path:
+        if not self.session.path or not iniconfig.is_ini(self.session.path):
+            # an old ethercat.yaml is not written again: saved as an INI file
             return self.save_as()
         return self._save(self.session.path)
 
     def save_as(self):
-        start = self.session.path or os.path.join(self.start_dir(), "ethercat.yaml")
+        # the machine's INI file, or an INI file of the bus alone (loaded by hand)
+        start = self.session.path if iniconfig.is_ini(self.session.path) else (
+            self.session.ini_path or os.path.join(self.start_dir(), "ethercat.ini"))
         path, _ = QFileDialog.getSaveFileName(self, "Save the ecat configuration", start,
-                                              "ecat configuration (*.yaml *.yml)")
+                                              "ecat configuration (*.ini)")
+        if path and not iniconfig.is_ini(path):
+            path += ".ini"
         return self._save(path) if path else False
 
     def _save(self, path):

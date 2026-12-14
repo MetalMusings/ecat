@@ -2,10 +2,10 @@
 from their own data and ESI files, and compare it with an lcec XML file.
 
     python3 -m ecatsetup [--esi DIR] [--ini FILE] [--compare XML] [-p POS]
-    python3 -m ecatsetup ... --write ethercat.yaml [--interface IF] [--transport T]
-    python3 -m ecatsetup --check ethercat.yaml
-    python3 -m ecatsetup --import ethercat-conf.xml --write ethercat.yaml
-    python3 -m ecatsetup --gui [ethercat.yaml] [--ini FILE] [--esi DIR]
+    python3 -m ecatsetup ... --write ethercat.ini [--interface IF] [--transport T]
+    python3 -m ecatsetup --check ethercat.ini
+    python3 -m ecatsetup --import ethercat-conf.xml --write ethercat.ini
+    python3 -m ecatsetup --gui [--ini machine.ini] [--esi DIR]
 
 Only reads from the bus; nothing is written to the slaves.
 """
@@ -229,12 +229,12 @@ def main(argv=None):
     ap.add_argument("--import", dest="import_xml", metavar="XML",
                     help="import an lcec XML file; with --write, write it as an ecat configuration")
     ap.add_argument("--apply", metavar="FILE",
-                    help="write an ecat configuration into the LinuxCNC configuration of --ini: "
-                         "the file, ecatsetup-load.hal, ecatsetup.hal and the INI changes, after "
-                         "showing them; joints connected to drives in the machine's HAL files are taken over")
-    ap.add_argument("--into-ini", action="store_true",
-                    help="with --apply: the configuration into the INI file's [ETHERCAT] section "
-                         "instead of a file of its own (experiment, branch ini-config)")
+                    help="write an ecat configuration (an INI file's [ETHERCAT], or an old "
+                         "ethercat.yaml) into the LinuxCNC configuration of --ini: the bus into "
+                         "its [ETHERCAT], ecatsetup-load.hal, ecatsetup.hal and the INI changes, "
+                         "after showing them; joints connected to drives in the machine's HAL files "
+                         "are taken over; an ethercat.yaml the INI file named is kept as .bak")
+    ap.add_argument("--into-ini", action="store_true", help=argparse.SUPPRESS)  # what --apply does now
     ap.add_argument("--export-hal", nargs=2, metavar=("FILE", "DIR"),
                     help="write ecat's HAL files for an ecat configuration into DIR as they are on "
                          "their own, without a LinuxCNC configuration: ecatsetup-load.hal, "
@@ -386,15 +386,14 @@ def apply_file(args):
     if errors:
         print("The configuration has errors:\n  " + "\n  ".join(errors))
         return 1
-    # --into-ini (branch ini-config): the configuration into the INI file's [ETHERCAT]
-    into_ini = args.into_ini or iniconfig.is_ini(args.apply)
-    name = os.path.basename(args.ini if into_ini else args.apply)
+    # the configuration into the INI file's [ETHERCAT] (--into-ini is the only way
+    # now; the flag stays for scripts); an ethercat.yaml the INI file named is kept as .bak
+    name = os.path.basename(args.ini)
     p = integrate.plan(args.ini, cfg, name)
-    dest = os.path.join(os.path.dirname(os.path.abspath(args.ini)), name)
-    # beside the INI file the joints' scales are in it ([JOINT_n]SCALE), not the YAML
-    yaml_cfg = integrate.without_scales(cfg)
-    if not p.changes and not p.errors and (into_ini or os.path.exists(dest) and
-                                           open(dest).read() == config.dumps(yaml_cfg)):
+    dest = os.path.abspath(args.ini)
+    named = integrate.ini_config(args.ini)
+    moved = named if named and not iniconfig.is_ini(named) and os.path.exists(named) else None
+    if not p.changes and not p.errors:
         print("Nothing to change: %s is up to date" % os.path.dirname(dest))
         return 0
     integrate.describe(p)
@@ -412,16 +411,13 @@ def apply_file(args):
         except EOFError:
             print("Nothing written.")
             return 1
-    if into_ini:
-        # the plan writes the INI file, the configuration in it
-        for path in integrate.apply(p, overwrite_edited=args.overwrite_edited):
-            print("Wrote %s" % path)
-        return 0
-    if os.path.exists(dest):
-        shutil.copyfile(dest, dest + ".bak")
-    config.write(yaml_cfg, dest)
-    for path in [dest] + integrate.apply(p, overwrite_edited=args.overwrite_edited):
+    # the plan writes the INI file, the configuration in it
+    for path in integrate.apply(p, overwrite_edited=args.overwrite_edited):
         print("Wrote %s" % path)
+    if moved:
+        os.replace(moved, moved + ".bak")
+        print("Kept %s as %s.bak: the configuration is in %s now" % (
+            os.path.basename(moved), os.path.basename(moved), name))
     return 0
 
 
@@ -801,8 +797,8 @@ def response_info(path, ini_path=None):
     ini = None
     if ini_path:
         try:
-            cfg_path = os.path.join(os.path.dirname(os.path.abspath(ini_path)), "ethercat.yaml")
-            cfg = config.load(cfg_path) if os.path.exists(cfg_path) else {}
+            cfg_path = integrate.ini_config(ini_path)
+            cfg = config.load(cfg_path) if cfg_path and os.path.exists(cfg_path) else {}
         except Exception:      # noqa: BLE001 - only the joint's limits are looked up
             cfg = {}
         ini = response.ini_values(ini_path, cfg, rec.meta.get("drive")) or None

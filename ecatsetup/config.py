@@ -805,10 +805,9 @@ def write(cfg, path):
         raise ValueError("not written, the configuration has errors:\n  " + "\n  ".join(errors))
     from . import iniconfig
     if iniconfig.is_ini(path):
-        # the INI file's [ETHERCAT] section (branch ini-config); the wiring is
-        # the HAL files': integrate.plan writes both
-        from . import halwiring
-        iniconfig.write(halwiring.without_wiring(cfg), path, without_check=True)
+        # the INI file's [ETHERCAT] section; a machine's wiring is its HAL files'
+        # (integrate.plan writes both), the bus alone keeps it in the section
+        iniconfig.write(cfg, path, without_check=True)
         return
     with open(path, "w") as f:
         f.write(dumps(cfg))
