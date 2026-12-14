@@ -239,11 +239,16 @@ class TestWindow(Dir):
         # never ~/linuxcnc/configs, even when the code under test ignores the choice
         self.enterContext(mock.patch.object(tryconfig, "configs_dir",
                                             return_value=os.path.join(self.dir, "configs")))
+        w.tabs.setCurrentWidget(w.start_page)
         with mock.patch.object(gui.QFileDialog, "getSaveFileName", lambda *a, **k: (chosen, "")), \
                 mock.patch.object(QMessageBox, "question", return_value=QMessageBox.Yes) as ask, \
                 mock.patch.object(QMessageBox, "information"):
             w.go("tryconfig")
         ini = chosen + ".ini"
+        # the Start page knows at once: the machine chosen, Start LinuxCNC the blue one
+        self.assertIn("machine: try.ini", w.start_page.state.text())
+        start = w.start_page.stage_buttons["startlcnc"]
+        self.assertEqual((start.isEnabled(), start.objectName()), (True, "primary"))
         self.assertIn(ini, ask.call_args[0][2])
         self.assertEqual((s.ini_path, s.path), (ini, ini))
         self.assertTrue(tryconfig.is_try(ini))

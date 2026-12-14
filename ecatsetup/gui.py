@@ -11903,6 +11903,10 @@ class MainWindow(QMainWindow):
             self.trouble_page.fill_slaves()
             self.live_page.fill_slaves()
             self.test_page.fill_slaves()
+            # the Start page says where things stand: up to date on it too (2026-12-14:
+            # after Make a configuration to try it still said "machine: none")
+            if self.tabs.currentWidget() is self.start_page:
+                self.start_page.show_state(self)
 
     def select(self, key, source=None):
         self.current = key
