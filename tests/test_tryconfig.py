@@ -207,8 +207,12 @@ class TestWindow(Dir):
         with mock.patch.object(tryconfig, "free_folder", return_value=self.dir), \
                 mock.patch.object(QMessageBox, "question", return_value=QMessageBox.Yes) as ask, \
                 mock.patch.object(QMessageBox, "information"), \
-                mock.patch.object(w, "ask_save", return_value=True):
+                mock.patch.object(w, "ask_save", return_value=True) as ask_save:
             w.go("tryconfig")
+        # a proposal from the bus, no machine: it goes into the new configuration, not
+        # saved first (the question opened Save as, 2026-12-14)
+        ask_save.assert_not_called()
+        self.assertEqual(ask.call_count, 1)
         self.assertIn("e-stop is only in the program", ask.call_args[0][2])
         self.assertEqual(s.ini_path, os.path.join(self.dir, "ecat-try.ini"))
         self.assertEqual(s.path, os.path.join(self.dir, "ecat-try.ini"))

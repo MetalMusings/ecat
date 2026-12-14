@@ -13070,7 +13070,11 @@ class MainWindow(QMainWindow):
         if s.cfg is None:
             self.status("Read the bus first: the configuration to try is made from it")
             return
-        if not self.ask_save():
+        # the configuration shown goes into the new one: nothing to save first. Only a
+        # machine's changes not written into it are asked about (2026-12-14: the question
+        # opened Save as, and a file of the bus alone was saved before the configuration
+        # to try was made, which the user took for the configuration)
+        if self.machine_ini() and not self.ask_save():
             return
         p = tryconfig.make(s.cfg)
         if p.errors:
