@@ -9686,7 +9686,14 @@ class HalPage(QWidget):
                 self, TITLE, "%s\n\nWrite here anyway?" % "\n\n".join(self.plan.warnings),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             return
-        if self.plan.edited and QMessageBox.warning(
+        in_ini = integrate.in_ini(ini, self.yaml_name())
+        if self.plan.edited and in_ini and QMessageBox.warning(
+                # the HAL files are read back (branch ini-config): only these lines go
+                self, TITLE, "%s\n\nWrite anyway?" % "\n\n".join(
+                    n[0].upper() + n[1:] for n in self.plan.notes if "cannot make again" in n),
+                QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
+            return
+        if self.plan.edited and not in_ini and QMessageBox.warning(
                 self, TITLE, "%s was changed by hand since EtherCAT Setup wrote it. Writing "
                 "replaces the change (Show all changes shows it as removed); move it into a "
                 "HAL file of the machine's own first if it is needed.\n\nWrite anyway?"

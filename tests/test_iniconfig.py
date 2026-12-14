@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_integrate  # noqa: E402,F401  (the environment: quirks, state, series)
 from test_tryconfig import drives  # noqa: E402
 
-from ecatsetup import __main__ as cli, config, halcheck, iniconfig, integrate, session, tryconfig  # noqa: E402
+from ecatsetup import __main__ as cli, config, halcheck, halwiring, iniconfig, integrate, session, tryconfig  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data", "ini")
@@ -294,7 +294,10 @@ class Writing(unittest.TestCase):
             with open(path, "w") as f:
                 f.write("[EMC]\nVERSION = 1.1\n")
             iniconfig.write(cfg, path)
-            self.assertEqual(norm(config.load(path)), norm(config.canonical_hal_types(cfg)))
+            # without HAL files beside it: no wiring (the HAL files hold it)
+            self.assertEqual(norm(config.load(path)),
+                             norm(halwiring.without_wiring(config.canonical_hal_types(cfg))))
+            self.assertNotIn("JOINT =", open(path).read())
             with open(path, "a") as f:
                 f.write("SLAVE = 0 a b\n")
             with self.assertRaises(ValueError):
@@ -404,6 +407,129 @@ class IntoLinuxCNC(unittest.TestCase):
     def test_another_ini_name_is_refused(self):
         p = integrate.plan(self.ini, config.load(self.yaml), "other.ini")
         self.assertTrue(any("[ETHERCAT]" in e for e in p.errors), p.errors)
+
+
+class HalIsTheWiring(unittest.TestCase):
+    """With the configuration in the INI file, the joints, nets, parameters
+    and settings' hal-value are ecat's HAL files' (halwiring), not [ETHERCAT]'s."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = os.path.join(self.tmp.name, "m")
+        p = tryconfig.make(drives(2), self.dir, yaml_name="ethercat.yaml")
+        self.assertEqual(p.errors, [])
+        self.ini, _ = tryconfig.write(p, "ethercat.yaml")
+        c = config.load(os.path.join(self.dir, "ethercat.yaml"))
+        integrate.set_net(c, "io.out-1", ["motion.digital-out-00"], "spark")
+        d0 = next(x for x in c["slaves"] if x["name"] == "d0")
+        d0.setdefault("settings", []).append(
+            {"object": "0x2009:00", "type": "UINT", "value": 6400, "param": "command-filter",
+             "hal-value": "[JOINT_0]SCALE"})
+        c["linuxcnc"]["params"] = [{"pin": "d1.watchdog-ms", "value": 7}]
+        c["linuxcnc"]["check-hal-at-start"] = True
+        self.before = c
+        plan = integrate.plan(self.ini, self.before, os.path.basename(self.ini))
+        self.assertEqual(plan.errors, [])
+        integrate.apply(plan, overwrite_edited=True)
+
+    def path(self, name):
+        return os.path.join(self.dir, name)
+
+    def read(self, name):
+        with open(self.path(name)) as f:
+            return f.read()
+
+    def edit(self, name, old, new):
+        text = self.read(name)
+        self.assertIn(old, text)
+        with open(self.path(name), "w") as f:
+            f.write(text.replace(old, new))
+
+    def test_only_in_the_hal_files(self):
+        section = self.read("ecat-try.ini").split("[ETHERCAT]")[1].split("\n[")[0]
+        for word in ("JOINT", "NET", "PARAM", "hal-value", "check-hal"):
+            self.assertNotIn(word, section)
+        self.assertIn("net spark ", self.read(integrate.MAIN_FILE))
+        self.assertIn("setp d1.watchdog-ms 7", self.read(integrate.LOAD_FILE))
+        self.assertIn("setp d0.command-filter [JOINT_0]SCALE", self.read(integrate.LOAD_FILE))
+        self.assertNotIn("ecatsetup-checksum", self.read(integrate.MAIN_FILE))
+        # read back: the same configuration
+        back = config.load(self.ini)
+        self.assertEqual(norm(back), norm(integrate.without_scales(self.before)))
+        self.assertEqual(config.check(back), [])
+        p = integrate.plan(self.ini, back, "ecat-try.ini")
+        self.assertEqual((p.changes, p.edited), ([], []))
+
+    def test_without_the_hal_files_the_ini_lines_count(self):
+        # not written into LinuxCNC yet (or by hand): JOINT and NET lines of [ETHERCAT] are read
+        for name in (integrate.LOAD_FILE, integrate.MAIN_FILE):
+            os.remove(self.path(name))
+        text = self.read("ecat-try.ini").replace("\n[HAL]", "JOINT = 0 d1\nNET = s io.out-1 x.y\n\n[HAL]", 1)
+        with open(self.ini, "w") as f:
+            f.write(text)
+        back = config.load(self.ini)
+        self.assertEqual([(j["joint"], j["slave"]) for j in integrate.joints(back)], [(0, "d1")])
+        self.assertEqual(integrate.nets(back), [{"signal": "s", "pins": ["io.out-1", "x.y"]}])
+
+    def test_a_net_changed_by_hand_applies(self):
+        self.edit(integrate.MAIN_FILE, "net spark motion.digital-out-00 => io.out-1",
+                  "net torch-on io.out-1 <= motion.digital-out-00")
+        back = config.load(self.ini)
+        self.assertEqual(integrate.nets(back), [{"signal": "torch-on",
+                                                 "pins": ["io.out-1", "motion.digital-out-00"]}])
+        p = integrate.plan(self.ini, back, "ecat-try.ini")
+        self.assertEqual(p.edited, [])      # the same net, written the program's way
+
+    def test_joints_swapped_by_hand(self):
+        text = self.read(integrate.MAIN_FILE)
+        swapped = text.replace("d0.", "TMP.").replace("d1.", "d0.").replace("TMP.", "d1.")
+        with open(self.path(integrate.MAIN_FILE), "w") as f:
+            f.write(swapped)
+        back = config.load(self.ini)
+        self.assertEqual([(j["joint"], j["slave"]) for j in integrate.joints(back)],
+                         [(0, "d1"), (1, "d0")])
+
+    def test_values_changed_by_hand(self):
+        self.edit(integrate.LOAD_FILE, "setp d1.watchdog-ms 7", "setp d1.watchdog-ms 9")
+        self.edit(integrate.LOAD_FILE, "setp d0.command-filter [JOINT_0]SCALE", "setp d0.command-filter 300")
+        self.edit(integrate.LOAD_FILE, "loadusr -w ecatsetup --check-hal\n", "")
+        back = config.load(self.ini)
+        self.assertEqual(integrate.params(back), [{"pin": "d1.watchdog-ms", "value": 9}])
+        d0 = next(x for x in back["slaves"] if x["name"] == "d0")
+        self.assertEqual(d0["settings"][-1]["hal-value"], 300)
+        self.assertFalse(integrate.check_at_start(back))
+
+    def test_a_line_it_cannot_make_again_is_named(self):
+        with open(self.path(integrate.MAIN_FILE), "a") as f:
+            f.write("loadrt and2 count=1\nsetp and2.0.in0 1\n")
+        back = config.load(self.ini)
+        self.assertEqual(integrate.params(back), [{"pin": "d1.watchdog-ms", "value": 7}])
+        p = integrate.plan(self.ini, back, "ecat-try.ini")
+        self.assertEqual(p.edited, [integrate.MAIN_FILE])
+        self.assertTrue(any("loadrt and2 count=1; setp and2.0.in0 1" in n for n in p.notes), p.notes)
+        s = session.Session()
+        s.ini_path = self.ini
+        s.load(self.ini)
+        with self.assertRaises(ValueError) as e:
+            s.save(self.ini)
+        self.assertIn("loadrt and2", str(e.exception))
+        self.assertIn("loadrt and2", self.read(integrate.MAIN_FILE))    # nothing written
+
+    def test_saved_from_the_window(self):
+        s = session.Session()
+        s.ini_path = self.ini
+        s.load(self.ini)
+        integrate.set_net(s.cfg, "io.out-1", ["motion.digital-out-01"], "spark")
+        s.save(self.ini)
+        self.assertIn("motion.digital-out-01", self.read(integrate.MAIN_FILE))
+        self.assertNotIn("NET", self.read("ecat-try.ini"))
+        self.assertFalse(s.dirty)
+        # the HAL file changed on disk: the window reads it again
+        self.edit(integrate.MAIN_FILE, "motion.digital-out-01", "spindle.0.on")
+        self.assertIn(self.path(integrate.MAIN_FILE), s.changed_on_disk())
+        s.reload()
+        self.assertIn("spindle.0.on", integrate.nets(s.cfg)[0]["pins"])
 
 
 if __name__ == "__main__":

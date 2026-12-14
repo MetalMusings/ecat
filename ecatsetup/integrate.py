@@ -47,7 +47,7 @@ import re
 import shutil
 from dataclasses import dataclass, field
 
-from . import config, iniconfig, lcnc_env
+from . import config, halwiring, iniconfig, lcnc_env
 
 LOAD_FILE = "ecatsetup-load.hal"
 MAIN_FILE = "ecatsetup.hal"
@@ -55,6 +55,11 @@ OLD_NAMES = {"load": "ethercat-load.hal", "main": "ethercat.hal"}   # up to 0.27
 COMMENT = "#ecatsetup: "
 HEADER = ("# Written by EtherCAT Setup; it is rewritten when the program writes the\n"
           "# configuration again. Change the joints and drives in the program.\n")
+# the same first line (written_by_us looks for it): with the configuration in the
+# INI file (branch ini-config) the HAL files are read back, a hand edit applies
+HEADER_INI = (HEADER.splitlines(keepends=True)[0] +
+              "# configuration again, from what this file says: a line changed here\n"
+              "# by hand applies (lines it cannot make again are named before it writes).\n")
 ARROWS = {"=>", "<=", "<=>"}
 
 # a joint's pin, the drive's pin, and which way the value goes
@@ -456,7 +461,9 @@ def ini_texts(ini_path, yaml_name, replace=None, homemod=None, names=None, scale
     for f, line in tagged:
         out[f] = out.get(f, "") + line
     if in_ini(ini_path, yaml_name) and cfg is not None:
-        out[ini_path] = iniconfig.section_text(out.get(ini_path, ""), without_scales(cfg))
+        # the wiring is the HAL files' (halwiring), the scales [JOINT_n]'s
+        out[ini_path] = iniconfig.section_text(out.get(ini_path, ""),
+                                               halwiring.without_wiring(without_scales(cfg)))
     return out
 
 
@@ -1444,7 +1451,7 @@ def _is_ecat_line(t):
     return False
 
 
-def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
+def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
     """What writing the configuration into the INI file's configuration
     would change. Nothing is written. max_counts: see joint_checks()."""
     p = Plan()
@@ -1958,8 +1965,10 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
     load, main = ecat_hal(cfg, ctx, p)
     prm = params(cfg)
     from . import halcheck
+    unknown = halwiring.unknown_lines(ini_path) if ctx.in_ini and lost else {}
     for role, text, what in (("load", load, "loads ecat"), ("main", main, "functions and joints")):
-        text = halcheck.with_checksum(text)
+        if not ctx.in_ini:
+            text = halcheck.with_checksum(text)
         path = os.path.join(d, names[role])
         old = read_text(path) if os.path.exists(path) else ""
         was = own_now[role]
@@ -1972,6 +1981,15 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
                                         % (names[role], os.path.basename(was))))
             if not old:
                 what += ", was %s" % os.path.basename(was)
+        elif old and ctx.in_ini:
+            # read back as the configuration (halwiring): only lines it cannot make again are lost
+            gone = unknown.get(role) or []
+            if gone:
+                p.edited.append(names[role])
+                p.notes.append("%s has line%s EtherCAT Setup cannot make again, which Write takes "
+                               "out: %s (move %s into a HAL file of the machine's own)" % (
+                                   names[role], "" if len(gone) == 1 else "s", "; ".join(gone),
+                                   "it" if len(gone) == 1 else "them"))
         elif old and halcheck.edited(old):
             p.edited.append(names[role])
         if old != text:
@@ -2285,7 +2303,8 @@ def ecat_hal(cfg, ctx, p):
         body[0:0] = ["loadrt %s names=%s" % (comp, ",".join(names))
                      for comp, names in sorted(q_loads.items())]
 
-    load = HEADER + "\n# Loads the component before the other HAL files, so that the slaves'\n" \
+    hdr = HEADER_INI if getattr(ctx, "in_ini", False) else HEADER
+    load = hdr + "\n# Loads the component before the other HAL files, so that the slaves'\n" \
         "# pins exist for them.\n"
     if check_at_start(cfg):
         load += "\n# linuxcnc.check-hal-at-start: the HAL files against the configuration, before\n" \
@@ -2296,7 +2315,7 @@ def ecat_hal(cfg, ctx, p):
     if first:
         load += "\n# Values from the configuration, set here before the machine's HAL files: a\n" \
             "# line there that sets one of them comes later and applies.\n" + "\n".join(first).rstrip() + "\n"
-    main = HEADER + "\n# The last HALFILE: the servo thread exists now. ecat.read-all goes first\n" \
+    main = hdr + "\n# The last HALFILE: the servo thread exists now. ecat.read-all goes first\n" \
         "# in the thread, ecat.write-all last.\n" + "\n".join(body).rstrip() + "\n"
     return load, main
 
@@ -2392,7 +2411,7 @@ def broken_lines(p, ini_path, ini_e, cfg, hal_files, hits, text_of):
     old_path = ini_config(ini_path)
     if old_path:
         try:
-            old = config.load(old_path)
+            old = config.load(old_path, wiring=False)
         except Exception:       # a file that does not read: only this configuration's names
             old = None
         if old:

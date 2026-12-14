@@ -805,8 +805,10 @@ def write(cfg, path):
         raise ValueError("not written, the configuration has errors:\n  " + "\n  ".join(errors))
     from . import iniconfig
     if iniconfig.is_ini(path):
-        # the INI file's [ETHERCAT] section (branch ini-config)
-        iniconfig.write(cfg, path, without_check=True)
+        # the INI file's [ETHERCAT] section (branch ini-config); the wiring is
+        # the HAL files': integrate.plan writes both
+        from . import halwiring
+        iniconfig.write(halwiring.without_wiring(cfg), path, without_check=True)
         return
     with open(path, "w") as f:
         f.write(dumps(cfg))
@@ -823,11 +825,16 @@ def canonical_hal_types(cfg):
     return cfg
 
 
-def load(path):
+def load(path, wiring=True):
     from . import iniconfig
     if iniconfig.is_ini(path):
-        # the INI file's [ETHERCAT] section (branch ini-config)
-        return canonical_hal_types(iniconfig.load(path))
+        # the INI file's [ETHERCAT] section (branch ini-config); the wiring
+        # (joints, nets, parameters) from ecat's HAL files beside it
+        cfg = canonical_hal_types(iniconfig.load(path))
+        if wiring:
+            from . import halwiring
+            halwiring.read(path, cfg)
+        return cfg
     with open(path) as f:
         return canonical_hal_types(yaml.safe_load(f))
 

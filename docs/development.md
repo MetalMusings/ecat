@@ -5028,18 +5028,26 @@ How it is built, so that nothing is checked twice:
   the section replaced, the rest of the file as it was), and
   `ecatsetup-load.hal` gets `config=$(INI_FILE_NAME)`.
 - Not checked by the component: the plan refuses an INI name other than
-  the INI file's own.
+  the INI file's own. The component never reads the wiring: it is HAL's.
 
 What is not done on the branch:
 
 - Not tried in LinuxCNC on the bus (unit tests and the record comparison only).
 - `#INCLUDE`d INI files: only the main file's `[ETHERCAT]` is read and written.
-- `linuxcnc.nets`/`params` still live in the configuration (now `NET` and
-  `PARAM` lines) and are written as HAL lines into `ecatsetup.hal`: the
-  HAL file is not yet read back as the one place of the wiring, which is
-  the next step if the format holds.
-- The checksums of ecat's HAL files and the "changed by hand" warnings are
-  as before.
+- Step 2 (same day, the user: "läsbarheten är okej. kör steg 2"): the HAL
+  files are the one place of the wiring (`ecatsetup/halwiring.py`).
+  `config.load(ini)` reads the joints, nets, parameters, the settings'
+  hal-value and check-hal-at-start back from ecat's two HAL files;
+  `[ETHERCAT]` no longer has them. The lines Write makes of other things
+  (device files' HAL lines, pins of commented-out user lines) are found by
+  planning the configuration without nets and left out. Instead of a
+  checksum, `halwiring.unknown_lines()` plans the configuration read back
+  and names the files' statements it would not make again (a net counts as
+  made when its signal has its pins, in any order); Write names them, Save
+  refuses. Save in the INI file goes through the plan and writes only the
+  INI file and ecat's two files (anything more is Write's). The window
+  watches ecat's two files, so a hand edit there is read again. A setp of a
+  setting's parameter is read as its hal-value (one meaning of the line).
 - The window has no button for moving a configuration into its INI file
   (`--apply ... --into-ini`); configurations to try are made in the INI
   file.

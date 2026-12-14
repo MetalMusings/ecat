@@ -256,6 +256,9 @@ class Session:
                 out += integrate.ini_includes(self.ini_path)
             except OSError:
                 pass
+        if self.path and iniconfig.is_ini(self.path) and os.path.exists(self.path):
+            # in the INI file (branch ini-config): the wiring is ecat's HAL files'
+            out += [x for x in integrate.own_files(self.path).values() if x]
         return list(dict.fromkeys(out))
 
     @staticmethod
@@ -564,8 +567,9 @@ class Session:
             raise ValueError("not saved, the configuration has errors:\n  " + "\n  ".join(errors))
         if beside is None:
             beside = integrate.belongs(self.ini_path, path)
-        if os.path.exists(path) and iniconfig.is_ini(path):
-            shutil.copyfile(path, path + ".bak")    # the INI file itself, before the scales too
+        if iniconfig.is_ini(path):
+            self._save_into_ini(path)
+            return
         if beside and write_ini:
             integrate.write_scales(self.ini_path, integrate.scales_of(self.cfg))
         if os.path.exists(path) and not iniconfig.is_ini(path):
@@ -573,6 +577,29 @@ class Session:
         config.write(integrate.without_scales(self.cfg) if beside else self.cfg, path)
         self.path, self.saved = path, copy.deepcopy(self.cfg)
         self.stamp()
+
+    def _save_into_ini(self, path):
+        """Saved into the INI file's [ETHERCAT] (branch ini-config): the wiring
+        is the HAL files', so ecat's two HAL files are written with it, through
+        the plan. Anything else the plan would change (the machine's own HAL
+        files, the INI file's HALFILEs) is Write's: then nothing is saved."""
+        p = integrate.plan(path, self.cfg, os.path.basename(path), self.drive_max_counts())
+        if p.errors:
+            raise ValueError("not saved:\n  " + "\n  ".join(p.errors))
+        own = {os.path.abspath(x) for x in integrate.own_files(path).values() if x}
+        d = os.path.dirname(os.path.abspath(path))
+        own |= {os.path.join(d, n) for n in integrate.target_names(path).values()}
+        other = [c.name for c in p.changes
+                 if os.path.abspath(c.path) not in own | {os.path.abspath(path)}]
+        if other:
+            raise ValueError("not saved: writing into this configuration changes %s too; use "
+                             "Write (HAL & LinuxCNC page), which shows the changes first"
+                             % ", ".join(other))
+        if p.edited:
+            raise ValueError("not saved: %s\nUse Write, which shows the lines first"
+                             % "\n".join(n for n in p.notes if "cannot make again" in n))
+        integrate.apply(p, overwrite_edited=True)
+        self.written_by_plan(path)
 
     def written_by_plan(self, path):
         """The plan wrote the configuration (into the INI file's [ETHERCAT],

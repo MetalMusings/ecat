@@ -483,8 +483,6 @@ ENTRY = drive-0 0x1A00 0x60FD:00 32 UDINT pin=digital-inputs hal-type=uint
 INIT_CMD = drive-0 at=PS object=0x6060:00 from=profile
 SETTING = drive-0 0x2009:00 type=UINT value=6400 name='Command filter'
 
-# in LinuxCNC
-JOINT = 0 drive-0
 ```
 
 The component reads it with
@@ -533,6 +531,19 @@ their fields, which are the YAML file's keys of the same names
   (`component/ecat_iniconfig.c`, `ecatsetup/iniconfig.py`). An error names
   the INI file's line.
 - The joints' scales stay in `[JOINT_n]SCALE`.
+- **The wiring is the HAL files'.** What is connected (`JOINT`, `NET`),
+  the parameters' values (`PARAM`), the settings' `hal-value` and the HAL
+  check at start are not written into `[ETHERCAT]`: they are the lines of
+  `ecatsetup.hal` and `ecatsetup-load.hal`, and EtherCAT Setup reads them
+  back from there (the `net` lines of a joint's pins and of the slaves'
+  pins, the `setp` lines of the slaves' parameters, `loadusr -w ecatsetup
+  --check-hal`). A line changed there by hand applies, as a line changed in
+  `[ETHERCAT]` does. A line in them that is not one of these (another
+  component's, for instance) is not the configuration's: Write names it
+  and takes it out (move it into a HAL file of the machine's own), and Save
+  refuses until then. The two files have no checksum. `JOINT`, `NET` and
+  `PARAM` lines in `[ETHERCAT]` count only as long as ecat's HAL files are
+  not there (written by hand, before the first Write).
 
 Moving a configuration with `ethercat.yaml` into its INI file:
 

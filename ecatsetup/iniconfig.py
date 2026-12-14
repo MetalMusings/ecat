@@ -501,7 +501,9 @@ def write(cfg, path, without_check=False):
             raise ValueError("not written, the configuration has errors:\n  " + "\n  ".join(errors))
     with open(path) as f:
         text = f.read()
-    new = section_text(text, cfg)
+    # the wiring is the HAL files' (halwiring): not written twice
+    from . import halwiring
+    new = section_text(text, halwiring.without_wiring(cfg))
     with open(path, "w") as f:
         f.write(new)
 

@@ -14,7 +14,7 @@ import copy
 import os
 from dataclasses import dataclass, field
 
-from . import config, iniconfig, integrate
+from . import config, halwiring, iniconfig, integrate
 
 NAME = "ecat-try"
 MACHINE_HAL = "machine.hal"
@@ -148,7 +148,8 @@ def ini_text(cfg, letters, guessed, simulated, period_ns=PERIOD_NS, yaml_name="e
         "",
         "[ETHERCAT]"] + (
         # the configuration itself (branch ini-config), or the file it is in
-        iniconfig.lines(integrate.without_scales(cfg)) if iniconfig.is_ini(yaml_name)
+        iniconfig.lines(halwiring.without_wiring(integrate.without_scales(cfg)))
+        if iniconfig.is_ini(yaml_name)
         else ["CONFIG = %s" % yaml_name]) + [
         "",
         "[HAL]",
