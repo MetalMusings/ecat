@@ -287,6 +287,7 @@ class TestStart(Dir):
         st.proc.code = 1
         self.assertEqual(st.exited(), 1)
         self.assertIn("hello", st.tail())
+        self.assertNotIn("# ", st.tail())       # the command line is not a message
 
     def test_why_not(self):
         from ecatsetup import lcncstart
@@ -361,6 +362,13 @@ class TestWindowBackAndForth(Dir):
             with mock.patch.object(QMessageBox, "warning") as warn:
                 w.check_started_linuxcnc()
             self.assertIn("the last lines", warn.call_args[0][2])
+            # nothing in the log (LinuxCNC's script keeps its messages without a
+            # terminal): its own window is named instead
+            w.go("startlcnc")
+            w.lcnc_started.code, w.lcnc_started.tail = 1, lambda: ""
+            with mock.patch.object(QMessageBox, "warning") as warn:
+                w.check_started_linuxcnc()
+            self.assertIn("in the window LinuxCNC showed", warn.call_args[0][2])
             self.assertIsNone(w.lcnc_started)
             self.assertFalse(w.lcnc_timer.isActive())
 

@@ -57,11 +57,16 @@ class Started:
         return self.proc.poll()
 
     def tail(self, lines=15):
+        """The last lines LinuxCNC wrote here, or "". Without a terminal its
+        start script sends its own messages to temporary files instead,
+        shows them in a window of its own when it fails, and removes them:
+        often only the command line is here."""
         try:
             with open(self.log, errors="replace") as f:
-                return "".join(f.readlines()[-lines:])
+                got = [x for x in f.readlines() if not x.startswith("# ")]
         except OSError:
             return ""
+        return "".join(got[-lines:])
 
 
 def ecat_loaded():

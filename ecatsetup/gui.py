@@ -12764,8 +12764,10 @@ class MainWindow(QMainWindow):
             if code == 0:
                 self.status("LinuxCNC has stopped: the workbench can start again")
             else:
-                QMessageBox.warning(self, TITLE, "LinuxCNC stopped with exit code %d. The last "
-                                    "lines of its messages (%s):\n\n%s" % (code, st.log, st.tail()))
+                tail = st.tail()
+                QMessageBox.warning(self, TITLE, "LinuxCNC stopped with exit code %d. %s" % (
+                    code, "The last lines of its messages (%s):\n\n%s" % (st.log, tail) if tail
+                    else "Its messages are in the window LinuxCNC showed when it stopped."))
             self.update_owner()
             self.refresh(keep_page=True)
             return
