@@ -139,7 +139,7 @@
       url: https://docs.kernel.org/admin-guide/kernel-parameters.html
     - text: The kernel's documentation, ACPI interrupts in sysfs (gpeXX enable/disable)
       url: https://docs.kernel.org/admin-guide/acpi/index.html
-  seen-here: "turner 2026-11-12: ~300 us spikes, fixed by acpi_mask_gpe=0x6F"
+  seen-here: "turner 2026-11-12: ~300 µs spikes, fixed by acpi_mask_gpe=0x6F"
   tests:
     present:
       top_gpe: {name: gpe6F, number: "6F", count: 50000, rate: 40}
@@ -173,7 +173,7 @@
       the GRUB menu and delete it from the line that starts with linux.
   source:
     - text: "The i915 driver's module parameter enable_dc (modinfo i915)"
-  seen-here: "turner 2026-11-12: with acpi_mask_gpe, fixed ~300 us spikes"
+  seen-here: "turner 2026-11-12: with acpi_mask_gpe, fixed ~300 µs spikes"
   tests:
     present: {graphics: [i915], cmd: {}, measured: true, late_max_us: 200}
     absent: {graphics: [i915], cmd: {i915.enable_dc: "0"}, measured: true, late_max_us: 200}

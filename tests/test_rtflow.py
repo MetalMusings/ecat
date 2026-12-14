@@ -209,7 +209,7 @@ class TestFlow(Base):
         f = next(x for x in flow.findings()[0] if flow.tryable(x))
         flow.tried(rtflow.try_change(flow.log, f, flow.reference, runner=FakeSudo()))
         rows, word = flow.add_run(*run_file(inv, 604, os.path.join(d, "a1.json")))
-        self.assertEqual(word, "no change")                  # 6 us better, within the noise
+        self.assertEqual(word, "no change")                  # 6 µs better, within the noise
 
     def test_a_different_way_starts_the_baseline_again(self):
         flow = rtflow.Flow()

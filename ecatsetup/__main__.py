@@ -194,7 +194,7 @@ def main(argv=None):
                     help="the real-time check's lasting changes to make by hand (kernel parameters, sysctl, a "
                          "start-up service, BIOS), from what was kept and found so far; to FILE, or printed")
     ap.add_argument("--fastest-period", action="store_true",
-                    help="beside a running LinuxCNC with ecat (best with a program running, tool off): whether "
+                    help="beside a running LinuxCNC with ecat (best with a program running): whether "
                          "the servo period now suits, by the cycles lost with no added load, memory load and "
                          "memory and graphics load, --rt-seconds each (default 60), with estimates of a longer "
                          "or shorter one; nothing is changed")

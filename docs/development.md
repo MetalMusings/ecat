@@ -687,6 +687,15 @@ described.
   drivers ([Decision: profiles with quirks, no product
   drivers](#decision-profiles-with-quirks-no-product-drivers)).
 
+- **The window's wording** (2026-12-10, 2026-12-14, the user): the window is used by
+  technicians. Headings, buttons, labels and texts are as exact as possible (the
+  right technical term, µs for microseconds) and still short and concise: no
+  explanation a technician does not need, a formula rather than a sentence where
+  it says the same. Headings and card titles are neutral noun phrases (third
+  person, no "you", no questions, no "-ing" titles), status lines say what is next
+  ("Next: ..."), buttons keep the verb. One word means one thing in the window.
+  The md documents may address the reader.
+
 ### Use cases
 
 Agreed with the user on 2026-11-10. These are the main things people do
@@ -1663,7 +1672,7 @@ normalise, but stopping the job for it is too harsh):
   `sched_setscheduler` (rtapi_app's effective uid is root). A card whose interrupt has no thread
   (r8169, or a kernel without PREEMPT_RT) is left, with a note in the log. Tried on both machines
   2026-12-05: the N100 (igc, five threads) and turner (I210, igb, five threads, 50 -> 99 on CPU 1 at
-  LinuxCNC start; *Servo period for this computer* at 1 ms while moving: no lost cycle).
+  LinuxCNC start; *Servo period check* at 1 ms while moving: no lost cycle).
 - **Put back when LinuxCNC stops** (2026-12-13, the user's request): both the pinning and the
   priority belong to the master now (master 1.10: `ecrt_lib_set_irq_thread_priority()`, called
   before `ecrt_startup_master()`; `ec_master --irq-prio`). The master records each IRQ's
@@ -1674,7 +1683,7 @@ normalise, but stopping the job for it is too harsh):
   raises the threads itself as before (`ecat_irqprio.c`), and nothing is put back.
 
 The way to a period that fits is to measure the servo thread's send time under memory load while
-the machine moves: *Servo period for this computer* on the Timing tab (`ecatsetup/rtperiod.py`,
+the machine moves: *Servo period check* on the Real-time tab (`ecatsetup/rtperiod.py`,
 `--fastest-period`) does that beside the user's own running LinuxCNC, with no added load, memory load
 and memory and graphics load. The verdict is the lost cycles at the period now, per step (changed
 2026-12-05 on the user's word: the latest send time plus the longest round trip with a quarter free

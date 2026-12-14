@@ -814,19 +814,19 @@ ecatsetup --gui --ini <machine>.ini --esi <ESI folder>
   meanwhile (`heavy`: also its cache stressor, a worst case); `--rt-twice` measures twice and says how much the numbers
   move by chance, so that a later change is judged against that. Every run
   is saved in `~/.local/state/ecatsetup/rt-runs/`; `--from-run` shows one
-  again. `--improve` goes on as the *Timing* tab does
-  ([The computer's timing](ecatsetup.md#the-computers-timing)): two runs, then the
+  again. `--improve` goes on as the *Real-time* tab does
+  ([Real-time timing](ecatsetup.md#real-time-timing)): two runs, then the
   run-time changes of the findings one at a time with sudo, each measured
   again and kept or undone; `--rt-report` writes the report at the end.
   `--rt-todo [FILE]` writes the lasting changes for you to make (kernel
   parameters, sysctl, a start-up service, the BIOS), from what was kept and
-  found so far ([The computer's timing](ecatsetup.md#the-computers-timing), step 7).
+  found so far ([Real-time timing](ecatsetup.md#real-time-timing), step 7).
   `--fastest-period`, beside a running LinuxCNC with ecat (best with a
-  program running, the tool off), says whether the servo period now suits:
+  program running), says whether the servo period now suits:
   the cycles lost with no added load, memory load and memory and graphics
   load (`--rt-seconds` each), with estimates of a longer or a shorter period
   from the latest send time and the frames' round trip
-  ([Servo period for this computer](ecatsetup.md#servo-period-for-this-computer)).
+  ([Servo period check](ecatsetup.md#servo-period-check)).
   The rules are data, in `ecatsetup/rtrules/*.yaml`;
   your own go in `~/.config/ecatsetup/rtrules/` (a rule with the same `id`
   replaces the shipped one; the format is at the top of `rtrules.py`).

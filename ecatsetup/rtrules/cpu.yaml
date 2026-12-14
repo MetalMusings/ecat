@@ -224,7 +224,7 @@
     real-time thread's data out of a shared cache and makes it wait for the
     memory. The thread then runs longer, not later: the wake-up measurements
     do not show it, the thread's longest run and ecat's send time do. It is
-    shown when it can matter: at a servo period of 250 us or less, or when the
+    shown when it can matter: at a servo period of 250 µs or less, or when the
     servo thread already uses more than half of its period.
   action:
     kind: advice
@@ -244,7 +244,7 @@
   source:
     - text: "The kernel's documentation: User Interface for Resource Control feature (resctrl: CAT, CDP, MBA)"
       url: https://docs.kernel.org/filesystems/resctrl.html
-  seen-here: "N100 (shared 2 MB L2 and 6 MB L3, L2 CAT, no MBA), 2026-12-05: browsing during a program run at 125 us gave lost cycles; L2 CAT for the real-time CPU (4 or 8 of 16 ways) and keeping its memory warm from a low-priority thread both made it worse"
+  seen-here: "N100 (shared 2 MB L2 and 6 MB L3, L2 CAT, no MBA), 2026-12-05: browsing during a program run at 125 µs gave lost cycles; L2 CAT for the real-time CPU (4 or 8 of 16 ways) and keeping its memory warm from a low-priority thread both made it worse"
   tests:
     present: {rt_shared_caches: [{level: 2, size: 2048K, others: [0, 1, 2]}], period_us: 125}
     absent: {rt_shared_caches: [{level: 2, size: 2048K, others: [0, 1, 2]}], period_us: 1000, left_share: 0.8}

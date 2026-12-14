@@ -168,7 +168,7 @@ TOPICS = {
     "tab:test": ("ecatsetup.md", "the-workbench"),
     "tab:live": ("ecatsetup.md", "run-the-master"),
     "tab:hal": ("ecatsetup.md", "writing-the-configuration-into-linuxcnc"),
-    "tab:timing": ("ecatsetup.md", "the-computers-timing"),
+    "tab:timing": ("ecatsetup.md", "real-time-timing"),
     "tab:master": ("ecatsetup.md", "starting-the-master"),
     # cards that have their place in a tab's section
     "Next": ("ecatsetup.md", "start"),
@@ -189,10 +189,10 @@ TOPICS = {
     "Messages from the slave (0x10F3)": ("ecatsetup.md", "diagnose"),
     "When something goes wrong in a running machine": ("ecatsetup.md", "diagnose"),
     "Faults in a running machine": ("ecatsetup.md", "diagnose"),     # the task
-    "Mode": ("ecatsetup.md", "the-computers-timing"),
-    "Servo period for this computer": ("ecatsetup.md", "servo-period-for-this-computer"),
-    "Progress": ("ecatsetup.md", "the-computers-timing"),
-    "Thread timing": ("ecatsetup.md", "the-computers-timing"),
+    "Mode": ("ecatsetup.md", "real-time-timing"),
+    "Servo period check": ("ecatsetup.md", "servo-period-check"),
+    "Procedure": ("ecatsetup.md", "real-time-timing"),
+    "Latest run": ("ecatsetup.md", "real-time-timing"),
     # what the selected slave is
     "profile:cia402": ("ecatsetup.md", "cia-402-drives"),
     "profile:encoder": ("ecatsetup.md", "encoder-channels"),
@@ -240,8 +240,8 @@ TOPICS = {
     "From lcec": ("ecatsetup.md", "from-an-lcec-configuration"),
     "HAL check": ("ecatsetup.md", "checking-the-hal-files"),
     "Write into LinuxCNC": ("ecatsetup.md", "what-is-written"),
-    "Measure the threads": ("ecatsetup.md", "the-computers-timing"),
-    "Findings and proposals": ("ecatsetup.md", "the-computers-timing"),
-    "The computer": ("ecatsetup.md", "what-the-check-looks-at"),
-    "History": ("ecatsetup.md", "the-computers-timing"),
+    "Thread latency": ("ecatsetup.md", "real-time-timing"),
+    "Findings": ("ecatsetup.md", "real-time-timing"),
+    "System inventory": ("ecatsetup.md", "what-the-check-looks-at"),
+    "Change log": ("ecatsetup.md", "real-time-timing"),
 }

@@ -36,7 +36,7 @@ Contents:
   drives](#cia-402-drives), [encoder channels](#encoder-channels), [serial
   channels](#serial-channels), analog and stepper terminals, EoE and
   modular devices;
-- [The computer's timing](#the-computers-timing): how late the real-time
+- [Real-time timing](#real-time-timing): how late the real-time
   threads start, why, and changing one thing at a time;
 - [Event log and report](#event-log-and-report): what to send when asking
   for help, and [a capture of the bus](#a-capture-of-the-bus) for a device
@@ -152,8 +152,8 @@ button too: *Add what is missing* maps the objects the mode set needs. The scree
 
 Five tabs, each for one thing you work with: **Start** (what to do next),
 **Bus** (the slaves and the master), **LinuxCNC** (the machine's
-configuration and a LinuxCNC that runs), **Computer** (its timing,
-[The computer's timing](#the-computers-timing)) and **Help**.
+configuration and a LinuxCNC that runs), **Real-time** (its timing,
+[Real-time timing](#real-time-timing)) and **Help**.
 
 The Bus tab has the slaves on the left, the master first, and the one you
 choose on the right in three modes, the row of words above it:
@@ -220,7 +220,7 @@ others. The tasks:
 - *Drive homing* ([the guide](#from-linuxcncs-homing-to-the-drives); its
   last step's button *The guide* opens it on the Help tab);
 - *Servo drive tuning* ([step by step](#tuning-a-servo-drive-step-by-step));
-- *Computer timing* ([Computer](#computer));
+- *Computer timing* ([Real-time](#real-time));
 - *Faults in a running machine* (the dot on *Diagnose*, watching LinuxCNC,
   the report).
 
@@ -754,10 +754,11 @@ written** (its tooltip names the files); a click brings you here.
 
 ![HAL check, file contents and Write into LinuxCNC](images/gui-hal-apply.png)
 
-### Computer
+### Real-time
+
 
 How evenly the computer's real-time threads run, and changing one thing at
-a time to make it better: see [The computer's timing](#the-computers-timing).
+a time to make it better: see [Real-time timing](#real-time-timing).
 
 ### Help
 
@@ -3112,7 +3113,7 @@ What to expect from it:
 - **An isolated CPU for the servo thread, and the network card's interrupts on
   it.** This is the general advice, for every card and every period: the two go
   together. The kernel isolates a CPU for the servo thread (here
-  `isolcpus=3 nohz_full=3 rcu_nocbs=3 irqaffinity=0-2`; the *Timing* tab's kernel
+  `isolcpus=3 nohz_full=3 rcu_nocbs=3 irqaffinity=0-2`; the *Real-time* tab's kernel
   findings), and *Network card's interrupts* on the *Master* page puts the card's
   interrupts on that CPU (CPU 3 for `isolcpus=3`). By default they are handled on
   the CPUs that also run the GUI, the mouse and the graphics, and a frame's
@@ -3120,7 +3121,7 @@ What to expect from it:
   (Intel's igb and igc) then mostly copes at 500 us but not at short periods; one
   without (Realtek's r8169) loses cycles even at 500 us. On the isolated CPU the
   frames compete only with the servo thread, which is done by the time they come.
-  The *Synchronisation* card says where the interrupts are, and the *Timing* tab's
+  The *Synchronisation* card says where the interrupts are, and the *Real-time* tab's
   frames' round trip shows how long the frames take to come back.
 - **A lost cycle stops the drives.** One cycle in which the working counter is
   not complete shuts the drives down (CiA 402 profile, by design: they stay
@@ -4574,47 +4575,41 @@ Not yet:
   files, 2026-11-21); slot numbers counted from 0 are not confirmed.
 - The `ecat` component's start check compares slaves, not modules.
 
-## The computer's timing
+## Real-time timing
 
-The *Timing* tab checks whether the computer keeps time well enough for the
+The *Real-time* tab checks whether the computer keeps time well enough for the
 machine, for any LinuxCNC computer (EtherCAT, Mesa Ethernet, a parallel
 port): how late the real-time threads start, what comes with the late
 cycles, and what to change. "Fast enough" is always for a servo period, and a
 longer period is the simplest cure for most of what makes a computer too
-slow, so the top card is about the period: **Servo period for this
-computer**. With LinuxCNC and ecat running, its *Measure* tests the
-period beside the machine with load in steps ([Servo period for this
-computer](#servo-period-for-this-computer)); the latest test
+slow, so the top card is about the period: **Servo period check**. With LinuxCNC and ecat running, its *Measure* tests the
+period beside the machine with load in steps ([Servo period check](#servo-period-check)); the latest test
 stays shown, with its time, until the next. Without one it answers from the
 threads' measurement: *Suitable*, *Suitable, with less margin* or *Not reliable*, with
 how much of the slowest thread's cycle was left and whether EtherCAT frames
-came back every cycle. **Measure the threads** below is the diagnosis:
+came back every cycle. **Thread latency** below is the diagnosis:
 for when the period does not suit and a longer one does not help (a network
 card whose interrupt has no thread, a kernel without PREEMPT_RT, the wrong
 CPU for the interrupts, a bus fault), when you want to keep a short period,
-and for I/O other than ecat (Mesa, a parallel port). In Improve mode it leads you
-through the work in steps (*Progress*: every step in order, the ones
+and for I/O other than ecat (Mesa, a parallel port). With *Measure and change* it leads through the work in steps (*Procedure*: every step in order, the ones
 done ticked, the present one marked; the check moves on by itself, the
-steps are not buttons), and says when it is done; Look only measures, and
-the choice of mode sits beside the findings. What a run's length can prove
-(fewer than so many spikes per hour) is the tooltip of *Length*. When a run is done, a few lines under *Measure* sum
+steps are not buttons), and says when it is done; *Measure only* changes nothing, and the choice of mode sits beside the findings. What a run's length can prove
+(fewer than so many spikes per hour) is the tooltip of *Duration*. When a run is done, a few lines under *Measure* sum
 it up: per thread how much of the period is left and how late it started,
 better or worse than the run before, and how many findings there are, which
-can be tried at once and which has the most to gain; *Go to the findings*
-and *The whole result* lead to the rest.
+can be tried at once and which has the most to gain; *Findings* and *Full result* lead to the rest.
 
-![The Computer tab: the servo period test on top, after two baseline runs, in Improve mode](images/gui-timing.png)
+![The Real-time tab: the servo period test on top, after two baseline runs, in Improve mode](images/gui-timing.png)
 
 **What it needs.** A PREEMPT_RT kernel and LinuxCNC (2.9 or 2.10); ecat's
 EtherCAT component is not needed. The package recommends two programs that
 apt installs with it; when one is missing the check says so:
 
-- `stress-ng` for *Load: With load* (`sudo apt install stress-ng`);
+- `stress-ng` for the loads *stress-ng* and *stress-ng incl. cache* (`sudo apt install stress-ng`);
 - `ethtool` to read the network cards' interrupt coalescing (`rx-usecs`) and
   Energy Efficient Ethernet (`sudo apt install ethtool`).
 
-Optional: `rtla` (package `rtla`) for *As root*, and sudo without a password
-for *Try it* (otherwise the window shows the commands for a terminal).
+Optional: `rtla` (package `rtla`) for *Root (sudo)*, and sudo without a password for *Try* (otherwise the window shows the commands for a terminal).
 
 **Choose the machine's INI file**, even when LinuxCNC is not running (File >
 Open the INI file..., or `--ini`). The check learns the threads, the servo
@@ -4626,25 +4621,21 @@ the *Master* page's network card, or for `hm2_eth` from the card whose
 address range holds `board_ip`: the computer's line *The I/O's network card*
 shows which.
 
-1. **The computer.** Read when the tab is first shown, and summed up in one
-   line at the bottom of the page (*The computer*); *Show all* lists every
+1. **Inventory.** Read when the tab is first shown, and summed up in one line at the bottom of the page (*System inventory*); *Show all* lists every
    fact: the kernel, isolated CPUs, frequency, idle states, where every
    interrupt goes, the network cards, the graphics, the BIOS, the INI's
-   threads and the I/O. Hover over a value to see where it was read. *Read
-   again* after a change made elsewhere.
-2. **Baseline: measure twice the same way.** *Way*: beside LinuxCNC while it
-   runs (offered first then: run the machine as usual meanwhile; nothing that
-   talks to your I/O card is loaded), or the INI's threads alone in halrun.
-   *Load*: as the computer is used, at rest, with load (`stress-ng` keeping
-   the CPUs, memory and disk busy), or with heavy load (the same and
-   `stress-ng`'s cache stressor, which empties the caches the cores share: a
+   threads and the I/O. Hover over a value to see where it was read. *Re-read* after a change made elsewhere.
+2. **Baseline: measure twice the same way.** *Method*: *Attached to running HAL*, beside LinuxCNC while it runs (offered first then: run the machine as usual meanwhile; nothing that
+   talks to your I/O card is loaded), or *Threads only*: the INI's threads alone in halrun.
+   *Load*: *Current use*, *Idle*, *stress-ng* (`stress-ng` keeping
+   the CPUs, memory and disk busy), or *stress-ng incl. cache* (the same and `stress-ng`'s cache stressor, which empties the caches the cores share: a
    worst case that ordinary use hardly reaches; on our N100 it alone made 20
    to 120 EtherCAT frames a minute come back just after the cycle, with the
    card's interrupt on the isolated CPU, where the other load made none).
    The package recommends `stress-ng`; when it is missing the page says so
-   under *Load* and *Measure* does not start: `sudo apt install stress-ng`. *Length*:
+   under *Load* and *Measure* does not start: `sudo apt install stress-ng`. *Duration*:
    the line under it says what a run of that length can show ("no spike in
-   15 min means fewer than 12 per hour"). *As root* counts SMIs and runs
+   15 min means fewer than 12 per hour"). *Root (sudo)* counts SMIs and runs
    `rtla timerlat` (only when sudo needs no password; otherwise use the
    command line). Beside a running HAL with ecat (LinuxCNC, or the
    workbench) the run also counts the **EtherCAT frames**: the cycles with a
@@ -4652,37 +4643,30 @@ shows which.
    turn-around once a second; a tried change is judged by them too (halved is
    better). A network card that lost its link during the run is named (the
    kernel's count of link losses), since no frame comes back while it is down. The threads alone in halrun send no frames: the run says so.
-   *Measure the frames' round trip* adds a figure of how long each frame
+   *EtherCAT frame round trip* adds a figure of how long each frame
    takes to come back ([The frames' round trip](#the-frames-round-trip)).
    The two runs show how much the numbers move by chance: a
    later change counts as better or worse only by more than that. From then
-   on the way, load and length stay the baseline's (*Start again* to change
-   them).
-3. **Findings and proposals**, most to gain first, each with what was seen, why it
+   on the way, load and length stay the baseline's (*New baseline* to change them; *Root (sudo)* then says *locked by baseline*).
+3. **Findings**, most to gain first, each with what was seen, why it
    matters, what to do, the risk and cost, how to check it, how to undo it,
    where the knowledge comes from and whether we have seen it on our own
    computers. A late cycle that came with a counter no rule knows is listed
    as such. What the rules look at is listed below ([What the check looks
    at](#what-the-check-looks-at)).
-4. **One change.** The page has two modes, chosen at the top: *Look*
-   measures and changes nothing; *Improve* also lets you try changes (it
-   asks first). In Improve, press *Try it* on a run-time change (in Look
-   mode the button is there but greyed out). It shows the command and asks
-   again; a run-time change never needs a restart, *Undo it* takes it back at
-   once, and a restart takes it back too. The change then stays at the top
-   of the findings as *Being tried*, with *Undo it* and *Keep it* beside it: its commands run as root with sudo and the change is
+4. **Change.** The page has two modes, chosen in the *Mode* card and shown beside the page title (*Read-only* / *Changes allowed*): *Measure only* changes nothing; *Measure and change (sudo)* also lets you try changes (it asks first). There, press *Try* on a run-time change (with *Measure only* the button is there but greyed out). It shows the command and asks
+   again; a run-time change never needs a restart, *Undo* takes it back at once, and a restart takes it back too. The change then stays at the top
+   of the findings as *On trial*, with *Undo* and *Keep* beside it: its commands run as root with sudo and the change is
    logged. If sudo needs a password, the window shows the commands for a
    terminal and you press *I ran it* when done. Kernel parameters, the BIOS
    and advice are for you to do (a restart).
-5. **Measure again**, the same way. *Thread timing* says better, worse or
+5. **Verification**: measure again, the same way. *Latest run* says better, worse or
    no change against the run before, with the noise taken into account.
-   Then *Keep the change* or *Undo the change*.
+   Then *Keep change* or *Undo change*.
 6. Back to the findings, until the check says no more changes are needed (at
    least half the period left and nothing of high gain), or nothing is left
    that it can change at run time.
-7. **To do by hand.** A kept change lasts until the next restart:
-   EtherCAT Setup changes nothing that lasts. *To do by hand: the lasting
-   changes...* (top of *Findings and proposals*) shows a list to save or copy, made from
+7. **Manual changes.** A kept change lasts until the next restart: EtherCAT Setup changes nothing that lasts. *Manual changes (GRUB, sysctl, BIOS)...* (top of *Findings*) shows a list to save or copy, made from
    the changes you kept and the findings not yet done, in the forms that
    last, one group per edit: the kernel parameters as one new
    `GRUB_CMDLINE_LINUX_DEFAULT` line (your present line from
@@ -4698,10 +4682,9 @@ shows which.
    finding not tried yet is marked so: try it first. Make one group at a
    time and measure again. `ecatsetup --rt-todo [FILE]` writes the same.
 
-*History* lists every change already made
+*Change log* lists every change already made
 (from the window or the command line) with its state: tried, kept or
-undone (taken back); the changes still to try are the findings; *Undo the
-selected change* takes one back. Everything is in
+undone (taken back); the changes still to try are the findings; *Undo selected* takes one back. Everything is in
 `~/.local/state/ecatsetup/rt-changes.yaml`, and `rt-undo.sh` beside it has
 the undo commands of what is still in force, newest first, to read and run
 (`sudo sh ~/.local/state/ecatsetup/rt-undo.sh`). Run-time changes are gone
@@ -4719,7 +4702,7 @@ on its evidence: what the computer is, or what came with the late cycles.
 | Area | What it looks at |
 |---|---|
 | Kernel | PREEMPT_RT, a virtual machine; isolated CPUs (`isolcpus`): none, one isolated but used by no real-time thread and not sharing its core (`isolcpus=1,2,3` with the threads on 3 and 1 its sibling: `isolcpus=1,3` frees CPU 2 for the rest), the `managed_irq` flag; `irqaffinity`, irqbalance; `nohz_full`, `rcu_nocbs`; memory statistics, timer migration, transparent huge pages; signals between CPUs (RES, CAL, TLB, IWI) that came with late cycles |
-| Processor | hyperthread sibling not isolated, deep idle states, frequency governor, turbo, heat throttling, battery, SMIs (as root); the caches the real-time CPU shares with the other CPUs and whether the processor can divide them (CAT) or limit the others' memory bandwidth (MBA), as a finding at a servo period of 250 us or less or with more than half of the period used (see [Servo period for this computer](#servo-period-for-this-computer)) |
+| Processor | hyperthread sibling not isolated, deep idle states, frequency governor, turbo, heat throttling, battery, SMIs (as root); the caches the real-time CPU shares with the other CPUs and whether the processor can divide them (CAT) or limit the others' memory bandwidth (MBA), as a finding at a servo period of 250 us or less or with more than half of the period used (see [Servo period check](#servo-period-check)) |
 | Devices | interrupts on the real-time CPU (USB, wireless, any other), ACPI GPE storms, Intel graphics power states, sound card and NVMe power saving, PCIe ASPM |
 | Network | the I/O card's interrupt on the real-time CPU (EtherCAT: *Network card's interrupts*; Mesa: moved at run time), EtherCAT's card handling its frames at normal priority (its interrupt without a thread, no isolated CPU), the frames' round trip (frames back later than a cycle while the bus itself is quick: the computer held them; a bus that takes much of the cycle on the wire), the I/O card losing its link during the run, coalescing (`rx-usecs`) on a Mesa card, EEE on the I/O card, the I/O card also carrying the LAN, NetworkManager on the Mesa card, Realtek r8169 with Mesa, ethtool missing |
 | LinuxCNC | too little of the period left, a HAL function taking much of it, a tight base thread, measured without load |
@@ -4737,10 +4720,9 @@ the rules for unused isolated CPUs and the Mesa card's interrupt.
 
 ### The frames' round trip
 
-With *Measure the frames' round trip* ticked (under *Measure*; beside a
+With *EtherCAT frame round trip* ticked (under *Measure*; beside a
 running HAL with ecat only: LinuxCNC, or the workbench), the
-EtherCAT master stamps every frame during the run and *Thread timing*
-shows a figure: for each frame the time from when the master sent it until
+EtherCAT master stamps every frame during the run and *Latest run* shows a figure: for each frame the time from when the master sent it until
 its answer was back, as the share of frames per microsecond on a
 logarithmic scale, with the cycle as a dashed line, and which run it is (when,
 the load, how long) above it. The scale is two cycles wide unless a frame came
@@ -4750,12 +4732,12 @@ later, so that runs at one period compare at a glance.
 
 Two times:
 
-- **to the computer**: from the master's send until the answer reached the
+- **Computer** (send → answer received): from the master's send until the answer reached the
   computer's receive path. It holds the bus and the time the answer waited
   in the computer: a long tail to the right, past the cycle, is frames the
   computer held back (the card's interrupt or the kernel's receive path; see
   [A card whose interrupt has no thread](#a-card-whose-interrupt-has-no-thread)).
-- **on the wire**: from the network card sending the frame until it received
+- **Wire** (NIC stamps: cables + slaves): from the network card sending the frame until it received
   the answer, by the card's own clock: the slaves and the cables alone. On
   the plasma cutter's bus (five slaves) it is 7 us. It needs the raw
   transport and a card that stamps frames, such as Intel's igc; with the XDP
@@ -4774,29 +4756,27 @@ a cycle), and the findings use them. From a terminal: `ethercat-uspace
 roundtrip start`, then `ethercat-uspace roundtrip show` (or `bins`, one line
 per microsecond) and `stop`, beside any running master.
 
-### Servo period for this computer
+### Servo period check
 
-*Servo period for this computer* (the top of the *Timing* tab)
+*Servo period check* (the top of the *Real-time* tab)
 answers whether the servo period LinuxCNC runs now suits this computer, with
 this bus and your LinuxCNC configuration, and estimates a longer or a shorter
-one. Start LinuxCNC as usual and, best, run a program with
-the tool off (torch off, spindle off): what LinuxCNC does in a cycle while the
-machine moves is part of what is measured. The card's *LinuxCNC* line names
-the configuration it measures beside (the INI's `[EMC]MACHINE` and its path,
+one. Start LinuxCNC as usual and, best, run a program: what LinuxCNC does in a cycle while the
+machine moves is part of what is measured. The card's *Target* line names the configuration it measures beside (the INI's `[EMC]MACHINE` and its path,
 from the running LinuxCNC); with no LinuxCNC running it says so and the card
-is grey until one starts. Choose the *Loads* and the *Length*, then *Measure*.
+is grey until one starts. Choose the *Loads* and the *Duration per load*, then *Measure*.
 
-For each of the loads in turn in turn (30 s, 1 or 2 minutes each) it reads how late
+For each of the loads in turn (30 s, 1 or 2 minutes each) it reads how late
 in the cycle ecat sent its frame at the latest (`ecat.N.send-offset-max`, set
 to 0 at the start of each load), the lost cycles and how much of the time the
 machine moved:
 
-1. no added load;
+1. *None*: no added load;
 2. memory load: `stress-ng --stream` on the CPUs that are not isolated
-   (*Memory load*; can be left out);
+   (*Memory*; can be left out);
 3. memory and graphics load: the same with `glxgears`, whose spinning gears
    **cover the whole screen** for the step and close by itself at its end or
-   at the first lost cycle (*Memory and graphics load*; can be left out;
+   at the first lost cycle (*Memory + graphics*; can be left out;
    skipped without a screen or without the `mesa-utils` package). It is
    harder than a browser with moving pages, on purpose.
 
@@ -4808,25 +4788,23 @@ moving pages, video) off the computer while it works, or choose a longer
 period. A result on the plasma cutter (N100, 125 us):
 
 ```
-125 us suits when this computer runs only LinuxCNC while the machine works: no cycle was lost with no added load.
-With memory and graphics load (stress-ng stream, glxgears), cycles were lost at 125 us: if other programs load the memory or draw much on the screen while the machine works (a browser with moving pages, video), use a longer period, about 224 us (an estimate), and measure again there; or keep such programs off the computer then.
-You choose: set [EMCMOT]SERVO_PERIOD in the INI yourself.
+125 µs: no lost cycles without added load.
+With memory and graphics load (stress-ng stream, glxgears): cycles lost at 125 µs. With such programs running beside the machine (browser, video): estimated minimum 224 µs; verify by measuring at that period.
+Set in [EMCMOT]SERVO_PERIOD (INI file).
 
-Load                 Lost cycles  Sent at most  Moving  Estimated need  Period, 1/4 free
-No added load        none         69 us         65 %    162 us          217 us
-Memory               none         76 us         57 %    169 us          226 us
-Memory and graphics  1            75 us         55 %    168 us          224 us            load stopped at the first lost cycle
+Load               Lost cycles  Max send time  Motion  Est. cycle need  Min. period (25 % margin)
+None               none         69 µs          65 %    162 µs           217 µs
+Memory             none         76 µs          57 %    169 µs           226 µs
+Memory + graphics  1            75 µs          55 %    168 µs           224 µs                     load stopped at the first lost cycle
 
-Round trip up to 93 us, the same for every load. Estimated need: sent at most plus the round trip; period: the need with a quarter of the period free.
-Why the table estimates more than 125 us where no cycle was lost: it adds the latest send time and the longest round trip as if they came in the same cycle, and keeps a quarter free. They did not meet in this run, and seldom do: what counts is that no cycle was lost. The more of the period the need takes, the less is left for a rarer, longer delay; measure longer to see more of them.
+Round trip max 93 µs (all loads). Need = max send time + round trip; min. period = need / 0.75.
+Estimates above 125 µs without lost cycles: both maxima added as if in the same cycle, which is rare; lost cycles decide. Longer runs show rarer delays.
 ```
 
 The window shows the same as a table, lost cycles in red and none in green.
 
 The frames' round trip is measured too, its longest (the master 1.8 or
-newer; otherwise 40 us is assumed and the result says so). Per load, the
-*estimated need* is the latest send time plus the longest round trip, and the
-*period* the need with a quarter of the period free; the sentences above the
+newer; otherwise 40 us is assumed and the result says so). Per load, the *Est. cycle need* is the *Max send time* plus the longest round trip, and the *Min. period (25 % margin)* the need divided by 0.75; the sentences above the
 table use them for a longer period where cycles were lost, or a shorter one
 where there is room. They are on the safe side, as the two longest seldom come
 in the same cycle (above: 125 us held with no added load where the estimate
@@ -4835,9 +4813,7 @@ says 217 us): set the period and measure again there.
 Nothing is changed: you choose the period and set it in the INI yourself.
 The load is stopped at the first lost cycle, so that it does not stop a
 machine that moves (a single lost cycle is held and only gives a message:
-see [Servo period and performance](#servo-period-and-performance)). Measured
-mostly standing still, the result says so: LinuxCNC's planner had little to
-do, and the send times are too short.
+see [Servo period and performance](#servo-period-and-performance)). Measured with little motion, the result says so (*Motion* in per cent): LinuxCNC's planner had little to do, and the send times are too low.
 
 Why memory: an isolated CPU keeps other programs and interrupts away, but it
 still shares the caches and the memory with the other CPUs and the graphics.
@@ -4870,7 +4846,7 @@ reports *skipped*, *unmatched* and *timed-out* datagrams, the working counter
 is zero, and the drives fall out of "Operation enabled". The servo thread
 itself can be on time: a latency test does not show it, as it sends no frames.
 
-The Computer tab (rule `ethercat-nic-softirq`), the Master page and the event
+The *Real-time* tab (rule `ethercat-nic-softirq`), the Master page and the event
 log's *What this means* say so. Measured on the plasma cutter's bus (three
 ECT60 and an I/O board, 500 us, raw transport, 60 s at rest and 120 s under
 `stress-ng`, 2026-11-29), with the same bus on the computer's Intel card for
@@ -4881,19 +4857,19 @@ comparison:
 | Interrupts where the system put them | about 50 a second | often 3 |
 | *Network card's interrupts* on a CPU that is not isolated | about 50 a second | often 3 |
 | Threaded NAPI at FIFO 50, no isolated CPU (bare `halrun`) | 0.3 a second | 3 |
-| The same, from the Computer tab's *Try it* beside the workbench (before: 10.8 a second) | none | 2 |
+| The same, from the *Real-time* tab's *Try* beside the workbench (before: 10.8 a second) | none | 2 |
 | *Network card's interrupts* on the CPU isolated for the servo thread | none | 2 |
 | (the Intel card, igc, with `xdp-native`) | none | 2 |
 
 What to do, in that order:
 
-1. Isolate a CPU for the servo thread (the Computer tab's kernel findings:
+1. Isolate a CPU for the servo thread (the *Real-time* tab's kernel findings:
    `isolcpus`, `nohz_full`, `rcu_nocbs`) and set *Network card's interrupts*
    on the Master page to it.
 2. Without an isolated CPU: threaded NAPI at real-time priority,
    `echo 1 > /sys/class/net/<card>/threaded` and then `chrt -f -p 50` on the
    kernel thread `napi/<card>-...` (both as root, until the next start): the
-   finding's *Try it* on the Computer tab does it, and *Undo it* takes it back.
+   finding's *Try* on the *Real-time* tab does it, and *Undo* takes it back.
    Measure beside the running HAL to see the frames before and after. Far
    fewer bad cycles or none; once the turn-around became three cycles.
 3. A driver whose interrupt is threaded: Realtek's own `r8168`, as Debian's
@@ -5047,12 +5023,12 @@ usual causes, each judged against this computer:
 |---|---|
 | likely | This computer has it (EEE on the EtherCAT card, say). What to do is under it. |
 | possible | A known risk is there (a Realtek card whose interrupt could not be looked at), not proof. |
-| not checked | Nothing here tells; under it, how to find out (the Computer tab, *Examine all*). |
+| not checked | Nothing here tells; under it, how to find out (the *Real-time* tab, *Examine all*). |
 | ruled out | Checked, and it is not that. |
 
 The likely causes come first. The judgement uses the event log of the run
 shown, the EtherCAT masters on the computer, the computer as the
-[real-time check](#the-computers-timing) reads it, the network card of
+[real-time check](#real-time-timing) reads it, the network card of
 the configuration's network card and, after *Examine all*, the slaves' port error
 counters. It changes nothing. The same text is at the top of the
 [report](#the-report) and after `ecatsetup --events`.
@@ -5125,7 +5101,7 @@ writes one Markdown file (`ethercat-report-<date>-<time>.md`) with:
   command lines, and
   whether LinuxCNC and `rtapi_app` run; and the running master's own
   status (`ethercat-uspace master`: link, frames, lost frames);
-- the computer as the [real-time check](#the-computers-timing) reads it (kernel command
+- the computer as the [real-time check](#real-time-timing) reads it (kernel command
   line, CPUs and isolation, governor, network cards with driver, EEE and
   coalescing, the I/O card, the threads' CPUs), each line with its source;
 - a diagnosis of every slave, if a master can be reached (LinuxCNC with

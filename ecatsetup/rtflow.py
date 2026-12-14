@@ -292,7 +292,7 @@ def comparison_text(rows, word):
         for m in ("late_p9999_us", "late_max_us"):
             if m in c:
                 a, b, vv = c[m]
-                lines.append("    %-16s %7.1f -> %7.1f us  %s" % (names[m], a, b, vv))
+                lines.append("    %-16s %7.1f -> %7.1f µs  %s" % (names[m], a, b, vv))
         if "wc_bad_per_s" in c:
             a, b, vv = c["wc_bad_per_s"]
             lines.append("    %-16s %7.2f -> %7.2f a second  %s" % ("bad cycles", a, b, vv))
@@ -312,7 +312,7 @@ def noise_of(a, b):
 # --------------------------------------------------------------------------
 # the flow
 
-STEPS = ("Inventory", "Baseline", "Findings", "One change", "Measure again", "Done")
+STEPS = ("Inventory", "Baseline", "Findings", "Change", "Verification", "Done")
 
 
 class Flow:
@@ -522,7 +522,7 @@ def report(flow):
     if n:
         out += ["## The noise (two baseline runs)", ""]
         for th, v in n.items():
-            out.append("- %s: lateness 99.99 %% %.0f us, largest %.1f us" % (th, v["late_p9999_us"], v["late_max_us"]))
+            out.append("- %s: lateness 99.99 %% %.0f µs, largest %.1f µs" % (th, v["late_p9999_us"], v["late_max_us"]))
         out.append("")
     if flow.log.changes:
         out += ["## Changes", ""]

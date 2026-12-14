@@ -138,45 +138,42 @@ class TestVerdict(unittest.TestCase):
         run.rtt = {"sent": 1000, "period_us": 125, "computer": [[20, 999], [88, 1]], "wire": None, "over": [0, 0]}
         self.assertIs(run.suits(), True)
         text = run.text()
-        self.assertTrue(text.startswith("125 us suits when this computer runs only LinuxCNC while the machine "
-                                        "works: no cycle was lost with no added load."), text)
-        self.assertIn("It holds with memory load (stress-ng stream) and with memory and graphics load", text)
-        self.assertNotIn("too short", text)
+        self.assertTrue(text.startswith("125 µs: no lost cycles without added load."), text)
+        self.assertIn("No lost cycles with memory load (stress-ng stream) or with memory and graphics load", text)
+        self.assertNotIn("cycles lost", text)
         self.assertNotIn("shorter period may suit", text)     # 71 + 89 with a quarter free is over 125
         # the estimates are on the safe side: 214 us with no added load, where 125 held
         self.assertEqual([(r["need_us"], r["estimate_us"]) for r in run.rows()], [(160, 214), (162, 216), (180, 240)])
-        self.assertIn("Why the table estimates more than 125 us where no cycle was lost: it adds the latest send "
-                      "time and the longest round trip as if they came in the same cycle", text)
-        self.assertIn("Why the table", run.notes_lines()[1])      # under the table, not in the verdict
-        self.assertNotIn("Why the table", "\n".join(run.verdict_lines()))
+        self.assertIn("Estimates above 125 µs without lost cycles: both maxima added as if in the same cycle", text)
+        self.assertIn("Estimates above", run.notes_lines()[1])      # under the table, not in the verdict
+        self.assertNotIn("Estimates above", "\n".join(run.verdict_lines()))
         # where the estimate is under the period, nothing to explain
         self.assertNotIn("Why the table", self.run_of(1000, rest=(60, 0)).text())
-        self.assertIn("the lost cycles are what decides", self.run_of(1000, rest=(60, 0)).text())
+        self.assertIn("lost cycles decide", self.run_of(1000, rest=(60, 0)).text())
 
     def test_a_browser_loses_cycles(self):
         run = self.run_of(125, rest=(71, 0), memory=(73, 0), graphics=(118, 2))
         self.assertIs(run.suits(), True)
         text = run.text()
-        self.assertIn("125 us suits when this computer runs only LinuxCNC", text)
+        self.assertIn("125 µs: no lost cycles without added load.", text)
         # the estimate for the loaded case: 118 + 40 assumed, a quarter free
-        self.assertIn("With memory and graphics load (stress-ng stream, glxgears), cycles were lost at 125 us: "
-                      "if other programs load the memory or draw much on the screen while the machine works "
-                      "(a browser with moving pages, video), use a longer period, about 211 us", text)
+        self.assertIn("With memory and graphics load (stress-ng stream, glxgears): cycles lost at 125 µs. "
+                      "With such programs running beside the machine (browser, video): estimated minimum "
+                      "211 µs", text)
         self.assertEqual([r["lost"] for r in run.rows()], ["none", "none", "2"])
-        self.assertNotIn("It holds with", text)
+        self.assertNotIn("No lost cycles with", text)
 
     def test_too_short_with_no_load(self):
         run = self.run_of(125, rest=(110, 1), memory=(115, 3))
         self.assertIs(run.suits(), False)
         text = run.text()
-        self.assertIn("125 us is too short: cycles were lost with no added load. Try a longer period, about 200 us "
-                      "(an estimate)", text)                  # 110 + 40, a quarter free
+        self.assertIn("125 µs: cycles lost without added load. Estimated minimum: 200 µs", text)                  # 110 + 40, a quarter free
         self.assertEqual(run.rows()[0]["lost"], "1")
 
     def test_a_shorter_period_may_suit(self):
         run = self.run_of(1000, rest=(60, 0))
         self.assertIs(run.suits(), True)
-        self.assertIn("A shorter period may suit as well: about 134 us (an estimate)", run.text())   # 60 + 40
+        self.assertIn("Estimated minimum: 134 µs; verify by measuring at that period.", run.text())   # 60 + 40
 
     def test_not_decided(self):
         run = self.run_of(125, rest=(60, 0))
@@ -231,15 +228,15 @@ class TestMeasure(unittest.TestCase):
         # each step started from a reset maximum
         self.assertEqual(hal.sets.count(("ecat.0.send-offset-max", 0)), 3)
         text = run.text()
-        self.assertIn("125 us suits when this computer runs only LinuxCNC while the machine works", text)
-        self.assertIn("Round trip up to 40 us (assumed: the master could not measure it)", text)
+        self.assertIn("125 µs: no lost cycles without added load.", text)
+        self.assertIn("Round trip max 40 µs (all loads; assumed: the master could not measure it)", text)
         # a row per load, with the need (sent + 40 us) and the period with a quarter free
-        self.assertIn("Load                 Lost cycles  Sent at most  Moving  Estimated need  Period, 1/4 free\n"
-                      "No added load        none         70 us         100 %   110 us          147 us\n"
-                      "Memory               none         98 us         100 %   138 us          184 us\n"
-                      "Memory and graphics  none         95 us         100 %   135 us          180 us", text)
-        self.assertIn("The period is set by hand: [EMCMOT]SERVO_PERIOD in the INI file.", text)
-        self.assertNotIn("standing still", text)
+        self.assertIn("Load               Lost cycles  Max send time  Motion  Est. cycle need  Min. period (25 % margin)\n"
+                      "None               none         70 µs          100 %   110 µs           147 µs\n"
+                      "Memory             none         98 µs          100 %   138 µs           184 µs\n"
+                      "Memory + graphics  none         95 µs          100 %   135 µs           180 µs", text)
+        self.assertIn("Set in [EMCMOT]SERVO_PERIOD (INI file).", text)
+        self.assertNotIn("send times too low", text)
         back = rtperiod.PeriodRun.from_json(run.to_json())
         self.assertEqual(back.text(), text)
         with tempfile.TemporaryDirectory() as d:
@@ -258,7 +255,7 @@ class TestMeasure(unittest.TestCase):
         self.assertIn(("memory", 4.5), stopped)      # the first poll of the step (it starts at 4 s)
         self.assertEqual(run.rows()[1]["lost"], "1")
         self.assertEqual(run.rows()[1]["note"], "load stopped at the first lost cycle")
-        self.assertIn("With memory load (stress-ng stream), cycles were lost at 125 us", run.text())
+        self.assertIn("With memory load (stress-ng stream): cycles lost at 125 µs", run.text())
         self.assertIsNone(run.steps[0].stopped)      # at rest there is no load to stop
 
     def test_a_fast_computer(self):
@@ -267,7 +264,7 @@ class TestMeasure(unittest.TestCase):
         self.assertEqual(stopped, [("memory", 8.0), ("graphics", 12.0)])   # only at the end of the steps
         self.assertTrue(all(s.stopped is None for s in run.steps))
         self.assertIs(run.suits(), True)
-        self.assertIn("A shorter period may suit as well: about 80 us", run.text())   # 20 + 40, a quarter free
+        self.assertIn("Estimated minimum: 80 µs", run.text())   # 20 + 40, a quarter free
 
     def test_standing_still_and_a_skipped_step(self):
         hal = FakeHal({"rest": 20, "memory": 30, "graphics": 35}, vel=0.0)
@@ -276,8 +273,8 @@ class TestMeasure(unittest.TestCase):
         text = run.text()
         self.assertEqual((run.rows()[2]["lost"], run.rows()[2]["note"], run.rows()[2]["estimate_us"]),
                          ("not measured", "stress-ng is not installed", None))
-        self.assertIn("Memory and graphics  not measured  -", text)
-        self.assertIn("Measured mostly standing still", text)
+        self.assertIn("Memory + graphics  not measured  -", text)
+        self.assertIn("Motion 0 %: send times too low", text)
 
     def test_stopped(self):
         hal = FakeHal({"rest": 20, "memory": 30, "graphics": 35})
@@ -323,7 +320,7 @@ class TestMeasure(unittest.TestCase):
                    "over": [0, 0]}
         self.assertEqual(run.rtt_us(), (71.0, True))      # the bin's upper edge
         self.assertEqual(run.need_us(), 131)
-        self.assertIn("Round trip up to 71 us, the same for every load.", run.text())
+        self.assertIn("Round trip max 71 µs (all loads).", run.text())
         self.assertEqual(run.rows()[0]["need_us"], 131)
 
     def test_without_ecat(self):

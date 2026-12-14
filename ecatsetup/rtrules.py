@@ -397,7 +397,7 @@ def evidence(inv, run=None):
                 deep.append({"cpu": c, "state": st["state"], "name": st["name"], "latency_us": st["latency_us"],
                              "path": "/sys/devices/system/cpu/cpu%d/cpuidle/%s/disable" % (c, st["state"])})
     ctx["deep_states"] = deep
-    ctx["deep_states_text"] = ", ".join("%s (%d us)" % (x["name"], x["latency_us"]) for x in deep)
+    ctx["deep_states_text"] = ", ".join("%s (%d µs)" % (x["name"], x["latency_us"]) for x in deep)
     ctx["deepest_idle_us"] = max([x["latency_us"] for x in deep] or [0])
     ctx["disable_deep_cmds"] = "; ".join("echo 1 > %s" % x["path"] for x in deep)
     ctx["enable_deep_cmds"] = "; ".join("echo 0 > %s" % x["path"] for x in deep)
@@ -438,7 +438,7 @@ def evidence(inv, run=None):
                rtt_computer_max_us=comp.get("max_us") or (5000 if comp.get("frames") else None),
                rtt_wire=bool(wire.get("frames")), rtt_wire_median_us=wire.get("median_us"),
                rtt_wire_max_us=wire.get("max_us") or (5000 if wire.get("frames") else None),
-               rtt_wire_text=("on the wire at most %s us" % wire["max_us"]) if wire.get("max_us")
+               rtt_wire_text=("on the wire at most %s µs" % wire["max_us"]) if wire.get("max_us")
                else "the time on the wire was not measured (this card or transport)")
     budgets = {b.thread: b for b in (run.budgets() if measured else [])}
     if servo is not None:

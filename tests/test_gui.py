@@ -1546,7 +1546,7 @@ class TestWindow(WindowBase):
     def test_tab_names(self):
         w = self.window()
         names = [w.tabs.bar.tabText(i) for i in range(w.tabs.count()) if w.tabs.bar.tabText(i)]
-        self.assertEqual(names, ["Start", "Bus", "LinuxCNC", "Computer", "Help"])
+        self.assertEqual(names, ["Start", "Bus", "LinuxCNC", "Real-time", "Help"])
         self.assertEqual([b.text() for b in w.bus_page.mode_buttons.values()],
                          ["Configure", "Run", "Diagnose"])
         self.assertNotIn("Test", names)
@@ -4058,7 +4058,7 @@ class TestTimingPage(WindowBase):
         tp.measured(rtcheck.Run.load_file(src))
         tp.refresh()
         # Look mode, the way locked to the baseline: the hint names Start again, and it is on the card
-        self.assertIn("Start again", tp.measure_card.hint.text())
+        self.assertIn("New baseline", tp.measure_card.hint.text())
         self.assertTrue(tp.again_here.isVisibleTo(tp))
         tp.again_here.click()
         self.assertEqual(tp.flow.baseline, [])
@@ -4076,8 +4076,8 @@ class TestTimingPage(WindowBase):
         tp = self.page(w)
         # one card on top asks it of the period; the threads' measurement is the diagnosis below
         self.assertIs(tp.answer_card, tp.period_card)
-        self.assertEqual(tp.period_card.name, "Servo period for this computer")
-        self.assertEqual(tp.measure_card.name, "Measure the threads")
+        self.assertEqual(tp.period_card.name, "Servo period check")
+        self.assertEqual(tp.measure_card.name, "Thread latency")
         # nothing measured: says what each Measure does
         if not tp.period_result.isVisibleTo(tp):
             self.assertIn("Not measured yet", tp.answer.text())
@@ -4103,8 +4103,8 @@ class TestTimingPage(WindowBase):
                 tp.show_last_period_run()
         self.assertTrue(tp.period_result.isVisibleTo(tp))
         self.assertFalse(tp.answer.isVisibleTo(tp))
-        self.assertIn("125 us suits", tp.period_verdict.text())
-        self.assertRegex(tp.period_notes.text(), r"Measured \d{4}-\d\d-\d\d \d\d:\d\d at 125 us")
+        self.assertIn("125 \u00b5s: no lost cycles", tp.period_verdict.text())
+        self.assertRegex(tp.period_notes.text(), r"Measured \d{4}-\d\d-\d\d \d\d:\d\d at 125 \u00b5s")
         tp.show_answer(run)
         self.assertFalse(tp.answer.isVisibleTo(tp))
 
@@ -4138,8 +4138,8 @@ class TestTimingPage(WindowBase):
             tp.refresh()
             self.assertFalse(tp.period_button.isEnabled())
             self.assertFalse(tp.period_card.isEnabled())
-            self.assertIn("No LinuxCNC is running", tp.period_target.text())
-            self.assertIn("Start LinuxCNC first", tp.period_button.toolTip())
+            self.assertIn("No LinuxCNC running", tp.period_target.text())
+            self.assertIn("No LinuxCNC running", tp.period_button.toolTip())
         # laid out as the Measure card: the blue Measure, the loads stacked, no added load always
         self.assertEqual(tp.period_button.objectName(), "primary")
         self.assertTrue(tp.period_rest.isChecked() and not tp.period_rest.isEnabled())
@@ -4148,7 +4148,7 @@ class TestTimingPage(WindowBase):
                            return_value=("QtPlasma", "/home/u/linuxcnc/configs/QtPlasma/QtPlasma.ini")):
             tp.refresh()
             self.assertTrue(tp.period_card.isEnabled())
-            self.assertIn("Measures beside <b>QtPlasma</b> (/home/u/linuxcnc/configs/QtPlasma/QtPlasma.ini)",
+            self.assertIn("<b>QtPlasma</b> (/home/u/linuxcnc/configs/QtPlasma/QtPlasma.ini), running.",
                           tp.period_target.text())
             # LinuxCNC stops while the page is shown: the card follows
             calls = []
@@ -4176,7 +4176,7 @@ class TestTimingPage(WindowBase):
                     mock.patch.object(gui, "Worker", FakeWorker):
                 tp.period_length.setCurrentIndex(0)
                 # glxgears covers the screen: it says so, and both loads can be left out
-                self.assertIn("covers the whole screen", tp.period_graphics.text())
+                self.assertIn("full-screen glxgears", tp.period_graphics.text())
                 self.assertTrue(tp.period_memory.isChecked() and tp.period_graphics.isChecked())
                 tp.period_memory.setChecked(False)
                 tp.measure_period()
@@ -4192,21 +4192,21 @@ class TestTimingPage(WindowBase):
             self.assertIsNone(tp.worker)
             self.assertFalse(tp.period_running)
             self.assertTrue(tp.period_result.isVisibleTo(tp))
-            self.assertIn("125 us suits when this computer runs only LinuxCNC", tp.period_verdict.text())
+            self.assertIn("125 \u00b5s: no lost cycles without added load.", tp.period_verdict.text())
             t = tp.period_table
             self.assertEqual(t.rowCount(), 3)
             self.assertEqual([t.horizontalHeaderItem(c).text() for c in range(t.columnCount())],
-                             ["Load", "Lost cycles", "Sent at most", "Moving", "Estimated need", "Period, 1/4 free",
+                             ["Load", "Lost cycles", "Max send time", "Motion", "Est. cycle need", "Min. period (25 % margin)",
                               "Note"])
             # no measured round trip: 40 us assumed; 69 + 40 = 109, a quarter free 146
             self.assertEqual([t.item(0, c).text() for c in range(6)],
-                             ["No added load", "none", "69 us", "60 %", "109 us", "146 us"])
+                             ["None", "none", "69 \u00b5s", "60 %", "109 \u00b5s", "146 \u00b5s"])
             self.assertEqual(t.item(2, 1).text(), "1")
             self.assertEqual(t.item(2, 1).foreground().color(), gui.RED)
             self.assertEqual(t.item(0, 1).foreground().color(), gui.GREEN)
             self.assertEqual(t.item(2, 6).text(), "load stopped at the first lost cycle")
             self.assertIn("glxgears", t.item(2, 0).toolTip())
-            self.assertIn("Estimated need: sent at most plus the round trip", tp.period_notes.text())
+            self.assertIn("Need = max send time + round trip", tp.period_notes.text())
             self.assertIn("Saved in /x/r.txt", tp.period_notes.text())
             # a failure is shown on the card's own line
             with mock.patch.object(rtperiod, "measure", return_value=run), mock.patch.object(gui, "Worker", FakeWorker):
@@ -4269,8 +4269,8 @@ class TestTimingPage(WindowBase):
         self.assertTrue(tp.step_pill.isVisibleTo(tp.step_card))
         # every step shows, the ones done ticked, only the present one a pill
         self.assertEqual([lab.text() for lab in tp.step_labels],
-                         ["\u2713 Inventory", "Step 2 of 6 \u00b7 Baseline", "3 Findings", "4 One change",
-                          "5 Measure again", "6 Done"])
+                         ["\u2713 Inventory", "Step 2 of 6 \u00b7 Baseline", "3 Findings", "4 Change",
+                          "5 Verification", "6 Done"])
         self.assertEqual([lab.property("pill") for lab in tp.step_labels],
                          [None, "blue", None, None, None, None])
         self.assertFalse(tp.summary.isVisibleTo(tp))           # no run yet
@@ -4326,7 +4326,7 @@ class TestTimingPage(WindowBase):
         # the mode is two buttons
         with mock.patch.object(gui.QMessageBox, "question", return_value=gui.QMessageBox.Yes):
             tp.improve_button.click()
-        self.assertEqual(tp.mode.text(), "Improve")
+        self.assertEqual(tp.mode.text(), "Changes allowed")
         self.assertTrue(tp.improve_button.isChecked())
         self.assertFalse(tp.look_button.isChecked())
         self.assertIn("No restart", tp.mode_text.text())
@@ -4346,7 +4346,7 @@ class TestTimingPage(WindowBase):
                 mock.patch.object(gui.QMessageBox, "question", return_value=gui.QMessageBox.Yes):
             turbo.try_button.click()
         self.assertEqual(calls, ["echo 1 > /sys/devices/system/cpu/intel_pstate/no_turbo"])
-        self.assertIn("Measure again", tp.step_pill.text())
+        self.assertIn("Verification", tp.step_pill.text())
         self.assertTrue(tp.undo_button.isVisibleTo(tp))
         self.assertFalse(tp.keep_button.isEnabled())         # not measured yet
         # the change stays where the findings are, with Undo and Keep beside it
@@ -4502,9 +4502,9 @@ class TestHelp(WindowBase):
         w.tabs.setCurrentWidget(h)                      # by the tab: the last place, a suggestion only
         self.assertEqual(h.docs.sections[h.current].anchor, "distributed-clocks")
         self.assertFalse(h.back_button.isVisibleTo(w))
-        self.assertIn("Computer", h.where.text())
+        self.assertIn("Real-time", h.where.text())
         h.where.click()
-        self.assertEqual(h.docs.sections[h.current].anchor, "the-computers-timing")
+        self.assertEqual(h.docs.sections[h.current].anchor, "real-time-timing")
 
     def test_links_search_and_images(self):
         w = self.window()

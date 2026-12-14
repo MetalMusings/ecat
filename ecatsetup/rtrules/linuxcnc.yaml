@@ -1,9 +1,9 @@
 # LinuxCNC itself: the period's budget and the threads' work.
 
 - id: budget-too-short
-  title: "The servo period ({period_us:.0f} us) leaves too little room"
+  title: "The servo period ({period_us:.0f} µs) leaves too little room"
   when: "measured and left_share is not None and left_share < 0.2"
-  evidence: "{left_us:.0f} us left of {period_us:.0f} us after lateness ({late_max_us:.0f} us) and the thread's run ({thread_us:.0f} us)"
+  evidence: "{left_us:.0f} µs left of {period_us:.0f} µs after lateness ({late_max_us:.0f} µs) and the thread's run ({thread_us:.0f} µs)"
   gain: high
   cause: >
     The thread must wake and finish its work within one period; with less than
@@ -15,16 +15,16 @@
       use a longer SERVO_PERIOD (and for EtherCAT, check what the drives take).
   source:
     - text: docs/development.md, "Real-time check", the period's budget
-  seen-here: "here 2026-11-16: below 175 us bursts of lost cycles"
+  seen-here: "here 2026-11-16: below 175 µs bursts of lost cycles"
   tests:
     present: {measured: true, left_share: 0.1, left_us: 12, period_us: 125, late_max_us: 60, thread_us: 50}
     absent: {measured: true, left_share: 0.6, period_us: 1000}
 
 - id: long-function
-  title: "{item.name} takes {item.tmax_us:.0f} us of the {period_us:.0f} us period"
+  title: "{item.name} takes {item.tmax_us:.0f} µs of the {period_us:.0f} µs period"
   each: funcs
   when: "item.share > 0.3"
-  evidence: "longest run {item.tmax_us:.1f} us"
+  evidence: "longest run {item.tmax_us:.1f} µs"
   gain: medium
   cause: >
     One HAL function uses much of the period; what is left for lateness is
@@ -47,9 +47,9 @@
       funcs: [{name: hm2_7i96s.0.read, tmax_us: 40, share: 0.04}]
 
 - id: base-thread-tight
-  title: "The base thread ({base_period_us:.0f} us) has little room"
+  title: "The base thread ({base_period_us:.0f} µs) has little room"
   when: "base_left_share is not None and base_left_share < 0.3"
-  evidence: "late at most {base_late_max_us:.1f} us in a {base_period_us:.0f} us period"
+  evidence: "late at most {base_late_max_us:.1f} µs in a {base_period_us:.0f} µs period"
   gain: high
   cause: >
     Software step generation in a base thread needs a small, steady lateness:

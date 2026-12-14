@@ -555,7 +555,7 @@ def inventory(roots=None, ini=None):
         if on:
             deepest[c] = max(on, key=lambda x: x["latency_us"])
     if deepest:
-        txt = ", ".join(sorted({"%s (%d us)" % (x["name"], x["latency_us"]) for x in deepest.values()}))
+        txt = ", ".join(sorted({"%s (%d µs)" % (x["name"], x["latency_us"]) for x in deepest.values()}))
     else:
         txt = "none"
     inv.add("cpuidle", "Idle driver, deepest enabled state", "%s; %s" % (drv or "none", txt),
@@ -753,7 +753,7 @@ def inventory(roots=None, ini=None):
     nvme = [n for n in r.ls(S, "class", "nvme")]
     if nvme:
         apst = r.s("module", "nvme_core", "parameters", "default_ps_max_latency_us")
-        inv.add("nvme", "NVMe disks", "%s (APST max latency %s us)" % (", ".join(nvme), apst),
+        inv.add("nvme", "NVMe disks", "%s (APST max latency %s µs)" % (", ".join(nvme), apst),
                 "/sys/class/nvme, /sys/module/nvme_core/parameters", data={"disks": nvme, "apst": num(apst)})
     _, default = routes(r)
     inv.add("default_route", "Default route (the LAN)", default or "none", "/proc/net/route", data=default)
@@ -787,7 +787,7 @@ def period_text(ns):
     if ns >= 1000000 and ns % 1000000 == 0:
         return "%d ms" % (ns // 1000000)
     if ns >= 1000 and ns % 1000 == 0:
-        return "%d us" % (ns // 1000)
+        return "%d µs" % (ns // 1000)
     return "%d ns" % ns
 
 
@@ -965,7 +965,7 @@ class CycleStats:
 
     def abs_percentile(self, q):
         """The |error| (us) that q of the cycles stay within (from the
-        histogram: an upper bound good to 1 us)."""
+        histogram: an upper bound good to 1 µs)."""
         if not self.n:
             return None
         ab = {}
@@ -1029,9 +1029,9 @@ def claim_text(stats, threshold_us):
         return "not measured"
     ub = rate_bound(k, secs)
     if k == 0:
-        return ("none over %d us in %s: fewer than %s per hour (95 %%)"
+        return ("none over %d µs in %s: fewer than %s per hour (95 %%)"
                 % (threshold_us, duration_text(secs), number_text(ub)))
-    return ("%d over %d us in %s: %s per hour, at most %s (95 %%)"
+    return ("%d over %d µs in %s: %s per hour, at most %s (95 %%)"
             % (k, threshold_us, duration_text(secs), number_text(k * 3600.0 / secs), number_text(ub)))
 
 
@@ -1121,17 +1121,17 @@ class Budget:
         return "plenty"
 
     def text(self):
-        lines = ["%s, period %s: %.0f us left (%.0f %%), %s"
+        lines = ["%s, period %s: %.0f µs left (%.0f %%), %s"
                  % (self.thread, period_text(self.period), self.left_us, 100 * self.share_left,
                     self.verdict())]
-        lines.append("  started at most %.1f us late (against the least late cycle of the 50 ms "
+        lines.append("  started at most %.1f µs late (against the least late cycle of the 50 ms "
                      "before it)" % self.late_us)
         if self.thread_us is None:
             lines.append("  the thread's run time: not measured")
         else:
-            lines.append("  the thread's longest run %.1f us%s" % (
+            lines.append("  the thread's longest run %.1f µs%s" % (
                 self.thread_us, "" if not self.io_funcs else
-                "; of it I/O at most %.1f us (%s)" % (self.io_us, ", ".join(self.io_funcs))))
+                "; of it I/O at most %.1f µs (%s)" % (self.io_us, ", ".join(self.io_funcs))))
         return "\n".join(lines)
 
     def to_json(self):
@@ -1224,7 +1224,7 @@ def bus_text(bus):
 
 def roundtrip_bins(text):
     """`ethercat roundtrip bins` -> {"computer": [[us, n], ...], "wire": [...],
-    "over": [computer, wire]}: one entry per 1 us bin with frames."""
+    "over": [computer, wire]}: one entry per 1 µs bin with frames."""
     out = {"computer": [], "wire": [], "over": [0, 0]}
     for line in (text or "").splitlines():
         f = line.split()
@@ -1370,7 +1370,7 @@ def roundtrip_text(rt):
         return ["Frames' round trip: not measured: %s" % rt["error"]]
     sm = roundtrip_summary(rt)
     out = ["Frames' round trip (send to answer back), %d frames sent%s:" % (
-        rt.get("sent") or 0, ", cycle %s us" % number_text(rt["period_us"]) if rt.get("period_us") else "")]
+        rt.get("sent") or 0, ", cycle %s µs" % number_text(rt["period_us"]) if rt.get("period_us") else "")]
     for k, name in (("computer", "to the computer (bus and receive path)"),
                     ("wire", "on the wire (the card's clock: slaves and cables)")):
         st = sm.get(k)
@@ -1381,9 +1381,9 @@ def roundtrip_text(rt):
         elif not st["frames"]:
             out.append("  %s: no frames" % name)
         else:
-            out.append("  %s: %d frames, median %s us, 99.99 %% within %s us, max %s%s" % (
+            out.append("  %s: %d frames, median %s µs, 99.99 %% within %s µs, max %s%s" % (
                 name, st["frames"], st["median_us"], st["p9999_us"] or "> 5000",
-                "%s us" % st["max_us"] if st["max_us"] else "over 5000 us",
+                "%s µs" % st["max_us"] if st["max_us"] else "over 5000 µs",
                 ", %d later than a cycle" % st["late"] if st.get("late") else ""))
     return out
 
@@ -1645,7 +1645,7 @@ def spikes(stats, threshold_ns, merge_ns=2000000):
 
 
 def spike_threshold(stats):
-    """Cycles worth explaining: later than 10 us and than 99.9 % of them."""
+    """Cycles worth explaining: later than 10 µs and than 99.9 % of them."""
     p = stats.late_percentile(0.999) or 0
     return max(CycleStats.SPIKE_NS, p * 1000)
 
@@ -1700,8 +1700,8 @@ def correlation_text(corr, top=5):
     if corr is None:
         return ["  spikes not compared with the counters (no poller data)"]
     if not corr["spikes"]:
-        return ["  no spikes over %.0f us to explain" % corr["threshold_us"]]
-    out = ["  %d spike(s) over %.0f us compared with the counters (window %.0f ms):" % (
+        return ["  no spikes over %.0f µs to explain" % corr["threshold_us"]]
+    out = ["  %d spike(s) over %.0f µs compared with the counters (window %.0f ms):" % (
         corr["spikes"], corr["threshold_us"], corr["window_ms"])]
     shown = 0
     for c in corr["counters"]:
@@ -1757,10 +1757,10 @@ def rtla_text(r):
         return ["rtla timerlat: %s" % r["error"]]
     out = []
     for c, v in sorted(r["cpus"].items()):
-        out.append("rtla timerlat on CPU %s: wake-up latency at most %d us (thread), %d us (IRQ), "
+        out.append("rtla timerlat on CPU %s: wake-up latency at most %d µs (thread), %d µs (IRQ), "
                    "%d wake-ups" % (c, v["thread_max_us"], v["irq_max_us"], v["count"]))
     if r["hit"]:
-        out.append("rtla stopped at the first wake-up over %s us; its analysis:" % r.get("threshold_us"))
+        out.append("rtla stopped at the first wake-up over %s µs; its analysis:" % r.get("threshold_us"))
         out += ["  " + x for x in r["analysis"].splitlines()]
     return out
 
@@ -1994,8 +1994,8 @@ class Run:
             if not m["cycles"]:
                 out.append("%s: no cycles recorded" % s.thread)
                 continue
-            out.append("%s (%s): %d cycles; late at most %.1f us (99.99 %% within %d us); moved %.1f .. "
-                       "%+.1f us from cycle to cycle%s" % (
+            out.append("%s (%s): %d cycles; late at most %.1f µs (99.99 %% within %d µs); moved %.1f .. "
+                       "%+.1f µs from cycle to cycle%s" % (
                            s.thread, period_text(s.period), m["cycles"], m["late_max_us"],
                            m["late_p9999_us"], m["min_us"], m["max_us"],
                            ", %d samples lost (sampler full)" % m["overruns"] if m["overruns"] else ""))
@@ -2176,7 +2176,7 @@ def stop_poller(run, p):
 
 RTLA_BESIDE_LINUXCNC = (
     "rtla timerlat was not run beside LinuxCNC: its start and end switch the kernel's tracing on and "
-    "off, which delayed the real-time threads (39 and 57 us measured on an N100, and once enough for "
+    "off, which delayed the real-time threads (39 and 57 µs measured on an N100, and once enough for "
     "LinuxCNC's \"Unexpected realtime delay\"); measure the threads only to have it")
 
 
@@ -2307,7 +2307,7 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None, ro
                     except RtError:
                         pass
             s = rec.stats[-1].summary()
-            progress("%3.0f %%  %s: %d cycles, late at most %.1f us" % (
+            progress("%3.0f %%  %s: %d cycles, late at most %.1f µs" % (
                 100 * min(done, seconds) / seconds, rec.stats[-1].thread, s.get("cycles", 0),
                 s.get("late_max_us", 0) or 0))
     finally:

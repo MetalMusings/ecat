@@ -279,8 +279,8 @@ class TestInventory(unittest.TestCase):
         self.assertIn("cpu3 performance", inv.fact("governor").value)
         self.assertTrue(d["turbo"])
         # CPU 3 has C6 disabled: its deepest is C1E; the others reach C6
-        self.assertIn("C6 (170 us)", inv.fact("cpuidle").value)
-        self.assertIn("C1E (2 us)", inv.fact("cpuidle").value)
+        self.assertIn("C6 (170 µs)", inv.fact("cpuidle").value)
+        self.assertIn("C1E (2 µs)", inv.fact("cpuidle").value)
         self.assertEqual(d["cpuidle"]["max_cstate"], {"intel_idle.max_cstate": "1"})
         self.assertEqual(inv.fact("throttle").value, "2")
         self.assertEqual(inv.fact("caches").value, "L2 2048K by CPU 0-3, L3 6144K by CPU 0-3")
@@ -358,7 +358,7 @@ class TestInventory(unittest.TestCase):
         inv = rtcheck.inventory(rtcheck.Roots(os.path.join(self.root, "p"), os.path.join(self.root, "s"),
                                               run=lambda a: None), ini=os.path.join(d, "m.ini"))
         self.assertEqual(inv.data["threads"], [("base-thread", 25000), ("servo-thread", 1000000)])
-        self.assertEqual(inv.fact("threads").value, "base-thread 25 us, servo-thread 1 ms")
+        self.assertEqual(inv.fact("threads").value, "base-thread 25 µs, servo-thread 1 ms")
         self.assertEqual(inv.data["io"], ["Mesa Ethernet (hm2_eth)"])
 
     def test_json(self):
@@ -411,7 +411,7 @@ class TestStatistics(unittest.TestCase):
         s.feed("1000000\n" * 900000)              # 15 minutes at 1 ms
         self.assertIn("fewer than 12 per hour", rtcheck.claim_text(s, 50))
         s.feed("1060000\n")
-        self.assertIn("1 over 50 us in 15 min", rtcheck.claim_text(s, 50))
+        self.assertIn("1 over 50 µs in 15 min", rtcheck.claim_text(s, 50))
 
     def test_compare_with_noise(self):
         a = {"p99_us": 4, "p9999_us": 14, "max_abs_us": 21.0}
@@ -420,9 +420,9 @@ class TestStatistics(unittest.TestCase):
         self.assertEqual(n["p9999_us"], 5)
         after = {"p99_us": 3, "p9999_us": 6, "max_abs_us": 40.0}
         c = rtcheck.compare(a, after, n)
-        self.assertEqual(c["p99_us"][2], "no change")      # 1 us: the histogram's resolution
-        self.assertEqual(c["p9999_us"][2], "better")       # 8 us < -5
-        self.assertEqual(c["max_abs_us"][2], "worse")      # +19 us > 12.3
+        self.assertEqual(c["p99_us"][2], "no change")      # 1 µs: the histogram's resolution
+        self.assertEqual(c["p9999_us"][2], "better")       # 8 µs < -5
+        self.assertEqual(c["max_abs_us"][2], "worse")      # +19 µs > 12.3
         self.assertEqual(rtcheck.compare(a, b)["p9999_us"][2], "better")
 
     def test_rates(self):
@@ -583,7 +583,7 @@ class TestCorrelation(unittest.TestCase):
         self.assertFalse(no["hit"])
         self.assertEqual(no["cpus"]["3"], {"count": 2998, "irq_max_us": 5, "thread_max_us": 18})
         hit["threshold_us"] = 12
-        self.assertIn("first wake-up over 12 us", "\n".join(rtcheck.rtla_text(hit)))
+        self.assertIn("first wake-up over 12 µs", "\n".join(rtcheck.rtla_text(hit)))
 
 
 class TestPoller(unittest.TestCase):
@@ -755,7 +755,7 @@ class TestHal(unittest.TestCase):
         self.assertEqual(b.verdict(), "plenty")
         self.assertEqual(b.io_funcs, ["ecat.read-all", "hm2_7i76e.0.read"])
         self.assertEqual(b.io_us, 52.0)
-        self.assertIn("I/O at most 52.0 us", b.text())
+        self.assertIn("I/O at most 52.0 µs", b.text())
         self.assertEqual(rtcheck.Budget("t", 125000, 40, 70, None, []).verdict(), "tight")
         self.assertEqual(rtcheck.Budget("t", 125000, 40, 100, None, []).verdict(),
                          "too little: cycles run into the next one")
@@ -1134,13 +1134,13 @@ class TestRoundtrip(TestAttach):
         self.assertEqual(rt["computer"], [[69, 5], [70, 10], [900, 1]])
         self.assertEqual(rt["wire"], [[70, 3], [71, 2]])
         sm = rtcheck.roundtrip_summary(rt)
-        self.assertEqual(sm["computer"]["late"], 2)        # 900 us and the one over 5 ms
+        self.assertEqual(sm["computer"]["late"], 2)        # 900 µs and the one over 5 ms
         self.assertEqual(sm["wire"]["late"], 0)
         text = run.text()
-        self.assertIn("Frames' round trip (send to answer back), 18 frames sent, cycle 500 us:", text)
-        self.assertIn("17 frames, median 71 us", text)
+        self.assertIn("Frames' round trip (send to answer back), 18 frames sent, cycle 500 µs:", text)
+        self.assertIn("17 frames, median 71 µs", text)
         self.assertIn("2 later than a cycle", text)
-        self.assertIn("on the wire (the card's clock: slaves and cables): 5 frames, median 71 us", text)
+        self.assertIn("on the wire (the card's clock: slaves and cables): 5 frames, median 71 µs", text)
         # saved and read back
         back = rtcheck.Run.from_json(json.loads(json.dumps(run.to_json())))
         self.assertEqual(back.roundtrip, rt)

@@ -389,7 +389,7 @@ def show_value(v, ttype=None, hexa=False):
 def period_text(ns):
     if not ns:
         return "?"
-    return "%g ms" % (ns / 1e6) if ns >= 100000 else "%d us" % (ns // 1000)
+    return "%g ms" % (ns / 1e6) if ns >= 100000 else "%d µs" % (ns // 1000)
 
 
 def state_kind(state, owner=None):
@@ -5894,8 +5894,8 @@ class RoundtripPlot(QWidget):
     scale, the cycle as a dashed line. A tooltip gives the bin under the
     mouse."""
 
-    SERIES = (("computer", "to the computer", "#257de0", "#338ced"),
-              ("wire", "on the wire", "#f47230", "#e76624"))
+    SERIES = (("computer", "Computer: send \u2192 answer received", "#257de0", "#338ced"),
+              ("wire", "Wire: NIC stamps (cables + slaves)", "#f47230", "#e76624"))
 
     def __init__(self):
         super().__init__()
@@ -9830,11 +9830,12 @@ class HalPage(QWidget):
 
 # -- the computer's timing (the real-time check)
 
-PERIOD_CARD = "Servo period for this computer"
-MEASURE_CARD = "Measure the threads"
-RT_WAYS = [("attach", "Beside LinuxCNC that runs"), ("threads", "The threads only (halrun, no I/O)")]
-RT_LOADS = [("as-used", "As the computer is used"), ("rest", "At rest"), ("stress", "With load (stress-ng)"),
-            ("heavy", "With heavy load (stress-ng, also the caches)")]
+PERIOD_CARD = "Servo period check"
+MEASURE_CARD = "Thread latency"
+RT_WAYS = [("attach", "Attached to running HAL"), ("threads", "Threads only (halrun, no I/O)")]
+RT_LOADS = [("as-used", "Current use"), ("rest", "Idle"), ("stress", "stress-ng"),
+            ("heavy", "stress-ng incl. cache")]
+ROOT_TEXT = "Root (sudo): SMI count; rtla timerlat (threads only)"
 RT_LENGTHS = [(60, "1 min"), (300, "5 min"), (900, "15 min"), (3600, "1 h")]
 
 
@@ -9861,7 +9862,7 @@ class FindingView(QFrame):
         head.addWidget(label("%s · gain %s" % (kind.get(f.kind, f.kind), f.gain), "hint"))
         if f.kind == "runtime" and getattr(f, "commands", None):
             head.addWidget(label("no restart", "hint"))
-        self.try_button = QPushButton("Try it")
+        self.try_button = QPushButton("Try")
         self.try_button.setToolTip("Run the command(s) below as root now (sudo), and measure "
                                    "again the same way to see what it did. Undo is one press; "
                                    "no restart is needed.")
@@ -9953,8 +9954,8 @@ class TimingPage(QWidget):
         outer.addWidget(self.scroller)
 
         row = QHBoxLayout()
-        row.addWidget(label("Computer timing", "bigTitle"))
-        self.mode = pill("Look", "grey")
+        row.addWidget(label("Real-time timing", "bigTitle"))
+        self.mode = pill("Read-only", "grey")
         row.addWidget(self.mode)
         row.addStretch(1)
         # the mode's state; the two buttons below set it
@@ -9975,10 +9976,8 @@ class TimingPage(QWidget):
         # below answers (timing_answer).
         self.period_card = Card(
             PERIOD_CARD,
-            "Whether cycles are lost at the servo period now, beside the running LinuxCNC with ecat. Best "
-            "with a program running and the tool off (torch off, spindle off); with no added load and with "
-            "the loads chosen below, and an estimate of the period each needs. If it does not suit, a longer "
-            "period is the simplest cure. Nothing is changed: the period is set in the INI file by hand.")
+            "Lost cycles at the configured servo period, beside the running LinuxCNC with ecat, per load; "
+            "estimated minimum period. Read-only.")
         self.answer_card = self.period_card
         self.answer = label("", wrap=True)
         self.answer.setTextFormat(Qt.RichText)
@@ -9987,15 +9986,15 @@ class TimingPage(QWidget):
         pform = QFormLayout()
         self.period_target = label("", wrap=True)
         self.period_target.setTextFormat(Qt.RichText)
-        pform.addRow("LinuxCNC", self.period_target)
+        pform.addRow("Target", self.period_target)
         loads = QVBoxLayout()
         loads.setSpacing(4)
-        self.period_rest = QCheckBox("No added load (always measured)")
+        self.period_rest = QCheckBox("None (always measured)")
         self.period_rest.setChecked(True)
         self.period_rest.setEnabled(False)
-        self.period_memory = QCheckBox("Memory load: stress-ng on the CPUs that are not isolated")
+        self.period_memory = QCheckBox("Memory: stress-ng on non-isolated CPUs")
         self.period_memory.setToolTip("stress-ng --stream on the CPUs that are not isolated, for one step.")
-        self.period_graphics = QCheckBox("Memory and graphics load: glxgears covers the whole screen")
+        self.period_graphics = QCheckBox("Memory + graphics: stress-ng + full-screen glxgears")
         self.period_graphics.setToolTip(
             "For one step a window with spinning gears (glxgears) covers the whole screen, with stress-ng "
             "beside it; it closes by itself at the end of the step or at the first lost cycle. Like a browser "
@@ -10005,10 +10004,10 @@ class TimingPage(QWidget):
             loads.addWidget(c)
         pform.addRow("Loads", loads)
         self.period_length = QuietCombo()
-        for secs, text in ((30, "30 s per load"), (60, "1 min per load"), (120, "2 min per load")):
+        for secs, text in ((30, "30 s"), (60, "1 min"), (120, "2 min")):
             self.period_length.addItem(text, secs)
         self.period_length.setCurrentIndex(1)
-        pform.addRow("Length", self.period_length)
+        pform.addRow("Duration per load", self.period_length)
         self.period_card.add(pform)
         prow = QHBoxLayout()
         self.period_button = QPushButton("Measure")
@@ -10046,8 +10045,8 @@ class TimingPage(QWidget):
         # the two modes
         self.mode_card = Card("Mode", None)
         mrow0 = QHBoxLayout()
-        self.look_button = QPushButton("Look: measure only")
-        self.improve_button = QPushButton("Improve: also try changes (sudo)")
+        self.look_button = QPushButton("Measure only")
+        self.improve_button = QPushButton("Measure and change (sudo)")
         for b in (self.look_button, self.improve_button):
             b.setCheckable(True)
             mrow0.addWidget(b)
@@ -10059,8 +10058,8 @@ class TimingPage(QWidget):
         self.mode_card.add(mrow0)
 
         # where the work is
-        self.step_card = Card("Progress", "The check leads and moves on by itself as the work goes on; "
-                              "it can be stopped anywhere: the change log and its undo commands stay.")
+        self.step_card = Card("Procedure", "Steps advance automatically; stopping is possible at any step (change "
+                              "log and undo commands kept).")
         # every step in order, the present one marked; they only show, they are not buttons
         from . import rtflow
         strip = QHBoxLayout()
@@ -10078,13 +10077,13 @@ class TimingPage(QWidget):
         srow = QHBoxLayout()
         self.step_text = label("", wrap=True)
         srow.addWidget(self.step_text, 1)
-        self.keep_button = QPushButton("Keep the change")
+        self.keep_button = QPushButton("Keep change")
         self.keep_button.clicked.connect(self.keep)
         srow.addWidget(self.keep_button)
-        self.undo_button = QPushButton("Undo the change")
+        self.undo_button = QPushButton("Undo change")
         self.undo_button.clicked.connect(lambda: self.undo())
         srow.addWidget(self.undo_button)
-        self.again = QPushButton("Start again")
+        self.again = QPushButton("New baseline")
         self.again.setToolTip("A new baseline (the change log stays).")
         self.again.clicked.connect(self.start_again)
         srow.addWidget(self.again)
@@ -10093,15 +10092,14 @@ class TimingPage(QWidget):
 
         # measure
         self.measure_card = Card(MEASURE_CARD,
-                                 "How late the real-time threads start, every cycle, and what comes with the "
-                                 "late ones. For when the period does not suit and a longer one does not help, "
-                                 "to keep a short period, or for I/O other than ecat (Mesa, a parallel port); "
-                                 "the findings below say what to change.")
+                                 "Start latency of each real-time thread, every cycle, with system events at "
+                                 "the spikes. For a period that does not hold, a short period, or I/O other "
+                                 "than ecat (Mesa, parport).")
         form = QFormLayout()
         self.way = QuietCombo()
         for key, text in RT_WAYS:
             self.way.addItem(text, key)
-        form.addRow("Way", self.way)
+        form.addRow("Method", self.way)
         self.load = QuietCombo()
         for key, text in RT_LOADS:
             self.load.addItem(text, key)
@@ -10114,13 +10112,12 @@ class TimingPage(QWidget):
         for secs, text in RT_LENGTHS:
             self.length.addItem(text, secs)
         self.length.currentIndexChanged.connect(self.show_bound)
-        form.addRow("Length", self.length)
-        self.root = QCheckBox("As root (sudo): count SMIs; with the threads only, also run rtla timerlat")
+        form.addRow("Duration", self.length)
+        self.root = QCheckBox(ROOT_TEXT)
         self.root.setToolTip("rtla is never run beside LinuxCNC: starting and stopping it can delay the "
                              "machine's real-time threads.")
         form.addRow("", self.root)
-        self.roundtrip = QCheckBox("Measure the frames' round trip: how long each frame takes to come back, "
-                                   "on the wire and to the computer")
+        self.roundtrip = QCheckBox("EtherCAT frame round trip")
         self.roundtrip.setToolTip(
             "Beside the running HAL with ecat only. The master stamps every frame; nothing on the network "
             "card or in the kernel is switched for it, so it can run beside a machine that runs. Needs "
@@ -10144,7 +10141,7 @@ class TimingPage(QWidget):
         mrow.addWidget(self.stop_button)
         # the card's hint names Start again when the way is locked to the baseline's; in Look mode the
         # step card (and its Start again) is hidden, so the card has its own
-        self.again_here = QPushButton("Start again")
+        self.again_here = QPushButton("New baseline")
         self.again_here.setToolTip("A new baseline, to measure another way (the change log stays).")
         self.again_here.clicked.connect(self.start_again)
         mrow.addWidget(self.again_here)
@@ -10160,13 +10157,13 @@ class TimingPage(QWidget):
         self.summary_text.setTextFormat(Qt.RichText)
         sl.addWidget(self.summary_text)
         grow = QHBoxLayout()
-        self.goto_findings = QPushButton("Go to the findings")
+        self.goto_findings = QPushButton("Findings")
         self.goto_findings.clicked.connect(lambda: self.scroll_to(self.find_card))
         grow.addWidget(self.goto_findings)
-        self.goto_result = QPushButton("The whole result")
+        self.goto_result = QPushButton("Full result")
         self.goto_result.clicked.connect(lambda: self.scroll_to(self.result_card))
         grow.addWidget(self.goto_result)
-        self.summary_todo = QPushButton("To do by hand...")
+        self.summary_todo = QPushButton("Manual changes...")
         self.summary_todo.setToolTip("The lasting changes, as a list to save (the same as in Findings).")
         self.summary_todo.clicked.connect(lambda: self.show_todo())
         grow.addWidget(self.summary_todo)
@@ -10177,8 +10174,8 @@ class TimingPage(QWidget):
         lay.addWidget(self.measure_card)
 
         # the result
-        self.result_card = Card("Thread timing", "The latest run: its budget, the spikes and the counters that "
-                                "came with them, and the comparison with the run before.")
+        self.result_card = Card("Latest run", "Budget, spikes and counters per thread; comparison with the previous "
+                                "run.")
         self.rt_plot = RoundtripPlot()
         self.rt_plot.hide()
         self.result_card.add(self.rt_plot)
@@ -10190,11 +10187,10 @@ class TimingPage(QWidget):
         lay.addWidget(self.result_card)
 
         # findings
-        self.find_card = Card("Findings and proposals", "Most to gain first. Run-time changes can be tried "
-                              "here in Improve mode; kernel parameters, the BIOS and advice are "
-                              "done by hand (a restart).")
+        self.find_card = Card("Findings", "Largest gain first. Run-time changes: Try (Improve mode). Kernel "
+                              "parameters, BIOS: manual, restart required.")
         trow = QHBoxLayout()
-        self.todo_button = QPushButton("To do by hand: the lasting changes...")
+        self.todo_button = QPushButton("Manual changes (GRUB, sysctl, BIOS)...")
         self.todo_button.setToolTip(
             "A list to save: kernel parameters (one new GRUB line), sysctl, a start-up service and the BIOS, "
             "from the changes kept and the findings; each with how to take it back. EtherCAT Setup itself "
@@ -10210,11 +10206,11 @@ class TimingPage(QWidget):
         lay.addWidget(self.find_card)
 
         # changes
-        self.change_card = Card("History", "")
+        self.change_card = Card("Change log", "")
         self.change_table = table(["Change", "State", "Measured", "When"], stretch=0)
         self.change_card.add(self.change_table)
         crow = QHBoxLayout()
-        self.undo_selected = QPushButton("Undo the selected change")
+        self.undo_selected = QPushButton("Undo selected")
         self.undo_selected.clicked.connect(self.undo_chosen)
         crow.addWidget(self.undo_selected)
         crow.addStretch(1)
@@ -10222,7 +10218,7 @@ class TimingPage(QWidget):
         lay.addWidget(self.change_card)
 
         # the computer: one line, the whole table on request
-        self.inv_card = Card("The computer")
+        self.inv_card = Card("System inventory")
         irow = QHBoxLayout()
         self.inv_summary = label("", wrap=True)
         irow.addWidget(self.inv_summary, 1)
@@ -10230,7 +10226,7 @@ class TimingPage(QWidget):
         self.inv_toggle.setCheckable(True)
         self.inv_toggle.toggled.connect(self.show_inventory)
         irow.addWidget(self.inv_toggle)
-        self.read_button = QPushButton("Read again")
+        self.read_button = QPushButton("Re-read")
         self.read_button.setToolTip("Read what the computer is again (after a change made elsewhere).")
         self.read_button.clicked.connect(self.read_computer)
         irow.addWidget(self.read_button)
@@ -10298,11 +10294,11 @@ class TimingPage(QWidget):
             self.load.setCurrentIndex(max(0, self.load.findData(ref.load)))
             i = min(range(len(RT_LENGTHS)), key=lambda k: abs(RT_LENGTHS[k][0] - ref.seconds))
             self.length.setCurrentIndex(i)
-            self.measure_card.hint.setText("The same way as the baseline, so that runs can be compared "
-                                           "(Start again to choose another).")
+            self.measure_card.hint.setText("Settings locked to the baseline (New baseline to change).")
         if self.sudo_ok is None:
             self.sudo_ok = rtflow.can_sudo()
         self.root.setEnabled(bool(self.sudo_ok) and not running and not lock)
+        self.root.setText(ROOT_TEXT + (" (locked by baseline)" if lock and self.sudo_ok else ""))
         self.roundtrip.setEnabled(not running and self.way.currentData() == "attach")
         self.show_load_warning()
         if not self.sudo_ok:
@@ -10314,28 +10310,26 @@ class TimingPage(QWidget):
         lcnc = rtcheck_running_linuxcnc()
         self.lcnc_seen = self.lcnc_state()
         if lcnc:
-            self.period_target.setText("Measures beside <b>%s</b> (%s), which runs now." % (
+            self.period_target.setText("<b>%s</b> (%s), running." % (
                 html_escape(lcnc[0]), html_escape(lcnc[1])))
         elif hal:
-            self.period_target.setText("A HAL without LinuxCNC runs now (halrun): it is measured, but LinuxCNC "
-                                       "itself does more in a cycle.")
+            self.period_target.setText("halrun without LinuxCNC: less work per cycle than LinuxCNC.")
         else:
-            self.period_target.setText("No LinuxCNC is running: start it, best with a program running and the "
-                                       "tool off, to measure here.")
+            self.period_target.setText("No LinuxCNC running. Best measured with a program running.")
         # nothing to measure beside: the whole card grey, the target line still says why
         self.period_card.setEnabled(bool(hal) or self.period_running)
         self.period_button.setEnabled(not running and hal)
         self.period_button.setToolTip(
             "The load runs on the CPUs that are not isolated. It is stopped at the first lost cycle (a single "
             "one is held), so that it does not stop a machine that moves." if hal or running else
-            "Start LinuxCNC first, best with a program running and the tool off.")
+            "No LinuxCNC running. Best measured with a program running.")
         self.period_stop.setEnabled(running and self.period_running)
         self.period_length.setEnabled(not running)
         self.period_memory.setEnabled(not running)
         self.period_graphics.setEnabled(not running)
         self.read_button.setEnabled(not running)
         on = self.improve.isChecked()
-        set_pill(self.mode, "Improve" if on else "Look", "amber" if on else "grey")
+        set_pill(self.mode, "Changes allowed" if on else "Read-only", "amber" if on else "grey")
         self.look_button.setChecked(not on)
         self.improve_button.setChecked(on)
         self.look_button.setObjectName("" if on else "primary")
@@ -10428,8 +10422,8 @@ class TimingPage(QWidget):
         lines = []
         for b in latest.budgets():
             colour = RED if b.share_left < 0.2 else AMBER if b.share_left < 0.5 else GREEN
-            lines.append("<b>%s</b>: <span style='color:%s'>%s</span>, %.0f us of %s left (%.0f %%); "
-                         "started at most %.1f us late" % (
+            lines.append("<b>%s</b>: <span style='color:%s'>%s</span>, %.0f µs of %s left (%.0f %%); "
+                         "started at most %.1f µs late" % (
                              escape(b.thread), colour.name(), escape(b.verdict()), b.left_us,
                              escape(period_text(b.period)), 100 * b.share_left, b.late_us))
         if not lines:
@@ -10473,13 +10467,13 @@ class TimingPage(QWidget):
             vl = QVBoxLayout(v)
             vl.setContentsMargins(0, 6, 0, 10)
             head = QHBoxLayout()
-            head.addWidget(label("Being tried: %s" % pending.title, "rowTitle"), 1)
-            undo = QPushButton("Undo it")
+            head.addWidget(label("On trial: %s" % pending.title, "rowTitle"), 1)
+            undo = QPushButton("Undo")
             undo.setToolTip("\n".join(["Runs as root:"] + pending.undo_commands))
             undo.clicked.connect(lambda: self.undo())
             undo.setEnabled(self.worker is None)
             head.addWidget(undo)
-            keep = QPushButton("Keep it")
+            keep = QPushButton("Keep")
             keep.setEnabled(pending.run_after is not None and self.worker is None)
             keep.setToolTip("Measure again first, to see what it did." if pending.run_after is None
                             else "Keep it in force (until the next restart).")
@@ -10513,8 +10507,8 @@ class TimingPage(QWidget):
             self.finding_views.append(v)
         if not found and pending is None:
             v = QFrame()
-            QVBoxLayout(v).addWidget(label("Read the computer first." if self.flow.inventory is None
-                                           else "No rule applies.", "hint"))
+            QVBoxLayout(v).addWidget(label("Inventory missing: Re-read." if self.flow.inventory is None
+                                           else "No findings.", "hint"))
             self.find_box.addWidget(v)
             self.finding_views.append(v)
 
@@ -10685,7 +10679,7 @@ class TimingPage(QWidget):
         t.show()
         notes = run.notes_lines()
         if saved_at:
-            notes.append("Measured %s at %.0f us; Measure again after a change." % (saved_at, run.period_us))
+            notes.append("Measured %s at %.0f \u00b5s." % (saved_at, run.period_us))
         self.period_notes.setText("\n".join(notes))
         self.period_result.show()
         self.answer.hide()
@@ -11527,7 +11521,7 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self.start_page, "Start")
         self.tabs.addTab(self.bus_page, "Bus")
         self.tabs.addTab(self.hal_page, "LinuxCNC")
-        self.tabs.addTab(self.timing_page, "Computer")
+        self.tabs.addTab(self.timing_page, "Real-time")
         self.tabs.addTab(self.help_page, "Help")
         # The master's messages: the free master's from the system journal
         # (masterlog.py), and a mark on the Bus tab (Diagnose) for errors and
@@ -11976,7 +11970,7 @@ class MainWindow(QMainWindow):
     TAB_NAMES = (("start_page", "Start", "tab:start"), ("bus_page", "Bus", "tab:bus"),
                  ("test_page", "Bus, Run", "tab:test"), ("live_page", "Bus, Run", "tab:live"),
                  ("trouble_page", "Bus, Diagnose", "tab:status"),
-                 ("hal_page", "LinuxCNC", "tab:hal"), ("timing_page", "Computer", "tab:timing"))
+                 ("hal_page", "LinuxCNC", "tab:hal"), ("timing_page", "Real-time", "tab:timing"))
 
     def help_context(self, page=None):
         """(text, topic) for what the user works with on a page: the page, or on

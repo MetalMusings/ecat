@@ -26,8 +26,8 @@
     - text: ecat's documentation, master irq-cpu
       url: https://github.com/MetalMusings/ecat/blob/main/docs/ecatsetup.md#servo-period-and-performance
   seen-here: >
-    here 2026-11-16: lost cycles at 250 and 200 us until irq-cpu was set; 2026-11-29 on
-    a Realtek card (r8169, its interrupt without a thread) at 500 us: about 50 bad cycles
+    here 2026-11-16: lost cycles at 250 and 200 µs until irq-cpu was set; 2026-11-29 on
+    a Realtek card (r8169, its interrupt without a thread) at 500 µs: about 50 bad cycles
     a second, none with irq-cpu on the isolated CPU
   tests:
     present:
@@ -61,14 +61,14 @@
     text: >
       Handle the card's received frames in a kernel thread of their own at real-time
       priority (threaded NAPI, FIFO 50), for this boot. Measured on a Realtek card at
-      500 us without an isolated CPU (2026-11-29): in the Workbench's I/O test under
+      500 µs without an isolated CPU (2026-11-29): in the Workbench's I/O test under
       stress-ng 10.8 bad cycles a second -> none, turn-around 2; in a bare halrun about 50
       -> 0.3, turn-around 3. Also with none at all: a CPU isolated for the servo
       thread (the kernel findings: isolcpus, nohz_full, rcu_nocbs) with the master's
       irq-cpu on it (EtherCAT Setup's Master page); irq-cpu on a CPU that is not isolated
       did not help. Or a driver whose interrupt is threaded (Realtek's own r8168, as the
       r8168-dkms package: its interrupt thread runs at FIFO 50, and the plasma bus at
-      500 us under stress-ng had no bad cycle with it, interrupts on any CPU), or a card with an Intel chip (igb, igc).
+      500 µs under stress-ng had no bad cycle with it, interrupts on any CPU), or a card with an Intel chip (igb, igc).
       Measure beside the running HAL (LinuxCNC, or the Workbench's I/O test): only then
       are the frames counted.
     commands:
@@ -91,7 +91,7 @@
     - text: "Linux kernel documentation: threaded NAPI (/sys/class/net/<dev>/threaded)"
       url: https://docs.kernel.org/networking/napi.html
   seen-here: >
-    here 2026-11-29: a Realtek RTL8111 (r8169) on the plasma bus, 500 us, raw: about
+    here 2026-11-29: a Realtek RTL8111 (r8169) on the plasma bus, 500 µs, raw: about
     50 bad cycles a second with the interrupt on a CPU that is not isolated, 0.3 with
     threaded NAPI, none with irq-cpu on the isolated CPU; then without isolcpus, the user
     on the Computer tab beside the workbench under stress-ng: 10.8 a second, none
@@ -349,8 +349,8 @@
   title: "{rtt_late} EtherCAT frames came back later than a cycle: the computer held them"
   when: "ethercat and rtt and rtt_period_us and rtt_late > 0 and (not rtt_wire or rtt_wire_max_us < rtt_period_us / 2)"
   evidence: >
-    frames' round trip: {rtt_late} of {rtt_frames} later than the {rtt_period_us} us cycle,
-    99.99 % within {rtt_computer_p9999_us} us, the longest {rtt_computer_max_us} us; {rtt_wire_text}
+    frames' round trip: {rtt_late} of {rtt_frames} later than the {rtt_period_us} µs cycle,
+    99.99 % within {rtt_computer_p9999_us} µs, the longest {rtt_computer_max_us} µs; {rtt_wire_text}
   keys: ["rtt:computer"]
   gain: high
   cause: >
@@ -376,8 +376,8 @@
       url: https://github.com/MetalMusings/ecat/blob/main/docs/ecatsetup.md#the-frames-round-trip
   seen-here: >
     here 2026-11-29 (tcpdump, before the measurement was built): a Realtek RTL8111 with r8169
-    at 500 us, its interrupt on CPUs 0-2: 496 of 119 816 frames later than the cycle, the
-    longest 3.9 ms; with the interrupt on the isolated CPU 3 the longest 91 us
+    at 500 µs, its interrupt on CPUs 0-2: 496 of 119 816 frames later than the cycle, the
+    longest 3.9 ms; with the interrupt on the isolated CPU 3 the longest 91 µs
   tests:
     present:
       ethercat: true
@@ -403,11 +403,11 @@
       rtt_wire_text: ""
 
 - id: ethercat-bus-long
-  title: "The EtherCAT bus itself takes {rtt_wire_median_us} us of the {rtt_period_us} us cycle"
+  title: "The EtherCAT bus itself takes {rtt_wire_median_us} µs of the {rtt_period_us} µs cycle"
   when: "ethercat and rtt and rtt_wire and rtt_period_us and rtt_wire_median_us > rtt_period_us * 0.4"
   evidence: >
-    frames' round trip on the wire (the card's own clock): median {rtt_wire_median_us} us,
-    the longest {rtt_wire_max_us} us, at a cycle of {rtt_period_us} us
+    frames' round trip on the wire (the card's own clock): median {rtt_wire_median_us} µs,
+    the longest {rtt_wire_max_us} µs, at a cycle of {rtt_period_us} µs
   keys: ["rtt:wire"]
   gain: medium
   cause: >
@@ -426,7 +426,7 @@
   effect: Room in each cycle for the computer's part of the round trip.
   check: The round trip measured again at the new period.
   seen-here: >
-    not seen: the plasma bus here (five slaves, igc, raw) took 7 us on the wire
+    not seen: the plasma bus here (five slaves, igc, raw) took 7 µs on the wire
     (2026-11-30), far from any usable cycle; the rule follows from the cycle's arithmetic
   source:
     - text: ecat's documentation, the frames' round trip

@@ -90,10 +90,10 @@ TASKS = [
      "real-time threads start, see what comes with the late ones, and change one thing at a time.",
      [("Choose the machine's INI file (its threads and I/O).", "ini", "Open the INI file..."),
       ("Read the computer and measure twice the same way: beside LinuxCNC while the machine is "
-       "used, or the threads alone with load.", "timing", "Computer"),
-      ("Read the findings; in Improve mode try one run-time change, measure again, keep or undo "
-       "it. Kernel parameters and the BIOS are changed by hand.", "timing", "Computer"),
-      ("Save the report: what was seen, done and got.", "timing", "Computer")]),
+       "used, or the threads alone with load.", "timing", "Real-time"),
+      ("Read the findings; with Measure and change, try one run-time change, measure again, keep "
+       "or undo it. Kernel parameters and the BIOS are changed by hand.", "timing", "Real-time"),
+      ("Save the report: what was seen, done and got.", "timing", "Real-time")]),
     ("Faults in a running machine",
      "Something unexpected happens and a slave may be the cause.",
      [("A red or amber dot on the Bus tab (Diagnose): open it; what is new is in bold in the event "

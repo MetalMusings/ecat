@@ -9,7 +9,7 @@ the screen): an isolated CPU still shares the caches and the memory
 controller (docs/development.md "A late frame").
 
 So the measurement runs beside the user's own LinuxCNC, best with a program
-running and the tool off, and adds load in steps: none, memory (stress-ng's
+running, and adds load in steps: none, memory (stress-ng's
 stream stressor on the CPUs that are not isolated), memory and graphics
 (glxgears full screen). Per step it takes ecat's send-offset-max (reset to 0
 at the start of the step: the pin is made for it), the cycles with a wrong
@@ -43,8 +43,8 @@ POLL_S = 0.5
 STEPS = ("rest", "memory", "graphics")
 STEP_TEXT = {"rest": "no added load", "memory": "memory load (stress-ng stream)",
              "graphics": "memory and graphics load (stress-ng stream, glxgears)"}
-STEP_SHORT = {"rest": "No added load", "memory": "Memory", "graphics": "Memory and graphics"}
-TABLE_HEAD = ("Load", "Lost cycles", "Sent at most", "Moving", "Estimated need", "Period, 1/4 free")
+STEP_SHORT = {"rest": "None", "memory": "Memory", "graphics": "Memory + graphics"}
+TABLE_HEAD = ("Load", "Lost cycles", "Max send time", "Motion", "Est. cycle need", "Min. period (25 % margin)")
 MOVING_ENOUGH = 0.5      # a step measured with the machine moving less is weak
 
 
@@ -162,29 +162,26 @@ class PeriodRun:
         out = []
         suits = self.suits()
         if suits:
-            out.append("%.0f us suits when this computer runs only LinuxCNC while the machine works: no cycle "
-                       "was lost with no added load." % p)
+            out.append("%.0f \u00b5s: no lost cycles without added load." % p)
         elif suits is False:
-            out.append("%.0f us is too short: cycles were lost with no added load. Try a longer period, about "
-                       "%d us (an estimate), and measure again there." % (p, self.estimate(self.step("rest"))))
+            out.append("%.0f \u00b5s: cycles lost without added load. Estimated minimum: %d \u00b5s; verify by "
+                       "measuring at that period." % (p, self.estimate(self.step("rest"))))
         else:
             out.append("Not decided: the step with no added load did not run to its end.")
         loaded = [s for s in self.steps if s.name != "rest" and s.verdict() in ("holds", "lost")]
         lost = [s for s in loaded if s.verdict() == "lost"]
         if lost:
             worst = max(lost, key=lambda s: s.send_max_us or 0)
-            out.append("With %s, cycles were lost at %.0f us: if other programs load the memory or draw much on "
-                       "the screen while the machine works (a browser with moving pages, video), use a longer "
-                       "period, about %d us (an estimate), and measure again there; or keep such programs off "
-                       "the computer then." % (STEP_TEXT[worst.name], p, self.estimate(worst)))
+            out.append("With %s: cycles lost at %.0f \u00b5s. With such programs running beside the machine "
+                       "(browser, video): estimated minimum %d \u00b5s; verify by measuring at that period."
+                       % (STEP_TEXT[worst.name], p, self.estimate(worst)))
         elif loaded and suits:
-            out.append("It holds with %s too." % " and with ".join(STEP_TEXT[s.name] for s in loaded))
+            out.append("No lost cycles with %s either." % " or with ".join(STEP_TEXT[s.name] for s in loaded))
         if suits:
             e = self.estimate(self.step("rest"))
             if e is not None and e < p:
-                out.append("A shorter period may suit as well: about %d us (an estimate); set it and measure "
-                           "again." % e)
-        out.append("The period is set by hand: [EMCMOT]SERVO_PERIOD in the INI file.")
+                out.append("Estimated minimum: %d \u00b5s; verify by measuring at that period." % e)
+        out.append("Set in [EMCMOT]SERVO_PERIOD (INI file).")
         return out
 
     def rows(self):
@@ -211,22 +208,17 @@ class PeriodRun:
     def notes_lines(self):
         """The lines under the table: the round trip and the estimate, standing still, notes."""
         rtt, measured = self.rtt_us()
-        out = ["Round trip up to %.0f us%s, the same for every load. Estimated need: sent at most plus the "
-               "round trip; period: the need with a quarter of the period free." % (
-                   rtt, "" if measured else " (assumed: the master could not measure it)")]
+        out = ["Round trip max %.0f \u00b5s (all loads%s). Need = max send time + round trip; min. period = "
+               "need / 0.75." % (rtt, "" if measured else "; assumed: the master could not measure it")]
         over = [s for s in self.steps if s.verdict() == "holds" and (self.estimate(s) or 0) > self.period_us]
         if over:
-            out.append("Why the table estimates more than %.0f us where no cycle was lost: it adds the latest send "
-                       "time and the longest round trip as if they came in the same cycle, and keeps a quarter "
-                       "free. They did not meet in this run, and seldom do: what counts is that no cycle was lost. "
-                       "The more of the period the need takes, the less is left for a rarer, longer delay; measure "
-                       "longer to see more of them." % self.period_us)
+            out.append("Estimates above %.0f \u00b5s without lost cycles: both maxima added as if in the same cycle, "
+                       "which is rare; lost cycles decide. Longer runs show rarer delays." % self.period_us)
         else:
-            out.append("Both on the safe side, as the two longest seldom come in the same cycle: the lost cycles "
-                       "are what decides.")
+            out.append("Conservative: the two maxima rarely coincide; lost cycles decide.")
         if self.moving() < MOVING_ENOUGH:
-            out.append("Measured mostly standing still: LinuxCNC's planner had little to do, so the send times "
-                       "are too short. Measure again with a program running (tool off).")
+            out.append("Motion %d %%: send times too low; measure with a program running."
+                       % round(100 * self.moving()))
         out += ["Note: " + n for n in self.notes]
         return out
 
@@ -239,7 +231,7 @@ class PeriodRun:
     def table_cells(self):
         """The rows as the table shows them (TABLE_HEAD's columns), text."""
         def us(v):
-            return "-" if v is None else "%.0f us" % v
+            return "-" if v is None else "%.0f \u00b5s" % v
         return [[r["load"], r["lost"], us(r["send_us"]), "-" if r["moving_pct"] is None else "%d %%" % r["moving_pct"],
                  us(r["need_us"]), us(r["estimate_us"])] for r in self.rows()]
 
@@ -347,7 +339,7 @@ def measure(seconds=60, progress=print, cancel=None, steps=STEPS, hal=None, load
     """Measure each step for `seconds` beside the running HAL: a PeriodRun."""
     hal = hal or Hal()
     if not rtcheck.hal_running(hal.run):
-        raise rtcheck.RtError("LinuxCNC is not running: start it, best with a program running (tool off)")
+        raise rtcheck.RtError("LinuxCNC is not running: start it, best with a program running")
     period_ns = rtcheck.ecat_period(rtcheck.parse_threads(hal.text("show", "thread")))
     ms = masters(hal.text("show", "param", "ecat."))
     if not period_ns or not ms:
@@ -405,7 +397,7 @@ def measure(seconds=60, progress=print, cancel=None, steps=STEPS, hal=None, load
                         st.stopped = "at the first lost cycle"
                         stop_load(procs)
                         procs = []
-                    progress("%s: %.0f of %d s, sent at most %s us, %d lost cycles%s" % (
+                    progress("%s: %.0f of %d s, max send time %s \u00b5s, %d lost cycles%s" % (
                         STEP_TEXT[name], min(clock() - t0, seconds), seconds,
                         "%.0f" % smax if smax is not None else "-", misses,
                         "; glxgears covers the screen and closes by itself" if name == "graphics" and procs
