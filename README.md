@@ -24,8 +24,8 @@ ecat has two parts:
   connects it to HAL, and writes the result into the LinuxCNC
   configuration;
 - **`ecat`**, a HAL component that runs the userspace IgH EtherCAT master
-  inside LinuxCNC and reads the `ethercat.yaml` that EtherCAT Setup
-  writes.
+  inside LinuxCNC and reads the configuration that EtherCAT Setup
+  writes into the machine's INI file (section `[ETHERCAT]`).
 
 ## Documentation
 
@@ -33,8 +33,9 @@ ecat has two parts:
 |---|---|
 | [Getting started](docs/getting-started.md) | What gets installed, and how to try ecat step by step without disturbing your setup, from the safest. Start here. |
 | [EtherCAT Setup](docs/ecatsetup.md) | The window, bringing up a new slave (with how-tos for a spindle encoder, a Modbus VFD on a serial terminal and a device's web page over EoE), the workbench (with [tuning a servo drive, step by step](docs/ecatsetup.md#tuning-a-servo-drive-step-by-step) and watching home and limit switches), writing into LinuxCNC (or [the HAL files alone, without a LinuxCNC configuration](docs/ecatsetup.md#hal-files-without-a-linuxcnc-configuration); with [moving a joint from LinuxCNC's homing to the drive's](docs/ecatsetup.md#from-linuxcncs-homing-to-the-drives)), [what the slaves give in LinuxCNC](docs/ecatsetup.md#what-the-slaves-give-in-linuxcnc) (the component, how short a servo period can be, the pins and behaviour of drives, encoder and serial channels, analog and stepper terminals and modular devices), the computer's timing (the servo period for this computer), the event log and report, and device files (notes on a device). |
-| [Reference](docs/reference.md) | The `ethercat.yaml` file format (which you do not need to edit: the window writes it), loading the component by hand, every command-line option, the format of device files and of the translations of lcec's drivers. |
+| [Reference](docs/reference.md) | The configuration's format in the INI file's `[ETHERCAT]` section (which you do not need to edit: the window writes it), loading the component by hand, every command-line option, the format of device files and of the translations of lcec's drivers. |
 | [Developing ecat](docs/development.md) | Building and testing, the design draft, what the prototype found on a real bus, the plan for fault tests at a machine, how to get at devices we do not have, and the design of the real-time check. |
+| [The ideas behind ecat](docs/ideas.md) | The ideas ecat is built on and why, what was tried and taken back, and what was measured: for anyone building EtherCAT support for LinuxCNC, with ecat or without it. Draft. |
 
 ## Install
 
@@ -75,7 +76,7 @@ package) or `scripts/build-rip-archive` (the archive),
 ```
 sudo systemctl stop ethercat          # the kernel master, if you have one
 sudo ethercat-uspace start -- -i enp2s0    # or answer y when a command offers it (uspace 1.2)
-ecatsetup --gui ethercat.yaml --ini <machine>.ini
+ecatsetup --gui --ini <machine>.ini
 ```
 
 Starting the master by hand is optional: when no master answers, the window
@@ -91,7 +92,7 @@ In a HAL file, the component replaces `lcec_conf` and `lcec`
 ([Loading the component by hand](docs/reference.md#loading-the-component-by-hand)):
 
 ```
-loadrt ecat config=ethercat.yaml
+loadrt ecat config=$(INI_FILE_NAME)
 addf ecat.read-all  servo-thread
 addf ecat.write-all servo-thread
 ```
