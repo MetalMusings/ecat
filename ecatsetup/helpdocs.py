@@ -172,16 +172,13 @@ TOPICS = {
     "tab:master": ("ecatsetup.md", "starting-the-master"),
     # cards that have their place in a tab's section
     "Next": ("ecatsetup.md", "start"),
-    "To a running machine": ("ecatsetup.md", "start"),
-    "The bus": ("ecatsetup.md", "start"),
-    "The configuration": ("ecatsetup.md", "start"),
-    "In LinuxCNC": ("ecatsetup.md", "start"),
+    "stage": ("ecatsetup.md", "start"),     # the Start page's three cards
     "To put right in the expert view": ("ecatsetup.md", "the-simple-and-the-expert-view"),
     "Bus health": ("ecatsetup.md", "diagnose"),
     "Machine INI file": ("ecatsetup.md", "linuxcnc"),
     "Problems": ("ecatsetup.md", "bus"),
     "Where the configuration comes from": ("ecatsetup.md", "bus"),
-    "Commissioning": ("ecatsetup.md", "bringing-a-drive-up"),
+    "Bring-up": ("ecatsetup.md", "bringing-a-drive-up"),
     "Notes on this device": ("ecatsetup.md", "notes-on-a-device"),
     "What runs": ("ecatsetup.md", "run-the-master"),
     "LinuxCNC that runs": ("ecatsetup.md", "run-the-master"),
@@ -191,6 +188,7 @@ TOPICS = {
     "The slave's own processor": ("ecatsetup.md", "step-3-cable-and-connectors"),
     "Messages from the slave (0x10F3)": ("ecatsetup.md", "diagnose"),
     "When something goes wrong in a running machine": ("ecatsetup.md", "diagnose"),
+    "Faults in a running machine": ("ecatsetup.md", "diagnose"),     # the task
     "Mode": ("ecatsetup.md", "the-computers-timing"),
     "Servo period for this computer": ("ecatsetup.md", "servo-period-for-this-computer"),
     "Progress": ("ecatsetup.md", "the-computers-timing"),
@@ -214,7 +212,8 @@ TOPICS = {
     "Synchronisation": ("ecatsetup.md", "synchronisation-in-the-masters-run"),
     # how it works; it points to the step-by-step guide early on
     "Homing by the drive": ("ecatsetup.md", "homing-by-the-drive"),
-    # the start page's task "Homing by the drive" (tasks.py)
+    "Drive homing": ("ecatsetup.md", "homing-by-the-drive"),     # the start page's task
+    # the start page's task "Drive homing" (tasks.py): its guide
     "guide:homing": ("ecatsetup.md", "from-linuxcncs-homing-to-the-drives"),
     "Network (EoE)": ("ecatsetup.md", "a-devices-web-page-over-eoe"),
     "Serial ports": ("ecatsetup.md", "a-modbus-vfd-on-a-serial-terminal-el6021"),

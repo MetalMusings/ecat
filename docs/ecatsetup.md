@@ -67,7 +67,7 @@ button. Reading the bus needs a running master: see
 ### The frame
 
 The dark strip on top shows first **the step you are at** on the way to a
-running machine, such as *Step 4 of 6: Connect the rest ▸* (the six steps of
+running machine, such as *Step 4 of 6: Other connections ▸* (the six steps of
 the guide, grouped in three on [Start](#start)); a click opens [the guide](#the-guide) at that
 step. It is hidden while the guide is open, and while the workbench or a
 watch runs. In the expert view the open configuration follows (`new`, or the file
@@ -140,7 +140,7 @@ or the homing fields' "(SDO 0x6098:00)"; the simple view says the same in
 words. Nothing in
 the configuration changes with the view; it is kept in
 `~/.config/ecatsetup/settings.yaml` (`expert: true` or `false`). A link to
-a card of the expert view (a row of *Commissioning*, a device note) turns
+a card of the expert view (a row of *Bring-up*, a device note) turns
 the expert view on. When such a card holds an error or a warning, the simple
 view says so on the page, in the amber card **To put right in the expert
 view** (which card, and *Show it in the expert view*, which turns the expert
@@ -172,15 +172,15 @@ LinuxCNC; when neither runs it offers to start the workbench.
 ![Start](images/gui-start.png)
 
 The line at the top tells what is open: configuration, bus, INI file.
-Under it, **To a running machine** shows the way in three cards side by
+Under it, **Commissioning** shows the way in three cards side by
 side, each with where it stands and its buttons, always there (greyed out
 when they cannot be used yet):
 
 | Card | Says | Buttons |
 |---|---|---|
-| **The bus** | how many slaves were read, the configuration's errors | *Start the master...* (when none runs), *Read the bus*, *Workbench* |
-| **The configuration** | the machine's INI file (or that none is chosen), drives without a joint, how many of LinuxCNC's pins are still to connect | *Make a configuration to try...* ([a configuration to try the bus in](#a-configuration-to-try-the-bus-in)), *Open the INI file...*, *Joints and pins* |
-| **In LinuxCNC** | not written yet, written, starting, runs | *Write...*, *Start LinuxCNC* ([Back and forth](#back-and-forth)), *Watch LinuxCNC* (while it runs) |
+| **Bus** | how many slaves were read, the configuration's errors | *Start the master...* (when none runs), *Read the bus*, *Workbench* |
+| **Configuration** | the machine's INI file (or that none is chosen), drives without a joint, how many of LinuxCNC's pins are still to connect | *Make a configuration to try...* ([a configuration to try the bus in](#a-configuration-to-try-the-bus-in)), *Open the INI file...*, *Joints and pins* |
+| **LinuxCNC** | not written yet, written, starting, runs | *Write...*, *Start LinuxCNC* ([Back and forth](#back-and-forth)), *Watch LinuxCNC* (while it runs) |
 
 A card that is done has a green tick; the one to do now has a blue frame,
 and the button of the next step is blue. *Guide ▸* on a card opens [the
@@ -192,36 +192,37 @@ no card has it: open a file, save, the configuration's errors).
 
 #### The guide
 
-![The guide at Connect the rest](images/gui-guide.png)
+![The guide at Other connections](images/gui-guide.png)
 
-A bar under the tabs that leads through the six steps one at a time: the
+A bar under the tabs that leads through the six steps one at a time
+(*Bus*, *Machine*, *Joints*, *Other connections*, *Writing*, *Trial*): the
 step's number (a green tick when it is done), what to do in it in a
-sentence or two, the one button the step has (*Read the bus*, *Choose the
+sentence or two, the one button the step has (*Read the bus*, *Open the
 INI file...*, *Write into LinuxCNC...*, *Start LinuxCNC* ...), *◂ Back*,
 *Next ▸* and *✕*. Each step shows the page where it is done: the Bus tab
-for reading the bus, the LinuxCNC page at the card of the step (*Joints*,
-*Still to connect*, *Write into LinuxCNC*), the workbench for trying it.
-Next goes on whether the step is done or not. The step *Write into
-LinuxCNC* first says how many errors the file has and leads to them.
+for the bus, the LinuxCNC page at the card of the step (*Joints*,
+*Still to connect*, *Write into LinuxCNC*), the workbench for the trial.
+Next goes on whether the step is done or not. The step *Writing* first
+says how many errors the file has and leads to them.
 
-Then the tasks, each with its steps in order and a button that takes
+Then **Tasks**, each with its steps in order and a button that takes
 you to where the step is done (a tab, or an action such as *Read the
-bus*). Three are shown at once (trying the bus in LinuxCNC, a new
-machine, moving an lcec configuration); *More tasks* shows the others.
-The tasks:
+bus*). Three are shown at once (*Bus trial in LinuxCNC*, *New machine from
+a sim configuration*, *Conversion from lcec*); *More tasks* shows the
+others. The tasks:
 
-- trying the bus in LinuxCNC ([a configuration to try the bus in](#a-configuration-to-try-the-bus-in));
-- a new machine, from a simulated configuration;
-- moving an lcec configuration to ecat ([From an lcec configuration](#from-an-lcec-configuration));
-- changing a configuration that runs;
-- bringing up a new slave;
-- using a slave by hand;
-- homing by the drive ([the guide](#from-linuxcncs-homing-to-the-drives); its
+- *Bus trial in LinuxCNC* ([a configuration to try the bus in](#a-configuration-to-try-the-bus-in));
+- *New machine from a sim configuration*;
+- *Conversion from lcec* ([From an lcec configuration](#from-an-lcec-configuration));
+- *Changes to a running configuration*;
+- *New slave bring-up*;
+- *Manual slave operation*;
+- *Drive homing* ([the guide](#from-linuxcncs-homing-to-the-drives); its
   last step's button *The guide* opens it on the Help tab);
-- tuning a servo drive ([step by step](#tuning-a-servo-drive-step-by-step));
-- checking the computer's timing ([Computer](#computer));
-- when something goes wrong in a running machine (the dot on *Diagnose*,
-  watching LinuxCNC, the report).
+- *Servo drive tuning* ([step by step](#tuning-a-servo-drive-step-by-step));
+- *Computer timing* ([Computer](#computer));
+- *Faults in a running machine* (the dot on *Diagnose*, watching LinuxCNC,
+  the report).
 
 ### Bus
 
@@ -272,7 +273,7 @@ Choosing a slave shows:
   file (*Update the file from the bus*), one in the file but not on the bus
   that was read, a CSP drive not connected to a joint yet (*Connect it to a
   joint*);
-- **Commissioning**, for a drive: the way to OP and a first move, row by
+- **Bring-up**, for a drive: the way to OP and a first move, row by
   row, each leading to the card where it is done;
 - **Problems**, when the proposal or the check found any;
 - **Operation and sync**: first the *Profile*: how ecat runs the slave.
@@ -703,7 +704,7 @@ files' lines that stand in for hardware, the INI file's HALFILEs and
 SCALEs). The button at the top right is the same Write while a machine is
 chosen; there is no Save beside it. Without a machine, *Save as* writes an
 INI file of the bus alone, which is then the file in use (the Start page's
-card *The configuration* names it). *Save as* onto an existing machine's
+card *Configuration* names it). *Save as* onto an existing machine's
 INI file chooses that machine and is *Write*: when the INI file has a
 configuration already, the window says first that this one replaces it, and
 how many joints this one has. When the INI file's folder is behind
@@ -2263,7 +2264,7 @@ first.
 ### A configuration to try the bus in
 
 *Make a configuration to try...* (beside *Export HAL files...*, and the
-guide's step *Choose the machine* while no INI file is chosen) makes a
+guide's step *Machine* while no INI file is chosen) makes a
 LinuxCNC configuration of its own from the configuration in the window,
 in a new or empty folder of your choice: the file dialog offers
 `~/linuxcnc/configs/ecat-try/ecat-try.ini` (or `ecat-try-2`, `-3`, ... when
@@ -2304,7 +2305,7 @@ Start again and look.
 The configuration to try is worked on in turns: a drive on the
 workbench, then the machine in LinuxCNC, then the workbench again.
 
-- **Start LinuxCNC** (on the Start page's card *In LinuxCNC*, beside
+- **Start LinuxCNC** (on the Start page's card *LinuxCNC*, beside
   *Write* in the bar under the LinuxCNC page, and in the guide's last step)
   starts `linuxcnc` with the INI file. It is there for any machine, not
   only a configuration to try; it is blue once everything is written. The workbench is
@@ -3913,7 +3914,7 @@ install it.
 
 Once a homing method is chosen, the homing card has a row *Started by*:
 *LinuxCNC's index-enable (standard)* or *The homing module cia402_homecomp
-(test)*. It is a choice for a drive that is a joint (*Drives to joints* on
+(test)*. It is a choice for a drive that is a joint (*Joints* on
 the LinuxCNC tab) when LinuxCNC has the module (`cia402_homecomp.so` among
 its realtime modules); otherwise the module is in the list greyed, and its
 tooltip says which of the two is missing. With the module chosen, Apply:

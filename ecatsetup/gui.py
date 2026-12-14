@@ -685,7 +685,7 @@ class Card(QFrame):
     """A white card with an uppercase title and an optional hint (one
     sentence: see CardHint)."""
 
-    def __init__(self, title=None, hint=None, tone=None):
+    def __init__(self, title=None, hint=None, tone=None, topic=None):
         super().__init__()
         self.setObjectName("card")
         self.name = title or ""
@@ -700,13 +700,14 @@ class Card(QFrame):
         self.hint = CardHint(hint or "")
         self.head.addWidget(self.hint, 1)
         self.help_button = None
-        if title in helpdocs.TOPICS:
+        topic = topic or title
+        if topic in helpdocs.TOPICS:
             self.help_button = QToolButton()
             self.help_button.setText("?")
             self.help_button.setObjectName("helpButton")
             self.help_button.setToolTip("Help on this card (F1 for the page)")
             self.help_button.setAutoRaise(True)
-            self.help_button.clicked.connect(lambda _=False, t=title: self.ask_help(t))
+            self.help_button.clicked.connect(lambda _=False, t=topic: self.ask_help(t))
             self.head.addWidget(self.help_button, 0, Qt.AlignTop)
         if title or hint:
             self.lay.addLayout(self.head)
@@ -2034,7 +2035,7 @@ class SlaveView(QWidget):
 
         # a drive's way to OP and its first move (bringup.py): what is known, missing, or
         # shows only when tried, each row leading to the card where it is filled
-        self.bringup_card = Card("Commissioning")
+        self.bringup_card = Card("Bring-up")
         grow = QHBoxLayout()
         grow.addWidget(label("Goal:"))
         self.bringup_goal = QuietCombo()
@@ -3284,7 +3285,7 @@ class SlaveView(QWidget):
         way = integrate.joint_homing(self.win.session.cfg, joint) if joint is not None else "index"
         if joint is None:
             why = ("cia402_homecomp is chosen per joint: give this drive a joint first "
-                   "(LinuxCNC tab, Drives to joints).")
+                   "(LinuxCNC tab, Joints card).")
         elif way != "homecomp" and not lcnc_env.has_module(integrate.HOMECOMP):
             why = ("This LinuxCNC has no cia402_homecomp (%s not found): it comes with "
                    "linuxcnc-ethercat's homing module, not with LinuxCNC itself."
@@ -4428,7 +4429,7 @@ class SlaveView(QWidget):
         self.win.changed()
 
     def show_problems(self):
-        """The check's messages for this slave and the card Commissioning: again after
+        """The check's messages for this slave and the card Bring-up: again after
         every edit (MainWindow.changed), so that what was put right goes away."""
         problems = self.win.messages_by_slave.get(self.position, [])
         self.problems.setVisible(bool(problems))
@@ -4447,7 +4448,7 @@ class SlaveView(QWidget):
             self.attention_button.setProperty("target", button[1])
 
     def show_bringup(self):
-        """The card Commissioning (a CiA 402 drive only), from the file, the bus, the
+        """The card Bring-up (a CiA 402 drive only), from the file, the bus, the
         device files and what the workbench saw in this session."""
         from . import bringup
         win, pos = self.win, self.position
@@ -8107,7 +8108,7 @@ class TestPage(QWidget):
         return codes[position]
 
     def saw_for_bringup(self, run, position, op, st, v, dt=None):
-        """Tell the slave page's card Commissioning what the workbench sees of a drive.
+        """Tell the slave page's card Bring-up what the workbench sees of a drive.
         v(pin) gives a pin's value without the slave's prefix; dt: its drive test."""
         from . import bringup
 
@@ -8586,7 +8587,7 @@ class HalPage(QWidget):
         self.no_ini.add(label(
             "No machine yet? Copy one of LinuxCNC's simulated configurations with its "
             "configuration picker (sim, axis), then choose its INI file here: Start, "
-            "How do I, A new machine, from a simulated configuration, has the steps.",
+            "Tasks, New machine from a sim configuration, has the steps.",
             "hint", wrap=True))
         nrow = QHBoxLayout()
         choose = QPushButton("Open the INI file...")
@@ -10875,63 +10876,60 @@ def next_step(win):
     s = win.session
     win.update_owner(refresh=False)
     if win.owner == busowner.WORKBENCH:
-        return ("The workbench runs: try the slaves' outputs and drives under Bus, Run.", "Run", "test")
+        return ("The workbench runs: the slaves' outputs and drives under Bus, Run.", "Run", "test")
     if win.owner == busowner.WATCHING:
-        return ("LinuxCNC is being watched: its pins and the bus are under Bus, Run.", "Run", "live")
+        return ("LinuxCNC watched: its pins and the bus under Bus, Run.", "Run", "live")
     if not s.bus and s.cfg is None:
         if win.owner == busowner.NONE:
-            return ("No master runs: start the free master, then read the bus.",
+            return ("No master runs. Next: the free master, then the bus.",
                     "Start the master...", "master")
-        return ("Read the bus: the slaves and what they can do, and a proposal for each.",
+        return ("Next: the slaves on the bus, what they can do, and a proposal for each.",
                 "Read the bus", "scan")
     if s.cfg is None:
-        return ("Open the machine's INI file, or start from the proposals of the bus "
+        return ("Next: the machine's INI file, or a configuration from the bus's proposals "
                 "(Update the file from the bus).", "Open the INI file...", "open")
     errors, problems, _notes = s.check()
     if errors or problems:
-        return ("The configuration has %d error%s: they are listed on the Bus tab."
+        return ("%d error%s in the configuration, listed on the Bus tab."
                 % (len(errors + problems), "" if len(errors + problems) == 1 else "s"),
                 "Bus", "bus")
     if not s.ini_path:
-        return ("Make a configuration to try the bus in (AXIS, an axis per drive, the scales "
-                "guessed), or choose the machine's INI file on the Joints card: its joints are "
-                "connected to the drives and the files are written into its folder.",
+        return ("Next: a configuration to try the bus in, or the machine's INI file.",
                 "Make a configuration to try...", "tryconfig")
     if s.dirty and s.path and not win.machine_ini():
-        return ("The configuration has changes that are not saved.", "Save", "save")
+        return ("Changes not saved.", "Save", "save")
     stale = win.linuxcnc_stale()
     if stale:
-        return ("Write into LinuxCNC: " + stale, "LinuxCNC", "write")
+        return ("Not written into LinuxCNC. " + stale, "LinuxCNC", "write")
     if win.owner == busowner.LINUXCNC:
-        return ("LinuxCNC runs with this configuration. Watch it to see its pins.",
+        return ("LinuxCNC runs with this configuration; watching it shows its pins.",
                 "Watch LinuxCNC", "watch")
     if win.lcnc_started is not None:
-        return ("LinuxCNC is starting with this configuration: the window watches it once ecat "
-                "is loaded.", "", None)
+        return ("LinuxCNC is starting; watched once ecat is loaded.", "", None)
     if tryconfig.is_try(s.ini_path):
-        return ("Everything is written. Start LinuxCNC (home, then jog each axis a little), "
-                "or try the drives on the workbench first.", "Start LinuxCNC", "startlcnc")
-    return ("Everything is written into LinuxCNC. Start LinuxCNC, or try the slaves on the "
-            "workbench first.", "Start LinuxCNC", "startlcnc")
+        return ("Everything written. Next: LinuxCNC (homing, then each axis jogged a little), "
+                "or the drives on the workbench first.", "Start LinuxCNC", "startlcnc")
+    return ("Everything written. Next: LinuxCNC, or the slaves on the workbench first.",
+            "Start LinuxCNC", "startlcnc")
 
 
 # the way to a running machine, as the Start page shows it
-PATH = [("bus", "Read the bus", "the slaves, what they can do, a proposal for each"),
-        ("ini", "Choose the machine", "its INI file: the files are written into its folder"),
-        ("joints", "Drives to joints", "the drive that moves each joint, and its counts per unit"),
-        ("connect", "Connect the rest", "limit and home switches, e-stop, spindle: a slave pin for each"),
-        ("write", "Write into LinuxCNC", "the bus into the INI file, two HAL files beside it"),
-        ("try", "Try it", "on the workbench (Bus, Run), then in LinuxCNC")]
+PATH = [("bus", "Bus", "the slaves, what they can do, a proposal for each"),
+        ("ini", "Machine", "its INI file: the files are written into its folder"),
+        ("joints", "Joints", "the drive that moves each joint, and its counts per unit"),
+        ("connect", "Other connections", "limit and home switches, e-stop, spindle: a slave pin for each"),
+        ("write", "Writing", "the bus into the INI file, two HAL files beside it"),
+        ("try", "Trial", "on the workbench (Bus, Run), then in LinuxCNC")]
 PATH_TITLES = {k: title for k, title, _ in PATH}
 
 # the Start page's three stages: (key, card title, the PATH steps in it, its buttons as
 # (go target, text)); every button is there all the time, enabled when it can be used
-STAGES = [("bus", "The bus", ("bus",),
+STAGES = [("bus", "Bus", ("bus",),
            [("master", "Start the master..."), ("scan", "Read the bus"), ("test", "Workbench")]),
-          ("config", "The configuration", ("ini", "joints", "connect"),
+          ("config", "Configuration", ("ini", "joints", "connect"),
            [("tryconfig", "Make a configuration to try..."), ("ini", "Open the INI file..."),
             ("hal", "Joints and pins")]),
-          ("linuxcnc", "In LinuxCNC", ("write", "try"),
+          ("linuxcnc", "LinuxCNC", ("write", "try"),
            [("write", "Write..."), ("startlcnc", "Start LinuxCNC"), ("watch", "Watch LinuxCNC")])]
 
 
@@ -10958,13 +10956,9 @@ def stage_texts(win):
             bus += " The configuration has %d error%s (Bus tab)." % (
                 len(errors + problems), "" if len(errors + problems) == 1 else "s")
     if ini is None and s.path and iniconfig.is_ini(s.path):
-        conf = ("%s: the bus alone, without a LinuxCNC machine (loaded by hand). Make a "
-                "configuration to try the bus in, or open a machine's INI file."
-                % os.path.basename(s.path))
+        conf = "%s: the bus alone, without a LinuxCNC machine." % os.path.basename(s.path)
     if ini is None:
-        conf = conf if s.path and iniconfig.is_ini(s.path) else (
-            "No machine chosen: make a configuration to try the bus in, or open the "
-            "machine's INI file.")
+        conf = conf if s.path and iniconfig.is_ini(s.path) else "No machine chosen."
         lcnc = "The machine first."
     else:
         conf = os.path.basename(ini) + (" (made to try the bus in)" if tryconfig.is_try(ini) else "")
@@ -11060,8 +11054,8 @@ def joints_left(win, ini):
     return free, empty
 
 # the tasks shown on the Start page at once; the others behind More tasks
-FIRST_TASKS = ("Trying the bus in LinuxCNC", "A new machine, from a simulated configuration",
-               "Moving an lcec configuration to ecat")
+FIRST_TASKS = ("Bus trial in LinuxCNC", "New machine from a sim configuration",
+               "Conversion from lcec")
 
 
 def path_steps(win):
@@ -11261,7 +11255,7 @@ class StartPage(QWidget):
         # buttons always there; the button of the next step is the blue one (the user,
         # 2026-12-14: the way from the bus to LinuxCNC easy to see and to reach)
         head = QHBoxLayout()
-        head.addWidget(label("To a running machine".upper(), "cardTitle"))
+        head.addWidget(label("Commissioning".upper(), "cardTitle"))
         head.addStretch(1)
         self.guide_button = QPushButton("Step-by-step guide")
         self.guide_button.setToolTip("A bar under the tabs leads through the steps: what to do "
@@ -11277,7 +11271,7 @@ class StartPage(QWidget):
             if n > 1:
                 arrow = label("→", "hint")
                 cards.addWidget(arrow, 0, Qt.AlignVCenter)
-            card = Card(title)
+            card = Card(title, topic="stage")
             num = pill(str(n), "grey")
             num.setFixedWidth(26)
             num.setAlignment(Qt.AlignCenter)
@@ -11309,8 +11303,8 @@ class StartPage(QWidget):
         row.addWidget(self.next_button)
         lay.addLayout(row)
         self.next_target = None
-        lay.addWidget(label("Common tasks", "bigTitle"))
-        lay.addWidget(label("Each task with its steps in order; open one to see them.", "hint"))
+        lay.addWidget(label("Tasks", "bigTitle"))
+        lay.addWidget(label("Steps in order, per task.", "hint"))
         self.buttons = []
         self.task_cards = []
         more_box = QWidget()
@@ -12814,7 +12808,7 @@ class MainWindow(QMainWindow):
         except testmode.TestError:
             return
         self.service_pending()
-        # every drive's way to OP and its first move, for the card Commissioning: once a second
+        # every drive's way to OP and its first move, for the card Bring-up: once a second
         self.bringup_polls = getattr(self, "bringup_polls", 0) + 1
         if self.bringup_polls % 5 == 1:
             try:

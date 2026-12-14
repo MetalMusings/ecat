@@ -746,7 +746,7 @@ class TestWindow(WindowBase):
             page.write()
         self.assertIsNone(w.linuxcnc_stale())
         w.refresh()
-        self.assertEqual(w.header.step.text(), "Step 6 of 6: Try it ▸")
+        self.assertEqual(w.header.step.text(), "Step 6 of 6: Trial ▸")
         self.assertFalse(os.path.exists(os.path.join(d, "ethercat.yaml")))
         self.assertTrue(gui.integrate.ini_holds_config(ini))
         w.session.cfg["slaves"][0]["name"] = "renamed"
@@ -1417,7 +1417,7 @@ class TestWindow(WindowBase):
         s.saved = None
         text, button, target = gui.next_step(w)
         self.assertEqual(target, "tryconfig")
-        self.assertIn("choose the machine's INI file", text)
+        self.assertIn("or the machine's INI file", text)
         s.saved = copy.deepcopy(s.cfg)
         text, button, target = gui.next_step(w)
         self.assertEqual(target, "tryconfig")
@@ -2014,7 +2014,7 @@ class TestWindow(WindowBase):
             tip = lambda: page.home_way.itemData(hc, gui.Qt.ToolTipRole) or ""
             self.assertFalse(page.home_way.isHidden())        # not a joint: listed, greyed
             self.assertFalse(item.isEnabled())
-            self.assertIn("Drives to joints", tip())
+            self.assertIn("Joints card", tip())
             integrate.set_joint(w.session.cfg, 0, s["name"], 100.0)
             page.show_homing(s)
             self.assertFalse(item.isEnabled())                # no module
@@ -4525,7 +4525,7 @@ class TestHelp(WindowBase):
 
 @unittest.skipIf(gui is None, "PyQt5 is not installed")
 class TestBringup(WindowBase):
-    """The slave page's card Commissioning (bringup.py)."""
+    """The slave page's card Bring-up (bringup.py)."""
 
     def setUp(self):
         super().setUp()
@@ -5181,7 +5181,7 @@ class TestNewUser(WindowBase):
         ini = os.path.join(self.dir.name, "m.ini")
         open(ini, "w").write("[EMC]\n")
         w.refresh()
-        self.assertEqual(w.header.step.text(), "Step 2 of 6: Choose the machine ▸")
+        self.assertEqual(w.header.step.text(), "Step 2 of 6: Machine ▸")
         w.header.step.click()
         g = w.guide
         self.assertEqual(g.key, "ini")

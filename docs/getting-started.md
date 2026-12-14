@@ -156,7 +156,7 @@ sudo systemctl start ethercat
 
 **3a. A configuration of its own, to try the bus in.** With no LinuxCNC
 configuration yet, or one you do not want to touch: after reading the bus,
-*Make a configuration to try...* (the guide's step *Choose the machine*, or
+*Make a configuration to try...* (the guide's step *Machine*, or
 the *LinuxCNC* tab) makes `~/linuxcnc/configs/ecat-try` (or a folder you choose): AXIS with an axis
 per drive in bus order, the scales guessed, slow, and the e-stop only in
 the program. Start it, home (nothing moves) and jog each axis a little to

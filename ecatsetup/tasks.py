@@ -5,7 +5,7 @@ for the Help tab at a helpdocs.TOPICS key."""
 
 # (title, when, [(step, target or None, button text)])
 TASKS = [
-    ("Trying the bus in LinuxCNC",
+    ("Bus trial in LinuxCNC",
      "No LinuxCNC configuration yet, or one not to touch: a configuration of its own, made from the bus.",
      [("Read the bus: the slaves and what they can do.", "scan", "Read the bus"),
       ("Make a configuration to try: AXIS, an axis per drive in bus order, the scales guessed, "
@@ -17,7 +17,7 @@ TASKS = [
       ("Put right what is not: the order on the Joints card (then Write), the scale in the INI "
        "file's [JOINT_n]SCALE (negative turns the direction). Try a drive on the workbench, "
        "start LinuxCNC again: back and forth as often as needed.", "hal", "LinuxCNC")]),
-    ("A new machine, from a simulated configuration",
+    ("New machine from a sim configuration",
      "A LinuxCNC sim configuration copied into configs/, its axes to go on real drives.",
      [("Read the bus: the slaves and what they can do.", "scan", "Read the bus"),
       ("Check the slaves' names, modes and pins.", "bus", "Bus"),
@@ -26,7 +26,7 @@ TASKS = [
       ("Try the I/O and a drive's first moves without LinuxCNC.", "test", "Run"),
       ("Start LinuxCNC with it: the window watches it, closing its GUI gives the bus back.",
        "startlcnc", "Start LinuxCNC")]),
-    ("Moving an lcec configuration to ecat",
+    ("Conversion from lcec",
      "The machine runs lcec (lcec_conf and an XML file) and is to run on ecat instead. Work in a "
      "copy of its configuration folder: the original is the way back.",
      [("Read the bus: the slaves get ecat's proposal, the drives the cia402 profile.", "scan",
@@ -37,30 +37,30 @@ TASKS = [
       ("Write: lcec's lines and the cia402 component are commented out, the new pins added.",
        "hal", "LinuxCNC"),
       ("Try the I/O and the drives on the workbench before LinuxCNC.", "test", "Run")]),
-    ("Changing a configuration that runs",
+    ("Changes to a running configuration",
      "HAL files edited, or the bus changed (a slave added, moved or replaced).",
      [("Open the machine's INI file.", "open", "Open the INI file..."),
       ("See what changed on the bus and what depends on it.", "update", "Update the file from the bus"),
       ("Check the machine's HAL files against the configuration.", "hal", "LinuxCNC"),
       ("Write the files again; edits by hand are noticed first.", "hal", "LinuxCNC")]),
-    ("Bringing up a new slave",
+    ("New slave bring-up",
      "A device not used with ecat before.",
      [("Give it ESI files where there are some: they add PDO sets, DC modes and names.", "esi",
        "Choose ESI files..."),
       ("Read the bus, and look at where the proposal comes from.", "scan", "Read the bus"),
-      ("Check its process data, pins, sync and settings; for a drive the card Commissioning "
+      ("Check its process data, pins, sync and settings; for a drive the card Bring-up "
        "says what is known, what is missing and what shows only on the workbench.", "bus", "Bus"),
       ("Run it on the workbench.", "test", "Run"),
       ("Watch the synchronisation and the slaves' state.", "live", "Run"),
       ("Keep the choices and findings in its device file (Save as device file..., Notes).", "bus", "Bus"),
       ("If it does not work, save a capture of the bus for the developer: the device as the "
        "program sees it.", "status", "Diagnose")]),
-    ("Using a slave by hand",
+    ("Manual slave operation",
      "Reading and setting I/O, moving a drive, trying homing, with no LinuxCNC.",
      [("Read the bus.", "scan", "Read the bus"),
       ("Start the workbench, pick the slave, set outputs or move a drive in small steps.", "test",
        "Workbench")]),
-    ("Homing by the drive",
+    ("Drive homing",
      "A joint that LinuxCNC homes with its own search and latch is to use the drive's homing "
      "method instead. Work in a copy of the configuration folder.",
      [("On the drive's page, tick homing by the drive's own method, choose the method and the "
@@ -71,7 +71,7 @@ TASKS = [
        "HAL lines (the guard) into one of the machine's own HAL files.", "hal", "LinuxCNC"),
       ("Home in LinuxCNC and measure HOME_OFFSET: the guide's step 7.", "help:guide:homing",
        "The guide")]),
-    ("Tuning a servo drive",
+    ("Servo drive tuning",
      "A CSP drive lags or overshoots, or FERROR is to be set right: measure what its following "
      "error is made of and change one thing at a time, with no LinuxCNC.",
      [("Open the machine's INI file.", "open", "Open the INI file..."),
@@ -85,7 +85,7 @@ TASKS = [
        "keep it in the configuration.", "test", "Run"),
       ("Write into LinuxCNC, and set FERROR from the card's last line.", "hal",
        "LinuxCNC")]),
-    ("Checking the computer's timing",
+    ("Computer timing",
      "Before trusting a computer with a machine, or when cycles come late: measure how late the "
      "real-time threads start, see what comes with the late ones, and change one thing at a time.",
      [("Choose the machine's INI file (its threads and I/O).", "ini", "Open the INI file..."),
@@ -94,7 +94,7 @@ TASKS = [
       ("Read the findings; in Improve mode try one run-time change, measure again, keep or undo "
        "it. Kernel parameters and the BIOS are changed by hand.", "timing", "Computer"),
       ("Save the report: what was seen, done and got.", "timing", "Computer")]),
-    ("When something goes wrong in a running machine",
+    ("Faults in a running machine",
      "Something unexpected happens and a slave may be the cause.",
      [("A red or amber dot on the Bus tab (Diagnose): open it; what is new is in bold in the event "
        "log, and its tooltip names the first.", "status", "Diagnose"),
