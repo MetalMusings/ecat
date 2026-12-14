@@ -850,6 +850,11 @@ matching) or – (not used):
 | Process data, DC, profile | Which of the above each came from. |
 | A device file | When one matches the device ([device files](#device-files)). |
 
+An entry typed as a bit array (`BITARR8`, as a LAN9252 in Digital I/O mode
+gives in its ESI) or not typed at all (an SII made without types) is
+proposed as `BOOL` or the unsigned type of its length (8, 16, 32 or 64
+bits), with a note: ecat's files have no bit-array type.
+
 ### ESI files
 
 For now you provide the ESI file: the vendor's XML, from its web site
