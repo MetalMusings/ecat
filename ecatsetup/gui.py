@@ -10681,8 +10681,7 @@ class TimingPage(QWidget):
                 t.setItem(r, c, item(text, colour=colour,
                                      tip=rtperiod.STEP_TEXT[row["name"]] if c == 0 else (row["note"] or None)))
         t.resizeRowsToContents()
-        t.setFixedHeight(t.horizontalHeader().height() + sum(t.rowHeight(r) for r in range(len(rows)))
-                         + 2 * t.frameWidth())
+        self.fit_period_table()
         t.show()
         notes = run.notes_lines()
         if saved_at:
@@ -10690,6 +10689,19 @@ class TimingPage(QWidget):
         self.period_notes.setText("\n".join(notes))
         self.period_result.show()
         self.answer.hide()
+
+    def fit_period_table(self):
+        """The period table as tall as its rows. Again when the page is shown:
+        made before it, the header had its unstyled height (25 instead of 30)
+        and the last row was cut until something filled the table again."""
+        t = self.period_table
+        t.setFixedHeight(max(t.horizontalHeader().height(), t.horizontalHeader().sizeHint().height())
+                         + sum(t.rowHeight(r) for r in range(t.rowCount())) + 2 * t.frameWidth())
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self.period_table.rowCount():
+            self.fit_period_table()
 
     def show_last_period_run(self):
         """The latest saved period test, so that the answer stays after the window is closed."""

@@ -4108,6 +4108,25 @@ class TestTimingPage(WindowBase):
         tp.show_answer(run)
         self.assertFalse(tp.answer.isVisibleTo(tp))
 
+    def test_the_period_table_fits_once_the_page_is_shown(self):
+        # filled before the page is shown (the saved run, at start), its header was 25
+        # high and the last row cut until the table was filled again
+        import json
+        from ecatsetup import rtperiod
+        with open(os.path.join(os.path.dirname(__file__), "data", "rt", "period-n100-125us.json")) as f:
+            run = rtperiod.PeriodRun.from_json(json.load(f))
+        with mock.patch.object(rtperiod, "latest", return_value=(run, "2026-12-05 19:34")):
+            w = self.window()           # shown as the window is made, as at start
+        tp = self.page(w)
+        self.assertEqual(tp.period_table.rowCount(), 3)
+        w.resize(1300, 900)
+        w.show()
+        w.show_tab(tp)
+        QApplication.processEvents()
+        t = tp.period_table
+        self.assertEqual(t.height(), t.horizontalHeader().height()
+                         + sum(t.rowHeight(r) for r in range(t.rowCount())) + 2 * t.frameWidth())
+
     def test_fastest_period_card(self):
         from ecatsetup import rtcheck, rtperiod
         w = self.window()
