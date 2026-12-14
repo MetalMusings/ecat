@@ -469,6 +469,21 @@ class TestPlan(Folder):
         found = [x for x in halcheck.check(self.ini, c) if x.severity == "error"]
         self.assertEqual(found, [], [x.text for x in found])
 
+    def test_into_the_ini_file(self):
+        # the configuration in [ETHERCAT] (branch ini-config): the wiring is read back
+        # from the HAL files, the joint's half in machine.hal included
+        from ecatsetup import halwiring
+        c = self.ready()
+        p = integrate.plan(self.ini, c, "machine.ini")
+        self.assertEqual(p.errors, [])
+        integrate.apply(p)
+        back = config.load(self.ini)
+        self.assertEqual(integrate.joints(back), [{"joint": 0, "slave": "X"}])
+        self.assertEqual(back["linuxcnc"]["old-pins"], c["linuxcnc"]["old-pins"])
+        self.assertEqual(integrate.nets(back), integrate.nets(c))
+        self.assertEqual(halwiring.unknown_lines(self.ini), {})
+        self.assertEqual(integrate.plan(self.ini, back, "machine.ini").changes, [])
+
     def test_still_to_connect_sees_the_new_pins(self):
         c = self.ready()
         rows = {r.pin: r for r in wiring.rows(self.ini, c)}

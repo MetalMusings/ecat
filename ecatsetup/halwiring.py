@@ -110,15 +110,28 @@ def read(ini_path, cfg, base=True):
     nets = _nets(main)
     homecomp = {int(m.group(1)) for pin, v in _sets(main)
                 for m in [re.fullmatch(r"joint\.(\d+)\.request-custom-homing", pin)] if m and v == "1"}
-    found = {}
-    for _, pins in nets:
+    # a joint: a drive's pos-cmd on the signal of joint.N.motor-pos-cmd, in the
+    # same line or the joint's half in a HAL file of the machine's own (net
+    # x-pos-cmd <= joint.0.motor-pos-cmd there, net x-pos-cmd X.pos-cmd here)
+    of_joint = {}
+    user = []
+    for path in ig.user_hal_files(ini_path):
+        try:
+            user += _nets(ig.read_hal(path, ini_path))
+        except (OSError, ValueError):
+            pass
+    for sig, pins in nets + user:
         for p in pins:
             m = re.fullmatch(r"joint\.(\d+)\.motor-pos-cmd", p)
-            if not m:
-                continue
-            for d in ig.drives(cfg):
-                if "%s.pos-cmd" % d in pins:
-                    found.setdefault(int(m.group(1)), d)
+            if m:
+                of_joint.setdefault(sig, int(m.group(1)))
+    found = {}
+    for sig, pins in nets:
+        if sig not in of_joint:
+            continue
+        for d in ig.drives(cfg):
+            if "%s.pos-cmd" % d in pins:
+                found.setdefault(of_joint[sig], d)
     joints = []
     for n in sorted(found):
         j = {"joint": n, "slave": found[n]}
