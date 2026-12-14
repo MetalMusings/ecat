@@ -207,15 +207,19 @@ def ini_text(cfg, letters, guessed, simulated, period_ns=PERIOD_NS, yaml_name="e
     out += ["[ECATSETUP]",
             "# what EtherCAT Setup put on each joint when it made this configuration:",
             "# drive and how (guessed in bus order, kept from the configuration, simulated),",
-            "# scale and how (guessed, kept); LinuxCNC does not read this section",
+            "# scale and how (guessed, kept), the drive's bus position (it may be renamed);",
+            "# LinuxCNC does not read this section",
             "TRY_CONFIG = 1"]
+    positions = {sl.get("name"): sl.get("position") for sl in cfg.get("slaves") or []}
     for n, x in enumerate(letters):
         if n in simulated:
-            out.append("JOINT_%d = - simulated - -" % n)
+            out.append("JOINT_%d = - simulated - - -" % n)
         else:
-            out.append("JOINT_%d = %s %s %s %s" % (
+            pos = positions.get(by_joint.get(n))
+            out.append("JOINT_%d = %s %s %s %s %s" % (
                 n, by_joint.get(n), "guessed" if in_bus_order else "kept",
-                integrate.scale_text(scales[n]), "guessed" if n in guessed else "kept"))
+                integrate.scale_text(scales[n]), "guessed" if n in guessed else "kept",
+                "-" if pos is None else pos))
     out.append("")
     return "\n".join(out)
 
@@ -229,7 +233,8 @@ def is_try(ini):
 
 
 def made(ini):
-    """{joint: (drive or None, how, scale or None, how)} as the configuration was made."""
+    """{joint: (drive or None, how, scale or None, how, bus position or None)} as the
+    configuration was made (records without the position: None)."""
     out = {}
     try:
         e = integrate.read_ini(ini)
@@ -238,13 +243,16 @@ def made(ini):
     for k, v in ((k, integrate.ini_get(e, "ECATSETUP", k)) for k in
                  ("JOINT_%d" % n for n in range(len(LETTERS)))):
         t = str(v or "").split()
-        if len(t) != 4:
+        if len(t) == 4:
+            t.append("-")       # made before the position was recorded
+        if len(t) != 5:
             continue
         try:
             scale = None if t[2] == "-" else float(t[2])
+            pos = None if t[4] == "-" else int(t[4])
         except ValueError:
             continue
-        out[int(k[len("JOINT_"):])] = (None if t[0] == "-" else t[0], t[1], scale, t[3])
+        out[int(k[len("JOINT_"):])] = (None if t[0] == "-" else t[0], t[1], scale, t[3], pos)
     return out
 
 
@@ -256,9 +264,14 @@ def joint_status(ini, cfg, joint):
     m = made(ini).get(joint)
     if m is None:
         return ""
-    drive, how, scale, scale_how = m
+    drive, how, scale, scale_how, pos = m
     now = {j.get("joint"): j for j in integrate.joints(cfg)}.get(joint)
     slave = now.get("slave") if now else None
+    if pos is not None and slave is not None:
+        # the same drive when it is at the same bus position, renamed or not
+        at = {sl.get("name"): sl.get("position") for sl in cfg.get("slaves") or []}
+        if at.get(slave) == pos:
+            drive = slave
     if how == "simulated":
         d = "simulated when made" if slave is None else "drive chosen by you"
     elif slave == drive:

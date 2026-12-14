@@ -232,6 +232,18 @@ class TestJointStatus(Dir):
         self.assertEqual(st(0), "drive guessed (bus order) · direction turned by you")
         integrate.set_joint(c, 0, "d0", 2500.0)
         self.assertEqual(st(0), "drive guessed (bus order) · scale set by you")
+        # renamed: the same drive (its bus position)
+        for sl in c["slaves"]:
+            if sl["name"] == "d0":
+                sl["name"] = "drive-X"
+        for j in integrate.joints(c):
+            if j["slave"] == "d0":
+                j["slave"] = "drive-X"
+        self.assertEqual(st(0), "drive guessed (bus order) · scale set by you")
+        for sl in c["slaves"]:
+            if sl["name"] == "drive-X":
+                sl["name"] = "d0"
+        integrate.set_joint(c, 0, "d0", 2500.0)
         # the order swapped: both drives chosen by you
         integrate.set_joint(c, 0, "d1", 2000.0)
         integrate.set_joint(c, 1, "d0", 2000.0)
@@ -252,6 +264,18 @@ class TestJointStatus(Dir):
         self.assertEqual(tryconfig.joint_status(ini, c, 1), "simulated when made")
         integrate.set_joint(c, 1, "d0", 1000.0)
         self.assertEqual(tryconfig.joint_status(ini, c, 1), "drive chosen by you · scale set by you")
+
+    def test_a_record_without_the_position(self):
+        # made before the position was recorded: compared by name, as before
+        _, ini, _ = self.made(drives(1))
+        with open(ini) as f:
+            text = f.read()
+        old = next(l for l in text.splitlines() if l.startswith("JOINT_0 = "))
+        with open(ini, "w") as f:
+            f.write(text.replace(old, old.rsplit(" ", 1)[0]))
+        c = config.load(ini)
+        integrate.fill_scales(ini, c)
+        self.assertEqual(tryconfig.joint_status(ini, c, 0), "drive guessed (bus order) · scale guessed")
 
     def test_not_a_configuration_to_try(self):
         os.makedirs(self.dir)
