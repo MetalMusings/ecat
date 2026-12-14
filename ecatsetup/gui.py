@@ -5324,7 +5324,9 @@ class TroubleshootPage(QWidget):
         the latest run the free master's messages of this session too. Also
         refreshes the master's messages about the chosen slave."""
         path = self.events_run.currentData()
-        free = self.win.master_log.texts() if path == events.PATH else []
+        # the free master's messages and what a LinuxCNC started here said about EtherCAT
+        free = sorted(self.win.master_log.texts() + self.win.lcnc_texts,
+                      key=lambda t: t.time) if path == events.PATH else []
         free_status = free_master_line(
             self.win.master_log.status(), tool.frame_stats() if self.win.master_log.pid else None,
             free) if path == events.PATH else ""
@@ -5678,7 +5680,8 @@ class TroubleshootPage(QWidget):
         if not isinstance(pos, int) or pos < 0:
             return
         path, said = events.slave_messages(pos)
-        free = events.folded([t for t in self.win.master_log.texts() if t.slave == pos])
+        free = events.folded([t for t in self.win.master_log.texts() + self.win.lcnc_texts
+                              if t.slave == pos])
         rows = sorted(said + free, key=lambda x: x[0].time)[-30:]
         put_rows(self.master_table, [
             ((events.stamp(t.time), None, "mono"),
@@ -11455,6 +11458,7 @@ class MainWindow(QMainWindow):
         self.messages_by_slave = {}
         self.owner = busowner.NONE          # who drives the bus (busowner), set by update_owner
         self.lcnc_started = None            # a LinuxCNC this window started (lcncstart.Started)
+        self.lcnc_texts = []                # its errors and warnings about EtherCAT (events.Text)
         self.lcnc_watch_pending = False     # watch it once ecat is loaded
         self.lcnc_timer = QTimer(self)
         self.lcnc_timer.setInterval(1000)
@@ -13174,6 +13178,16 @@ class MainWindow(QMainWindow):
             return
         launch()
 
+    def note_linuxcnc_texts(self, st):
+        """LinuxCNC's errors and warnings about EtherCAT (lcncstart.texts) among
+        the window's messages: the event log, the slave's messages, the dot on
+        the Bus tab. The status bar names a new one."""
+        got = lcncstart.texts(st.lines)
+        if len(got) > len(self.lcnc_texts):
+            t = got[-1]
+            self.status("LinuxCNC: " + t.text)
+        self.lcnc_texts = got
+
     def check_started_linuxcnc(self):
         """Every second while a LinuxCNC this window started runs: watch it once
         ecat is loaded; say so when it has stopped."""
@@ -13182,6 +13196,9 @@ class MainWindow(QMainWindow):
             self.lcnc_timer.stop()
             return
         code = st.exited()
+        if code is None:
+            st.read()
+        self.note_linuxcnc_texts(st)
         if code is not None:
             self.lcnc_timer.stop()
             self.lcnc_started, self.lcnc_watch_pending = None, False
@@ -13192,7 +13209,7 @@ class MainWindow(QMainWindow):
             else:
                 tail = st.tail()
                 QMessageBox.warning(self, TITLE, "LinuxCNC stopped with exit code %d. %s" % (
-                    code, "The last lines of its messages (%s):\n\n%s" % (st.log, tail) if tail
+                    code, "What it said (all of it in %s):\n\n%s" % (st.log, tail) if tail
                     else "Its messages are in the window LinuxCNC showed when it stopped."))
             self.update_owner()
             self.refresh(keep_page=True)
@@ -13331,7 +13348,7 @@ class MainWindow(QMainWindow):
             found += [(e.time,) + notes[e.index] for e in log.events]
             found += [(t.time,) + events.text_shown(t, n, began) for t, n in events.folded(log.texts or [])]
         found += [(t.time, t.severity, events.text_line(t, n))
-                  for t, n in events.folded(self.master_log.texts())]
+                  for t, n in events.folded(self.master_log.texts() + self.lcnc_texts)]
         new = sorted(f for f in found if f[0] > self.news_seen and f[1] != "info")
         sevs = [f[1] for f in new]
         first = "%s %s" % (events.stamp(new[0][0])[11:], new[0][2]) if new else None

@@ -2312,12 +2312,21 @@ workbench, then the machine in LinuxCNC, then the workbench again.
   written back). When ecat is loaded, the window watches LinuxCNC
   ([Watching LinuxCNC](#watching-linuxcnc)). Nothing moves by starting it: the drives are enabled only when
   the machine is switched on in AXIS. Changes that are not written yet
-  must be written first (*Write*). When LinuxCNC fails to start it shows
-  its messages in a window of its own (started without a terminal, its
-  start script keeps them there); `~/.local/state/ecatsetup/linuxcnc.log`
-  has the command and anything else LinuxCNC wrote.
-- **Closing AXIS** gives the bus back. The window notices, says so (with
-  the last lines of the log, if any, when LinuxCNC stopped with an error), and
+  must be written first (*Write*).
+- **What LinuxCNC says** is caught. Started without a terminal, its start
+  script writes its messages to two files in `/tmp` and removes them when
+  LinuxCNC ends; the window holds them open and reads them to the end.
+  While LinuxCNC runs, its errors and warnings about EtherCAT (the
+  component, the master, ecat's HAL files, the slaves) are messages of the
+  window's: in the status bar, in the event log and the slave's messages
+  (*LinuxCNC:* before the text), and a dot on the Bus tab as for the
+  master's. When it ends, everything it said is in
+  `~/.local/state/ecatsetup/linuxcnc.log`. LinuxCNC's own error window still
+  comes when it fails. A LinuxCNC started outside the window keeps its
+  messages to itself; then only the component's event log is seen.
+- **Closing AXIS** gives the bus back. The window notices, says so (when
+  LinuxCNC stopped with an error: its lines about EtherCAT first, then its
+  last messages), and
   the workbench can start again.
 - **The Joints card** says beside each joint what the program put on it
   and what you have changed since: *drive guessed (bus order)*, *drive as

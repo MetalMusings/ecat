@@ -8,10 +8,32 @@ Nothing moves by starting it: the drives are enabled only when the machine
 is switched on in its GUI (F2 in AXIS)."""
 
 import os
+import re
 import subprocess
 import time
 
-from . import lcnc_env, masterstart, testmode
+from . import events, lcnc_env, masterstart, testmode
+
+# the start script's own files when it has no terminal (scripts/linuxcnc: stdout to
+# PRINT_FILE, stderr to DEBUG_FILE, removed when LinuxCNC ends); held open here, they
+# can be read to the end after that
+SCRIPT_FILES = re.compile(r"^/tmp/linuxcnc\.(print|debug)\.[^/]+$")
+# a line about EtherCAT: the component, the master, ecat's HAL files, the slaves
+ECAT_LINE = re.compile(r"ecat|ethercat|\bec_|\blcec|\bslave\b|\bAL status\b", re.I)
+ERROR_LINE = re.compile(r"\b(error|errors|fail|failed|fails|failure|cannot|can't|could not|"
+                        r"not found|refused|timed out|timeout)\b", re.I)
+# LinuxCNC's script names every HAL file it finds: not a message about EtherCAT
+NOT_ECAT = re.compile(r"^Found file\b")
+WARN_LINE = re.compile(r"\bwarn(ing)?s?\b", re.I)
+SOURCE = "LinuxCNC"
+
+
+def about_ecat(line):
+    return bool(ECAT_LINE.search(line)) and not NOT_ECAT.match(line)
+
+
+def fd_target(pid, fd):
+    return os.readlink("/proc/%d/fd/%d" % (pid, fd))
 
 LOG_NAME = "linuxcnc.log"
 
@@ -39,11 +61,15 @@ def command(ini):
 class Started:
     """A LinuxCNC this window started: its process and its log."""
 
-    def __init__(self, ini, popen=subprocess.Popen):
+    def __init__(self, ini, popen=subprocess.Popen, target=fd_target):
         self.ini = os.path.abspath(ini)
         self.log = log_path()
         os.makedirs(os.path.dirname(self.log), exist_ok=True)
         self.since = time.monotonic()
+        self.target = target
+        self.files = {}         # "print" / "debug": the start script's files, held open
+        self.partial = {}       # the last line of each, not ended yet
+        self.lines = []         # [(time, "print" | "debug", line)] as LinuxCNC wrote them
         with open(self.log, "w") as f:
             f.write("# %s\n" % " ".join(command(ini)))
             f.flush()
@@ -53,20 +79,105 @@ class Started:
                               start_new_session=True)
 
     def exited(self):
-        """None while it runs, else its exit code."""
-        return self.proc.poll()
+        """None while it runs, else its exit code (what LinuxCNC wrote is
+        read to the end first, and kept in the log)."""
+        code = self.proc.poll()
+        if code is not None and self.files:
+            self.read()
+            self.keep()
+        return code
+
+    def capture(self):
+        """Open the start script's two files once it has redirected to them (a
+        moment after the start). Held open, they stay readable after the
+        script removes them when LinuxCNC ends."""
+        pid = getattr(self.proc, "pid", None)
+        if pid is None or len(self.files) == 2:
+            return
+        for fd in (1, 2):
+            try:
+                path = self.target(pid, fd)
+            except OSError:
+                continue
+            m = SCRIPT_FILES.match(path)
+            if m and m.group(1) not in self.files:
+                try:
+                    self.files[m.group(1)] = open(path, errors="replace")
+                except OSError:
+                    pass
+
+    def read(self):
+        """The lines written since the last call: [(time, stream, line)]."""
+        self.capture()
+        new = []
+        now = time.time()
+        for name, f in self.files.items():
+            try:
+                text = self.partial.pop(name, "") + f.read()
+            except (OSError, ValueError):
+                continue
+            parts = text.split("\n")
+            if parts[-1]:
+                self.partial[name] = parts[-1]
+            new += [(now, name, x) for x in parts[:-1] if x.strip()]
+        self.lines += new
+        return new
+
+    def keep(self):
+        """Put what LinuxCNC wrote into the log (it is gone from /tmp then)."""
+        for f in self.files.values():
+            f.close()
+        self.files = {}
+        try:
+            with open(self.log, "a") as f:
+                for name in ("debug", "print"):
+                    got = [x for _, n, x in self.lines if n == name]
+                    if got:
+                        f.write("# LinuxCNC's %s\n%s\n" % (
+                            "messages (stderr)" if name == "debug" else "output (stdout)",
+                            "\n".join(got)))
+        except OSError:
+            pass
+
+    def ecat_lines(self):
+        """What LinuxCNC said about EtherCAT (the component, the master,
+        ecat's HAL files)."""
+        return [x for _, _, x in self.lines if about_ecat(x)]
 
     def tail(self, lines=15):
-        """The last lines LinuxCNC wrote here, or "". Without a terminal its
-        start script sends its own messages to temporary files instead,
-        shows them in a window of its own when it fails, and removes them:
-        often only the command line is here."""
+        """What to show when LinuxCNC stopped with an error, or "": the lines
+        about EtherCAT first, then its last messages. Without the start
+        script's files (not caught) the log's own lines."""
+        if self.lines:
+            ecat = self.ecat_lines()[-20:]
+            last = [x for _, n, x in self.lines if n == "debug"][-lines:] or \
+                [x for _, _, x in self.lines][-lines:]
+            out = ""
+            if ecat:
+                out += "About EtherCAT:\n" + "\n".join(ecat) + "\n\n"
+            rest = [x for x in last if x not in ecat]
+            if rest:
+                out += ("Its last messages:\n" if ecat else "") + "\n".join(rest) + "\n"
+            return out
         try:
             with open(self.log, errors="replace") as f:
                 got = [x for x in f.readlines() if not x.startswith("# ")]
         except OSError:
             return ""
         return "".join(got[-lines:])
+
+
+def texts(lines, first_index=0):
+    """The errors and warnings about EtherCAT among LinuxCNC's lines, as the
+    event log's messages (events.Text, source LinuxCNC)."""
+    out = []
+    for when, _name, line in lines:
+        if not about_ecat(line):
+            continue
+        level = 3 if ERROR_LINE.search(line) else 4 if WARN_LINE.search(line) else None
+        if level is not None:
+            out.append(events.Text(first_index + len(out), when, level, line.strip(), SOURCE))
+    return out
 
 
 def ecat_loaded():

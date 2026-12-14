@@ -24,6 +24,10 @@ try:
     from ecatsetup import gui, session
 except ImportError:      # pragma: no cover
     gui = None
+else:
+    # who drives the bus is read from this computer's processes: the tests see none
+    # (a LinuxCNC running on this computer made Start LinuxCNC unavailable, 2026-12-14)
+    gui.MainWindow.processes = staticmethod(lambda: (None, False))
 
 
 def drives(n):
@@ -370,6 +374,59 @@ class TestStart(Dir):
         self.assertIn("hello", st.tail())
         self.assertNotIn("# ", st.tail())       # the command line is not a message
 
+    def test_what_linuxcnc_says_is_caught(self):
+        # the start script's files (no terminal: stdout and stderr to /tmp/linuxcnc.*,
+        # removed when LinuxCNC ends) are held open and read to the end; the lines about
+        # EtherCAT come first, its errors and warnings become messages (2026-12-14)
+        from ecatsetup import lcncstart
+        _, ini, _ = self.made(drives(1))
+        made = {}
+        for name in ("print", "debug"):
+            fd, path = tempfile.mkstemp(prefix="linuxcnc.%s.ecattest" % name, dir="/tmp")
+            os.close(fd)
+            made[name] = path
+            self.addCleanup(lambda p=path: os.path.exists(p) and os.unlink(p))
+        writers = {n: open(p, "w") for n, p in made.items()}
+        self.addCleanup(lambda: [w.close() for w in writers.values()])
+
+        class Proc:
+            pid, code = 4242, None
+
+            def poll(self):
+                return self.code
+        proc = Proc()
+        targets = {1: made["print"], 2: made["debug"]}
+        with mock.patch.dict(os.environ, {"XDG_STATE_HOME": self.tmp.name}):
+            st = lcncstart.Started(ini, popen=lambda *a, **k: proc,
+                                   target=lambda pid, fd: targets[fd])
+        writers["debug"].write("Note: Using POSIX realtime\necat: slave 3 (io-3): AL status 0x001B, "
+                               "error\nhalf a li")
+        writers["debug"].flush()
+        writers["print"].write("Found file(REL): ./ecatsetup.hal\n")
+        writers["print"].flush()
+        new = st.read()
+        self.assertEqual([x for _, _, x in new if "realtime" in x], ["Note: Using POSIX realtime"])
+        self.assertNotIn("half a li", [x for _, _, x in st.lines])
+        got = lcncstart.texts(st.lines)
+        self.assertEqual([(t.level, t.source) for t in got], [(3, "LinuxCNC")])
+        # LinuxCNC ends: the script removes its files; what came last is read all the same
+        for p in made.values():
+            os.unlink(p)
+        writers["debug"].write("ne\necat: warning: DC sync not reached\nshutting down\n")
+        writers["debug"].flush()
+        proc.code = 1
+        self.assertEqual(st.exited(), 1)
+        self.assertIn("half a line", [x for _, _, x in st.lines])
+        self.assertEqual([t.level for t in lcncstart.texts(st.lines)], [3, 4])
+        tail = st.tail()
+        self.assertTrue(tail.startswith("About EtherCAT:\necat: slave 3"))
+        self.assertIn("Its last messages:", tail)
+        self.assertIn("shutting down", tail)
+        with open(st.log) as f:
+            log = f.read()
+        self.assertIn("DC sync not reached", log)
+        self.assertIn("ecatsetup.hal", log)
+
     def test_why_not(self):
         from ecatsetup import lcncstart
         _, ini, _ = self.made(drives(1))
@@ -422,9 +479,13 @@ class TestWindowBackAndForth(Dir):
         class Fake:
             def __init__(self, ini):
                 self.ini, self.log, self.since, self.code = ini, "/x.log", 0, None
+                self.lines = []
 
             def exited(self):
                 return self.code
+
+            def read(self):
+                return []
 
             def tail(self):
                 return "the last lines"
@@ -438,6 +499,16 @@ class TestWindowBackAndForth(Dir):
             self.assertTrue(w.lcnc_timer.isActive())
             w.check_started_linuxcnc()
             watch.assert_called_once_with()
+            # an error about EtherCAT in what LinuxCNC says: a message of the window's,
+            # counted as news (the dot on the Bus tab), named in the status bar
+            w.news_seen = 0
+            before = w.news()[0]
+            w.lcnc_started.lines = [(5.0, "debug", "ecat: slave 1 (io): AL status 0x001B, error"),
+                                    (5.0, "debug", "note: jog_order='XYZ'")]
+            w.check_started_linuxcnc()
+            self.assertEqual([t.source for t in w.lcnc_texts], ["LinuxCNC"])
+            self.assertEqual(w.news()[0], before + 1)
+            self.assertIn("AL status 0x001B", w.statusBar().currentMessage())
             # AXIS closed with an error: the window says so, and is free again
             w.lcnc_started.code = 1
             with mock.patch.object(QMessageBox, "warning") as warn:
