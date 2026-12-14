@@ -110,6 +110,9 @@ scripts/build-deb.sh -w -o <dir>           # package from the working tree
   2.10 unless a test says otherwise (`tests/test_series.py`).
 - `scripts/build-deb.sh` runs both test suites and builds the package for
   Debian 12 and 13 (`.github/workflows/deb.yml` does so for releases).
+- A release (tag `ecat-v*`) gets its notes from `release-notes/<tag>.md`,
+  a short summary of what is new, written with the release commit, followed
+  by the workflow's text on what to install.
 
 ## Design draft
 
