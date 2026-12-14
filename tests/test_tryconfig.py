@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import test_integrate  # noqa: E402,F401  (the environment: quirks, state, series)
 from test_integrate import cfg  # noqa: E402
 
-from ecatsetup import __main__ as cli, config, halcheck, integrate, tryconfig  # noqa: E402
+from ecatsetup import __main__ as cli, config, halcheck, iniconfig, integrate, tryconfig  # noqa: E402
 
 try:
     from PyQt5.QtWidgets import QApplication, QMessageBox
@@ -484,6 +484,48 @@ class TestWindowBackAndForth(Dir):
             ask.assert_called_once_with()
         self.assertEqual((w.session.ini_path, w.session.path), (ini, os.path.abspath(ini)))
         self.assertFalse(w.session.dirty)
+
+    def test_save_as_into_a_machine_is_write(self):
+        # a configuration from the bus (no joints, no machine) saved as an existing
+        # machine's INI file: asked first, then the machine chosen and Write; never its
+        # joints dropped unasked (ecat-try-5, 2026-12-14)
+        w, ini, _ = self.window()
+        s = w.session
+        hal = os.path.join(os.path.dirname(ini), "ecatsetup.hal")
+        before = open(hal).read()
+        s.cfg = copy.deepcopy(s.cfg)
+        s.cfg["linuxcnc"]["joints"] = []
+        s.ini_path, s.path, s.saved = None, None, None
+        w.refresh()
+        self.assertTrue(w.a_save_as.isEnabled())
+        with mock.patch.object(gui.QFileDialog, "getSaveFileName", lambda *a, **k: (ini, "")), \
+                mock.patch.object(gui.QMessageBox, "warning",
+                                  return_value=gui.QMessageBox.Cancel) as warn, \
+                mock.patch.object(w.hal_page, "write") as write:
+            self.assertFalse(w.save_as())
+            self.assertIn("no joints", warn.call_args[0][2])
+            write.assert_not_called()
+        self.assertEqual(open(hal).read(), before)
+        self.assertIsNone(s.ini_path)
+        with mock.patch.object(gui.QFileDialog, "getSaveFileName", lambda *a, **k: (ini, "")), \
+                mock.patch.object(gui.QMessageBox, "warning", return_value=gui.QMessageBox.Yes), \
+                mock.patch.object(w.hal_page, "write", return_value=True) as write:
+            self.assertTrue(w.save_as())
+            write.assert_called_once_with()
+        self.assertEqual(s.ini_path, ini)
+        self.assertEqual(integrate.joints(s.cfg), [])    # the one shown, not the INI file's
+        self.assertEqual(open(hal).read(), before)        # Write (mocked here) writes it
+
+    def test_a_saved_ini_file_of_the_bus_is_the_one_in_use(self):
+        w, ini, _ = self.window()
+        s = w.session
+        s.ini_path, s.path, s.saved = None, None, None
+        bus = os.path.join(self.dir, "bus", "ethercat.ini")
+        os.makedirs(os.path.dirname(bus))
+        with mock.patch.object(gui.QFileDialog, "getSaveFileName", lambda *a, **k: (bus, "")):
+            self.assertTrue(w.save_as())
+        self.assertTrue(iniconfig.is_bus_only(bus))
+        self.assertIn("ethercat.ini: the bus alone", gui.stage_texts(w)["config"])
 
     def test_the_workbench_is_stopped_first(self):
         w, ini, lcncstart = self.window()

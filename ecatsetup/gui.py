@@ -10954,9 +10954,14 @@ def stage_texts(win):
         if errors or problems:
             bus += " The configuration has %d error%s (Bus tab)." % (
                 len(errors + problems), "" if len(errors + problems) == 1 else "s")
+    if ini is None and s.path and iniconfig.is_ini(s.path):
+        conf = ("%s: the bus alone, without a LinuxCNC machine (loaded by hand). Make a "
+                "configuration to try the bus in, or open a machine's INI file."
+                % os.path.basename(s.path))
     if ini is None:
-        conf = ("No machine chosen: make a configuration to try the bus in, or choose the "
-                "machine's INI file.")
+        conf = conf if s.path and iniconfig.is_ini(s.path) else (
+            "No machine chosen: make a configuration to try the bus in, or open the "
+            "machine's INI file.")
         lcnc = "The machine first."
     else:
         conf = os.path.basename(ini) + (" (made to try the bus in)" if tryconfig.is_try(ini) else "")
@@ -12967,7 +12972,30 @@ class MainWindow(QMainWindow):
                                               "ecat configuration (*.ini)")
         if path and not iniconfig.is_ini(path):
             path += ".ini"
+        if path and os.path.exists(path) and not iniconfig.is_bus_only(path):
+            # a machine's INI file: that is choosing the machine and Write, which shows
+            # what changes (2026-12-14: Save as into ecat-try-5 dropped its joints unasked)
+            return self.write_into_machine(path)
         return self._save(path) if path else False
+
+    def write_into_machine(self, ini):
+        """The configuration shown written into a machine's INI file chosen as
+        the place to save it: the machine chosen, then Write. One that already
+        has a configuration is replaced only when the user says so."""
+        s = self.session
+        if integrate.ini_config(ini):
+            n = len(integrate.joints(s.cfg))
+            if QMessageBox.warning(
+                    self, TITLE, "%s is a machine's INI file that has an EtherCAT configuration "
+                    "already. Writing this one into it replaces that one, with its joints and "
+                    "connections: this one has %s.\n\nOpen the INI file... opens the one it "
+                    "has instead.\n\nWrite this configuration into it?" % (
+                        os.path.basename(ini), "no joints" if not n else
+                        "%d joint%s" % (n, "" if n == 1 else "s")),
+                    QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
+                return False
+        self.set_ini(ini, open_config=False)
+        return self.write_into_linuxcnc()
 
     def _save(self, path):
         changed = [p for p in self.session.changed_on_disk() if p == path or p != self.session.path]
@@ -13160,9 +13188,10 @@ class MainWindow(QMainWindow):
             self.status("LinuxCNC runs, but ecat is not loaded in it yet: Watch LinuxCNC by hand "
                         "when it is")
 
-    def set_ini(self, path):
+    def set_ini(self, path, open_config=True):
         """Use an INI file; for the .expanded file LinuxCNC writes, offer the
-        INI file it is made from."""
+        INI file it is made from. open_config: open the configuration it has
+        when none is open (not when the one shown is to be written into it)."""
         src = integrate.expanded_source(path)
         if src and QMessageBox.question(
                 self, TITLE, "%s is the file LinuxCNC writes from %s at every start, with its "
@@ -13179,7 +13208,8 @@ class MainWindow(QMainWindow):
         self.session.use_ini_scales()
         self.refresh(keep_page=True)
         self.bus_page.master.show_config()
-        self.open_ini_config()
+        if open_config:
+            self.open_ini_config()
 
     def open_ini_config(self):
         """With no file open, open the configuration the INI file names

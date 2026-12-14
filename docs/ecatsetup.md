@@ -702,7 +702,11 @@ two HAL files, and changes the machine's own files where needed (the HAL
 files' lines that stand in for hardware, the INI file's HALFILEs and
 SCALEs). The button at the top right is the same Write while a machine is
 chosen; there is no Save beside it. Without a machine, *Save as* writes an
-INI file of the bus alone. When the INI file's folder is behind
+INI file of the bus alone, which is then the file in use (the Start page's
+card *The configuration* names it). *Save as* onto an existing machine's
+INI file chooses that machine and is *Write*: when the INI file has a
+configuration already, the window says first that this one replaces it, and
+how many joints this one has. When the INI file's folder is behind
 what Write would put there now, the top strip shows **LinuxCNC: not
 written** (its tooltip names the files); a click brings you here.
 
