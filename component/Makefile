@@ -41,7 +41,7 @@ endif
 CFLAGS_ECAT := $(EXTRA_CFLAGS) -Wall -I. -I$(USPACE_BUILD)/include -MMD -MP
 
 objs := lcec_main.o lcec_ethercat.o lcec_pins.o lcec_malloc.o lcec_lookup.o \
-	lcec_modparam.o lcec_devicelist.o lcec_autoshift.o ecat_config.o ecat_startcheck.o ecat_syncs.o ecat_irqprio.o ecat_sdoparam.o ecat_events.o ecat_monitor_core.o devices/lcec_generic.o devices/ecat_cia402.o devices/ecat_encoder.o \
+	lcec_modparam.o lcec_devicelist.o lcec_autoshift.o ecat_config.o ecat_iniconfig.o ecat_startcheck.o ecat_syncs.o ecat_irqprio.o ecat_sdoparam.o ecat_events.o ecat_monitor_core.o devices/lcec_generic.o devices/ecat_cia402.o devices/ecat_encoder.o \
 	devices/ecat_serial.o devices/ecat_serial_core.o devices/ecat_serial_bridge.o
 
 probe_objs := ecat_rtprobe.o ecat_rtprobe_core.o
@@ -88,7 +88,7 @@ tests := tests/test_generic tests/test_cia402 tests/test_encoder tests/test_conf
 tests/test_generic: tests/test_generic.o tests/fake.o devices/lcec_generic.o
 tests/test_cia402: tests/test_cia402.o tests/fake.o tests/fake_generic.o devices/ecat_cia402.o ecat_events.o ecat_monitor_core.o
 tests/test_encoder: tests/test_encoder.o tests/fake.o tests/fake_generic.o devices/ecat_encoder.o
-tests/test_config: tests/test_config.o tests/fake.o tests/fake_generic.o ecat_config.o devices/ecat_serial_core.o
+tests/test_config: tests/test_config.o tests/fake.o tests/fake_generic.o ecat_config.o ecat_iniconfig.o devices/ecat_serial_core.o
 tests/test_autoshift: tests/test_autoshift.o tests/fake.o tests/fake_generic.o lcec_autoshift.o
 tests/test_startcheck: tests/test_startcheck.o tests/fake.o tests/fake_generic.o ecat_startcheck.o
 tests/test_int64: tests/test_int64.o tests/fake.o tests/fake_generic.o
@@ -117,7 +117,19 @@ tests/serial_sim_port: tests/serial_sim_port.o tests/sim_el60xx.o tests/sim_modb
 	@echo Linking $@
 	@$(CC) -o $@ $^ -lm -lyaml -lpthread
 
-check: $(tests)
+# Not a test: an INI file's [ETHERCAT] as the YAML text the component reads,
+# for tests/test_iniconfig.py.
+tests/ini2yaml: tests/ini2yaml.o ecat_iniconfig.o
+	@echo Linking $@
+	@$(CC) -o $@ $^
+
+# Not a test: the records from a YAML file and an INI file compared, for
+# tests/test_iniconfig.py.
+tests/config_compare: tests/config_compare.o tests/fake.o tests/fake_generic.o ecat_config.o ecat_iniconfig.o devices/ecat_serial_core.o
+	@echo Linking $@
+	@$(CC) -o $@ $^ -lm -lyaml
+
+check: $(tests) tests/ini2yaml tests/config_compare
 	@fail=0; for t in $(tests); do $$t || fail=1; done; exit $$fail
 
 # Makefile.modinc has an install target of its own; this one replaces it.
@@ -126,4 +138,4 @@ install: ecat.so ecat_rtprobe.so
 	install -m 644 ecat.so ecat_rtprobe.so $(DESTDIR)$(RTLIBDIR)/
 
 clean:
-	rm -f ecat.so ecat_rtprobe.so *.o *.d devices/*.o devices/*.d tests/*.o tests/*.d $(tests) tests/serial_sim_port *.tmp *.sym *.ver
+	rm -f ecat.so ecat_rtprobe.so *.o *.d devices/*.o devices/*.d tests/*.o tests/*.d $(tests) tests/serial_sim_port tests/ini2yaml tests/config_compare *.tmp *.sym *.ver

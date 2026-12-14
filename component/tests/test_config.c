@@ -30,10 +30,13 @@ static int n_rec;
 
 /// Load a configuration from text; the records are in rec[], ending with
 /// the null record. 0, or -1 if ecat_config_load failed.
-static int load(const char *yaml) {
-  char path[] = "/tmp/ecat-test-XXXXXX";
-  int fd = mkstemp(path);
+static int load_as(const char *yaml, const char *suffix) {
+  char path[64];
+  int fd;
   size_t off = 0;
+
+  snprintf(path, sizeof(path), "/tmp/ecat-test-XXXXXX%s", suffix);
+  fd = mkstemps(path, strlen(suffix));
 
   if (fd < 0 || write(fd, yaml, strlen(yaml)) != (ssize_t)strlen(yaml)) abort();
   close(fd);
@@ -74,6 +77,11 @@ static int load(const char *yaml) {
   return 0;
 }
 
+static int load(const char *yaml) { return load_as(yaml, ""); }
+
+/// Load a configuration from an INI file's text ([ETHERCAT]).
+static int load_ini(const char *ini) { return load_as(ini, ".ini"); }
+
 static LCEC_CONF_TYPE_T type_of(int i) { return ((LCEC_CONF_NULL_T *)rec[i])->confType; }
 
 /// The n-th record (from 0) of a type, or NULL.
@@ -101,9 +109,11 @@ static int count(LCEC_CONF_TYPE_T t) {
 #define DC(n) ((LCEC_CONF_DC_T *)nth(lcecConfTypeDcConf, n))
 
 /// The configuration fails with a message containing msg.
-#define CHECK_FAILS(yaml, msg)                                                                      \
+#define CHECK_FAILS(yaml, msg) CHECK_FAILS_AS(yaml, msg, "")
+#define CHECK_FAILS_INI(ini, msg) CHECK_FAILS_AS(ini, msg, ".ini")
+#define CHECK_FAILS_AS(yaml, msg, suffix)                                                           \
   do {                                                                                              \
-    CHECK_EQ(load(yaml), -1);                                                                       \
+    CHECK_EQ(load_as(yaml, suffix), -1);                                                                   \
     if (strstr(fake_msgs, msg) == NULL) {                                                           \
       fprintf(stderr, "%s:%d: %s: no \"%s\" in:\n%s", __FILE__, __LINE__, __func__, msg, fake_msgs); \
       fake_failures++;                                                                              \
@@ -1254,7 +1264,64 @@ static void test_unused(void) {
   CHECK_FAILS("ecat: 1\nslaves:\n- position: 0\n  name: a\n  profile: generic\n  unused: true\n  eoe: {ip: 10.0.0.2/24}\n", "unused: true and eoe");
 }
 
-RUN_TESTS("config", test_cia402_feedforward, test_cia402_zero_at_start, test_cia402_homing_options, test_dc_auto_shift, test_io_slaves, test_sync_managers_in_order_of_first_use, test_sync_manager_for_outputs_and_inputs,
+
+// ---- the configuration in the INI file ([ETHERCAT], branch ini-config) ----
+
+#define INI_HEAD "[EMC]\nVERSION = 1.1\n\n[ETHERCAT]\nFORMAT = 1\nMASTER = interface=enp1s0 transport=xdp-native\n"
+
+// io (above) in the INI file
+static const char io_ini[] = INI_HEAD
+    "# slave 1\n"
+    "SLAVE = 1 in identity={vendor: '0x00000002', product: '0x03f03052'} profile=mdp\n"
+    "PDO = in in 0x1A00 sm=0\n"
+    "ENTRY = in 0x1A00 0x6000:01 1 BOOL pin=din-0 hal-type=bit\n"
+    "ENTRY = in 0x1A00 0x6010:01 1 BOOL pin=din-1 hal-type=bit\n"
+    "SLAVE = 2 out identity={vendor: 2, product: 0x07d83052} \\\n"
+    "    profile=generic configure-pdos=false\n"
+    "PDO = out out 0x1600 sm=0\n"
+    "PDO = out out 0x1601 sm=0\n"
+    "ENTRY = out 0x1600 0x7000:01 1 BOOL pin=dout-0 hal-type=bit\n"
+    "ENTRY = out 0x1601 0x7010:01 1 BOOL pin=dout-1 hal-type=bit\n"
+    "ENTRY = out 0x1601 0x0000:00 6 use=gap\n"
+    "\n[HAL]\nHALFILE = ecatsetup-load.hal\n";
+
+static void test_ini_same_records(void) {
+  char *yaml_buf;
+  size_t yaml_len;
+  CHECK_EQ(load(io), 0);
+  yaml_len = len;
+  yaml_buf = malloc(len);
+  memcpy(yaml_buf, buf, len);
+  CHECK_EQ(load_ini(io_ini), 0);
+  CHECK_EQ(len, yaml_len);
+  CHECK(len == yaml_len && !memcmp(buf, yaml_buf, len));
+  free(yaml_buf);
+}
+
+static void test_ini_errors(void) {
+  // the INI file's line, also for a YAML error in a value
+  CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a profile=generic\nPDO = b in 0x1A00 sm=3\n", "[ETHERCAT] line 8: no SLAVE line before it names b");
+  CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a profile=generic\nENTRY = a 0x1A00 0x6000:01 8 USINT\n", "line 8: no PDO line before it gives PDO 0x1A00 of a");
+  CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a profile=generic\nSLAVE = 1 a profile=generic\n", "line 8: a slave named a is on line 7 already");
+  CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a profile=generic\nPDO = a up 0x1A00\n", "line 8: the direction is out or in, not up");
+  CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a profile=generic\nSLAVES = 1 b\n", "line 8: SLAVES is not a key of [ETHERCAT]");
+  CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a profile=generic cia402={mode: csp\n", "line 7: a bracket is not closed");
+  CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a profile=generic\nSLAVE = 1 b dc={a: [1, 2}]\n", "line 8:");
+  CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a profile=generic profile=mdp\n", "line 7: profile given twice");
+  CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a profile=generic b\n", "after key=value");
+  CHECK_FAILS_INI(INI_HEAD "SLAVE = 0\n", "line 7: SLAVE needs 2 fields");
+  CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a \\\n", "continuation");
+  // the rules are the YAML's: a slave's error names it
+  CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a profile=nothing\n", "nothing");
+  // no configuration in the section
+  CHECK_FAILS_INI("[ETHERCAT]\nCONFIG = ethercat.yaml\n", "no configuration in [ETHERCAT]");
+  // only [ETHERCAT] counts, every one of them (LinuxCNC merges them)
+  CHECK_EQ(load_ini("[X]\nSLAVE = 9 z\n[ETHERCAT]\nFORMAT = 1\nSLAVE = 0 a profile=generic\n[Y]\nSLAVE = 8 y\n[ETHERCAT]\nSLAVE = 1 b profile=generic\n"), 0);
+  CHECK_EQ(count(lcecConfTypeSlave), 2);
+  CHECK_EQ(SLAVE(1)->index, 1);
+}
+
+RUN_TESTS("config", test_ini_same_records, test_ini_errors, test_cia402_feedforward, test_cia402_zero_at_start, test_cia402_homing_options, test_dc_auto_shift, test_io_slaves, test_sync_managers_in_order_of_first_use, test_sync_manager_for_outputs_and_inputs,
     test_hal_type_spellings, test_extend, test_raw, test_hal_types, test_entry_errors, test_split, test_split_of_an_output_with_a_pin, test_invert, test_file_errors, test_slave_errors, test_dc, test_eoe, test_settings, test_settings_param,
     test_cia402_csp, test_cia402_axes, test_cia402_csv, test_cia402_errors, test_cia402_pp, test_cia402_mode_setting, test_sync1, test_state_timeouts, test_init_cmds, test_cia402_modes, test_encoder, test_encoder_channels, test_encoder_errors,
     test_too_many_encoders, test_serial, test_serial_errors, test_unused, test_master_cpus)

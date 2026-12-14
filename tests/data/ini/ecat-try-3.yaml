@@ -1,0 +1,172 @@
+# ecat configuration, written by EtherCAT Setup.
+# Read by the ecat HAL component: loadrt ecat config=<this file>
+# Format: https://github.com/MetalMusings/ecat/blob/main/docs/reference.md#the-configuration-file
+# The program rewrites this file; comments added by hand are not kept.
+ecat: 1
+master:
+  transport: xdp-native
+  dc:
+    ref-clock-sync-cycles: 1000
+    servo-thread-follows-ref-clock: true
+    sync0-shift-ns: auto
+  interface: enp2s0
+slaves:
+- position: 0
+  name: drive-0
+  device: ECT60V202(COE)
+  identity: {vendor: '0x00000A88', product: '0x0A880002', revision: '0x00000202'}
+  profile: cia402
+  cia402:
+    mode: csp
+  configure-pdos: true
+  process-data:
+    outputs:
+    - pdo: '0x1600'
+      sm: 2
+      entries:
+      - {object: '0x6040:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x607A:00', bits: 32, type: DINT, use: profile}
+    inputs:
+    - pdo: '0x1A00'
+      sm: 3
+      entries:
+      - {object: '0x603F:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x6041:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x6061:00', bits: 8, type: SINT, use: profile}
+      - {object: '0x6064:00', bits: 32, type: DINT, use: profile}
+      - {object: '0x60FD:00', bits: 32, type: UDINT, pin: digital-inputs, hal-type: uint}
+  dc:
+    assign-activate: '0x0300'
+    sync0-cycles: 1
+    sync0-shift-ns: 0
+  settings: []
+  sdo-timeout-ms: 2000
+  init-cmds:
+  - at: PS
+    object: 0x6060:00
+    from: profile
+- position: 1
+  name: drive-1
+  device: ECT60V202(COE)
+  identity: {vendor: '0x00000A88', product: '0x0A880002', revision: '0x00000202'}
+  profile: cia402
+  cia402:
+    mode: csp
+  configure-pdos: true
+  process-data:
+    outputs:
+    - pdo: '0x1600'
+      sm: 2
+      entries:
+      - {object: '0x6040:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x607A:00', bits: 32, type: DINT, use: profile}
+    inputs:
+    - pdo: '0x1A00'
+      sm: 3
+      entries:
+      - {object: '0x603F:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x6041:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x6061:00', bits: 8, type: SINT, use: profile}
+      - {object: '0x6064:00', bits: 32, type: DINT, use: profile}
+      - {object: '0x60FD:00', bits: 32, type: UDINT, pin: digital-inputs, hal-type: uint}
+  dc:
+    assign-activate: '0x0300'
+    sync0-cycles: 1
+    sync0-shift-ns: 0
+  settings: []
+  sdo-timeout-ms: 2000
+  init-cmds:
+  - at: PS
+    object: 0x6060:00
+    from: profile
+- position: 2
+  name: drive-2
+  device: ECT60V202(COE)
+  identity: {vendor: '0x00000A88', product: '0x0A880002', revision: '0x00000202'}
+  profile: cia402
+  cia402:
+    mode: csp
+  configure-pdos: true
+  process-data:
+    outputs:
+    - pdo: '0x1600'
+      sm: 2
+      entries:
+      - {object: '0x6040:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x607A:00', bits: 32, type: DINT, use: profile}
+    inputs:
+    - pdo: '0x1A00'
+      sm: 3
+      entries:
+      - {object: '0x603F:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x6041:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x6061:00', bits: 8, type: SINT, use: profile}
+      - {object: '0x6064:00', bits: 32, type: DINT, use: profile}
+      - {object: '0x60FD:00', bits: 32, type: UDINT, pin: digital-inputs, hal-type: uint}
+  dc:
+    assign-activate: '0x0300'
+    sync0-cycles: 1
+    sync0-shift-ns: 0
+  settings: []
+  sdo-timeout-ms: 2000
+  init-cmds:
+  - at: PS
+    object: 0x6060:00
+    from: profile
+- position: 3
+  name: io-3
+  device: MetalMusings EaserCAT 7000
+  identity: {vendor: '0xD0BED1D0', product: '0x00007000', revision: '0x00000002'}
+  profile: mdp
+  configure-pdos: true
+  process-data:
+    outputs:
+    - pdo: '0x1600'
+      sm: 2
+      entries:
+      - {object: '0x7000:00', bits: 8, type: USINT, pin: output4, hal-type: uint}
+    - pdo: '0x1601'
+      sm: 2
+      entries:
+      - {object: '0x7001:01', bits: 32, type: REAL, pin: in-unit1.voltage-scale, hal-type: real}
+      - {object: '0x7001:02', bits: 32, type: REAL, pin: in-unit1.voltage-offset, hal-type: real}
+      - {object: '0x7001:03', bits: 32, type: REAL, pin: in-unit1.low-pass-filter-threshold-voltage, hal-type: real}
+      - {object: '0x7001:04', bits: 8, type: USINT, pin: in-unit1.enable-ohmic-sensing, hal-type: uint}
+      - {object: '0x7001:05', bits: 32, type: REAL, pin: in-unit1.ohmic-sensing-voltage-limit, hal-type: real}
+      - {object: '0x7001:06', bits: 32, type: REAL, pin: in-unit1.ohmic-sensing-voltage-drop, hal-type: real}
+    - pdo: '0x1602'
+      sm: 2
+      entries:
+      - {object: '0x7002:01', bits: 32, type: REAL, pin: in-unit2.voltage-scale, hal-type: real}
+      - {object: '0x7002:02', bits: 32, type: REAL, pin: in-unit2.voltage-offset, hal-type: real}
+      - {object: '0x7002:03', bits: 32, type: REAL, pin: in-unit2.low-pass-filter-threshold-voltage, hal-type: real}
+      - {object: '0x7002:04', bits: 8, type: USINT, pin: in-unit2.enable-ohmic-sensing, hal-type: uint}
+      - {object: '0x7002:05', bits: 32, type: REAL, pin: in-unit2.ohmic-sensing-voltage-limit, hal-type: real}
+      - {object: '0x7002:06', bits: 32, type: REAL, pin: in-unit2.ohmic-sensing-voltage-drop, hal-type: real}
+    inputs:
+    - pdo: '0x1A00'
+      sm: 3
+      entries:
+      - {object: '0x6000:00', bits: 32, type: DINT, pin: input12, hal-type: sint}
+    - pdo: '0x1A01'
+      sm: 3
+      entries:
+      - {object: '0x6001:01', bits: 32, type: DINT, pin: out-unit1.raw-data, hal-type: sint}
+      - {object: '0x6001:02', bits: 32, type: REAL, pin: out-unit1.calculated-voltage, hal-type: real}
+      - {object: '0x6001:03', bits: 32, type: UDINT, pin: out-unit1.status, hal-type: uint}
+      - {object: '0x6001:04', bits: 32, type: REAL, pin: out-unit1.lowpass-filtered-voltage, hal-type: real}
+      - {object: '0x6001:05', bits: 8, type: USINT, pin: out-unit1.ohmic-sensing-sensed, hal-type: uint}
+    - pdo: '0x1A02'
+      sm: 3
+      entries:
+      - {object: '0x6002:01', bits: 32, type: DINT, pin: out-unit2.raw-data, hal-type: sint}
+      - {object: '0x6002:02', bits: 32, type: REAL, pin: out-unit2.calculated-voltage, hal-type: real}
+      - {object: '0x6002:03', bits: 32, type: UDINT, pin: out-unit2.status, hal-type: uint}
+      - {object: '0x6002:04', bits: 32, type: REAL, pin: out-unit2.lowpass-filtered-voltage, hal-type: real}
+      - {object: '0x6002:05', bits: 8, type: USINT, pin: out-unit2.ohmic-sensing-sensed, hal-type: uint}
+  settings: []
+linuxcnc:
+  joints:
+  - {joint: 0, slave: drive-0}
+  - {joint: 1, slave: drive-1}
+  - {joint: 2, slave: drive-2}

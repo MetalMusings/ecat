@@ -249,10 +249,7 @@ def build(cfg_path=None, ini_path=None, bus=True, seconds=2.0):
 
     cfg = None
     if cfg_path is None and ini_path:
-        e = integrate.read_ini(ini_path)
-        name = integrate.ini_get(e, "ETHERCAT", "CONFIG")
-        if name:
-            cfg_path = os.path.join(os.path.dirname(os.path.abspath(ini_path)), name)
+        cfg_path = integrate.ini_config(ini_path)
     _section(out, "Configuration %s" % (cfg_path or "(none given)"))
     if cfg_path:
         _file(out, cfg_path)

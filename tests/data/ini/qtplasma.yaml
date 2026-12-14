@@ -1,0 +1,264 @@
+# ecat configuration, written by EtherCAT Setup.
+# Read by the ecat HAL component: loadrt ecat config=<this file>
+# Format: https://github.com/MetalMusings/ecat/blob/main/docs/reference.md#the-configuration-file
+# The program rewrites this file; comments added by hand are not kept.
+ecat: 1
+master:
+  transport: xdp-native
+  dc:
+    ref-clock-sync-cycles: 1000
+    servo-thread-follows-ref-clock: true
+    sync0-shift-ns: auto
+  interface: enp2s0
+slaves:
+- position: 0
+  name: X-drive
+  device: ECT60V202(COE)
+  identity: {vendor: '0x00000A88', product: '0x0A880002', revision: '0x00000202'}
+  profile: cia402
+  cia402:
+    mode: csp
+    zero-at-start: true
+    modes:
+    - hm
+    home-enable-again: true
+    home-speed: 3000
+  configure-pdos: true
+  process-data:
+    outputs:
+    - pdo: '0x1600'
+      sm: 2
+      entries:
+      - {object: '0x6040:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x6060:00', bits: 8, type: SINT, use: profile}
+      - {object: '0x607A:00', bits: 32, type: DINT, use: profile}
+    inputs:
+    - pdo: '0x1A00'
+      sm: 3
+      entries:
+      - {object: '0x6041:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x6061:00', bits: 8, type: SINT, use: profile}
+      - {object: '0x6064:00', bits: 32, type: DINT, use: profile}
+      - {object: '0x60FD:00', bits: 32, type: UDINT, pin: digital-inputs, hal-type: uint}
+  dc:
+    assign-activate: '0x0300'
+    sync0-cycles: 1
+    sync0-shift-ns: 0
+  settings:
+  - {object: '0x2000:00', name: Peak Current, type: UINT, value: 4000}
+  - {object: '0x2003:00', name: Idle Current Percentage, type: UINT, value: 100}
+  - {object: '0x2011:00', name: Control mode, type: UINT, value: 1}
+  - {object: '0x2023:01', name: 'Position loop parameters: PosLoop_Kp', type: UINT, value: 4000}
+  - {object: '0x2009:00', name: Filter Time, type: UINT, value: 2000}
+  - {object: '0x6098:00', type: SINT, value: 36, name: Homing method}
+  - {object: '0x6099:01', type: UDINT, value: 3000, name: speed towards the switch}
+  - {object: '0x6099:02', type: UDINT, value: 1000, name: speed from the switch to the index or the edge}
+  - {object: '0x609A:00', type: DINT, value: 20000, name: acceleration}
+  - {object: '0x2030:01', type: UINT, value: 70, name: 'Max torque output, % of 0x2000'}
+  - {object: '0x2030:02', type: UINT, value: 50, name: Torque that says "at the stop"}
+  - {object: '0x2030:03', type: UINT, value: 20, name: 'Speed at the stop, RPM'}
+  - {object: '0x2030:04', type: UINT, value: 2000, name: 'Hold time, 50 us units'}
+  - {object: '0x2030:05', type: UINT, value: 1000, name: Speed loop P}
+  - {object: '0x2030:06', type: UINT, value: 100, name: Speed loop I}
+  - {object: '0x2022:00', type: UDINT, value: 100000, name: Following-error window}
+  homing:
+    method: 36
+    fast: 3000
+    slow: 1000
+    accel: 20000
+- position: 1
+  name: Y-drive
+  device: ECT60V202(COE)
+  identity: {vendor: '0x00000A88', product: '0x0A880002', revision: '0x00000202'}
+  profile: cia402
+  cia402:
+    mode: csp
+    zero-at-start: true
+  configure-pdos: true
+  process-data:
+    outputs:
+    - pdo: '0x1600'
+      sm: 2
+      entries:
+      - {object: '0x6040:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x6060:00', bits: 8, type: SINT, use: profile}
+      - {object: '0x607A:00', bits: 32, type: DINT, use: profile}
+    inputs:
+    - pdo: '0x1A00'
+      sm: 3
+      entries:
+      - {object: '0x6041:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x6061:00', bits: 8, type: SINT, use: profile}
+      - {object: '0x6064:00', bits: 32, type: DINT, use: profile}
+      - {object: '0x60FD:00', bits: 32, type: UDINT, pin: digital-inputs, hal-type: uint}
+  dc:
+    assign-activate: '0x0300'
+    sync0-cycles: 1
+    sync0-shift-ns: 0
+  settings:
+  - {object: '0x2000:00', name: Peak Current, type: UINT, value: 5000}
+  - {object: '0x2003:00', name: Idle Current Percentage, type: UINT, value: 100}
+  - {object: '0x200D:00', name: Invert motor direction, type: UINT, value: 1}
+  - {object: '0x2011:00', name: Control mode, type: UINT, value: 1}
+  - {object: '0x2023:01', name: 'Position loop parameters: PosLoop_Kp', type: UINT, value: 4000}
+  - {object: '0x2009:00', name: Filter Time, type: UINT, value: 2000}
+- position: 2
+  name: Z-drive
+  device: ECT60V202(COE)
+  identity: {vendor: '0x00000A88', product: '0x0A880002', revision: '0x00000202'}
+  profile: cia402
+  cia402:
+    mode: csp
+  configure-pdos: true
+  process-data:
+    outputs:
+    - pdo: '0x1600'
+      sm: 2
+      entries:
+      - {object: '0x6040:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x6060:00', bits: 8, type: SINT, use: profile}
+      - {object: '0x607A:00', bits: 32, type: DINT, use: profile}
+    inputs:
+    - pdo: '0x1A00'
+      sm: 3
+      entries:
+      - {object: '0x6041:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x6061:00', bits: 8, type: SINT, use: profile}
+      - {object: '0x6064:00', bits: 32, type: DINT, use: profile}
+      - {object: '0x60FD:00', bits: 32, type: UDINT, pin: digital-inputs, hal-type: uint}
+  dc:
+    assign-activate: '0x0300'
+    sync0-cycles: 1
+    sync0-shift-ns: 0
+  settings:
+  - {object: '0x2000:00', name: Peak Current, type: UINT, value: 2232}
+  - {object: '0x2003:00', name: Idle Current Percentage, type: UINT, value: 100}
+  - {object: '0x200D:00', name: Invert motor direction, type: UINT, value: 1}
+  - {object: '0x2011:00', name: Control mode, type: UINT, value: 0}
+  - {object: '0x2009:00', name: Filter Time, type: UINT, value: 2000}
+- position: 3
+  name: E7000
+  device: MetalMusings EaserCAT 7000
+  identity: {vendor: '0xD0BED1D0', product: '0x00007000', revision: '0x00000002'}
+  profile: mdp
+  configure-pdos: true
+  process-data:
+    outputs:
+    - pdo: '0x1600'
+      sm: 2
+      entries:
+      - {object: '0x7000:00', bits: 8, type: USINT, split: [out-1, out-2, activate-relay, out-4]}
+    - pdo: '0x1601'
+      sm: 2
+      entries:
+      - {object: '0x7001:01', bits: 32, type: REAL, pin: in-unit1.voltage-scale, hal-type: real}
+      - {object: '0x7001:02', bits: 32, type: REAL, pin: in-unit1.voltage-offset, hal-type: real}
+      - {object: '0x7001:03', bits: 32, type: REAL, pin: in-unit1.low-pass-filter-threshold-voltage, hal-type: real}
+      - {object: '0x7001:04', bits: 8, type: USINT, split: [in-unit1.enable-ohmic-sensing]}
+      - {object: '0x7001:05', bits: 32, type: REAL, pin: in-unit1.ohmic-sensing-voltage-limit, hal-type: real}
+      - {object: '0x7001:06', bits: 32, type: REAL, pin: in-unit1.ohmic-sensing-voltage-drop, hal-type: real}
+    - pdo: '0x1602'
+      sm: 2
+      entries:
+      - {object: '0x7002:01', bits: 32, type: REAL, pin: in-unit2.voltage-scale, hal-type: real}
+      - {object: '0x7002:02', bits: 32, type: REAL, pin: in-unit2.voltage-offset, hal-type: real}
+      - {object: '0x7002:03', bits: 32, type: REAL, pin: in-unit2.low-pass-filter-threshold-voltage, hal-type: real}
+      - {object: '0x7002:04', bits: 8, type: USINT, split: [in-unit2.enable-ohmic-sensing]}
+      - {object: '0x7002:05', bits: 32, type: REAL, pin: in-unit2.ohmic-sensing-voltage-limit, hal-type: real}
+      - {object: '0x7002:06', bits: 32, type: REAL, pin: in-unit2.ohmic-sensing-voltage-drop, hal-type: real}
+    inputs:
+    - pdo: '0x1A00'
+      sm: 3
+      entries:
+      - {object: '0x6000:00', bits: 32, type: DINT, split: [in-1, in-2, in-3, in-4, in-5, in-6, in-7,
+          in-8, in-9, in-10, in-11, in-12]}
+    - pdo: '0x1A01'
+      sm: 3
+      entries:
+      - {object: '0x6001:01', bits: 32, type: DINT, pin: out-unit1.raw-data, hal-type: sint}
+      - {object: '0x6001:02', bits: 32, type: REAL, pin: out-unit1.calculated-voltage, hal-type: real}
+      - {object: '0x6001:03', bits: 32, type: UDINT, pin: out-unit1.status, hal-type: uint}
+      - {object: '0x6001:04', bits: 32, type: REAL, pin: out-unit1.lowpass-filtered-voltage, hal-type: real}
+      - {object: '0x6001:05', bits: 8, type: USINT, split: [out-unit1.ohmic-sensing-sensed]}
+    - pdo: '0x1A02'
+      sm: 3
+      entries:
+      - {object: '0x6002:01', bits: 32, type: DINT, pin: out-unit2.raw-data, hal-type: sint}
+      - {object: '0x6002:02', bits: 32, type: REAL, pin: out-unit2.calculated-voltage, hal-type: real}
+      - {object: '0x6002:03', bits: 32, type: UDINT, pin: out-unit2.status, hal-type: uint}
+      - {object: '0x6002:04', bits: 32, type: REAL, pin: out-unit2.lowpass-filtered-voltage, hal-type: real}
+      - {object: '0x6002:05', bits: 8, type: USINT, split: [out-unit2.ohmic-sensing-sensed]}
+  settings:
+  - {object: '0x2000:01', name: 'Settings_Unit1: I2C_devicetype', type: USINT, value: 2}
+  - {object: '0x2000:02', name: 'Settings_Unit1: I2C_address', type: USINT, value: 72}
+  - {object: '0x2000:03', name: 'Settings_Unit1: LowpassFilterPoleFrequency', type: UDINT, value: 10}
+  - {object: '0x2000:04', name: 'Settings_Unit1: OhmicSensingSetupTime', type: UINT, value: 100}
+  - {object: '0x2000:05', name: 'Settings_Unit1: OhmicSensingPulseLength', type: UINT, value: 5}
+  - {object: '0x2001:01', name: 'Settings_Unit2: I2C_devicetype', type: USINT, value: 2}
+  - {object: '0x2001:02', name: 'Settings_Unit2: I2C_address', type: USINT, value: 73}
+  - {object: '0x2001:03', name: 'Settings_Unit2: LowpassFilterPoleFrequency', type: UDINT, value: 10}
+  - {object: '0x2001:04', name: 'Settings_Unit2: OhmicSensingSetupTime', type: UINT, value: 50}
+  - {object: '0x2001:05', name: 'Settings_Unit2: OhmicSensingPulseLength', type: UINT, value: 5}
+linuxcnc:
+  joints:
+  - joint: 0
+    slave: X-drive
+    scale: 100.0
+    homing: homecomp
+  - {joint: 1, slave: Y-drive, scale: 66.666666}
+  - {joint: 2, slave: Z-drive, scale: 212.206591}
+  old-pins:
+  - old: lcec.0.E7000.ActivateRelay
+    new: E7000.activate-relay
+  - old: lcec.0.E7000.EnableOhmicSensing-2
+    new: E7000.in-unit2.enable-ohmic-sensing
+  - old: lcec.0.E7000.LowPassFilterThresholdVoltage-1
+    new: E7000.in-unit1.low-pass-filter-threshold-voltage
+  - old: lcec.0.E7000.LowPassFilteredVoltage-1
+    new: E7000.out-unit1.lowpass-filtered-voltage
+  - old: lcec.0.E7000.OhmicSensingSensed-2
+    new: E7000.out-unit2.ohmic-sensing-sensed
+  - old: lcec.0.E7000.OhmicSensingVoltageDrop-1
+    new: E7000.in-unit1.ohmic-sensing-voltage-drop
+  - old: lcec.0.E7000.OhmicSensingVoltageDrop-2
+    new: E7000.in-unit2.ohmic-sensing-voltage-drop
+  - old: lcec.0.E7000.OhmicSensingVoltageLimit-1
+    new: E7000.in-unit1.ohmic-sensing-voltage-limit
+  - old: lcec.0.E7000.OhmicSensingVoltageLimit-2
+    new: E7000.in-unit2.ohmic-sensing-voltage-limit
+  - old: lcec.0.E7000.calculatedVoltage-1
+    new: E7000.out-unit1.calculated-voltage
+  - old: lcec.0.E7000.calculatedVoltage-2
+    new: E7000.out-unit2.calculated-voltage
+  - old: lcec.0.E7000.in-1
+    new: E7000.in-1
+  - old: lcec.0.E7000.in-2
+    new: E7000.in-2
+  - old: lcec.0.E7000.in-3
+    new: E7000.in-3
+  - old: lcec.0.E7000.in-4
+    new: E7000.in-4
+  - old: lcec.0.E7000.in-5
+    new: E7000.in-5
+  - old: lcec.0.E7000.in-7
+    new: E7000.in-7
+  - old: lcec.0.E7000.out-1
+    new: E7000.out-1
+  - old: lcec.0.E7000.out-2
+    new: E7000.out-2
+  - old: lcec.0.E7000.out-4
+    new: E7000.out-4
+  - old: lcec.0.E7000.rawData-1
+    new: E7000.out-unit1.raw-data
+  - old: lcec.0.E7000.rawData-2
+    new: E7000.out-unit2.raw-data
+  - old: lcec.0.E7000.status-2
+    new: E7000.out-unit2.status
+  - old: lcec.0.E7000.voltageOffset-1
+    new: E7000.in-unit1.voltage-offset
+  - old: lcec.0.E7000.voltageOffset-2
+    new: E7000.in-unit2.voltage-offset
+  - old: lcec.0.E7000.voltageScale-1
+    new: E7000.in-unit1.voltage-scale
+  - old: lcec.0.E7000.voltageScale-2
+    new: E7000.in-unit2.voltage-scale

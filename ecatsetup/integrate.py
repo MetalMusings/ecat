@@ -47,7 +47,7 @@ import re
 import shutil
 from dataclasses import dataclass, field
 
-from . import config, lcnc_env
+from . import config, iniconfig, lcnc_env
 
 LOAD_FILE = "ecatsetup-load.hal"
 MAIN_FILE = "ecatsetup.hal"
@@ -170,12 +170,31 @@ def read_ini(path):
 
 def ini_config(ini):
     """The configuration file the INI file names ([ETHERCAT]CONFIG, beside
-    the INI file), or None when it names none or the INI cannot be read."""
+    the INI file), the INI file itself when its [ETHERCAT] holds the
+    configuration (branch ini-config), or None when it names none or the INI
+    cannot be read."""
+    if ini_holds_config(ini):
+        return os.path.abspath(ini)
     try:
         name = ini_get(read_ini(ini), "ETHERCAT", "CONFIG")
     except OSError:
         return None
     return os.path.join(os.path.dirname(os.path.abspath(ini)), name) if name else None
+
+
+def ini_holds_config(ini):
+    """Whether the INI file's [ETHERCAT] section is the configuration itself."""
+    try:
+        with open(ini) as f:
+            return iniconfig.has_config(f.read())
+    except (OSError, iniconfig.IniConfigError, UnicodeDecodeError):
+        return False
+
+
+def in_ini(ini_path, yaml_name):
+    """Whether the configuration is written into the INI file's [ETHERCAT]
+    (its name is the INI file's) instead of a file of its own."""
+    return iniconfig.is_ini(yaml_name)
 
 
 def ini_get(entries, section, key, default=None):
@@ -353,7 +372,7 @@ def basic_sim_file(ini_path):
     return path if os.path.exists(path) else None
 
 
-def ini_texts(ini_path, yaml_name, replace=None, homemod=None, names=None, scales=None):
+def ini_texts(ini_path, yaml_name, replace=None, homemod=None, names=None, scales=None, cfg=None):
     """{file: new text} of the INI file and the files it includes, with
     [ETHERCAT]CONFIG and the two HALFILEs; replace: {HALFILE value: new
     value} (a file copied into the folder). The HALFILEs go into the first
@@ -362,7 +381,9 @@ def ini_texts(ini_path, yaml_name, replace=None, homemod=None, names=None, scale
     homemod: [EMCMOT]HOMEMOD is set to it; without it a HOMEMOD of
     cia402_homecomp (which only ecatsetup puts there) is taken out. names:
     target_names()'s, the HAL files ecat's own are written under. scales:
-    {joint: scale}, written as [JOINT_n]SCALE (ecatsetup.hal reads them)."""
+    {joint: scale}, written as [JOINT_n]SCALE (ecatsetup.hal reads them).
+    cfg: with yaml_name the INI file's own name, the configuration written
+    into its [ETHERCAT] section instead of CONFIG (branch ini-config)."""
     nl = "\n"
     names = names or target_names(ini_path)
     d = os.path.dirname(os.path.abspath(ini_path))
@@ -422,6 +443,25 @@ def ini_texts(ini_path, yaml_name, replace=None, homemod=None, names=None, scale
 
     # [ETHERCAT]CONFIG, in the first [ETHERCAT], or a new one before [HAL]
     eth = in_first("ETHERCAT")
+    if in_ini(ini_path, yaml_name):
+        # the configuration itself in [ETHERCAT] (iniconfig.section_text, below)
+        eth = []
+    else:
+        _set_config(tagged, eth, yaml_name, in_first, hal_file, key_of)
+
+    if scales:
+        tagged = _set_scales(tagged, scales, ini_path)
+
+    out = {}
+    for f, line in tagged:
+        out[f] = out.get(f, "") + line
+    if in_ini(ini_path, yaml_name) and cfg is not None:
+        out[ini_path] = iniconfig.section_text(out.get(ini_path, ""), without_scales(cfg))
+    return out
+
+
+def _set_config(tagged, eth, yaml_name, in_first, hal_file, key_of):
+    nl = "\n"
     cfg_line = "CONFIG = %s%s" % (yaml_name, nl)
     keys = [i for i in eth if key_of(tagged[i][1]) == "CONFIG"]
     if keys:
@@ -431,14 +471,6 @@ def ini_texts(ini_path, yaml_name, replace=None, homemod=None, names=None, scale
     else:
         at = in_first("HAL")[0]
         tagged[at:at] = [[hal_file, "[ETHERCAT]" + nl], [hal_file, cfg_line], [hal_file, nl]]
-
-    if scales:
-        tagged = _set_scales(tagged, scales, ini_path)
-
-    out = {}
-    for f, line in tagged:
-        out[f] = out.get(f, "") + line
-    return out
 
 
 def ini_text(ini_path, yaml_name, replace=None, homemod=None):
@@ -1055,6 +1087,8 @@ def belongs(ini_path, yaml_path):
     joints' scales live in the INI file ([JOINT_n]SCALE), not in the YAML."""
     if not ini_path or not yaml_path or not os.path.exists(ini_path):
         return False
+    if iniconfig.is_ini(yaml_path):
+        return os.path.abspath(yaml_path) == os.path.abspath(ini_path)
     cfg_path = ini_config(ini_path)
     return bool(cfg_path) and os.path.abspath(cfg_path) == os.path.abspath(yaml_path)
 
@@ -1422,6 +1456,10 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
     d = os.path.dirname(os.path.abspath(ini_path))
     if not os.path.exists(ini_path):
         p.errors.append("%s does not exist" % ini_path)
+        return p
+    if in_ini(ini_path, yaml_name) and yaml_name != os.path.basename(ini_path):
+        p.errors.append("the configuration goes into the INI file's [ETHERCAT], not into %s"
+                        % yaml_name)
         return p
     if ini_path.endswith(EXPANDED):
         src = expanded_source(ini_path)
@@ -1860,6 +1898,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
             for pin in pins:
                 before[pin] = name
     ctx = Context()
+    ctx.in_ini = in_ini(ini_path, yaml_name)
     ctx.letters = {j: letter for j, letter, _ in ini_joints(ini_path)}
     ctx.before = before
     ctx.used = set(old_sig)
@@ -1964,11 +2003,13 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None):
                 if int(m.group(1)) in scales and not (len(t) == 3 and t[0] == "setp" and t[1] in scale_pins):
                     p.notes.append("%s line %d reads [JOINT_%s]SCALE, which is the drive's scale "
                                    "now (counts per unit)" % (os.path.basename(path), no, m.group(1)))
-    for path, new_ini in ini_texts(ini_path, yaml_name, ini_replace, homemod, names, scales).items():
+    for path, new_ini in ini_texts(ini_path, yaml_name, ini_replace, homemod, names, scales,
+                                   cfg).items():
         old_ini = read_text(path)
         if new_ini != old_ini:
-            what = "[ETHERCAT]CONFIG, the HAL files and the joints' SCALE" if scales \
-                else "[ETHERCAT]CONFIG and the HAL files"
+            first = "[ETHERCAT] (the bus)" if in_ini(ini_path, yaml_name) else "[ETHERCAT]CONFIG"
+            what = "%s, the HAL files and the joints' SCALE" % first if scales \
+                else "%s and the HAL files" % first
             p.changes.append(FileChange(path, "change", old_ini, new_ini,
                                         what if path == ini_path
                                         else "%s (#INCLUDEd by %s)" % (what, os.path.basename(ini_path))))
@@ -2023,6 +2064,7 @@ class Context:
         self.user_loaded = set() # components the user's files load
         self.ini_entries = None  # the INI file's entries; None: there is no INI file
         self.more = None         # callable(driven, io_signals) -> lines after the I/O
+        self.in_ini = False      # the configuration is the INI file's [ETHERCAT] (branch ini-config)
 
 
 def ecat_hal(cfg, ctx, p):
@@ -2249,7 +2291,8 @@ def ecat_hal(cfg, ctx, p):
         load += "\n# linuxcnc.check-hal-at-start: the HAL files against the configuration, before\n" \
             "# anything is loaded (ecatsetup --check-hal reads INI_FILE_NAME)\n" \
             "loadusr -w ecatsetup --check-hal\n"
-    load += "loadrt ecat config=[ETHERCAT]CONFIG\n"
+    load += "loadrt ecat config=%s\n" % (
+        "$(INI_FILE_NAME)" if getattr(ctx, "in_ini", False) else "[ETHERCAT]CONFIG")
     if first:
         load += "\n# Values from the configuration, set here before the machine's HAL files: a\n" \
             "# line there that sets one of them comes later and applies.\n" + "\n".join(first).rstrip() + "\n"
@@ -2346,9 +2389,8 @@ def broken_lines(p, ini_path, ini_e, cfg, hal_files, hits, text_of):
     have = halpins.pins(cfg)
     prefixes = set(own_prefixes(cfg)) | {"ecat."}
     renamed = {}             # old prefix -> new, by the slave's position on the bus
-    old_path = ini_get(ini_e, "ETHERCAT", "CONFIG")
+    old_path = ini_config(ini_path)
     if old_path:
-        old_path = os.path.join(os.path.dirname(os.path.abspath(ini_path)), old_path)
         try:
             old = config.load(old_path)
         except Exception:       # a file that does not read: only this configuration's names

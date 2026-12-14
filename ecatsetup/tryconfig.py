@@ -14,7 +14,7 @@ import copy
 import os
 from dataclasses import dataclass, field
 
-from . import config, integrate
+from . import config, iniconfig, integrate
 
 NAME = "ecat-try"
 MACHINE_HAL = "machine.hal"
@@ -146,8 +146,10 @@ def ini_text(cfg, letters, guessed, simulated, period_ns=PERIOD_NS, yaml_name="e
         "CYCLE_TIME = 0.100",
         "TOOL_TABLE = %s" % TOOL_TABLE,
         "",
-        "[ETHERCAT]",
-        "CONFIG = %s" % yaml_name,
+        "[ETHERCAT]"] + (
+        # the configuration itself (branch ini-config), or the file it is in
+        iniconfig.lines(integrate.without_scales(cfg)) if iniconfig.is_ini(yaml_name)
+        else ["CONFIG = %s" % yaml_name]) + [
         "",
         "[HAL]",
         "HALFILE = %s" % integrate.LOAD_FILE,
@@ -295,10 +297,12 @@ def machine_hal(letters, simulated):
     return "\n".join(out)
 
 
-def make(cfg, directory=None, period_ns=PERIOD_NS, yaml_name="ethercat.yaml"):
+def make(cfg, directory=None, period_ns=PERIOD_NS, yaml_name=None):
     """The plan of a configuration to try the bus in, in directory (default:
     the first free ~/linuxcnc/configs/ecat-try[-n]). Nothing is written."""
     directory = directory or free_folder()
+    # the configuration in the INI file's [ETHERCAT] (branch ini-config)
+    yaml_name = yaml_name or NAME + ".ini"
     p = TryPlan(directory=directory, cfg={})
     if cfg is None:
         p.errors.append("there is no configuration: read the bus first")
@@ -337,7 +341,7 @@ def make(cfg, directory=None, period_ns=PERIOD_NS, yaml_name="ethercat.yaml"):
     return p
 
 
-def write(p, yaml_name="ethercat.yaml"):
+def write(p, yaml_name=None):
     """Write the plan: the template's files into the new folder, then the
     configuration and ecat's HAL files as Write into LinuxCNC writes them.
     Returns (INI file, [files written]). Raises ValueError on an error."""
@@ -351,12 +355,14 @@ def write(p, yaml_name="ethercat.yaml"):
             f.write(text)
         written.append(path)
     ini = os.path.join(p.directory, NAME + ".ini")
+    yaml_name = yaml_name or NAME + ".ini"
     plan = integrate.plan(ini, p.cfg, yaml_name)
     if plan.errors:
         raise ValueError("\n".join(plan.errors))
-    yaml_path = os.path.join(p.directory, yaml_name)
-    config.write(integrate.without_scales(p.cfg), yaml_path)
-    written.append(yaml_path)
+    if not iniconfig.is_ini(yaml_name):
+        yaml_path = os.path.join(p.directory, yaml_name)
+        config.write(integrate.without_scales(p.cfg), yaml_path)
+        written.append(yaml_path)
     # the template has what Write puts into the INI file: the plan writes only
     # ecat's two HAL files, and nothing is kept as .bak in the new folder
     written += [x for x in integrate.apply(plan) if x not in written]

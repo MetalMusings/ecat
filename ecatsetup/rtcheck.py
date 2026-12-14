@@ -378,7 +378,9 @@ def hal_loads(ini):
             continue
         for _, _, tok in integrate.statements(text):
             if tok[0] == "loadrt" and len(tok) > 1:
-                out.append([re.sub(r"\[(\w+)\](\w+)", ini_ref, t) for t in tok])
+                # and $(INI_FILE_NAME) as LinuxCNC sets it (config=$(INI_FILE_NAME), branch ini-config)
+                out.append([re.sub(r"\[(\w+)\](\w+)", ini_ref, t).replace(
+                    "$(INI_FILE_NAME)", os.path.abspath(ini)) for t in tok])
     return out, bool(files)
 
 
@@ -431,9 +433,8 @@ def io_nics(ini, roots):
         if tok[1] == "ecat":
             path = os.path.join(d, args.get("config", "ethercat.yaml"))
             try:
-                import yaml
-                with open(path) as f:
-                    iface = ((yaml.safe_load(f) or {}).get("master") or {}).get("interface")
+                from . import config
+                iface = ((config.load(path) or {}).get("master") or {}).get("interface")
                 if iface:
                     out.append(iface)
             except (OSError, ValueError, AttributeError, ImportError):

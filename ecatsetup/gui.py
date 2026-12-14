@@ -45,7 +45,7 @@ from PyQt5.QtWidgets import (QLayout,
     QProxyStyle, QSizePolicy, QSpinBox, QStackedWidget, QStyle, QStyledItemDelegate, QTabBar, QTableWidget,
     QTableWidgetItem, QToolButton, QVBoxLayout, QWidget, QCompleter, QShortcut)
 
-from . import (busowner, config, dcinfo, externaltune, helpdocs, diagnose, drivetest, esi, events, explain, fromlcec, guidance, halcheck, halpins, pdoedit, pdoreq,
+from . import (busowner, config, dcinfo, externaltune, helpdocs, diagnose, drivetest, esi, events, explain, fromlcec, guidance, halcheck, halpins, iniconfig, pdoedit, pdoreq,
                homing,
                integrate, lcnc_env, lcncstart, livehal, masterlog, masterstart, measured,
                netif, pindocs, propose, quirks, response, sdowatch, settings, switches, symptoms, tasks, testmode, tool, tryconfig,
@@ -1568,7 +1568,8 @@ class MasterView(QWidget):
 def write_summary(yaml_name, plan):
     """What the question before writing lists: each file with what is done
     to it, then the plan's notes (a .tcl file turned into .hal, ...)."""
-    lines = ["%s: the bus" % yaml_name]
+    # in the INI file's [ETHERCAT] (branch ini-config): the INI file's line says so
+    lines = [] if iniconfig.is_ini(yaml_name) else ["%s: the bus" % yaml_name]
     lines += ["%s: %s" % (c.name, c.what) if c.what else c.name for c in plan.changes]
     if plan.notes:
         lines += [""] + ["- " + n for n in plan.notes]
@@ -9549,7 +9550,9 @@ class HalPage(QWidget):
             "for hardware is commented out (the simulation's lines, lcec's); their other lines "
             "stay and apply before the window's. Every changed file is kept as .bak." % d)
         dest = os.path.join(d, self.yaml_name())
-        rows = [("change" if os.path.exists(dest) else "new", self.yaml_name(), "the bus")]
+        # in the INI file's [ETHERCAT] (branch ini-config), the INI file's row says so
+        rows = [] if integrate.in_ini(ini, self.yaml_name()) else \
+            [("change" if os.path.exists(dest) else "new", self.yaml_name(), "the bus")]
         rows += [(c.kind, c.name, c.what) for c in p.changes]
         for kind, name, what in rows:
             r = QWidget()
@@ -9692,8 +9695,13 @@ class HalPage(QWidget):
             return
         try:
             # the plan writes the INI file, with the joints' scales
-            s.save(dest, write_ini=False, beside=True)
-            written = integrate.apply(self.plan, overwrite_edited=True)
+            if integrate.in_ini(ini, self.yaml_name()):
+                # and the configuration in its [ETHERCAT] (branch ini-config)
+                written = integrate.apply(self.plan, overwrite_edited=True)
+                s.written_by_plan(dest)
+            else:
+                s.save(dest, write_ini=False, beside=True)
+                written = integrate.apply(self.plan, overwrite_edited=True)
         except (OSError, ValueError) as e:
             QMessageBox.warning(self, TITLE, "Not all was written:\n%s" % e)
             s.stamp()
@@ -12795,7 +12803,7 @@ class MainWindow(QMainWindow):
             return
         if not self.ask_save():
             return
-        p = tryconfig.make(s.cfg, yaml_name=self.hal_page.yaml_name())
+        p = tryconfig.make(s.cfg)
         if p.errors:
             QMessageBox.warning(self, TITLE, "No configuration to try can be made:\n\n%s"
                                 % "\n".join("- " + e for e in p.errors))
@@ -12816,11 +12824,12 @@ class MainWindow(QMainWindow):
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             return
         try:
-            ini, written = tryconfig.write(p, self.hal_page.yaml_name())
+            ini, written = tryconfig.write(p)
         except (OSError, ValueError) as e:
             QMessageBox.warning(self, TITLE, "Not all was written:\n%s" % e)
             return
-        if self.load(os.path.join(p.directory, self.hal_page.yaml_name())):
+        # the configuration is the INI file's [ETHERCAT] (branch ini-config)
+        if self.load(ini):
             self.set_ini(ini)
         self.status("Made %s: start it with  linuxcnc %s" % (p.directory, ini))
         QMessageBox.information(
@@ -13006,8 +13015,11 @@ class MainWindow(QMainWindow):
         name = self.hal_page.yaml_name()
         try:
             p = integrate.plan(ini, s.cfg, name, s.drive_max_counts())
-            with open(os.path.join(os.path.dirname(os.path.abspath(ini)), name)) as f:
-                same = f.read() == s.dumps()
+            if integrate.in_ini(ini, name):
+                same = True     # in the INI file's [ETHERCAT]: the plan's INI change says it
+            else:
+                with open(os.path.join(os.path.dirname(os.path.abspath(ini)), name)) as f:
+                    same = f.read() == s.dumps()
         except OSError:
             p, same = None, False
         if p is not None and p.errors:

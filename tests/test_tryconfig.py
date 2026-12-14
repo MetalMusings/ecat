@@ -62,11 +62,11 @@ class TestMake(Dir):
         self.assertEqual(p.guessed, [0, 1, 2])
         self.assertEqual(p.simulated, [])
         self.assertEqual(sorted(os.listdir(self.dir)), sorted(
-            ["ecat-try.ini", "machine.hal", "tool.tbl", "ethercat.yaml",
+            ["ecat-try.ini", "machine.hal", "tool.tbl",
              integrate.LOAD_FILE, integrate.MAIN_FILE]))     # no .bak in a new folder
         text = self.read("ecat-try.ini")
         for line in ("DISPLAY = axis", "COORDINATES = X Y Z", "KINEMATICS = trivkins coordinates=XYZ",
-                     "JOINTS = 3", "CONFIG = ethercat.yaml", "SERVO_PERIOD = 1000000",
+                     "JOINTS = 3", "SERVO_PERIOD = 1000000",
                      "HOME_SEARCH_VEL = 0", "THE E-STOP IS ONLY IN THE PROGRAM"):
             self.assertIn(line, text)
         # the scale under the note that it is a guess: 100 counts per unit, whatever the drive
@@ -75,6 +75,11 @@ class TestMake(Dir):
         self.assertIn("[ECATSETUP]", text)
         self.assertIn("JOINT_2 = d2 guessed 100.0 guessed", text)
         # ecat's files first and last, the machine's in between
+        # the bus is the INI file's [ETHERCAT] (branch ini-config), no file of its own
+        self.assertIn("\n[ETHERCAT]\n", text)
+        self.assertIn("\nSLAVE = 10 d0 ", text)
+        self.assertNotIn("\nCONFIG =", text)
+        self.assertIn("loadrt ecat config=$(INI_FILE_NAME)", self.read(integrate.LOAD_FILE))
         hal = [l for l in text.splitlines() if l.startswith("HALFILE")]
         self.assertEqual(hal, ["HALFILE = " + integrate.LOAD_FILE, "HALFILE = machine.hal",
                                "HALFILE = " + integrate.MAIN_FILE])
@@ -83,9 +88,9 @@ class TestMake(Dir):
             self.assertIn("joint.%d.motor-pos-cmd => d%d.pos-cmd" % (n, n), main)
         self.assertNotIn("motor-pos-fb", self.read("machine.hal"))
         # the scales are the INI file's, not the configuration's
-        self.assertEqual(config.load(os.path.join(self.dir, "ethercat.yaml"))["linuxcnc"]["joints"],
+        self.assertEqual(config.load(os.path.join(self.dir, "ecat-try.ini"))["linuxcnc"]["joints"],
                          [{"joint": n, "slave": "d%d" % n} for n in range(3)])
-        self.assertEqual(halcheck.check(ini, config.load(os.path.join(self.dir, "ethercat.yaml"))), [])
+        self.assertEqual(halcheck.check(ini, config.load(os.path.join(self.dir, "ecat-try.ini"))), [])
 
     def test_a_rotary_axis_guessed_the_same(self):
         p, _, _ = self.made(drives(4))
@@ -100,7 +105,7 @@ class TestMake(Dir):
         self.assertEqual((p.letters, p.simulated), ("X", [0]))
         self.assertTrue(any("no drive runs in CSP" in n for n in p.notes))
         self.assertIn("net j0-sim joint.0.motor-pos-cmd => joint.0.motor-pos-fb", self.read("machine.hal"))
-        self.assertEqual(halcheck.check(ini, config.load(os.path.join(self.dir, "ethercat.yaml"))), [])
+        self.assertEqual(halcheck.check(ini, config.load(os.path.join(self.dir, "ecat-try.ini"))), [])
 
     def test_the_joints_it_has_are_kept_and_the_rest_of_linuxcnc_left_out(self):
         c = drives(2)
@@ -144,7 +149,7 @@ class TestMake(Dir):
         only ecat's own files and the scales change, nothing is commented."""
         _, ini, _ = self.made(drives(2))
         machine = self.read("machine.hal")
-        c = config.load(os.path.join(self.dir, "ethercat.yaml"))
+        c = config.load(os.path.join(self.dir, "ecat-try.ini"))
         integrate.fill_scales(ini, c)
         integrate.set_joint(c, 0, "d1", -2000.0)
         integrate.set_joint(c, 1, "d0", 2000.0)
@@ -179,8 +184,9 @@ class TestCommandLine(Dir):
         self.assertEqual(code, 0, out)
         self.assertIn("X: d0, scale guessed", out)
         self.assertIn("e-stop is only in the program", out)
-        self.assertIn("CONFIG = bus.yaml", self.read("ecat-try.ini"))
-        self.assertTrue(os.path.exists(os.path.join(self.dir, "bus.yaml")))
+        # the bus in the INI file (branch ini-config)
+        self.assertIn("SLAVE = 10 d0", self.read("ecat-try.ini"))
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "bus.yaml")))
         code, out = self.run_cli("--try-config", src, self.dir, "--yes")
         self.assertEqual(code, 1)
         self.assertIn("not empty", out)
@@ -205,7 +211,7 @@ class TestWindow(Dir):
             w.go("tryconfig")
         self.assertIn("e-stop is only in the program", ask.call_args[0][2])
         self.assertEqual(s.ini_path, os.path.join(self.dir, "ecat-try.ini"))
-        self.assertEqual(s.path, os.path.join(self.dir, "ethercat.yaml"))
+        self.assertEqual(s.path, os.path.join(self.dir, "ecat-try.ini"))
         self.assertEqual({j["joint"]: j["scale"] for j in integrate.joints(s.cfg)}, {0: 100.0, 1: 100.0})
         # nothing left to write: the files are as the window would write them
         self.assertIsNone(w.linuxcnc_stale())
@@ -218,7 +224,7 @@ class TestJointStatus(Dir):
     def test_guessed_then_changed(self):
         _, ini, _ = self.made(drives(2))
         self.assertTrue(tryconfig.is_try(ini))
-        c = config.load(os.path.join(self.dir, "ethercat.yaml"))
+        c = config.load(os.path.join(self.dir, "ecat-try.ini"))
         integrate.fill_scales(ini, c)
         st = lambda j: tryconfig.joint_status(ini, c, j)
         self.assertEqual(st(0), "drive guessed (bus order) · scale guessed")
@@ -239,7 +245,7 @@ class TestJointStatus(Dir):
         integrate.set_joint(c, 0, "d1", 400.0)
         integrate.set_joint(c, 2, "d0", 1.0)
         _, ini, _ = self.made(c)
-        c = config.load(os.path.join(self.dir, "ethercat.yaml"))
+        c = config.load(os.path.join(self.dir, "ecat-try.ini"))
         integrate.fill_scales(ini, c)
         self.assertEqual(tryconfig.joint_status(ini, c, 0), "drive as it was · scale as it was")
         self.assertEqual(tryconfig.joint_status(ini, c, 2), "drive as it was · scale guessed")
@@ -314,7 +320,7 @@ class TestWindowBackAndForth(Dir):
         s = session.Session()
         w = gui.MainWindow(s)
         self.addCleanup(lambda: (s.__setattr__("saved", s.cfg), w.lcnc_timer.stop(), w.close()))
-        w.load(os.path.join(self.dir, "ethercat.yaml"))
+        w.load(os.path.join(self.dir, "ecat-try.ini"))
         w.set_ini(ini)
         return w, ini, lcncstart
 

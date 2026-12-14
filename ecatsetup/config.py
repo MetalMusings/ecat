@@ -803,6 +803,11 @@ def write(cfg, path):
     errors = check(cfg)
     if errors:
         raise ValueError("not written, the configuration has errors:\n  " + "\n  ".join(errors))
+    from . import iniconfig
+    if iniconfig.is_ini(path):
+        # the INI file's [ETHERCAT] section (branch ini-config)
+        iniconfig.write(cfg, path, without_check=True)
+        return
     with open(path, "w") as f:
         f.write(dumps(cfg))
 
@@ -819,6 +824,10 @@ def canonical_hal_types(cfg):
 
 
 def load(path):
+    from . import iniconfig
+    if iniconfig.is_ini(path):
+        # the INI file's [ETHERCAT] section (branch ini-config)
+        return canonical_hal_types(iniconfig.load(path))
     with open(path) as f:
         return canonical_hal_types(yaml.safe_load(f))
 

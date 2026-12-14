@@ -27,6 +27,7 @@
 #include "devices/ecat_serial.h"
 #include "lcec.h"
 #include "ecat_sdoparam.h"
+#include "ecat_iniconfig.h"
 
 #define ECAT_FORMAT_VERSION 1
 
@@ -1553,6 +1554,31 @@ uint32_t ecat_sync1_cycle(uint32_t n, uint32_t sync0_ns, int32_t shift_ns) {
   return (uint32_t)((int64_t)(n - 1) * sync0_ns + shift_ns);
 }
 
+/// Whether the file is an INI file (its configuration in [ETHERCAT]).
+static int is_ini(const char *path) {
+  size_t n = strlen(path);
+  return n > 4 && (!strcmp(path + n - 4, ".ini") || !strcmp(path + n - 4, ".INI"));
+}
+
+static char *read_all(FILE *f) {
+  size_t len = 0, cap = 0, got;
+  char *data = NULL;
+  do {
+    if (len + 4096 + 1 > cap) {
+      cap = cap ? cap * 2 : 8192;
+      if ((data = realloc(data, cap)) == NULL) return NULL;
+    }
+    got = fread(data + len, 1, cap - len - 1, f);
+    len += got;
+  } while (got > 0);
+  if (ferror(f)) {
+    free(data);
+    return NULL;
+  }
+  data[len] = 0;
+  return data;
+}
+
 char *ecat_config_load(const char *path, size_t *length) {
   FILE *f;
   yaml_parser_t parser;
@@ -1562,6 +1588,8 @@ char *ecat_config_load(const char *path, size_t *length) {
   buf_t b = {NULL, 0, 0};
   LCEC_CONF_MASTER_T *mc;
   int i;
+  char *ini_text, *yaml_text = NULL;
+  int *where = NULL, nwhere = 0;
 
   if (path == NULL || !path[0]) {
     rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "no configuration file: loadrt ecat config=ethercat.yaml\n");
@@ -1571,17 +1599,51 @@ char *ecat_config_load(const char *path, size_t *length) {
     rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "cannot open %s: %s\n", path, strerror(errno));
     return NULL;
   }
-  yaml_parser_initialize(&parser);
-  yaml_parser_set_input_file(&parser, f);
-  if (!yaml_parser_load(&parser, &doc)) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s line %lu: %s\n", path, (unsigned long)parser.problem_mark.line + 1,
-        parser.problem ? parser.problem : "YAML error");
-    yaml_parser_delete(&parser);
+  if (is_ini(path)) {
+    // the INI file's [ETHERCAT] section, as the YAML text of the same configuration
+    char err[256];
+    if ((ini_text = read_all(f)) == NULL) {
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "cannot read %s\n", path);
+      fclose(f);
+      return NULL;
+    }
     fclose(f);
+    f = NULL;
+    if (!ecat_ini_has_config(ini_text)) {
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: no configuration in [ETHERCAT] (SLAVE = ... lines)\n", path);
+      free(ini_text);
+      return NULL;
+    }
+    yaml_text = ecat_ini_to_yaml(ini_text, &where, &nwhere, err, sizeof(err));
+    free(ini_text);
+    if (yaml_text == NULL) {
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s, [ETHERCAT] %s\n", path, err);
+      return NULL;
+    }
+  }
+  yaml_parser_initialize(&parser);
+  if (yaml_text != NULL) yaml_parser_set_input_string(&parser, (const unsigned char *)yaml_text, strlen(yaml_text));
+  else yaml_parser_set_input_file(&parser, f);
+  if (!yaml_parser_load(&parser, &doc)) {
+    unsigned long line = (unsigned long)parser.problem_mark.line;
+    if (yaml_text != NULL) {
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s, [ETHERCAT] line %d: %s\n", path,
+          nwhere ? where[line < (unsigned long)nwhere ? line : (unsigned long)nwhere - 1] : 0,
+          parser.problem ? parser.problem : "YAML error");
+    } else {
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s line %lu: %s\n", path, line + 1,
+          parser.problem ? parser.problem : "YAML error");
+    }
+    yaml_parser_delete(&parser);
+    if (f != NULL) fclose(f);
+    free(yaml_text);
+    free(where);
     return NULL;
   }
   yaml_parser_delete(&parser);
-  fclose(f);
+  if (f != NULL) fclose(f);
+  free(yaml_text);
+  free(where);
 
   root = yaml_document_get_root_node(&doc);
   if (get_int(&c, root, "ecat", 0) != ECAT_FORMAT_VERSION) {

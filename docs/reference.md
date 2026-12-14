@@ -15,6 +15,7 @@ LinuxCNC](ecatsetup.md#what-the-slaves-give-in-linuxcnc).
 
 - [Loading the component by hand](#loading-the-component-by-hand)
 - [The configuration file](#the-configuration-file)
+- [The configuration in the INI file (experiment)](#the-configuration-in-the-ini-file-experiment)
 - [The profiles in the file](#the-profiles-in-the-file)
 - [Command line](#command-line)
 - [Device files](#device-files)
@@ -457,6 +458,92 @@ the HAL parameter `pos-scale`, set from the joint's `[JOINT_n]SCALE` by the
 `ecatsetup-load.hal` EtherCAT Setup writes; drives that are not joints set it
 in HAL.
 
+## The configuration in the INI file (experiment)
+
+**Experiment** (branch `ini-config`): the format may change. The same
+configuration as `ethercat.yaml`, in the machine's INI file instead, in
+the section `[ETHERCAT]`: one place for it, where LinuxCNC's own settings
+are, and no file beside them. EtherCAT Setup writes it, and a line changed
+by hand applies (the window reads the file again when it changes).
+
+```
+[ETHERCAT]
+FORMAT = 1
+MASTER = interface=enp2s0 transport=xdp-native \
+    dc={ref-clock-sync-cycles: 1000, servo-thread-follows-ref-clock: true, sync0-shift-ns: auto}
+
+# slave 0: ECT60V202(COE)
+SLAVE = 0 drive-0 device=ECT60V202(COE) profile=cia402 cia402={mode: csp} \
+    identity={vendor: '0x00000A88', product: '0x0A880002', revision: '0x00000202'}
+PDO = drive-0 out 0x1600 sm=2
+ENTRY = drive-0 0x1600 0x6040:00 16 UINT use=profile
+ENTRY = drive-0 0x1600 0x607A:00 32 DINT use=profile
+PDO = drive-0 in 0x1A00 sm=3
+ENTRY = drive-0 0x1A00 0x60FD:00 32 UDINT pin=digital-inputs hal-type=uint
+INIT_CMD = drive-0 at=PS object=0x6060:00 from=profile
+SETTING = drive-0 0x2009:00 type=UINT value=6400 name='Command filter'
+
+# in LinuxCNC
+JOINT = 0 drive-0
+```
+
+The component reads it with
+
+```
+loadrt ecat config=$(INI_FILE_NAME)
+```
+
+(`ecatsetup-load.hal` has that line; halcmd puts the INI file's path,
+which LinuxCNC sets, in place of `$(INI_FILE_NAME)`). A `config=` file
+whose name ends in `.ini` is read this way; any other is YAML.
+
+A line is `KIND = ` its fields in order, then `key=value`s. The kinds and
+their fields, which are the YAML file's keys of the same names
+([The configuration file](#the-configuration-file)):
+
+| Kind | Fields | YAML |
+|---|---|---|
+| `FORMAT` | the format, 1 | `ecat` |
+| `MASTER` | (`key=value` only) | `master` |
+| `SLAVE` | position, name | a slave; its other keys as `key=value` |
+| `PDO` | slave, `out` or `in`, PDO | a PDO of `process-data.outputs` / `inputs`; `sm=` |
+| `ENTRY` | slave, PDO, object, bits, type | an entry of that PDO; bits and type may be left out (a gap) |
+| `SETTING` | slave, object | `settings` |
+| `INIT_CMD` | slave | `init-cmds` |
+| `ENCODER` | slave | `encoders` |
+| `SERIAL` | slave | `serial` |
+| `JOINT` | joint, slave | `linuxcnc.joints` |
+| `NET` | signal, then its pins | `linuxcnc.nets` |
+| `PARAM` | pin, value | `linuxcnc.params` |
+| `OLD_PIN` | old, new | `linuxcnc.old-pins` |
+| `LINUXCNC` | (`key=value` only) | the other keys of `linuxcnc` |
+
+- A value is YAML: a number, a word, `'a text with blanks'`, `{a: map}` or
+  `[a, list]`. A field with blanks is quoted the same way.
+- The lines of a slave come after its `SLAVE` line, an `ENTRY` after its
+  `PDO`; otherwise the order is free. Several `MASTER` lines add up.
+- A long line goes on with ` \` at its end, as LinuxCNC's INI files allow
+  (LinuxCNC 2.9 takes at most 255 characters a line; EtherCAT Setup breaks
+  lines at 100). No other backslash: LinuxCNC 2.10 reads it as an escape.
+- Comments (`#`, `;`) are EtherCAT Setup's: writing replaces them. Other
+  keys in `[ETHERCAT]` are kept, but the component refuses them, so that a
+  mistyped kind is not left out without a word.
+- The rules are those of the YAML file: the component and EtherCAT Setup
+  turn the lines into the YAML text of the same configuration and read that
+  (`component/ecat_iniconfig.c`, `ecatsetup/iniconfig.py`). An error names
+  the INI file's line.
+- The joints' scales stay in `[JOINT_n]SCALE`.
+
+Moving a configuration with `ethercat.yaml` into its INI file:
+
+```
+ecatsetup --apply ethercat.yaml --ini machine.ini --into-ini
+```
+
+`CONFIG = ethercat.yaml` is taken out of `[ETHERCAT]` and the file is left
+where it is (not read any more). A configuration to try (*Make a
+configuration to try...*, `--try-config`) is made this way.
+
 ## The profiles in the file
 
 ### cia402
@@ -844,7 +931,10 @@ ecatsetup --gui ethercat.yaml --ini <machine>.ini --esi <ESI folder>
   LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc)); `--net PIN=PIN`
   connects I/O pins, `--take-over-io` reads the connections your HAL
   files already make, `--yes` does not ask, and `--overwrite-edited`
-  replaces files edited by hand. `ecatsetup --help` lists them all.
+  replaces files edited by hand; `--into-ini` (experiment) writes the
+  configuration into the INI file's `[ETHERCAT]` instead of a file of its own
+  ([The configuration in the INI file](#the-configuration-in-the-ini-file-experiment)).
+  `ecatsetup --help` lists them all.
 - `--export-hal FILE DIR` writes the HAL files of a configuration into a
   folder without a LinuxCNC configuration, with `ecatsetup-ini.txt` for
   the INI file ([HAL files without a LinuxCNC

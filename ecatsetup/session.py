@@ -11,7 +11,7 @@ import shutil
 
 import yaml
 
-from . import coe as coe_mod, config, dcinfo, esi, guidance, importxml, integrate, lcecxml, measured, netif, pdoreq, propose, \
+from . import coe as coe_mod, config, dcinfo, esi, guidance, importxml, iniconfig, integrate, lcecxml, measured, netif, pdoreq, propose, \
     quirks, sii as sii_mod, tool, update
 
 
@@ -564,11 +564,19 @@ class Session:
             raise ValueError("not saved, the configuration has errors:\n  " + "\n  ".join(errors))
         if beside is None:
             beside = integrate.belongs(self.ini_path, path)
+        if os.path.exists(path) and iniconfig.is_ini(path):
+            shutil.copyfile(path, path + ".bak")    # the INI file itself, before the scales too
         if beside and write_ini:
             integrate.write_scales(self.ini_path, integrate.scales_of(self.cfg))
-        if os.path.exists(path):
+        if os.path.exists(path) and not iniconfig.is_ini(path):
             shutil.copyfile(path, path + ".bak")
         config.write(integrate.without_scales(self.cfg) if beside else self.cfg, path)
+        self.path, self.saved = path, copy.deepcopy(self.cfg)
+        self.stamp()
+
+    def written_by_plan(self, path):
+        """The plan wrote the configuration (into the INI file's [ETHERCAT],
+        branch ini-config): it is saved there now."""
         self.path, self.saved = path, copy.deepcopy(self.cfg)
         self.stamp()
 

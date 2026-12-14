@@ -9,3 +9,5 @@ __pycache__/
 component/tests/test_*
 !component/tests/test_*.c
 component/tests/serial_sim_port
+component/tests/ini2yaml
+component/tests/config_compare

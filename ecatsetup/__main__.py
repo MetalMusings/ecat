@@ -20,7 +20,7 @@ from dataclasses import asdict
 
 import yaml
 
-from . import config, diagnose, esi, events, importxml, integrate, lcecxml, masterstart, netif, pdoreq, propose, tool, update
+from . import config, diagnose, esi, events, importxml, iniconfig, integrate, lcecxml, masterstart, netif, pdoreq, propose, tool, update
 from . import session
 from .session import compare_bus, ini_value, read_slave, servo_period  # noqa: F401
 
@@ -232,6 +232,9 @@ def main(argv=None):
                     help="write an ecat configuration into the LinuxCNC configuration of --ini: "
                          "the file, ecatsetup-load.hal, ecatsetup.hal and the INI changes, after "
                          "showing them; joints connected to drives in the machine's HAL files are taken over")
+    ap.add_argument("--into-ini", action="store_true",
+                    help="with --apply: the configuration into the INI file's [ETHERCAT] section "
+                         "instead of a file of its own (experiment, branch ini-config)")
     ap.add_argument("--export-hal", nargs=2, metavar=("FILE", "DIR"),
                     help="write ecat's HAL files for an ecat configuration into DIR as they are on "
                          "their own, without a LinuxCNC configuration: ecatsetup-load.hal, "
@@ -383,13 +386,15 @@ def apply_file(args):
     if errors:
         print("The configuration has errors:\n  " + "\n  ".join(errors))
         return 1
-    name = os.path.basename(args.apply)
+    # --into-ini (branch ini-config): the configuration into the INI file's [ETHERCAT]
+    into_ini = args.into_ini or iniconfig.is_ini(args.apply)
+    name = os.path.basename(args.ini if into_ini else args.apply)
     p = integrate.plan(args.ini, cfg, name)
     dest = os.path.join(os.path.dirname(os.path.abspath(args.ini)), name)
     # beside the INI file the joints' scales are in it ([JOINT_n]SCALE), not the YAML
     yaml_cfg = integrate.without_scales(cfg)
-    if not p.changes and not p.errors and os.path.exists(dest) and \
-            open(dest).read() == config.dumps(yaml_cfg):
+    if not p.changes and not p.errors and (into_ini or os.path.exists(dest) and
+                                           open(dest).read() == config.dumps(yaml_cfg)):
         print("Nothing to change: %s is up to date" % os.path.dirname(dest))
         return 0
     integrate.describe(p)
@@ -407,6 +412,11 @@ def apply_file(args):
         except EOFError:
             print("Nothing written.")
             return 1
+    if into_ini:
+        # the plan writes the INI file, the configuration in it
+        for path in integrate.apply(p, overwrite_edited=args.overwrite_edited):
+            print("Wrote %s" % path)
+        return 0
     if os.path.exists(dest):
         shutil.copyfile(dest, dest + ".bak")
     config.write(yaml_cfg, dest)
@@ -428,7 +438,7 @@ def try_config(args):
         print("Cannot read %s: %s" % (src, e))
         return 1
     d = args.try_config[1] if len(args.try_config) > 1 else None
-    p = tryconfig.make(cfg, d, yaml_name=os.path.basename(src))
+    p = tryconfig.make(cfg, d)
     for e in p.errors:
         print("error: %s" % e)
     if p.errors:
@@ -450,7 +460,7 @@ def try_config(args):
             print("Nothing written.")
             return 1
     try:
-        ini, written = tryconfig.write(p, os.path.basename(src))
+        ini, written = tryconfig.write(p)
     except (OSError, ValueError) as e:
         print("Not all was written: %s" % e)
         return 1
@@ -525,15 +535,13 @@ def check_hal(args):
     if not ini:
         print("--check-hal needs the INI file (or INI_FILE_NAME, as LinuxCNC sets it)")
         return 2
-    e = integrate.read_ini(ini) if os.path.exists(ini) else []
-    name = integrate.ini_get(e, "ETHERCAT", "CONFIG")
-    if not name:
-        print("%s has no [ETHERCAT]CONFIG" % ini)
+    path = integrate.ini_config(ini) if os.path.exists(ini) else None
+    if not path:
+        print("%s has no [ETHERCAT]CONFIG and no configuration in [ETHERCAT]" % ini)
         return 2
-    path = os.path.join(os.path.dirname(os.path.abspath(ini)), name)
     try:
         cfg = config.load(path)
-    except (OSError, yaml.YAMLError) as x:
+    except (OSError, yaml.YAMLError, ValueError) as x:
         print("Cannot read %s: %s" % (path, x))
         return 1
     found = halcheck.check(ini, cfg)
@@ -542,9 +550,9 @@ def check_hal(args):
     errors = sum(1 for f in found if f.severity == "error")
     if errors:
         print("ecatsetup: the HAL files do not match %s: %d error%s (EtherCAT Setup, HAL & "
-              "LinuxCNC page, shows them)" % (name, errors, "" if errors == 1 else "s"))
+              "LinuxCNC page, shows them)" % (os.path.basename(path), errors, "" if errors == 1 else "s"))
     elif not found:
-        print("ecatsetup: the HAL files match %s" % name)
+        print("ecatsetup: the HAL files match %s" % os.path.basename(path))
     return 1 if errors else 0
 
 

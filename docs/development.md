@@ -4994,3 +4994,52 @@ arbitrary settings), always shown with where they come from. The alternative: th
 device file only proposes the fix in text and the user adds it, which makes the fix more
 visible than the user wants. Leaning to the exception (a closed list of known fixes);
 not decided.
+
+## The configuration in the INI file (experiment, 2026-12-14, branch ini-config)
+
+The user's aim: no invisible step between the window and LinuxCNC. One
+place for the configuration, where LinuxCNC's own files are, without the
+same facts written twice (a YAML file and comments in a HAL file); a
+change made there by hand applies. HAL itself cannot hold it: the pins
+must exist at `loadrt`, before any `setp` or `net` line, so the bus's
+structure (slaves, PDOs, pins and their types, DC) must be known to the
+component when it loads. The INI file can: LinuxCNC sets `INI_FILE_NAME`,
+halcmd puts it in place of `$(INI_FILE_NAME)`, and `loadrt ecat
+config=$(INI_FILE_NAME)` reads `[ETHERCAT]`
+([reference](reference.md#the-configuration-in-the-ini-file-experiment)).
+
+How it is built, so that nothing is checked twice:
+
+- The section's lines are turned into the YAML text of the same
+  configuration, which is then read as `ethercat.yaml` is: in the
+  component by `ecat_iniconfig.c` before `ecat_config.c`'s YAML reader, in
+  EtherCAT Setup by `iniconfig.py` before `config.check`. The two
+  translations are kept in step by tests: `tests/test_iniconfig.py` runs
+  `component/tests/ini2yaml` (the component's translation) on the same
+  texts as the Python one and compares the YAML texts and the error lines,
+  and `component/tests/config_compare` loads a YAML file and its INI file
+  through `ecat_config_load` and compares the records byte for byte (the
+  plasma cutter's and ecat-try-3's configurations).
+- Each YAML line remembers its INI line, so an error names the INI line.
+- The window, `--apply`, `--check-hal`, the report and the real-time check
+  find the configuration through `integrate.ini_config()`, which is the INI
+  file itself when its `[ETHERCAT]` holds one. Writing goes through the
+  plan: `ini_texts()` puts the section in place (`iniconfig.section_text`:
+  the section replaced, the rest of the file as it was), and
+  `ecatsetup-load.hal` gets `config=$(INI_FILE_NAME)`.
+- Not checked by the component: the plan refuses an INI name other than
+  the INI file's own.
+
+What is not done on the branch:
+
+- Not tried in LinuxCNC on the bus (unit tests and the record comparison only).
+- `#INCLUDE`d INI files: only the main file's `[ETHERCAT]` is read and written.
+- `linuxcnc.nets`/`params` still live in the configuration (now `NET` and
+  `PARAM` lines) and are written as HAL lines into `ecatsetup.hal`: the
+  HAL file is not yet read back as the one place of the wiring, which is
+  the next step if the format holds.
+- The checksums of ecat's HAL files and the "changed by hand" warnings are
+  as before.
+- The window has no button for moving a configuration into its INI file
+  (`--apply ... --into-ini`); configurations to try are made in the INI
+  file.
