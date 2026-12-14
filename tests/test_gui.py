@@ -1429,7 +1429,8 @@ class TestWindow(WindowBase):
             self.assertEqual(gui.next_step(w)[2], "save")
             s.path, s.saved = None, copy.deepcopy(s.cfg)
         with mock.patch.object(gui.MainWindow, "linuxcnc_stale", return_value=None):
-            self.assertEqual(gui.next_step(w)[2], "test")
+            # written: Start LinuxCNC, for any machine (the user, 2026-12-14)
+            self.assertEqual(gui.next_step(w)[2], "startlcnc")
             with mock.patch.object(gui.MainWindow, "processes", staticmethod(lambda: (None, True))):
                 self.assertEqual(gui.next_step(w)[2], "watch")
         s.ini_path = None
@@ -1440,7 +1441,11 @@ class TestWindow(WindowBase):
             self.assertEqual(gui.next_step(w)[2], "master")
         self.assertEqual(gui.next_step(w)[2], "scan")
         w.start_page.show_state(w)
-        self.assertEqual(w.start_page.next_button.text(), "Read the bus")
+        # the next step is the blue button on its stage card, not a button of its own
+        b = w.start_page.stage_buttons["scan"]
+        self.assertEqual((b.text(), b.objectName()), ("Read the bus", "primary"))
+        self.assertTrue(w.start_page.next_button.isHidden())
+        self.assertEqual(w.start_page.stage_buttons["test"].objectName(), "")
 
     def test_the_start_page_shows_the_way(self):
         w = self.window()
@@ -1459,8 +1464,17 @@ class TestWindow(WindowBase):
         with mock.patch.object(gui.MainWindow, "linuxcnc_stale", return_value=None):
             self.assertEqual(gui.path_steps(w)["try"], "now")
             w.start_page.show_state(w)
-        num = w.start_page.path_rows["write"][0]
-        self.assertEqual((num.text(), num.property("pill")), ("✓", "green"))
+        # three stages: the bus and the configuration done, LinuxCNC to do (Start LinuxCNC)
+        pills = {k: v[1] for k, v in w.start_page.stages.items()}
+        self.assertEqual([(pills[k].text(), pills[k].property("pill")) for k in
+                          ("bus", "config", "linuxcnc")],
+                         [("✓", "green"), ("✓", "green"), ("3", "blue")])
+        self.assertEqual(w.start_page.stages["linuxcnc"][0].property("tone"), "now")
+        self.assertEqual(w.start_page.stages["config"][0].property("tone") or "", "")
+        start = w.start_page.stage_buttons["startlcnc"]
+        self.assertTrue(start.isEnabled())
+        self.assertEqual(start.objectName(), "primary")
+        self.assertIn("Written", w.start_page.stages["linuxcnc"][2].text())
         # three tasks at once, the others behind More tasks
         from ecatsetup import tasks
         shown = [c for c, _ in w.start_page.task_cards if not c.parent() is w.start_page.more_box]

@@ -1,11 +1,11 @@
-"""Starting LinuxCNC from the window, for the configuration to try the bus
-in (tryconfig): the window hands the bus over (the workbench stopped
+"""Starting LinuxCNC from the window with the machine's INI file (a
+configuration to try the bus in, or the machine's own): the window hands the bus over (the workbench stopped
 first), starts `linuxcnc <ini>` with LinuxCNC's environment, and watches it
 read only once ecat is loaded. LinuxCNC is stopped the usual way, by closing
 its GUI; the window notices and the workbench can start again. No Qt here.
 
 Nothing moves by starting it: the drives are enabled only when the machine
-is switched on in AXIS (F2)."""
+is switched on in its GUI (F2 in AXIS)."""
 
 import os
 import subprocess
@@ -13,7 +13,7 @@ import time
 
 from . import lcnc_env, masterstart, testmode
 
-LOG_NAME = "linuxcnc-try.log"
+LOG_NAME = "linuxcnc.log"
 
 
 def log_path():

@@ -365,7 +365,7 @@ class TestWindowBackAndForth(Dir):
     def test_started_watched_and_given_back(self):
         w, ini, lcncstart = self.window()
         self.assertEqual(gui.next_step(w)[2], "startlcnc")
-        self.assertEqual(gui.guide_step(w, "try")[1], ("Start in LinuxCNC", "startlcnc"))
+        self.assertEqual(gui.guide_step(w, "try")[1], ("Start LinuxCNC", "startlcnc"))
 
         class Fake:
             def __init__(self, ini):
@@ -400,6 +400,40 @@ class TestWindowBackAndForth(Dir):
             self.assertIn("in the window LinuxCNC showed", warn.call_args[0][2])
             self.assertIsNone(w.lcnc_started)
             self.assertFalse(w.lcnc_timer.isActive())
+
+    def test_any_machine_is_started(self):
+        # Start LinuxCNC for the machine's own INI file too, not only one made to try
+        # (the user, 2026-12-14); blue on the LinuxCNC page once nothing is left to write
+        w, ini, lcncstart = self.window()
+        text = open(ini).read()
+        own = text[:text.index("[ECATSETUP]")] if "[ECATSETUP]" in text else text
+        with open(ini, "w") as f:
+            f.write(own)
+        w.set_ini(ini)
+        self.assertFalse(tryconfig.is_try(ini))
+        self.assertIsNone(w.linuxcnc_stale())
+        self.assertEqual(gui.next_step(w)[2], "startlcnc")
+        self.assertEqual(gui.guide_step(w, "try")[1], ("Start LinuxCNC", "startlcnc"))
+        w.tabs.setCurrentWidget(w.hal_page)
+        w.hal_page.refresh()
+        hp = w.hal_page
+        self.assertFalse(hp.start_button.isHidden())
+        self.assertTrue(hp.start_button.isEnabled())
+        self.assertEqual((hp.start_button.objectName(), hp.write_button.objectName()),
+                         ("primary", ""))
+        with mock.patch.object(lcncstart, "why_not", return_value=None), \
+                mock.patch.object(lcncstart, "Started") as started:
+            w.go("startlcnc")
+        started.assert_called_once_with(ini)
+        w.lcnc_timer.stop()
+        w.lcnc_started = None
+        # something to write: Write is the blue one again
+        integrate.set_joint(w.session.cfg, 0, "d0", 2000.0)
+        w.changed()
+        hp.refresh()
+        self.assertIsNotNone(w.linuxcnc_stale())
+        self.assertEqual((hp.start_button.objectName(), hp.write_button.objectName()),
+                         ("", "primary"))
 
     def test_the_workbench_is_stopped_first(self):
         w, ini, lcncstart = self.window()

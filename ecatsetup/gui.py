@@ -121,6 +121,7 @@ QFrame#summaryBox {{ background: {greycard}; border: 1px solid {border}; border-
 QFrame#card[tone="red"] {{ border: 1px solid {redborder}; background: {redcard}; }}
 QFrame#card[tone="amber"] {{ border: 1px solid {amberborder}; background: {ambercard}; }}
 QFrame#card[tone="grey"] {{ background: {greycard}; }}
+QFrame#card[tone="now"] {{ border: 2px solid {accent}; }}
 QLabel#cardTitle {{ color: {text2}; font-weight: 600; font-size: 11px; letter-spacing: 1px; }}
 QLabel#hint {{ color: {text3}; }}
 QLabel#axisBadge {{ background: {bluebg}; color: {bluetext}; font-weight: 700; font-size: 16px;
@@ -8775,16 +8776,15 @@ class HalPage(QWidget):
             "AXIS, a joint per drive in bus order, the scales guessed (100 counts per unit), slow and careful limits, "
             "the e-stop only in the program. Jog each axis and put right what is wrong.")
         self.try_button.clicked.connect(self.win.make_try_config)
-        self.start_button = QPushButton("Start in LinuxCNC")
+        self.start_button = QPushButton("Start LinuxCNC")
         self.start_button.setToolTip(
-            "Start LinuxCNC with this configuration to try (the workbench is stopped first) and "
-            "watch it read only. Nothing moves until the machine is switched on in AXIS; "
-            "closing AXIS gives the bus back.")
+            "Start LinuxCNC with this INI file (the workbench is stopped first) and watch it "
+            "read only. Nothing moves until the machine is switched on in its GUI; closing "
+            "the GUI gives the bus back.")
         self.start_button.clicked.connect(self.win.start_linuxcnc)
         ex = QHBoxLayout()
         ex.addWidget(self.export_button)
         ex.addWidget(self.try_button)
-        ex.addWidget(self.start_button)
         ex.addStretch(1)
         side.addLayout(ex)
         # Write and Show all changes are in the bar under the page (always in view)
@@ -8795,6 +8795,7 @@ class HalPage(QWidget):
         self.show_button.clicked.connect(self.show_changes)
         self.bar.addWidget(self.show_button)
         self.bar.addWidget(self.write_button)
+        self.bar.addWidget(self.start_button)
         side.addStretch(1)
         cols.addLayout(side, 2)
         cols.addWidget(self.code, 3)
@@ -8824,6 +8825,16 @@ class HalPage(QWidget):
             self.show_wiring()
             self.show_plan()
             self.show_check()
+        # blue is the next step: Write while there is something to write, then Start LinuxCNC
+        start_next = self.start_button.isEnabled() and (
+            not self.write_button.isEnabled() or self.win.linuxcnc_stale() is None)
+        if start_next:
+            self.bar_text.setText("Written: %s has what the configuration gives. Start "
+                                  "LinuxCNC with it." % os.path.basename(self.ini()))
+        for b, on in ((self.write_button, not start_next), (self.start_button, start_next)):
+            if b.objectName() != ("primary" if on else ""):
+                b.setObjectName("primary" if on else "")
+                restyle(b)
         self.check_at_start.blockSignals(True)
         self.check_at_start.setChecked(integrate.check_at_start(s.cfg))
         self.check_at_start.setEnabled(s.cfg is not None)
@@ -9520,11 +9531,8 @@ class HalPage(QWidget):
         self.plan = None
         self.export_button.setEnabled(s.cfg is not None and not self.win.busy)
         self.try_button.setEnabled(s.cfg is not None and not self.win.busy)
-        is_try = bool(ini) and tryconfig.is_try(ini)
-        self.start_button.setVisible(is_try)
-        self.start_button.setEnabled(is_try and not self.win.busy and self.win.lcnc_started is None
-                                     and self.win.owner != busowner.LINUXCNC
-                                     and not (self.win.test is not None and self.win.test.watching))
+        self.start_button.setVisible(bool(ini))
+        self.start_button.setEnabled(self.win.can_start_linuxcnc())
         if ini is None or s.cfg is None:
             self.bar_text.setText("Choose the machine's INI file first (Joints card): the "
                                   "files are written in its folder.")
@@ -10881,11 +10889,14 @@ def next_step(win):
     if win.owner == busowner.LINUXCNC:
         return ("LinuxCNC runs with this configuration. Watch it to see its pins.",
                 "Watch LinuxCNC", "watch")
-    if tryconfig.is_try(s.ini_path) and win.lcnc_started is None:
-        return ("Everything is written. Start it in LinuxCNC (home, then jog each axis a little), "
-                "or try the drives on the workbench first.", "Start in LinuxCNC", "startlcnc")
-    return ("Everything is written into LinuxCNC. Try it on the workbench, or start LinuxCNC.",
-            "Workbench", "test")
+    if win.lcnc_started is not None:
+        return ("LinuxCNC is starting with this configuration: the window watches it once ecat "
+                "is loaded.", "", None)
+    if tryconfig.is_try(s.ini_path):
+        return ("Everything is written. Start LinuxCNC (home, then jog each axis a little), "
+                "or try the drives on the workbench first.", "Start LinuxCNC", "startlcnc")
+    return ("Everything is written into LinuxCNC. Start LinuxCNC, or try the slaves on the "
+            "workbench first.", "Start LinuxCNC", "startlcnc")
 
 
 # the way to a running machine, as the Start page shows it
@@ -10896,6 +10907,98 @@ PATH = [("bus", "Read the bus", "the slaves, what they can do, a proposal for ea
         ("write", "Write into LinuxCNC", "the bus into the INI file, two HAL files beside it"),
         ("try", "Try it", "on the workbench (Bus, Run), then in LinuxCNC")]
 PATH_TITLES = {k: title for k, title, _ in PATH}
+
+# the Start page's three stages: (key, card title, the PATH steps in it, its buttons as
+# (go target, text)); every button is there all the time, enabled when it can be used
+STAGES = [("bus", "The bus", ("bus",),
+           [("master", "Start the master..."), ("scan", "Read the bus"), ("test", "Workbench")]),
+          ("config", "The configuration", ("ini", "joints", "connect"),
+           [("tryconfig", "Make a configuration to try..."), ("ini", "Choose the INI file..."),
+            ("hal", "Joints and pins")]),
+          ("linuxcnc", "In LinuxCNC", ("write", "try"),
+           [("write", "Write..."), ("startlcnc", "Start LinuxCNC"), ("watch", "Watch LinuxCNC")])]
+
+
+def stage_step(win, key):
+    """The PATH step a stage's guide link opens: the first not done in it."""
+    steps = path_steps(win)
+    keys = next(k for s, _, k, _ in STAGES if s == key)
+    return next((k for k in keys if steps[k] != "done"), keys[-1])
+
+
+def stage_texts(win):
+    """{stage: a line or two on where it stands}."""
+    s = win.session
+    ini = s.ini_path if s.ini_path and os.path.exists(s.ini_path) else None
+    if s.bus:
+        bus = "%d slave%s read." % (len(s.bus), "" if len(s.bus) == 1 else "s")
+    elif win.owner == busowner.NONE:
+        bus = "No master runs."
+    else:
+        bus = "Not read yet."
+    if s.cfg is not None:
+        errors, problems, _ = s.check()
+        if errors or problems:
+            bus += " The configuration has %d error%s (Bus tab)." % (
+                len(errors + problems), "" if len(errors + problems) == 1 else "s")
+    if ini is None:
+        conf = ("No machine chosen: make a configuration to try the bus in, or choose the "
+                "machine's INI file.")
+        lcnc = "The machine first."
+    else:
+        conf = os.path.basename(ini) + (" (made to try the bus in)" if tryconfig.is_try(ini) else "")
+        if s.cfg is not None:
+            free, empty = joints_left(win, ini)
+            left = wiring_left(win, ini)
+            parts = []
+            if free and empty:
+                parts.append("drives without a joint: %s" % ", ".join(free))
+            if left:
+                parts.append("still to connect: %d" % left)
+            conf += ". " + ("; ".join(parts).capitalize() + "." if parts else "Joints connected.")
+        stale = win.linuxcnc_stale()
+        if win.owner == busowner.LINUXCNC:
+            lcnc = "LinuxCNC runs" + (" with this configuration." if win.lcnc_started else ".")
+            if stale:
+                lcnc += " Not all is written."
+        elif win.lcnc_started is not None:
+            lcnc = "LinuxCNC is starting."
+        elif stale:
+            lcnc = "Not written yet."
+        elif s.cfg is None:
+            lcnc = "No configuration open."
+        else:
+            lcnc = "Written: ready to start."
+    return {"bus": bus, "config": conf, "linuxcnc": lcnc}
+
+
+def stage_button(win, target):
+    """(text, enabled, shown) of a stage card's button."""
+    s = win.session
+    ini = s.ini_path if s.ini_path and os.path.exists(s.ini_path) else None
+    if target == "master":
+        return ("Start the master...", True, win.owner == busowner.NONE and not s.bus)
+    if target == "scan":
+        return ("Read the bus again" if s.bus else "Read the bus",
+                win.owner != busowner.NONE, not (win.owner == busowner.NONE and not s.bus))
+    if target == "test":
+        return ("Workbench", bool(s.bus) or s.cfg is not None, True)
+    if target == "tryconfig":
+        return ("Make a configuration to try...", s.cfg is not None, True)
+    if target == "ini":
+        return ("Another INI file..." if ini else "Choose the INI file...", True, True)
+    if target == "hal":
+        return ("Joints and pins", ini is not None and s.cfg is not None, True)
+    if target == "write":
+        return ("Write...", ini is not None and win.linuxcnc_stale() is not None, True)
+    if target == "startlcnc":
+        return ("Start LinuxCNC", win.can_start_linuxcnc(),
+                win.owner != busowner.LINUXCNC and win.lcnc_started is None)
+    if target == "watch":
+        watching = win.test is not None and win.test.watching
+        return ("Watch LinuxCNC", not watching,
+                win.owner == busowner.LINUXCNC or win.lcnc_started is not None)
+    return ("", False, False)
 
 _wiring_cache = {}
 
@@ -11041,9 +11144,14 @@ def guide_step(win, key):
                     ("Write into LinuxCNC...", "write"))
         return ("Written: LinuxCNC's folder has what the configuration gives.", None)
     if key == "try" and ini and tryconfig.is_try(ini):
-        return ("Start it in LinuxCNC: home (nothing moves) and jog each axis a little. Is it the "
+        return ("Start LinuxCNC: home (nothing moves) and jog each axis a little. Is it the "
                 "right axis, the right way, the right distance? Closing AXIS gives the bus back "
-                "for the workbench.", ("Start in LinuxCNC", "startlcnc"))
+                "for the workbench.", ("Start LinuxCNC", "startlcnc"))
+    if key == "try" and ini:
+        return ("Try each slave on the workbench first (Bus, Run) if it has never run: an "
+                "output, an input, a drive's first move with someone at the machine. Then start "
+                "LinuxCNC: nothing moves until the machine is switched on in its GUI, and "
+                "closing the GUI gives the bus back.", ("Start LinuxCNC", "startlcnc"))
     if key == "try":
         return ("Start the workbench and try each slave: an output, an input, a drive's first "
                 "move (with someone at the machine). Then start LinuxCNC.", ("To the workbench", "test"))
@@ -11128,42 +11236,58 @@ class StartPage(QWidget):
         lay.addWidget(label("Start", "bigTitle"))
         self.state = label("", "hint", wrap=True)
         lay.addWidget(self.state)
-        # the way to a running machine, and the next step on it (next_step)
-        self.next_card = Card("To a running machine")
-        self.path_rows = {}
-        for n, (key, title, what) in enumerate(PATH, 1):
-            r = QHBoxLayout()
-            num = pill(str(n), "grey")
-            num.setFixedWidth(26)
-            num.setAlignment(Qt.AlignCenter)
-            r.addWidget(num)
-            t = label(title)
-            t.setMinimumWidth(170)
-            r.addWidget(t)
-            r.addWidget(label(what, "hint", wrap=True), 1)
-            go = QPushButton("Open ▸")
-            go.setObjectName("link")
-            go.setFlat(True)
-            go.setToolTip("The guide at this step, and the page where it is done")
-            go.clicked.connect(lambda _=False, k=key: win.open_guide(k))
-            r.addWidget(go)
-            self.next_card.add(r)
-            self.path_rows[key] = (num, t, n)
-        row = QHBoxLayout()
-        self.next_text = label("", wrap=True)
-        row.addWidget(self.next_text, 1)
+        # the way to a running machine in three stages (STAGES), each a card with its
+        # buttons always there; the button of the next step is the blue one (the user,
+        # 2026-12-14: the way from the bus to LinuxCNC easy to see and to reach)
+        head = QHBoxLayout()
+        head.addWidget(label("To a running machine".upper(), "cardTitle"))
+        head.addStretch(1)
         self.guide_button = QPushButton("Step-by-step guide")
-        self.guide_button.setObjectName("primary")
         self.guide_button.setToolTip("A bar under the tabs leads through the steps: what to do "
                                      "in each, its button, Back and Next")
         self.guide_button.clicked.connect(lambda: win.open_guide())
-        row.addWidget(self.guide_button)
+        head.addWidget(self.guide_button)
+        lay.addLayout(head)
+        cards = QHBoxLayout()
+        cards.setSpacing(12)
+        self.stages = {}
+        self.stage_buttons = {}         # go target: its button on a stage card
+        for n, (key, title, _steps, buttons) in enumerate(STAGES, 1):
+            if n > 1:
+                arrow = label("→", "hint")
+                cards.addWidget(arrow, 0, Qt.AlignVCenter)
+            card = Card(title)
+            num = pill(str(n), "grey")
+            num.setFixedWidth(26)
+            num.setAlignment(Qt.AlignCenter)
+            card.head.insertWidget(0, num)
+            state = label("", wrap=True)
+            card.add(state)
+            for target, text in buttons:
+                b = QPushButton(text)
+                b.clicked.connect(lambda _=False, t=target: win.go(t))
+                card.add(b)
+                self.stage_buttons[target] = b
+            card.lay.addStretch(1)
+            more = QPushButton("Guide ▸")
+            more.setObjectName("link")
+            more.setFlat(True)
+            more.setToolTip("The guide at this stage, and the page where it is done")
+            more.clicked.connect(lambda _=False, k=key: win.open_guide(stage_step(win, k)))
+            card.add(more)
+            cards.addWidget(card, 1)
+            self.stages[key] = (card, num, state, n)
+        lay.addLayout(cards)
+        row = QHBoxLayout()
+        self.next_text = label("", wrap=True)
+        row.addWidget(self.next_text, 1)
+        # the next step when no stage card has its button (open a file, save, the errors)
         self.next_button = QPushButton()
+        self.next_button.setObjectName("primary")
         self.next_button.clicked.connect(lambda: win.go(self.next_target))
         row.addWidget(self.next_button)
-        self.next_card.add(row)
+        lay.addLayout(row)
         self.next_target = None
-        lay.addWidget(self.next_card)
         lay.addWidget(label("Common tasks", "bigTitle"))
         lay.addWidget(label("Each task with its steps in order; open one to see them.", "hint"))
         self.buttons = []
@@ -11221,18 +11345,31 @@ class StartPage(QWidget):
                  "INI file: %s" % (os.path.basename(s.ini_path) if s.ini_path else "none")]
         self.state.setText("   ·   ".join(parts))
         steps = path_steps(win)
-        for key, (num, t, n) in self.path_rows.items():
-            st = steps[key]
+        texts = stage_texts(win)
+        for key, title, keys, _ in STAGES:
+            card, num, state, n = self.stages[key]
+            st = [steps[k] for k in keys]
+            st = "done" if all(x == "done" for x in st) else "now" if "now" in st else "later"
             set_pill(num, "✓" if st == "done" else str(n),
                      "green" if st == "done" else "blue" if st == "now" else "grey")
-            t.setStyleSheet("font-weight: 600;" if st == "now" else "")
+            card.set_tone("now" if st == "now" else None)
+            state.setText(texts[key])
+        for target, b in self.stage_buttons.items():
+            text, enabled, shown = stage_button(win, target)
+            b.setText(text)
+            b.setEnabled(enabled and not win.busy)
+            b.setVisible(shown)
         step = next_step(win)
-        self.next_card.setVisible(step is not None)
-        if step is not None:
-            text, button, self.next_target = step
-            self.next_text.setText(text)
-            self.next_button.setText(button)
-            self.next_button.setVisible(bool(button))
+        text, button, self.next_target = step
+        self.next_text.setText(text)
+        on_card = self.stage_buttons.get(self.next_target)
+        for target, b in self.stage_buttons.items():
+            name = "primary" if b is on_card and b.isVisibleTo(self) else ""
+            if b.objectName() != name:
+                b.setObjectName(name)
+                restyle(b)
+        self.next_button.setText(button or "")
+        self.next_button.setVisible(bool(button) and (on_card is None or on_card.isHidden()))
 
 
 class NavTabs(QStackedWidget):
@@ -12876,13 +13013,23 @@ class MainWindow(QMainWindow):
                 p.directory, "\n".join("  " + os.path.basename(x) for x in written), ini,
                 os.path.basename(p.directory)))
 
+    def can_start_linuxcnc(self):
+        """Whether Start LinuxCNC can be pressed now: an INI file, nothing
+        started or watched yet (start_linuxcnc says what else is missing)."""
+        ini = self.session.ini_path
+        return (bool(ini) and os.path.exists(ini) and self.session.cfg is not None
+                and not self.busy and self.lcnc_started is None
+                and self.owner != busowner.LINUXCNC
+                and not (self.test is not None and self.test.watching))
+
     def start_linuxcnc(self):
-        """Start LinuxCNC with the configuration to try (lcncstart): the
-        workbench stopped first, then watched read only once ecat is loaded."""
+        """Start LinuxCNC with the machine's INI file (lcncstart; any
+        configuration since 2026-12-14, the user): the workbench stopped
+        first, then watched read only once ecat is loaded."""
         s = self.session
         ini = s.ini_path
-        if not ini or not tryconfig.is_try(ini):
-            self.status("Start in LinuxCNC is for a configuration to try the bus in")
+        if not ini or not os.path.exists(ini):
+            self.status("Choose the machine's INI file first")
             return
         stale = self.linuxcnc_stale()
         if stale:

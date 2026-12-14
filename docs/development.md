@@ -50,7 +50,9 @@ scripts/build-deb.sh -w -o <dir>           # package from the working tree
   pictures show every card (except `gui-simple-slave` and `gui-guide`).
 - **The way to a running machine**: `PATH` (six steps), `path_steps` (done /
   now / later), `guide_step` (each step's text and one action) and `GuideBar`
-  (the guide under the tabs); the header's step and the Start page use them.
+  (the guide under the tabs); the header's step and the Start page use them. The
+  Start page groups the steps in three cards, `STAGES` (`stage_texts`, `stage_button`);
+  the button of `next_step` is the blue one.
 - `scripts/docs-screenshots [NAME ...]` takes the window's screenshots in
   `docs/images` again, offscreen against the same fake bus (no event log,
   English messages, only the quirk files that come with the program; the

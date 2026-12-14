@@ -173,6 +173,9 @@ TOPICS = {
     # cards that have their place in a tab's section
     "Next": ("ecatsetup.md", "start"),
     "To a running machine": ("ecatsetup.md", "start"),
+    "The bus": ("ecatsetup.md", "start"),
+    "The configuration": ("ecatsetup.md", "start"),
+    "In LinuxCNC": ("ecatsetup.md", "start"),
     "To put right in the expert view": ("ecatsetup.md", "the-simple-and-the-expert-view"),
     "Bus health": ("ecatsetup.md", "diagnose"),
     "Machine INI file": ("ecatsetup.md", "linuxcnc"),

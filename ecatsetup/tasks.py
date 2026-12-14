@@ -13,7 +13,7 @@ TASKS = [
        "Make a configuration to try..."),
       ("Start LinuxCNC with it, home (it does not move) and jog each axis a little: is it the "
        "right axis, the right way, the right distance? Closing AXIS gives the bus back.",
-       "startlcnc", "Start in LinuxCNC"),
+       "startlcnc", "Start LinuxCNC"),
       ("Put right what is not: the order on the Joints card (then Write), the scale in the INI "
        "file's [JOINT_n]SCALE (negative turns the direction). Try a drive on the workbench, "
        "start LinuxCNC again: back and forth as often as needed.", "hal", "LinuxCNC")]),
@@ -23,7 +23,9 @@ TASKS = [
       ("Check the slaves' names, modes and pins.", "bus", "Bus"),
       ("Choose the INI file, connect each joint to a drive, and write: the simulation is "
        "replaced, the HAL files checked.", "hal", "LinuxCNC"),
-      ("Try the I/O and a drive's first moves without LinuxCNC.", "test", "Run")]),
+      ("Try the I/O and a drive's first moves without LinuxCNC.", "test", "Run"),
+      ("Start LinuxCNC with it: the window watches it, closing its GUI gives the bus back.",
+       "startlcnc", "Start LinuxCNC")]),
     ("Moving an lcec configuration to ecat",
      "The machine runs lcec (lcec_conf and an XML file) and is to run on ecat instead. Work in a "
      "copy of its configuration folder: the original is the way back.",
