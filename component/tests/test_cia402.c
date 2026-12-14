@@ -138,7 +138,7 @@ static void test_enables_step_by_step(void) {
   CHECK_EQ(PIN_S32("x.fault-reason"), 0);
   // the mode is written every cycle
   CHECK_EQ(fake_get(S, 0x6060, 0), 8);
-  CHECK_EQ(PIN_S32("x.opmode"), 8);
+  CHECK_EQ(PIN_S32("x.drv-opmode"), 8);
   // disable: back to ready to switch on, no fault
   PIN_BIT("x.enable") = 0;
   CHECK_EQ(cycle(SW_ENABLED), 0x06);

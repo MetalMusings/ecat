@@ -37,7 +37,7 @@ GLUE = {"statusword", "opmode-display", "drv-actual-position", "drv-actual-veloc
 # a glue pin whose ecat counterpart has another name, or none (None)
 RENAME = {"csp-mode": None, "home": "index-enable"}
 # objects the cia402 profile owns -> the axis pin that shows them
-PROFILE_OBJECTS = {0x6040: "controlword", 0x6041: "statusword", 0x6060: "opmode",
+PROFILE_OBJECTS = {0x6040: "drv-controlword", 0x6041: "statusword", 0x6060: "drv-opmode",
                    0x6061: "opmode-display", 0x6064: "drv-actual-position",
                    0x606C: "drv-actual-velocity", 0x607A: "drv-target-position",
                    0x60FF: "drv-target-velocity"}

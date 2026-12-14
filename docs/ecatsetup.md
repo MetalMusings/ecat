@@ -3223,8 +3223,9 @@ Pins are `<slave name>.<pin>`.
 | `drv-fault` | bool | out | The drive was shut down while enabled; connect `joint.N.amp-fault-in`. |
 | `fault-reason` | sint | out | Why, below. |
 | `cia-state` | sint | out | The drive's state, below. |
-| `statusword`, `controlword` | uint | out | As read and written. |
-| `opmode`, `opmode-display` | sint | out | As written and read. |
+| `statusword` | uint | out | `0x6041` as read. |
+| `drv-controlword` | uint | out | `0x6040` as the profile writes it, to look at only: the drive is run by `enable` and `fault-reset`. |
+| `drv-opmode`, `opmode-display` | sint | out | `0x6060` as written, `0x6061` as read. |
 | `error-code` | uint | out | `0x603F`, if mapped. |
 | `drv-actual-position`, `drv-actual-velocity` | sint | out | Unscaled feedback. |
 | `drv-target-position`, `drv-target-velocity` | sint | out | Unscaled commands as written. |
@@ -3355,7 +3356,7 @@ net x-fault   x-drive.drv-fault      => joint.0.amp-fault-in
 With modes ticked in *Can also switch to* (for example PV with PP ticked,
 a spindle that also positions), the
 drive gets the pin `opmode-cmd` (sint, in): 0 for *Mode of operation*, or the number of
-one of the modes: 1 PP, 3 PV, 8 CSP, 9 CSV. `opmode` shows the mode
+one of the modes: 1 PP, 3 PV, 8 CSP, 9 CSV. `drv-opmode` shows the mode
 written, `opmode-display` the drive's. A number that is not a configured mode shuts the drive down (`fault-reason` 7); homing (6) goes by its
 own pins.
 

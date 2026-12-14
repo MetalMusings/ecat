@@ -687,6 +687,12 @@ described.
   drivers ([Decision: profiles with quirks, no product
   drivers](#decision-profiles-with-quirks-no-product-drivers)).
 
+- **`drv-controlword` and `drv-opmode`** (2026-12-14, the user): the cia402 profile's
+  copies of 0x6040 and 0x6060 were `controlword` and `opmode`, names that read like
+  pins to drive the drive with (a forum user tried `setp` on it). The `drv-` prefix
+  says it is what the profile writes to the drive, as `drv-target-position` does;
+  `statusword` keeps its name (read only anyway). A machine's HAL line on the old
+  names is named by the HAL check.
 - **Every enable in CSP waits for `pos-cmd`** (2026-12-14, the user, from a forum
   user's report): the cia402 profile used to follow `pos-cmd` as soon as the drive
   was in "Operation enabled". A drive that is not a joint has `pos-cmd` 0, so
