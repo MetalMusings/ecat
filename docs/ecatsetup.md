@@ -79,7 +79,7 @@ window can do follows from it:
 | *No master* | nothing | the files; reading the bus needs a master first |
 | *Free master* | `ethercat-uspace start` (the slaves wait in PREOP) | reading the bus, Examine, SDOs; the workbench takes the bus over |
 | *Workbench* | ecat in halrun, started from this window (OP) | outputs, drives, SDOs, live values; LinuxCNC cannot start |
-| *LinuxCNC runs* / *Watching LinuxCNC* | LinuxCNC with ecat (OP) | reading the bus, Examine, watching its pins (read only); no SDOs, no workbench |
+| *LinuxCNC runs* / *Watching LinuxCNC* | LinuxCNC with ecat (OP) | reading the bus, Examine, SDOs (through LinuxCNC's master), watching its pins and setting the inputs of ecat LinuxCNC does not connect; nothing moves, no workbench |
 
 After it comes what was read from the bus (`4 slaves read`, or how many
 need attention). A click on the label opens a menu with what can be started
@@ -98,7 +98,7 @@ While a test or a watch runs, a red **STOP** button appears there too.
 
 The **File** menu holds Open, Import lcec XML, Save, Save as, Read the
 bus, Update the file from the bus, Check, Add ESI files, Start the workbench, Watch
-LinuxCNC that runs (read only), Stop the workbench or the watching, and
+LinuxCNC that runs, Stop the workbench or the watching, and
 Expert view.
 Under **Appearance** you choose a **Light** or **Dark** window; it changes
 at once and is kept in `~/.config/ecatsetup/settings.yaml` (`theme: light`
@@ -155,7 +155,7 @@ choose on the right in three modes, the row of words above it:
 | Mode | A slave | The master |
 |---|---|---|
 | **Configure** | its part of `ethercat.yaml`: mode and sync, process data and pins, settings ([Bus](#bus)) | the network card and the distributed clocks |
-| **Run** | the workbench's controls for it: outputs, SDOs, moving, homing and tuning a drive ([Run: the workbench](#run-the-workbench)); while LinuxCNC is watched, its pins, read only | what runs, the synchronisation, every slave's state ([Run: the master](#run-the-master)) |
+| **Run** | the workbench's controls for it: outputs, SDOs, moving, homing and tuning a drive ([Run: the workbench](#run-the-workbench)); while LinuxCNC is watched, its pins (the unconnected inputs can be set) and SDOs | what runs, the synchronisation, every slave's state ([Run: the master](#run-the-master)) |
 | **Diagnose** | examining it: its way to OP, what it says, cables, messages, long-term ([Diagnose](#diagnose)) | the guide for a running machine, the event log, the symptoms, report and capture |
 
 Run of a slave needs the workbench (LinuxCNC must not run) or a watched
@@ -543,8 +543,8 @@ slave's state show in the master's Run. For the chosen slave:
   have it too; pins the profile works out (`fault-reason`) have none.
   Outputs are set
   here and go back to 0 when the workbench stops;
-- **SDO**: read and write a CoE object while a master runs (the workbench or the
-  free master; not while LinuxCNC is watched), and *Watch* objects live;
+- **SDO**: read and write a CoE object while a master runs (the workbench, the
+  free master, or LinuxCNC's while it runs), and *Watch* objects live;
 - for a drive: the **CiA 402 state chain**, live values, the status word,
   and **Move**, which can move the axis. It writes limits to the drive,
   needs *Hold to enable* held down (a heartbeat shuts the drive down if
@@ -553,8 +553,9 @@ slave's state show in the master's Run. For the chosen slave:
   Read [the workbench](#the-workbench) before using it, and have the user at the
   machine.
 
-While a LinuxCNC is watched the Workbench shows only that LinuxCNC owns the
-bus: nothing can be done here then, and its values are shown here read only.
+While a LinuxCNC is watched the Workbench shows that LinuxCNC owns the bus:
+its pins are under Bus, Run ([Watching LinuxCNC](#watching-linuxcnc)), the SDO
+card works through LinuxCNC's master, and nothing moves from here.
 
 ### Run: the master
 
@@ -562,11 +563,11 @@ bus: nothing can be done here then, and its values are shown here read only.
 
 The master's **Run** mode: what runs and what the bus does now; nothing
 here changes the machine. (While LinuxCNC is watched, a slave's Run shows
-its pins, read only.)
+its pins, and the inputs of ecat that LinuxCNC does not connect can be set.)
 
 - **What runs**: the free master (slaves in PREOP: they can be examined),
   the workbench or a LinuxCNC being watched, or
-  nothing. *Watch LinuxCNC (read only)* starts watching a LinuxCNC that
+  nothing. *Watch LinuxCNC* starts watching a LinuxCNC that
   runs; *Stop watching* (or *Stop the workbench*) ends it. LinuxCNC cannot run
   while the workbench has the bus: *Watch LinuxCNC* pressed while the workbench runs
   says so and offers to stop the workbench.
@@ -580,7 +581,9 @@ its pins, read only.)
   PREOP, offline) and a drive's CiA 402 state, every 2 s. Click a slave to
   choose it (as in the list on the left): its Run then shows its pins.
 - **Pins (the chosen slave)**: a slave's Run while LinuxCNC is watched:
-  every pin of the slave with its value, read only, and for a drive its
+  every pin of the slave with its value; an input of ecat that LinuxCNC's
+  HAL does not connect (no signal) has a setter, as on the workbench, and
+  goes back to 0 when the watching stops; for a drive its
   CiA 402 state, status word and error code in one line.
 
 ### Diagnose
@@ -651,7 +654,7 @@ refuses), or the slave refused and the master's acknowledgement cleared its
 code. The master's messages say which.
 
 For a running machine the page opens with a short flow: *Save report...*
-(a file to attach when you ask for help), then *Watch LinuxCNC (read only)*.
+(a file to attach when you ask for help), then *Watch LinuxCNC*.
 *Save capture...*, beside *Save report...* at the top, records the whole
 bus for a developer who does not have the device ([A capture of the
 bus](#a-capture-of-the-bus)).
@@ -668,7 +671,7 @@ written where, *Choose the INI file...*, and where a new machine comes from
 The rest of the page comes with the INI file.
 
 While a LinuxCNC runs, the card **LinuxCNC that runs** comes first: *Watch
-LinuxCNC (read only)* starts watching it (its pins in a slave's Run, the
+LinuxCNC* starts watching it (its pins in a slave's Run, the
 synchronisation in the master's Run), *Stop watching* ends it.
 
 Writing the configuration into a LinuxCNC machine ([writing into LinuxCNC](#writing-the-configuration-into-linuxcnc)).
@@ -1362,7 +1365,7 @@ it should): the fault is only in the EEPROM image made from it.
    tab (*Only this slave and the master*) shows what the
    component recorded, kept after LinuxCNC stops, with the run before.
    `scripts/ecat-events-follow` follows it live in a terminal.
-2. *Watch LinuxCNC (read only)* shows the pins of a running LinuxCNC;
+2. *Watch LinuxCNC* shows the pins of a running LinuxCNC;
    repeat what went wrong and see which value changes first.
 3. **Symptoms**, at the bottom of the *Diagnose* tab, lists what is
    seen in LinuxCNC, what it usually comes from and where to look.
@@ -1897,12 +1900,22 @@ first part of tuning, the measuring.
 
 ### Watching LinuxCNC
 
-*Watch LinuxCNC (read only)* on the *LinuxCNC* tab (or in the File menu, or the master's Run)
+*Watch LinuxCNC* on the *LinuxCNC* tab (or in the File menu, or the master's Run)
 shows the pins of the `ecat` component in a LinuxCNC that runs, live, on
-*Run* (Bus tab), without anything that changes something: no output can be
-set, no drive limits are written, no drive is enabled, nothing is started
-or stopped, and *STOP* only ends the watching; the workbench is idle
-meanwhile. It reads through `halcmd`, as the same user as LinuxCNC. The
+*Run* (Bus tab). The machine is used from AXIS (or the GUI it has); the
+window does not move anything, so that a change can be tried without
+stopping LinuxCNC, changing and starting it again (decided 2026-12-14):
+
+- an input of ecat (an output to a slave) that LinuxCNC's HAL does not
+  connect can be set, as on the workbench; it goes back to 0 when the
+  watching stops. A pin linked to a signal is LinuxCNC's and is not set;
+  a drive's pins and the master's are never set from here;
+- the SDO card reads and writes through LinuxCNC's master (a written value
+  stays until the slave restarts; Settings on the Bus page writes it at
+  every start);
+- no drive limits are written, no drive is enabled, nothing is started or
+  stopped, and *STOP* only ends the watching; the workbench is idle
+  meanwhile. It reads through `halcmd`, as the same user as LinuxCNC. The
 *Synchronisation* card works too, so a slave's sync and a drive's state
 can be seen while the machine does its work. It stops by itself when
 LinuxCNC ends.
@@ -1924,7 +1937,8 @@ state, status word, live values and pins show and change live (the PLL
 error moves between reads); every attempt to set a pin is refused and the
 HAL had the same 1661 pins before and after. When LinuxCNC is closed the
 watching ends by itself. Two findings, both fixed: the SDO card could
-still be used while watching (it is now off), and a watching started
+still be used while watching (it was turned off; since 2026-12-14 it works
+through LinuxCNC's master on purpose), and a watching started
 from the Start page showed no slave (the first one is shown now). LinuxCNC
 must be started from a login session or with `setsid`; started from a
 tool shell without a controlling terminal, its `rtapi_app` exited at once.
@@ -2220,8 +2234,8 @@ workbench, then the machine in LinuxCNC, then the workbench again.
   Start page and in the guide's last step once everything is written)
   starts `linuxcnc` with the configuration's INI file. The workbench is
   stopped first, when it runs, after you confirm (the drives' own limits are
-  written back). When ecat is loaded, the window watches LinuxCNC (read
-  only). Nothing moves by starting it: the drives are enabled only when
+  written back). When ecat is loaded, the window watches LinuxCNC
+  ([Watching LinuxCNC](#watching-linuxcnc)). Nothing moves by starting it: the drives are enabled only when
   the machine is switched on in AXIS. Changes that are not written yet
   must be written first (*Write*). When LinuxCNC fails to start it shows
   its messages in a window of its own (started without a terminal, its

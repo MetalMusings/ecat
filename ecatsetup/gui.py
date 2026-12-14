@@ -4759,9 +4759,10 @@ class LivePage(QWidget):
         self.source = Card("What runs")
         self.source_text = self.source.add(label(wrap=True))
         srow = QHBoxLayout()
-        self.source_watch = QPushButton("Watch LinuxCNC (read only)")
+        self.source_watch = QPushButton("Watch LinuxCNC")
         self.source_watch.setToolTip("Show the pins of the ecat component in a running LinuxCNC, "
-                                     "live. Nothing is set; the machine is not touched.")
+                                     "live. Inputs of ecat that LinuxCNC does not connect can be set; nothing moves "
+                                     "from here.")
         self.source_watch.clicked.connect(lambda: win.start_watch())
         srow.addWidget(self.source_watch)
         self.source_bench = QPushButton("Workbench")
@@ -4780,7 +4781,9 @@ class LivePage(QWidget):
         self.sync.hide()
         lay.addWidget(self.sync)
 
-        self.pins_card = Card("Pins (the chosen slave)", "Live and read only, every 200 ms: "
+        self.pins_card = Card("Pins (the chosen slave)", "Live, every 200 ms (while LinuxCNC is "
+                              "watched, the inputs of ecat it does not connect can be set; they go "
+                              "back to 0 when the watching stops): "
                               "from the workbench or from LinuxCNC being watched.")
         self.pins_drive = self.pins_card.add(label(wrap=True))
         self.pins_drive.setTextFormat(Qt.RichText)
@@ -4940,9 +4943,11 @@ class LivePage(QWidget):
                     pins.update(run.pins(a + "."))
         except testmode.TestError:
             return
-        key = (pos, frozenset(pins))
+        # a pin connected or disconnected in LinuxCNC's HAL gets or loses its setter
+        key = (pos, frozenset((n, p.signal) for n, p in pins.items()))
         if key != self.pins_for:
             d = win.session.dictionary(pos)
+            self.pins.readonly = not run.watching       # the workbench sets on its own page
             self.pins.fill(pins, prefix, run, halpins.sources(win.session.cfg),
                            (lambda i, sub: d.name(i, sub)) if d else None)
             self.pins_for = key
@@ -5144,7 +5149,7 @@ class TroubleshootPage(QWidget):
         report2 = QPushButton("Save report...")
         report2.clicked.connect(win.save_report)
         flow_row.addWidget(report2)
-        self.watch_button = QPushButton("Watch LinuxCNC (read only)")
+        self.watch_button = QPushButton("Watch LinuxCNC")
         self.watch_button.clicked.connect(lambda: win.start_watch())
         flow_row.addWidget(self.watch_button)
         flow_row.addStretch(1)
@@ -7906,18 +7911,21 @@ class TestPage(QWidget):
             self.last_stops = {}    # a new test starts without the old one's stops
         self.banner.setVisible(running)
         self.start_card.setVisible(not running)
-        # while watching, LinuxCNC's master owns the bus: nothing is read or written from here
+        # while watching, LinuxCNC's master owns the bus: SDOs go through it, pins ecat's
+        # inputs LinuxCNC does not connect are set under Bus, Run; nothing moves from here
         watching = running and run.watching
         win.update_owner(refresh=False)
         why = busowner.why_not("sdo", win.owner)
         self.sdo_card.setEnabled(why is None)
         self.sdo_card.hint.setText("Not now: %s." % why if why else
-                                   "Read and write while the free master or the workbench runs.")
+                                   "Read and write while a master runs: the free master, the "
+                                   "workbench or LinuxCNC's.")
         if running and run.watching:
             self.banner_text.setText(
-                "<b>LinuxCNC runs and owns the bus</b> &nbsp; Nothing can be done here while it "
-                "runs; its live values are under Bus, Run. STOP (top right) ends the watching "
-                "only.")
+                "<b>LinuxCNC runs and owns the bus</b> &nbsp; Its live values are under Bus, Run, "
+                "where the inputs of ecat it does not connect can be set; SDOs are read and "
+                "written below. Nothing moves from here: move in AXIS. STOP (top right) ends "
+                "the watching only, and puts the pins set here back to 0.")
         elif running:
             self.banner_text.setText(
                 "<b>The workbench runs</b> &nbsp; ecat in halrun, servo %s. Outputs set here go "
@@ -8537,7 +8545,7 @@ class HalPage(QWidget):
         rr = QHBoxLayout()
         self.running_text = label("", wrap=True)
         rr.addWidget(self.running_text, 1)
-        self.watch = QPushButton("Watch LinuxCNC (read only)")
+        self.watch = QPushButton("Watch LinuxCNC")
         self.watch.clicked.connect(lambda: win.start_watch())
         rr.addWidget(self.watch)
         self.unwatch = QPushButton("Stop watching")
@@ -8826,8 +8834,9 @@ class HalPage(QWidget):
         self.watch.setEnabled(win.session.cfg is not None and not win.busy)
         self.unwatch.setVisible(o == busowner.WATCHING)
         self.running_text.setText(
-            "LinuxCNC runs. Watch it to see its pins and the bus (Bus, Run), read only: "
-            "nothing is set, started or stopped from here." if o == busowner.LINUXCNC else
+            "LinuxCNC runs. Watch it to see its pins and the bus (Bus, Run) and to set the "
+            "inputs of ecat it does not connect; nothing moves, starts or stops from here."
+            if o == busowner.LINUXCNC else
             "LinuxCNC is watched: Bus, Run shows its pins (a slave) and the synchronisation "
             "(the master).")
 
@@ -10751,7 +10760,7 @@ def next_step(win):
     if stale:
         return ("Write into LinuxCNC: " + stale, "LinuxCNC", "write")
     if win.owner == busowner.LINUXCNC:
-        return ("LinuxCNC runs with this configuration. Watch it to see its pins (read only).",
+        return ("LinuxCNC runs with this configuration. Watch it to see its pins.",
                 "Watch LinuxCNC", "watch")
     if tryconfig.is_try(s.ini_path) and win.lcnc_started is None:
         return ("Everything is written. Start it in LinuxCNC (home, then jog each axis a little), "
@@ -11368,7 +11377,7 @@ class MainWindow(QMainWindow):
         self.a_ini = act("Machine INI file...", self.choose_ini)
         menu.addSeparator()
         self.a_test = act("Start the workbench", self.start_test)
-        self.a_watch = act("Watch LinuxCNC that runs (read only)", self.start_watch)
+        self.a_watch = act("Watch LinuxCNC that runs", self.start_watch)
         self.a_test_stop = act("Stop the workbench or the watching", self.stop_test)
         menu.addSeparator()
         self.a_expert = QAction("Expert view", self, checkable=True)
@@ -12215,7 +12224,8 @@ class MainWindow(QMainWindow):
         def started(_):
             self.test = run
             self.test_timer.start()
-            self.set_messages([(GREEN, "", ["Watching LinuxCNC: read only."])] + (
+            self.set_messages([(GREEN, "", ["Watching LinuxCNC: the inputs of ecat it does not "
+                                            "connect can be set; nothing moves from here."])] + (
                 [(AMBER, "", ["Not in LinuxCNC's HAL, so not shown: %s. LinuxCNC may run another "
                               "version of this configuration." % ", ".join(run.missing)])]
                 if run.missing else []))
@@ -12513,7 +12523,7 @@ class MainWindow(QMainWindow):
         all_op = get("all-op") == "TRUE"
         set_pill(self.header.status, "● %s · %s · %s, %s slaves%s" % (
             "Watching LinuxCNC" if run.watching else "Workbench",
-            "read only" if run.watching else
+            "nothing moves" if run.watching else
             "drive can move" if any(dt.prepared for dt in self.drive_tests.values()) else "I/O",
             "all OP" if all_op else "NOT all OP", responding,
             "" if get("link-up") == "TRUE" else ", link DOWN"),
@@ -12937,7 +12947,7 @@ class MainWindow(QMainWindow):
             item("Start the master...", lambda: self.offer_master_start(force=True), "start-master")
             item("Start the workbench", self.start_test, "workbench",
                  enabled=self.session.cfg is not None)
-            item("Watch LinuxCNC (read only)", self.start_watch, "watch",
+            item("Watch LinuxCNC", self.start_watch, "watch",
                  enabled=self.session.cfg is not None)
         menu.addSeparator()
         again = menu.addAction("Start the free master again after the workbench")

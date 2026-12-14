@@ -1196,6 +1196,39 @@ class TestWindow(WindowBase):
         w.live_page.update_pins()
         self.assertTrue(w.live_page.pins_card.isHidden())
 
+    def test_live_pins_set_while_watching(self):
+        """Watching LinuxCNC: Bus, Run sets the pins the run calls writable
+        (ecat's inputs LinuxCNC does not connect), and a pin that gets a
+        signal loses its setter (the user, 2026-12-14)."""
+        w = self.window()
+        s = w.session.slave(1)
+        s["name"] = "io"
+        P = gui.testmode.Pin
+        pins = {"io.out-1": P("io.out-1", "bool", "IN", "FALSE"),
+                "io.out-2": P("io.out-2", "bool", "IN", "FALSE", "coolant"),
+                "io.in-1": P("io.in-1", "bool", "OUT", "TRUE")}
+        run = mock.Mock(running=True, watching=True)
+        run.pins = lambda prefix: {n: p for n, p in pins.items() if n.startswith(prefix)}
+        run.writable = lambda pin: pin.dir == "IN" and pin.signal is None
+        w.test, w.current = run, 1
+        try:
+            live = w.live_page
+            live.update_pins()
+            t = live.pins
+            self.assertFalse(t.isColumnHidden(4))
+            self.assertIsNotNone(t.cellWidget(t.rows["io.out-1"], 4))
+            self.assertIsNone(t.cellWidget(t.rows["io.out-2"], 4))
+            self.assertIsNone(t.cellWidget(t.rows["io.in-1"], 4))
+            with mock.patch.object(w, "set_pin") as set_pin:
+                t.cellWidget(t.rows["io.out-1"], 4).setChecked(True)
+            set_pin.assert_called_once_with(pins["io.out-1"], True)
+            pins["io.out-1"] = P("io.out-1", "bool", "IN", "FALSE", "mist")   # net in LinuxCNC
+            live.update_pins()
+            self.assertIsNone(t.cellWidget(t.rows["io.out-1"], 4))
+            self.assertTrue(t.isColumnHidden(4))
+        finally:
+            w.test = None
+
     def test_live_overview_of_the_slaves(self):
         w = self.window()
         s0, s1 = w.session.slave(0), w.session.slave(1)
@@ -1426,14 +1459,15 @@ class TestWindow(WindowBase):
         w.set_theme("dark", save=False)
         w.set_theme("light", save=False)
 
-    def test_sdo_card_is_off_while_watching(self):
+    def test_sdo_card_works_while_watching(self):
+        """SDOs go through LinuxCNC's master too (the user, 2026-12-14)."""
         w = self.window()
         run = mock.Mock(running=True, watching=True)
         w.test = run
         try:
             w.test_page.show_slave()
-            self.assertFalse(w.test_page.sdo_card.isEnabled())
-            self.assertIn("not while LinuxCNC runs", w.test_page.sdo_card.hint.text())
+            self.assertTrue(w.test_page.sdo_card.isEnabled())
+            self.assertIn("LinuxCNC's", w.test_page.sdo_card.hint.text())
         finally:
             w.test = None
 
@@ -1448,7 +1482,7 @@ class TestWindow(WindowBase):
             self.assertTrue(w.header.status.text().startswith("● LinuxCNC runs"))
             self.assertFalse(w.a_test.isEnabled())
             w.test_page.show_slave()
-            self.assertFalse(w.test_page.sdo_card.isEnabled())
+            self.assertTrue(w.test_page.sdo_card.isEnabled())   # through LinuxCNC's master
         with mock.patch.object(gui.MainWindow, "processes", staticmethod(lambda: (None, False))), \
                 mock.patch.object(tool, "master_mac", side_effect=tool.ToolError("no master")):
             w.update_owner()

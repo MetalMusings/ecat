@@ -76,8 +76,9 @@ if a[:3] == ["-s", "show", "comp"]:
 elif a[:3] == ["-s", "show", "pin"]:
     for n in sorted(pins):
         if len(a) < 4 or n.startswith(a[3]):
-            t, d, v = pins[n]
-            print("ecat %s %s %s %s" % (t, d, v, n))
+            t, d, v = pins[n][:3]
+            sig = pins[n][3:]       # the signal it is linked to, if any
+            print("ecat %s %s %s %s%s" % (t, d, v, n, " <== " + sig[0] if sig else ""))
 elif a[0] == "setp":
     if a[1] not in pins or pins[a[1]][1] != "IN":
         print("pin '%s' is not writable" % a[1], file=sys.stderr)
@@ -189,24 +190,35 @@ class TestTestMode(unittest.TestCase):
                 run.set_pin(pins[name], True)
         self.assertTrue(run.writable(pins["io.out-1"]))
 
-    def test_watch_reads_and_sets_nothing(self):
+    def test_watch_sets_only_what_linuxcnc_does_not_connect(self):
+        """Watching LinuxCNC: an input of ecat with no signal may be set and
+        goes back to 0 when the watching stops; a connected one, a drive's
+        and the master's are not set (the user, 2026-12-14)."""
+        pins = dict(PINS)
+        pins["io.level"] = ["real", "IN", "0", "spindle-speed"]    # LinuxCNC drives it
         with open(self.state, "w") as f:       # LinuxCNC runs
-            json.dump(PINS, f)
+            json.dump(pins, f)
         run = testmode.WatchRun(cfg(), 1000000)
         run.start()
         self.assertTrue(run.watching and run.running)
         pins = run.pins("io.")
         self.assertEqual(sorted(pins), ["io.in-1", "io.level", "io.out-1"])
-        for name in ("io.out-1", "x.enable"):
-            self.assertFalse(run.writable(run.pins()[name]))
-            with self.assertRaisesRegex(testmode.TestError, "only watched"):
+        self.assertEqual(pins["io.level"].signal, "spindle-speed")
+        self.assertIsNone(pins["io.out-1"].signal)
+        for name in ("io.level", "x.enable", "io.in-1", "ecat.take-down"):
+            self.assertFalse(run.writable(run.pins()[name]), name)
+            with self.assertRaises(testmode.TestError):
                 run.set_pin(run.pins()[name], True)
+        self.assertTrue(run.writable(pins["io.out-1"]))
+        run.set_pin(pins["io.out-1"], True)
+        self.assertEqual(run.pins("io.")["io.out-1"].value, "TRUE")
         with self.assertRaises(testmode.TestError):
-            run.setp_many({"io.out-1": "TRUE"})
+            run.setp_many({"x.enable": "TRUE"})
         run.disable_drives()
         run.tick_watchdogs()
         run.stop()
-        self.assertFalse(os.path.exists(self.state + ".setp"))
+        with open(self.state + ".setp") as f:   # only the pin set here, then back to 0
+            self.assertEqual(f.read().splitlines(), ["io.out-1 TRUE", "io.out-1 FALSE"])
         self.assertTrue(os.path.exists(self.state))     # LinuxCNC is left as it was
         os.unlink(self.state)                           # LinuxCNC ends
         with self.assertRaisesRegex(testmode.TestError, "has stopped"):

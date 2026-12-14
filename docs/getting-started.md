@@ -200,9 +200,9 @@ back). Before moving a drive:
 
 **5. In LinuxCNC.** Only now run the copy of your configuration. Start
 with the machine unable to do harm (no power to the axes, the
-spindle or the torch off). *Watch LinuxCNC (read only)* on the
-*LinuxCNC* tab shows the pins live in *Run* (Bus tab) without changing
-anything, and if something is wrong *Diagnose* (Bus tab, the master
+spindle or the torch off). *Watch LinuxCNC* on the
+*LinuxCNC* tab shows the pins live in *Run* (Bus tab); nothing moves from the
+window, and if something is wrong *Diagnose* (Bus tab, the master
 chosen), the event log and *Save report...* give what to send when you ask for help
 ([event log](ecatsetup.md#event-log-and-report)).
 

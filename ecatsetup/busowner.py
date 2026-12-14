@@ -35,19 +35,20 @@ EXPLAIN = {
             "examined and SDOs read and written; the workbench takes the bus over from it.",
     WORKBENCH: "The workbench runs: this window drives the bus (ecat in halrun, slaves in OP). "
                "Outputs and drives are set in each slave's Run; LinuxCNC cannot start meanwhile.",
-    WATCHING: "LinuxCNC runs and owns the bus; this window only reads its pins (each slave's Run).",
-    LINUXCNC: "LinuxCNC runs and owns the bus. Watch it (read only) to see its pins; the "
-              "workbench cannot start while it runs.",
+    WATCHING: "LinuxCNC runs and owns the bus; this window shows its pins (each slave's Run), sets "
+              "the inputs of ecat LinuxCNC does not connect, and reads and writes SDOs. Nothing "
+              "moves from here.",
+    LINUXCNC: "LinuxCNC runs and owns the bus. Watch it to see and set its pins; SDOs are read "
+              "and written through its master. The workbench cannot start while it runs.",
 }
 
 # what an action needs: the states it works in, and what to say otherwise
 NEEDS = {
     "read": ({MASTER, WORKBENCH, WATCHING, LINUXCNC}, "needs a master: start the free master"),
     "examine": ({MASTER, WORKBENCH, WATCHING, LINUXCNC}, "needs a master: start the free master"),
-    "sdo": ({MASTER, WORKBENCH}, {
-        NONE: "needs a master: start the free master or the workbench",
-        WATCHING: "not while LinuxCNC runs: its master owns the bus",
-        LINUXCNC: "not while LinuxCNC runs: its master owns the bus"}),
+    # through the master's socket, also LinuxCNC's (the user, 2026-12-14: no reason to stop it)
+    "sdo": ({MASTER, WORKBENCH, WATCHING, LINUXCNC},
+            "needs a master: start the free master, the workbench or LinuxCNC"),
     "workbench": ({NONE, MASTER}, "not while LinuxCNC runs: stop LinuxCNC first"),
     "watch": ({LINUXCNC}, {
         NONE: "LinuxCNC does not run", MASTER: "LinuxCNC does not run",

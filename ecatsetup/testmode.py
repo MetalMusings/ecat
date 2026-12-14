@@ -197,10 +197,11 @@ class TestError(Exception):
 
 
 class Pin:
-    __slots__ = ("name", "type", "dir", "value")
+    __slots__ = ("name", "type", "dir", "value", "signal")
 
-    def __init__(self, name, type_, dir_, value):
+    def __init__(self, name, type_, dir_, value, signal=None):
         self.name, self.type, self.dir, self.value = name, type_, dir_, value
+        self.signal = signal    # the signal it is linked to, or None
 
     def __repr__(self):
         return "Pin(%s %s %s %s)" % (self.name, self.type, self.dir, self.value)
@@ -273,7 +274,8 @@ def parse_pins(text):
                     value = str(int(value, 16))
                 except ValueError:
                     pass
-            pins[f[4]] = Pin(f[4], type_, f[2], value)
+            sig = f[6] if len(f) >= 7 and f[5] in ("<==", "==>", "<=>") else None
+            pins[f[4]] = Pin(f[4], type_, f[2], value, sig)
     return pins
 
 
@@ -549,10 +551,12 @@ class TestRun:
 
 
 class WatchRun(TestRun):
-    """A LinuxCNC that runs, watched through its HAL: the pins read live,
-    nothing set, nothing started or stopped. It has the TestRun's reading
-    side, so that Bus, Run shows the same view; whatever would change
-    something is refused or does nothing."""
+    """A LinuxCNC that runs, watched through its HAL: the pins read live.
+    An input of ecat that LinuxCNC's HAL does not connect (no signal) may be
+    set, as on the workbench, and goes back to 0 when the watching stops; a
+    connected one is LinuxCNC's, and the drives' pins and the master's are
+    never set (no move from the window: the user, 2026-12-14). Nothing is
+    started or stopped."""
 
     watching = True
 
@@ -560,7 +564,7 @@ class WatchRun(TestRun):
         # no check of the configuration: it is what runs that is shown
         self.cfg = cfg
         self.period = period or 1000000
-        self.read_only = ("",)
+        self.read_only = read_only_prefixes(cfg)
         self.drives = []
         self.cia402 = []
         self.heartbeat = 0
@@ -604,17 +608,20 @@ class WatchRun(TestRun):
         return out
 
     def writable(self, pin):
-        return False
-
-    def set_pin(self, pin, value):
-        raise TestError("%s: LinuxCNC is only watched; nothing is set" % pin.name)
+        return pin.signal is None and super().writable(pin)
 
     def setp_many(self, values):
         if values:
-            raise TestError("LinuxCNC is only watched; nothing is set")
+            raise TestError("LinuxCNC is watched: its drives are not set from here")
 
     def stop(self, timeout=20.0):
-        pass
+        """Put the pins set here back to 0; LinuxCNC goes on."""
+        for name, type_ in list(self.written.items()):
+            try:
+                halcmd("setp", name, "0" if type_ != "bool" else "FALSE")
+            except (TestError, OSError):
+                pass
+        self.written = {}
 
     def take_down(self, timeout=2.0):
         return False
