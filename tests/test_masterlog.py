@@ -46,6 +46,23 @@ class TestFind(unittest.TestCase):
             self.assertIsNone(masterlog.free_master_pid(proc))
         self.assertIsNone(masterlog.free_master_pid("/no/such/proc"))
 
+    def test_free_master_transport(self):
+        with tempfile.TemporaryDirectory() as proc:
+            os.makedirs(os.path.join(proc, "230"))
+            with open(os.path.join(proc, "230", "comm"), "w") as f:
+                f.write("ec_master\n")
+            for args, want in ((["ec_master", "-i", "enp2s0"], "raw"),
+                               (["ec_master", "-i", "enp2s0", "-t", "xdp-native"], "xdp-native"),
+                               (["ec_master", "--transport=xdp"], "xdp"),
+                               (["ec_master", "-txdp-native", "-i", "x"], "xdp-native")):
+                with open(os.path.join(proc, "230", "cmdline"), "wb") as f:
+                    f.write("\0".join(args).encode() + b"\0")
+                self.assertEqual(masterlog.free_master_transport(proc), want, args)
+            os.remove(os.path.join(proc, "230", "cmdline"))
+            self.assertIsNone(masterlog.free_master_transport(proc))
+            os.remove(os.path.join(proc, "230", "comm"))
+            self.assertIsNone(masterlog.free_master_transport(proc))
+
 
 class TestAccess(unittest.TestCase):
     def test_root_or_a_journal_group_reads_it_directly(self):

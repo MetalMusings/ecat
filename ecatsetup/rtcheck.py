@@ -1342,11 +1342,31 @@ def roundtrip_stop(period_ns):
         raise RoundtripError(roundtrip_why(str(e)))
     except OSError as e:
         raise RoundtripError(str(e))
+    from . import masterlog
     out = {"sent": show["sent"], "period_us": period_ns / 1000.0 if period_ns else None,
            "computer": bins["computer"] if show["computer"] else None,
            "wire": bins["wire"] if show["wire"] else None,
-           "over": bins["over"]}
+           "over": bins["over"], "transport": masterlog.free_master_transport()}
     return out
+
+
+def wire_missing(rt, short=False):
+    """Why the time on the wire is missing: the transport or the card; short
+    for the graph's legend."""
+    t = (rt or {}).get("transport") or ""
+    if short:
+        if t.startswith("xdp"):
+            return "not available: XDP gives the computer time only, raw the wire time"
+        if t == "raw":
+            return "not available: the network card does not stamp frames"
+        return "not available with this card and transport"
+    if t.startswith("xdp"):
+        return ("not available with %s: XDP gives the computer time only; the raw transport "
+                "gives the wire time (master restarted without -t %s, LinuxCNC stopped)" % (t, t))
+    if t == "raw":
+        return "not available: the network card does not stamp frames (Intel igc does)"
+    return ("not available with this card and transport (the raw transport and a card that "
+            "stamps frames, e.g. Intel igc, give it)")
 
 
 def roundtrip_summary(rt):
@@ -1375,9 +1395,7 @@ def roundtrip_text(rt):
                     ("wire", "on the wire (the card's clock: slaves and cables)")):
         st = sm.get(k)
         if st is None:
-            out.append("  %s: not available%s" % (name, " with this card and transport (the raw "
-                       "transport and a card that stamps frames, e.g. Intel igc, give it)"
-                       if k == "wire" else ""))
+            out.append("  %s: %s" % (name, wire_missing(rt) if k == "wire" else "not available"))
         elif not st["frames"]:
             out.append("  %s: no frames" % name)
         else:

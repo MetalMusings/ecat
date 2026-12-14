@@ -45,6 +45,28 @@ def free_master_pid(proc="/proc"):
     return None
 
 
+def free_master_transport(proc="/proc"):
+    """The transport the running free master was started with (its -t,
+    "raw" without one), or None without a master or a readable command line."""
+    pid = free_master_pid(proc)
+    if pid is None:
+        return None
+    try:
+        with open(os.path.join(proc, str(pid), "cmdline"), "rb") as f:
+            args = f.read().decode("utf-8", "replace").split("\0")
+    except OSError:
+        return None
+    out = "raw"
+    for i, a in enumerate(args):
+        if a in ("-t", "--transport") and i + 1 < len(args):
+            out = args[i + 1]
+        elif a.startswith("--transport="):
+            out = a.split("=", 1)[1]
+        elif a.startswith("-t") and len(a) > 2:
+            out = a[2:]
+    return out or "raw"
+
+
 def _group_names():
     names = set()
     for gid in os.getgroups():

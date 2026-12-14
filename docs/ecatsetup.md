@@ -4751,7 +4751,10 @@ Two times:
   the plasma cutter's bus (five slaves) it is 7 us. It needs the raw
   transport and a card that stamps frames, such as Intel's igc; with the XDP
   transports and on Realtek cards only the time to the computer is
-  measured.
+  measured. The legend says which of the two it was: the transport the
+  master runs is read from its command line (`-t`). For the wire time with
+  XDP, stop LinuxCNC and start the master again without `-t xdp-native`
+  (raw then also measures raw's own receive path, not XDP's).
 
 A frame later than a cycle is read by the master one cycle late: a wrong
 working counter. The figure shows how close the others came, which the count

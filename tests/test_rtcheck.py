@@ -1153,16 +1153,27 @@ class TestRoundtrip(TestAttach):
         self.assertEqual((ctx["rtt_late"], ctx["rtt_period_us"], ctx["rtt_wire_max_us"]), (2, 500.0, 72))
 
     def test_a_card_without_stamps(self):
-        os.environ["FAKE_TOOL_NOWIRE"] = "1"
-        self.ecat_hal()
-        try:
-            run = rtcheck.measure_attach(0.3, inventory=rtcheck.Inventory(), progress=lambda t: None,
-                                         roundtrip=True)
-        finally:
-            os.environ.pop("FAKE_TOOL_NOWIRE")
-        self.assertIsNone(run.roundtrip["wire"])
-        self.assertIn("on the wire (the card's clock: slaves and cables): not available with this card",
-                      run.text())
+        from ecatsetup import masterlog
+        wire = "on the wire (the card's clock: slaves and cables): "
+        for transport, says, legend in (
+                (None, "not available with this card", "not available with this card and transport"),
+                ("raw", "not available: the network card does not stamp frames (Intel igc does)",
+                 "not available: the network card does not stamp frames"),
+                ("xdp-native", "not available with xdp-native: XDP gives the computer time only; the "
+                 "raw transport gives the wire time (master restarted without -t xdp-native",
+                 "not available: XDP gives the computer time only, raw the wire time")):
+            os.environ["FAKE_TOOL_NOWIRE"] = "1"
+            self.ecat_hal()
+            try:
+                with mock.patch.object(masterlog, "free_master_transport", lambda proc="/proc": transport):
+                    run = rtcheck.measure_attach(0.3, inventory=rtcheck.Inventory(),
+                                                 progress=lambda t: None, roundtrip=True)
+            finally:
+                os.environ.pop("FAKE_TOOL_NOWIRE")
+            self.assertIsNone(run.roundtrip["wire"])
+            self.assertEqual(run.roundtrip["transport"], transport)
+            self.assertIn(wire + says, run.text())
+            self.assertEqual(rtcheck.wire_missing(run.roundtrip, short=True), legend)
 
     def test_a_link_lost_during_the_run(self):
         self.ecat_hal()

@@ -6041,7 +6041,8 @@ class RoundtripPlot(QWidget):
             p.drawLine(int(x), int(yy + fm.ascent() / 2), int(x + 18), int(yy + fm.ascent() / 2))
             p.setPen(QPen(text))
             if st is None:
-                lab = "%s: not available with this card and transport" % name
+                from . import rtcheck
+                lab = "%s: %s" % (name, rtcheck.wire_missing(self.rt, short=True) if k == "wire" else "not available")
             elif not st["frames"]:
                 lab = "%s: no frames" % name
             else:
