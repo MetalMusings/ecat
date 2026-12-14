@@ -767,7 +767,7 @@ def inventory(roots=None, ini=None):
         inv.add("io", "I/O", ", ".join(io) or "?", "loadrt lines of the INI's HAL files", data=io)
         nics_io = io_nics(ini, r)
         inv.add("io_nics", "The I/O's network card", ", ".join(nics_io) or "none or not known",
-                "ethercat.yaml master.interface, hm2_eth board_ip against /proc/net/route", data=nics_io)
+                "the configuration's master.interface, hm2_eth board_ip against /proc/net/route", data=nics_io)
     rts = rt_threads(r)
     if rts:
         hal = hal_threads(rts)

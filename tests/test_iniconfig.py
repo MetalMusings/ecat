@@ -627,6 +627,29 @@ class MovedFromItsOwnFile(unittest.TestCase):
         self.assertEqual(win.session.path, self.ini)
         self.assertTrue(integrate.ini_holds_config(self.ini))
 
+    def test_the_machine_opened_by_its_ini_file(self):
+        try:
+            from PyQt5.QtWidgets import QApplication
+            from ecatsetup import gui
+        except ImportError:
+            self.skipTest("needs PyQt5")
+        self.app = QApplication.instance() or QApplication([])
+        win = gui.MainWindow(session.Session())
+        self.addCleanup(win.close)
+        with mock.patch.object(gui.QFileDialog, "getOpenFileName", return_value=(self.ini, "")):
+            win.open_file()
+        # the machine chosen, the ethercat.yaml it names opened (to be moved)
+        self.assertEqual(win.session.ini_path, self.ini)
+        self.assertEqual(win.session.path, self.yaml)
+        win.session.move_into_ini(win.session.into_ini_plan())
+        win.session.saved = win.session.cfg
+        win2 = gui.MainWindow(session.Session())
+        self.addCleanup(win2.close)
+        with mock.patch.object(gui.QFileDialog, "getOpenFileName", return_value=(self.ini, "")):
+            win2.open_file()
+        self.assertEqual((win2.session.ini_path, win2.session.path), (self.ini, self.ini))
+        self.assertEqual(integrate.joints(win2.session.cfg)[0]["slave"], "d0")
+
 
 class TheBusAlone(unittest.TestCase):
     """The bus without a machine: an INI file with only [ETHERCAT] (to load

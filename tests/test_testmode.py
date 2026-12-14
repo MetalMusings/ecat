@@ -166,7 +166,7 @@ class TestTestMode(unittest.TestCase):
         self.assertTrue(run.running)
         with open(os.path.join(run.dir, "test.hal")) as f:
             hal = f.read()
-        self.assertIn("loadrt ecat config=%s/ethercat.yaml" % run.dir, hal)
+        self.assertIn("loadrt ecat config=%s/ethercat.ini" % run.dir, hal)
         self.assertIn("period1=1000000", hal)
         pins = run.pins("io.")
         self.assertEqual(sorted(pins), ["io.in-1", "io.level", "io.out-1"])
@@ -458,7 +458,7 @@ class TestOldRuns(unittest.TestCase):
         self.dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)
 
-    def make(self, name, files=("ethercat.yaml", "test.hal", "halrun.log")):
+    def make(self, name, files=("ethercat.ini", "test.hal", "halrun.log")):
         path = os.path.join(self.dir.name, name)
         os.makedirs(path)
         for f in files:

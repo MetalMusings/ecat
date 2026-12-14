@@ -37,7 +37,7 @@ TASKS = [
       ("Try the I/O and the drives on the workbench before LinuxCNC.", "test", "Run")]),
     ("Changing a configuration that runs",
      "HAL files edited, or the bus changed (a slave added, moved or replaced).",
-     [("Open the machine's ethercat.yaml.", "open", "Open..."),
+     [("Open the machine's INI file.", "open", "Open..."),
       ("See what changed on the bus and what depends on it.", "update", "Update the file from the bus"),
       ("Check the machine's HAL files against the configuration.", "hal", "LinuxCNC"),
       ("Write the files again; edits by hand are noticed first.", "hal", "LinuxCNC")]),
@@ -72,7 +72,7 @@ TASKS = [
     ("Tuning a servo drive",
      "A CSP drive lags or overshoots, or FERROR is to be set right: measure what its following "
      "error is made of and change one thing at a time, with no LinuxCNC.",
-     [("Open the machine's ethercat.yaml.", "open", "Open..."),
+     [("Open the machine's INI file.", "open", "Open..."),
       ("Have the drive's own following error (0x60F4) and torque (0x6077) in its process data "
        "(the Response card can add them).", "bus", "Bus"),
       ("Start the workbench, choose the drive on the Move card and write its limits; the machine "

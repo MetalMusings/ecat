@@ -54,7 +54,7 @@ RUN_PREFIX = "ecatsetup-test-"
 # a run's folder as tempfile.mkdtemp names it: the prefix and 8 characters
 # (the test suite's ecatsetup-test-state-... and the like are longer)
 _RUN_DIR = re.compile(r"^%s[a-z0-9_]{8}$" % re.escape(RUN_PREFIX))
-RUN_FILES = {"ethercat.yaml", "test.hal", "halrun.log"}
+RUN_FILES = {"ethercat.ini", "ethercat.yaml", "test.hal", "halrun.log"}   # .yaml: runs of before
 
 
 def remove_old_runs(root=None):
@@ -370,7 +370,7 @@ class TestRun:
         progress("2/5 Writing the test configuration")
         remove_old_runs()
         self.dir = tempfile.mkdtemp(prefix=RUN_PREFIX)
-        cfg_path = os.path.join(self.dir, "ethercat.yaml")
+        cfg_path = os.path.join(self.dir, "ethercat.ini")      # the bus alone: [ETHERCAT]
         config.write(self.cfg, cfg_path)
         hal_path = os.path.join(self.dir, "test.hal")
         with open(hal_path, "w") as f:

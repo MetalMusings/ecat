@@ -8,7 +8,7 @@ drives the bus, and the tabs Start, Bus, LinuxCNC, Computer and Help.
   right in three modes:
   - Configure: where its configuration comes from, mode and sync, process
     data and pins, settings (the master: network card, DC); all editable,
-    checked while editing, saved to ethercat.yaml;
+    checked while editing, saved into the INI file's [ETHERCAT];
   - Run: the workbench's controls for the slave (while the workbench runs,
     testmode.py: ecat in halrun): outputs, SDOs, moving, homing, switches,
     response; its pins read only while LinuxCNC is watched; for the master
@@ -1030,7 +1030,7 @@ class Header(QFrame):
         else:
             self.save.setText("Save changes \u25cf" if dirty else "Saved")
             self.save.setToolTip("There are changes not written to the file yet: press to write "
-                                 "ethercat.yaml (the old file is kept as .bak)" if dirty else
+                                 "the configuration (the old file is kept as .bak)" if dirty else
                                  "Everything is written to the file")
         name = "savedirty" if dirty else "saveclean"
         if self.save.objectName() != name:
@@ -1077,7 +1077,7 @@ class Header(QFrame):
         lay.addWidget(self.expert)
         self.save = QPushButton("Save")
         self.save.setObjectName("saveclean")
-        self.save.setToolTip("Write ethercat.yaml; the old file is kept as .bak")
+        self.save.setToolTip("Write the configuration; the old file is kept as .bak")
         self.save.clicked.connect(win.save)
         lay.addWidget(self.save)
         self.stop = QPushButton("STOP")
@@ -4653,7 +4653,7 @@ MODES = (("configure", "Configure"), ("run", "Run"), ("diagnose", "Diagnose"))
 
 class BusPage(QWidget):
     """The bus: the slaves on the left (the master first), and on the right
-    the chosen one in three modes: Configure (its part of ethercat.yaml),
+    the chosen one in three modes: Configure (its part of the configuration),
     Run (the workbench's controls, or LinuxCNC's pins while it is watched;
     for the master the synchronisation and every slave's state) and
     Diagnose (examining the slave; for the master the event log, the
@@ -10861,7 +10861,7 @@ def next_step(win):
         return ("Read the bus: the slaves and what they can do, and a proposal for each.",
                 "Read the bus", "scan")
     if s.cfg is None:
-        return ("Open the machine's ethercat.yaml, or start from the proposals of the bus "
+        return ("Open the machine's INI file, or start from the proposals of the bus "
                 "(Update the file from the bus).", "Open...", "open")
     errors, problems, _notes = s.check()
     if errors or problems:
@@ -10893,7 +10893,7 @@ PATH = [("bus", "Read the bus", "the slaves, what they can do, a proposal for ea
         ("ini", "Choose the machine", "its INI file: the files are written into its folder"),
         ("joints", "Drives to joints", "the drive that moves each joint, and its counts per unit"),
         ("connect", "Connect the rest", "limit and home switches, e-stop, spindle: a slave pin for each"),
-        ("write", "Write into LinuxCNC", "ethercat.yaml and two HAL files beside the INI file"),
+        ("write", "Write into LinuxCNC", "the bus into the INI file, two HAL files beside it"),
         ("try", "Try it", "on the workbench (Bus, Run), then in LinuxCNC")]
 PATH_TITLES = {k: title for k, title, _ in PATH}
 
@@ -12357,8 +12357,7 @@ class MainWindow(QMainWindow):
             return
         if self.session.cfg is None:
             QMessageBox.information(self, TITLE, "Watching LinuxCNC needs a configuration: open "
-                                    "the ethercat.yaml LinuxCNC runs with (File > Open), or the "
-                                    "INI file that names it.")
+                                    "the INI file LinuxCNC runs with.")
             return
         run = testmode.WatchRun(copy.deepcopy(self.session.cfg), self.session.period)
 
@@ -12712,8 +12711,17 @@ class MainWindow(QMainWindow):
         path, _ = QFileDialog.getOpenFileName(self, "Open an ecat configuration", self.start_dir(),
                                               "ecat configuration (*.ini);;Old ecat configuration "
                                               "(*.yaml *.yml);;All files (*)")
-        if path:
-            self.load(path)
+        if not path:
+            return
+        if iniconfig.is_ini(path) and not iniconfig.is_bus_only(path):
+            # a machine's INI file: the machine chosen, its configuration opened
+            # (an ethercat.yaml it names is offered into it)
+            self.session.path = None
+            self.set_ini(path)
+            if self.session.path is None and integrate.ini_holds_config(path):
+                self.load(path)
+            return
+        self.load(path)
 
     def load(self, path):
         try:

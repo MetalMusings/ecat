@@ -233,7 +233,7 @@ def _file(out, path):
 
 
 def build(cfg_path=None, ini_path=None, bus=True, seconds=2.0):
-    """The report as text. cfg_path: ethercat.yaml; ini_path: the machine's
+    """The report as text. cfg_path: the configuration (an INI file, or an old ethercat.yaml); ini_path: the machine's
     INI file; bus: diagnose the slaves if a master can be reached."""
     out = ["# EtherCAT report, %s" % time.strftime("%Y-%m-%d %H:%M:%S"),
            "",
