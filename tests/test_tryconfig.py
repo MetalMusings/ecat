@@ -204,7 +204,13 @@ class TestWindow(Dir):
         w = gui.MainWindow(s)
         self.addCleanup(lambda: (s.__setattr__("saved", s.cfg), w.close()))
         self.assertEqual(gui.guide_step(w, "ini")[1], ("Make a configuration to try...", "tryconfig"))
+        offered = []
+
+        def where(_parent, _title, start, _filter):
+            offered.append(start)
+            return start, ""
         with mock.patch.object(tryconfig, "free_folder", return_value=self.dir), \
+                mock.patch.object(gui.QFileDialog, "getSaveFileName", where), \
                 mock.patch.object(QMessageBox, "question", return_value=QMessageBox.Yes) as ask, \
                 mock.patch.object(QMessageBox, "information"), \
                 mock.patch.object(w, "ask_save", return_value=True) as ask_save:
@@ -213,12 +219,49 @@ class TestWindow(Dir):
         # saved first (the question opened Save as, 2026-12-14)
         ask_save.assert_not_called()
         self.assertEqual(ask.call_count, 1)
+        # where it is made is asked, the first free folder offered
+        self.assertEqual(offered, [os.path.join(self.dir, "ecat-try.ini")])
         self.assertIn("e-stop is only in the program", ask.call_args[0][2])
         self.assertEqual(s.ini_path, os.path.join(self.dir, "ecat-try.ini"))
         self.assertEqual(s.path, os.path.join(self.dir, "ecat-try.ini"))
         self.assertEqual({j["joint"]: j["scale"] for j in integrate.joints(s.cfg)}, {0: 100.0, 1: 100.0})
         # nothing left to write: the files are as the window would write them
         self.assertIsNone(w.linuxcnc_stale())
+
+
+    def test_made_where_the_user_chooses(self):
+        # the folder and the INI file's name are the user's choice (2026-12-14)
+        s = session.Session()
+        s.cfg = drives(2)
+        w = gui.MainWindow(s)
+        self.addCleanup(lambda: (s.__setattr__("saved", s.cfg), w.close()))
+        chosen = os.path.join(self.dir, "mine", "try")       # no .ini: added
+        # never ~/linuxcnc/configs, even when the code under test ignores the choice
+        self.enterContext(mock.patch.object(tryconfig, "configs_dir",
+                                            return_value=os.path.join(self.dir, "configs")))
+        with mock.patch.object(gui.QFileDialog, "getSaveFileName", lambda *a, **k: (chosen, "")), \
+                mock.patch.object(QMessageBox, "question", return_value=QMessageBox.Yes) as ask, \
+                mock.patch.object(QMessageBox, "information"):
+            w.go("tryconfig")
+        ini = chosen + ".ini"
+        self.assertIn(ini, ask.call_args[0][2])
+        self.assertEqual((s.ini_path, s.path), (ini, ini))
+        self.assertTrue(tryconfig.is_try(ini))
+        self.assertTrue(integrate.ini_holds_config(ini))
+        self.assertTrue(os.path.exists(os.path.join(self.dir, "mine", "ecatsetup.hal")))
+        self.assertIsNone(w.linuxcnc_stale())
+        # cancelled: nothing made
+        with mock.patch.object(gui.QFileDialog, "getSaveFileName", lambda *a, **k: ("", "")), \
+                mock.patch.object(tryconfig, "make") as make:
+            w.go("tryconfig")
+            make.assert_not_called()
+        # a folder that has files: refused, nothing written into it
+        with mock.patch.object(gui.QFileDialog, "getSaveFileName",
+                               lambda *a, **k: (os.path.join(self.dir, "mine", "b.ini"), "")), \
+                mock.patch.object(QMessageBox, "warning") as warn:
+            w.go("tryconfig")
+        self.assertIn("new or empty folder", warn.call_args[0][2])
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "mine", "b.ini")))
 
 
 class TestJointStatus(Dir):

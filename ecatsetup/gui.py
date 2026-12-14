@@ -13076,7 +13076,18 @@ class MainWindow(QMainWindow):
         # to try was made, which the user took for the configuration)
         if self.machine_ini() and not self.ask_save():
             return
-        p = tryconfig.make(s.cfg)
+        # where: the user's choice, the first free ecat-try[-n] offered (the user,
+        # 2026-12-14: "låt mej spara där jag väljer")
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Where to make the configuration to try - %s" % TITLE,
+            os.path.join(tryconfig.free_folder(), tryconfig.NAME + ".ini"),
+            "LinuxCNC INI file (*.ini)")
+        if not path:
+            return
+        if not iniconfig.is_ini(path):
+            path += ".ini"
+        p = tryconfig.make(s.cfg, directory=os.path.dirname(os.path.abspath(path)),
+                           ini_name=os.path.basename(path))
         if p.errors:
             QMessageBox.warning(self, TITLE, "No configuration to try can be made:\n\n%s"
                                 % "\n".join("- " + e for e in p.errors))
@@ -13092,7 +13103,7 @@ class MainWindow(QMainWindow):
                 "distance are right, then put them right here (Joints card) or in the INI "
                 "file. Slow, +-%g around where each axis is homed; homing does not move.\n\n"
                 "The e-stop is only in the program (F1). No input of the machine stops it."
-                "%s" % (p.directory, "\n".join("  " + r for r in rows), tryconfig.TRAVEL,
+                "%s" % (os.path.join(p.directory, p.ini_name), "\n".join("  " + r for r in rows), tryconfig.TRAVEL,
                         "".join("\n\n" + n[0].upper() + n[1:] + "." for n in p.notes)),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             return

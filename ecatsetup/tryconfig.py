@@ -45,6 +45,7 @@ class TryPlan:
     in_bus_order: bool = False                      # the drives put on the joints here
     errors: list = field(default_factory=list)
     notes: list = field(default_factory=list)
+    ini_name: str = NAME + ".ini"                   # the INI file's name in the folder
 
 
 def configs_dir():
@@ -311,13 +312,16 @@ def machine_hal(letters, simulated):
     return "\n".join(out)
 
 
-def make(cfg, directory=None, period_ns=PERIOD_NS, yaml_name=None):
+def make(cfg, directory=None, period_ns=PERIOD_NS, yaml_name=None, ini_name=None):
     """The plan of a configuration to try the bus in, in directory (default:
-    the first free ~/linuxcnc/configs/ecat-try[-n]). Nothing is written."""
+    the first free ~/linuxcnc/configs/ecat-try[-n]), its INI file named
+    ini_name (default ecat-try.ini; the window lets the user choose both).
+    Nothing is written."""
     directory = directory or free_folder()
+    ini_name = ini_name or NAME + ".ini"
     # the configuration in the INI file's [ETHERCAT] (branch ini-config)
-    yaml_name = yaml_name or NAME + ".ini"
-    p = TryPlan(directory=directory, cfg={})
+    yaml_name = yaml_name or ini_name
+    p = TryPlan(directory=directory, cfg={}, ini_name=ini_name)
     if cfg is None:
         p.errors.append("there is no configuration: read the bus first")
         return p
@@ -337,7 +341,7 @@ def make(cfg, directory=None, period_ns=PERIOD_NS, yaml_name=None):
     p.simulated = [j for j in range(n) if j not in used]
     if os.path.exists(directory) and os.listdir(directory):
         p.errors.append("%s is there already and is not empty: a configuration to try is "
-                        "made in a new folder only" % directory)
+                        "made in a new or empty folder only" % directory)
     p.errors += config.check(p.cfg)
     if not used:
         p.notes.append("no drive runs in CSP: joint 0 (X) is simulated, the slaves' I/O can "
@@ -347,7 +351,7 @@ def make(cfg, directory=None, period_ns=PERIOD_NS, yaml_name=None):
     if left:
         p.notes.append("not on a joint (more drives than %d): %s" % (len(LETTERS), ", ".join(left)))
     p.files = {
-        NAME + ".ini": ini_text(p.cfg, p.letters, p.guessed, p.simulated, period_ns, yaml_name,
+        ini_name: ini_text(p.cfg, p.letters, p.guessed, p.simulated, period_ns, yaml_name,
                                  p.in_bus_order),
         MACHINE_HAL: machine_hal(p.letters, p.simulated),
         TOOL_TABLE: "T1 P1 D0 ;the only tool, of no size\n",
@@ -368,8 +372,8 @@ def write(p, yaml_name=None):
         with open(path, "w") as f:
             f.write(text)
         written.append(path)
-    ini = os.path.join(p.directory, NAME + ".ini")
-    yaml_name = yaml_name or NAME + ".ini"
+    ini = os.path.join(p.directory, p.ini_name)
+    yaml_name = yaml_name or p.ini_name
     plan = integrate.plan(ini, p.cfg, yaml_name)
     if plan.errors:
         raise ValueError("\n".join(plan.errors))

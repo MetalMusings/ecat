@@ -2265,9 +2265,10 @@ first.
 *Make a configuration to try...* (beside *Export HAL files...*, and the
 guide's step *Choose the machine* while no INI file is chosen) makes a
 LinuxCNC configuration of its own from the configuration in the window,
-in a new folder: `~/linuxcnc/configs/ecat-try` (or `ecat-try-2`, `-3`,
-... when that is taken). It asks nothing: what the bus cannot say is
-guessed, to be seen in AXIS and put right afterwards. The window then
+in a new or empty folder of your choice: the file dialog offers
+`~/linuxcnc/configs/ecat-try/ecat-try.ini` (or `ecat-try-2`, `-3`, ... when
+that is taken), and the INI file can have another name. It asks nothing
+else: what the bus cannot say is guessed, to be seen in AXIS and put right afterwards. The window then
 works on it as the machine (its INI file chosen and open). On the command line:
 
 ```
