@@ -239,3 +239,50 @@ def run(live, halcmd_file, machine_is_on):
         ok, message = halcmd_file("\n".join(c.commands) + "\n")
         (done.append(c) if ok else failed.append((c, message)))
     return done, failed
+
+
+def drift(folder, ini, pins, params):
+    """What of ecat's own HAL files (ecatsetup-load.hal, ecatsetup.hal in the INI file's
+    folder) the running HAL does not have: [text]. ini: {(section, key): value}; pins,
+    params: {name: testmode.Pin} of the running HAL. A change made by hand with halcmd,
+    or one Write could not make while LinuxCNC ran, shows here."""
+    import os
+    out = []
+    for name in (integrate.LOAD_FILE, integrate.MAIN_FILE):
+        try:
+            with open(os.path.join(folder, name), errors="replace") as f:
+                lines = hal_lines(f.read())
+        except OSError:
+            continue
+        for w in lines:
+            words = substitute(w, ini)
+            if words is None:
+                continue
+            if words[0] == "net":
+                sig, names = net_pins(words)
+                for p in names:
+                    have = pins.get(p)
+                    if have is None:
+                        out.append("%s: %s is not in the running HAL (at the next start)" % (name, p))
+                    elif have.signal != sig:
+                        out.append("%s: %s is on %s, the file has %s" % (
+                            name, p, have.signal or "no signal", sig))
+            elif words[0] == "setp" and len(words) == 3:
+                have = params.get(words[1]) or pins.get(words[1])
+                if have is None:
+                    out.append("%s: %s is not in the running HAL" % (name, words[1]))
+                elif not _same_value(have.value, words[2]):
+                    out.append("%s: %s is %s, the file has %s" % (name, words[1], have.value,
+                                                                 words[2]))
+    return out
+
+
+def _same_value(running, written):
+    a, b = running.upper(), written.upper()
+    bools = {"TRUE": 1.0, "FALSE": 0.0}
+    try:
+        x = bools[a] if a in bools else float(int(a, 0) if a[:2] == "0X" else a)
+        y = bools[b] if b in bools else float(int(b, 0) if b[:2] == "0X" else b)
+    except ValueError:
+        return a == b
+    return abs(x - y) <= 1e-9 * max(1.0, abs(x), abs(y))

@@ -2161,6 +2161,12 @@ for the next start:
 Nothing moves from the window: the changes are made in HAL, the machine is
 moved in AXIS.
 
+*Compare with the files*, on the card *LinuxCNC that runs*, says whether
+LinuxCNC's running HAL has what ecat's two HAL files say: each pin on its
+signal, each `setp` value (with the INI file's values). A change made by
+hand with `halcmd`, or one *Write* could not make while LinuxCNC ran, shows
+there; the machine's own HAL files are not compared.
+
 ### What is written
 
 In the folder of the INI file:

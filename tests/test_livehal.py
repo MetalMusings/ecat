@@ -123,5 +123,37 @@ class TestRun(unittest.TestCase):
         self.assertFalse(livehal.machine_on(lambda *a: ""))
 
 
+class TestDrift(unittest.TestCase):
+    def test_what_the_running_hal_lacks(self):
+        import tempfile
+        from ecatsetup.testmode import Pin
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "ecatsetup-load.hal"), "w") as f:
+                f.write("loadrt ecat\nsetp x.pos-scale [JOINT_0]SCALE\nsetp io.level 2.5\n")
+            with open(os.path.join(d, "ecatsetup.hal"), "w") as f:
+                f.write("net home-x io.in-1 => joint.0.home-sw-in\nnet out io.out-1 <= motion.digital-out-00\n"
+                        "net gone io.in-9 => motion.digital-in-09\n")
+            pins = {"io.in-1": Pin("io.in-1", "bool", "OUT", "TRUE", "home-x"),
+                    "joint.0.home-sw-in": Pin("joint.0.home-sw-in", "bool", "IN", "TRUE", "home-x"),
+                    "io.out-1": Pin("io.out-1", "bool", "IN", "FALSE", None),
+                    "motion.digital-out-00": Pin("motion.digital-out-00", "bool", "OUT", "FALSE", "o"),
+                    "motion.digital-in-09": Pin("motion.digital-in-09", "bool", "IN", "FALSE", "gone"),
+                    "io.level": Pin("io.level", "real", "IN", "2.5000", None)}
+            params = {"x.pos-scale": Pin("x.pos-scale", "real", "RW", "100", None)}
+            ini = {("JOINT_0", "SCALE"): "-100"}
+            out = livehal.drift(d, ini, pins, params)
+        self.assertEqual(out, [
+            "ecatsetup-load.hal: x.pos-scale is 100, the file has -100",
+            "ecatsetup.hal: io.out-1 is on no signal, the file has out",
+            "ecatsetup.hal: motion.digital-out-00 is on o, the file has out",
+            "ecatsetup.hal: io.in-9 is not in the running HAL (at the next start)"])
+
+    def test_values_compared_as_numbers(self):
+        self.assertTrue(livehal._same_value("100.000000", "100"))
+        self.assertTrue(livehal._same_value("TRUE", "1"))
+        self.assertTrue(livehal._same_value("0x0000000A", "10"))
+        self.assertFalse(livehal._same_value("1.5", "2"))
+
+
 if __name__ == "__main__":
     unittest.main()

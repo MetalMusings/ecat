@@ -798,6 +798,31 @@ class TestWindow(WindowBase):
         self.assertIn("Made in LinuxCNC now:", told[0])
         self.assertIn("home the axes again", told[0])
 
+    def test_compare_the_running_hal_with_the_files(self):
+        from unittest import mock
+        w = self.window()
+        d = os.path.join(self.dir.name, "cmp")
+        os.makedirs(d)
+        ini = os.path.join(d, "machine.ini")
+        with open(ini, "w") as f:
+            f.write("[EMC]\nMACHINE = m\n[JOINT_0]\nSCALE = 100\n")
+        with open(os.path.join(d, "ecatsetup.hal"), "w") as f:
+            f.write("net home-x io.in-1 => joint.0.home-sw-in\n")
+        w.session.ini_path = ini
+        page = w.hal_page
+        running = "ecat bool OUT TRUE io.in-1 ==> home-x\nmotmod bool IN TRUE joint.0.home-sw-in\n"
+        told = []
+        with mock.patch.object(gui.HalPage, "runs_with", staticmethod(lambda ini: True)), \
+                mock.patch.object(gui.testmode, "halcmd",
+                                  lambda *a, **k: running if a[2] == "pin" else ""), \
+                mock.patch.object(gui.QMessageBox, "information",
+                                  lambda p, t, text, *r: told.append(text)):
+            page.compare_running()
+            running = running.replace("joint.0.home-sw-in", "joint.0.home-sw-in <== home-x")
+            page.compare_running()
+        self.assertIn("joint.0.home-sw-in is on no signal, the file has home-x", told[0])
+        self.assertEqual(told[1], "The running HAL has what ecat's two HAL files say.")
+
     def test_long_tables_have_a_filter(self):
         w = self.window()
         page = w.hal_page

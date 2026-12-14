@@ -8551,6 +8551,12 @@ class HalPage(QWidget):
         self.unwatch = QPushButton("Stop watching")
         self.unwatch.clicked.connect(win.stop_test)
         rr.addWidget(self.unwatch)
+        self.compare = QPushButton("Compare with the files")
+        self.compare.setToolTip("Whether LinuxCNC's running HAL has what ecat's two HAL files "
+                                "say: a change made by hand with halcmd, or one Write could not "
+                                "make while LinuxCNC ran")
+        self.compare.clicked.connect(self.compare_running)
+        rr.addWidget(self.compare)
         self.running_card.add(rr)
         lay.addWidget(self.running_card)
 
@@ -8833,6 +8839,7 @@ class HalPage(QWidget):
         self.watch.setVisible(o == busowner.LINUXCNC)
         self.watch.setEnabled(win.session.cfg is not None and not win.busy)
         self.unwatch.setVisible(o == busowner.WATCHING)
+        self.compare.setVisible(self.ini() is not None)
         self.running_text.setText(
             "LinuxCNC runs. Watch it to see its pins and the bus (Bus, Run) and to set the "
             "inputs of ecat it does not connect; nothing moves, starts or stops from here."
@@ -9698,6 +9705,31 @@ class HalPage(QWidget):
         if live:
             self.make_live(live)
         self.win.refresh(keep_page=True)
+
+    def compare_running(self):
+        """What of ecat's HAL files the running LinuxCNC's HAL does not have."""
+        ini = self.ini()
+        if ini is None:
+            return
+        if not self.runs_with(ini):
+            QMessageBox.information(self, TITLE, "LinuxCNC does not run with %s."
+                                    % os.path.basename(ini))
+            return
+        try:
+            pins = testmode.parse_pins(testmode.halcmd("-s", "show", "pin"))
+            params = testmode.parse_pins(testmode.halcmd("-s", "show", "param"))
+            values = {}
+            for sec, key, v in integrate.read_ini(ini):
+                values.setdefault((sec, key), v)
+        except (testmode.TestError, OSError) as e:
+            QMessageBox.warning(self, TITLE, "The running HAL could not be read:\n%s" % e)
+            return
+        out = livehal.drift(os.path.dirname(os.path.abspath(ini)), values, pins, params)
+        QMessageBox.information(self, TITLE, (
+            "The running HAL differs from ecat's files:\n\n%s\n\nWrite makes the files' "
+            "connections and values in it; what is not in it at all comes with the next start."
+            % "\n".join("- " + x for x in out)) if out else
+            "The running HAL has what ecat's two HAL files say.")
 
     @staticmethod
     def runs_with(ini):
