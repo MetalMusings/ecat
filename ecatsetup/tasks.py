@@ -5,6 +5,16 @@ for the Help tab at a helpdocs.TOPICS key."""
 
 # (title, when, [(step, target or None, button text)])
 TASKS = [
+    ("Trying the bus in LinuxCNC",
+     "No LinuxCNC configuration yet, or one not to touch: a configuration of its own, made from the bus.",
+     [("Read the bus: the slaves and what they can do.", "scan", "Read the bus"),
+      ("Make a configuration to try: AXIS, an axis per drive in bus order, the scales guessed, "
+       "slow and careful limits, the e-stop only in the program.", "tryconfig",
+       "Make a configuration to try..."),
+      ("Start LinuxCNC with it, home (it does not move) and jog each axis a little: is it the "
+       "right axis, the right way, the right distance?", None, None),
+      ("Put right what is not: the order on the Joints card (then Write), the scale in the INI "
+       "file's [JOINT_n]SCALE (negative turns the direction). Start again.", "hal", "LinuxCNC")]),
     ("A new machine, from a simulated configuration",
      "A LinuxCNC sim configuration copied into configs/, its axes to go on real drives.",
      [("Read the bus: the slaves and what they can do.", "scan", "Read the bus"),

@@ -174,7 +174,8 @@ beside a step opens [the guide](#the-guide) there. Once the files are
 written, the joints and the rest count as done: what is still simulated was
 your choice. Under the steps one sentence says what to do now, with *Guide
 me, one step at a time* and one button for it: start the master, read the
-bus, choose the INI file, fix the configuration's errors, save, write into
+bus, make a configuration to try (with no INI file chosen; [a configuration
+to try the bus in](#a-configuration-to-try-the-bus-in)), fix the configuration's errors, save, write into
 LinuxCNC, or watch a LinuxCNC that runs.
 
 #### The guide
@@ -193,9 +194,11 @@ LinuxCNC* first says how many errors the file has and leads to them.
 
 Then the tasks, each with its steps in order and a button that takes
 you to where the step is done (a tab, or an action such as *Read the
-bus*). Three are shown at once (a new machine, moving an lcec
-configuration, bringing up a new slave); *More tasks* shows the others. The tasks:
+bus*). Three are shown at once (trying the bus in LinuxCNC, a new
+machine, moving an lcec configuration); *More tasks* shows the others.
+The tasks:
 
+- trying the bus in LinuxCNC ([a configuration to try the bus in](#a-configuration-to-try-the-bus-in));
 - a new machine, from a simulated configuration;
 - moving an lcec configuration to ecat ([From an lcec configuration](#from-an-lcec-configuration));
 - changing a configuration that runs;
@@ -2168,6 +2171,49 @@ same pins and the signal names in use are *Write*'s to check. A folder
 that holds the INI file is refused: *Write* is the way there. Existing
 files are kept as `.bak`; an `ecatsetup*.hal` changed by hand is named
 first.
+
+### A configuration to try the bus in
+
+*Make a configuration to try...* (beside *Export HAL files...*, and the
+guide's step *Choose the machine* while no INI file is chosen) makes a
+LinuxCNC configuration of its own from the configuration in the window,
+in a new folder: `~/linuxcnc/configs/ecat-try` (or `ecat-try-2`, `-3`,
+... when that is taken). It asks nothing: what the bus cannot say is
+guessed, to be seen in AXIS and put right afterwards. The window then
+works on it as the machine (its INI file chosen, its `ethercat.yaml`
+open). On the command line:
+
+```
+ecatsetup --try-config ethercat.yaml [<folder>]
+```
+
+What it holds:
+
+| | |
+|---|---|
+| The axes | AXIS and `trivkins`, a joint per CSP drive in bus order: X, Y, Z, then A, B, C, U, V, W. Joints the configuration already connects stay as they are, and a joint number no drive has is simulated (its command looped back to its feedback). Without any CSP drive, X is simulated and the slaves' I/O can be tried in AXIS and with halshow. |
+| The scale | `[JOINT_n]SCALE`, guessed as *Calculate...* on the Joints card starts: 10000 counts per motor revolution and 5 mm per revolution (360 degrees for A, B, C), 2000 counts per mm. A scale the configuration already has stays. A comment over each says which. |
+| The limits | Slow (5 units/s, 50 units/s²) and short: soft limits at ±50 around where the joint is homed. Homing does not move: *Home All* takes the position where each joint stands. |
+| The e-stop | **Only in the program**: AXIS's F1, and machine off (F2) drops the drives' enable. No input of the machine stops it. The INI file and the window say so; keep the drives' power switch within reach. |
+| The rest | Servo period 1 ms, a tool table with one tool, the tool change looped back. The slaves' other pins are not connected (*Still to connect* lists what LinuxCNC has for them). Connections to another machine's pins (`linuxcnc.nets`, `linuxcnc.old-pins`) are left out, with a note. |
+| The files | `ecat-try.ini`, `machine.hal` (motion, the loops), `tool.tbl`, and `ethercat.yaml`, `ecatsetup-load.hal`, `ecatsetup.hal` as *Write* gives them. |
+
+Then start it (`linuxcnc ~/linuxcnc/configs/ecat-try/ecat-try.ini`, or
+*My Configurations* in LinuxCNC's picker), home, and jog each axis a
+little: is it the right axis, the right way, the right distance? Put
+right what is not:
+
+- the order: on the Joints card choose the drive for each joint, then
+  *Write*;
+- the distance: `[JOINT_n]SCALE` in the INI file, or the scale on the
+  Joints card (*Calculate...*) and *Write*;
+- the direction: a negative `SCALE`.
+
+Start again and look. The folder is an ordinary configuration: it can
+become the start of the real machine, or the configuration's
+`ethercat.yaml` can be written into the machine's own configuration as
+[usual](#writing-the-configuration-into-linuxcnc). A folder that is
+already there and not empty is never written into.
 
 ### Files changed outside the window
 

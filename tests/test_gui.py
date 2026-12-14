@@ -382,8 +382,8 @@ class TestWindow(WindowBase):
         w = self.window()
         pages = {"bus": w.bus_page, "status": w.trouble_page, "test": w.test_page,
                  "live": w.live_page, "hal": w.hal_page, "timing": w.timing_page}
-        known = set(pages) | {"scan", "open", "update", "esi", "watch", "ini"}
-        targets = {t for _, _, steps in tasks.TASKS for _, t, _ in steps}
+        known = set(pages) | {"scan", "open", "update", "esi", "watch", "ini", "tryconfig"}
+        targets = {t for _, _, steps in tasks.TASKS for _, t, _ in steps if t}
         helps = {t for t in targets if t.startswith("help:")}
         self.assertEqual(targets - known - helps, set())
         # a guide's step opens the Help tab at a topic that exists
@@ -394,7 +394,8 @@ class TestWindow(WindowBase):
         with mock.patch.object(w, "show_help") as show:
             w.go("help:guide:homing")
             show.assert_called_once_with("guide:homing")
-        self.assertEqual(len(w.start_page.buttons), sum(len(x[2]) for x in tasks.TASKS))
+        self.assertEqual(len(w.start_page.buttons),
+                         sum(1 for x in tasks.TASKS for _, _, b in x[2] if b))
         self.assertIs(w.tabs.currentWidget(), w.bus_page)       # a configuration is open
         for target, page in pages.items():
             w.go(target)
@@ -1280,12 +1281,14 @@ class TestWindow(WindowBase):
         s = w.session
         # a new configuration from the bus, not saved yet: the machine first (writing into
         # LinuxCNC saves the file beside the INI file), not Save (newbie review 2026-12-01)
+        # (2026-12-14: a configuration to try in, the machine's own INI file named beside it)
         s.saved = None
         text, button, target = gui.next_step(w)
-        self.assertEqual(target, "ini")
+        self.assertEqual(target, "tryconfig")
+        self.assertIn("choose the machine's INI file", text)
         s.saved = copy.deepcopy(s.cfg)
         text, button, target = gui.next_step(w)
-        self.assertEqual(target, "ini")
+        self.assertEqual(target, "tryconfig")
         with mock.patch.object(gui.MainWindow, "linuxcnc_stale", return_value="Write would change x."):
             s.ini_path = os.path.join(self.dir.name, "m.ini")
             self.assertEqual(gui.next_step(w)[2], "write")
@@ -5038,8 +5041,11 @@ class TestNewUser(WindowBase):
         self.assertFalse(g.isHidden())
         self.assertTrue(w.header.step.isHidden())
         self.assertIs(w.tabs.currentWidget(), w.hal_page)
+        # a configuration and no INI file yet: the step offers one to try in,
+        # and names the way to the machine's own
         self.assertEqual((g.action.text(), g.action.property("target")),
-                         ("Choose the INI file...", "ini"))
+                         ("Make a configuration to try...", "tryconfig"))
+        self.assertIn("Or choose the INI file", g.text.text())
         w.session.ini_path = ini
         w.refresh()
         self.assertIn("✓ 2 of 6", g.number.text())

@@ -237,7 +237,12 @@ def main(argv=None):
                          "their own, without a LinuxCNC configuration: ecatsetup-load.hal, "
                          "ecatsetup.hal, the configuration and ecatsetup-ini.txt (what the INI "
                          "file needs)")
-    ap.add_argument("--yes", action="store_true", help="for --apply and --export-hal, write without asking")
+    ap.add_argument("--try-config", nargs="+", metavar=("FILE", "DIR"),
+                    help="make a LinuxCNC configuration to try an ecat configuration in, in a new "
+                         "folder DIR (default: ~/linuxcnc/configs/ecat-try, -2, ...): AXIS, a "
+                         "joint per CSP drive in bus order, the scales guessed, careful limits, "
+                         "the e-stop only in the program")
+    ap.add_argument("--yes", action="store_true", help="for --apply, --export-hal and --try-config, write without asking")
     ap.add_argument("--overwrite-edited", action="store_true",
                     help="for --apply and --export-hal, replace ecatsetup.hal or ecatsetup-load.hal even though "
                          "they were changed by hand")
@@ -290,6 +295,8 @@ def main(argv=None):
         sys.exit(apply_file(args))
     if args.export_hal:
         sys.exit(export_hal(args))
+    if args.try_config:
+        sys.exit(try_config(args))
     if args.check_hal is not None:
         sys.exit(check_hal(args))
     if args.report is not None:
@@ -405,6 +412,51 @@ def apply_file(args):
     config.write(yaml_cfg, dest)
     for path in [dest] + integrate.apply(p, overwrite_edited=args.overwrite_edited):
         print("Wrote %s" % path)
+    return 0
+
+
+def try_config(args):
+    """Make a configuration to try the bus in (tryconfig). Returns an exit code."""
+    from . import tryconfig
+    if len(args.try_config) > 2:
+        print("--try-config takes FILE and at most one DIR")
+        return 2
+    src = args.try_config[0]
+    try:
+        cfg = config.load(src)
+    except (OSError, ValueError) as e:
+        print("Cannot read %s: %s" % (src, e))
+        return 1
+    d = args.try_config[1] if len(args.try_config) > 1 else None
+    p = tryconfig.make(cfg, d, yaml_name=os.path.basename(src))
+    for e in p.errors:
+        print("error: %s" % e)
+    if p.errors:
+        return 1
+    by = {j["joint"]: j.get("slave") for j in integrate.joints(p.cfg)}
+    print("A configuration to try in %s (AXIS):" % p.directory)
+    for n, x in enumerate(p.letters):
+        print("  %s: %s" % (x, "simulated (no drive)" if n in p.simulated else
+                            by[n] + (", scale guessed" if n in p.guessed else "")))
+    for n in p.notes:
+        print("note: %s" % n)
+    print("The e-stop is only in the program (F1): no input of the machine stops it.")
+    if not args.yes:
+        try:
+            if input("\nWrite it? [y/N] ").strip().lower() not in ("y", "yes"):
+                print("Nothing written.")
+                return 1
+        except EOFError:
+            print("Nothing written.")
+            return 1
+    try:
+        ini, written = tryconfig.write(p, os.path.basename(src))
+    except (OSError, ValueError) as e:
+        print("Not all was written: %s" % e)
+        return 1
+    for x in written:
+        print("Wrote %s" % x)
+    print("Start it with: linuxcnc %s" % ini)
     return 0
 
 

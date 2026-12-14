@@ -745,6 +745,7 @@ ecatsetup --fastest-period [--rt-seconds 60] [--no-memory-load] [--no-graphics-l
 ecatsetup --from-run ~/.local/state/ecatsetup/rt-runs/<file>.json
 ecatsetup --apply ethercat.yaml --ini <machine>.ini
 ecatsetup --export-hal ethercat.yaml <folder>
+ecatsetup --try-config ethercat.yaml [<folder>]
 ecatsetup --gui ethercat.yaml --ini <machine>.ini --esi <ESI folder>
 ```
 
@@ -849,6 +850,13 @@ ecatsetup --gui ethercat.yaml --ini <machine>.ini --esi <ESI folder>
   the INI file ([HAL files without a LinuxCNC
   configuration](ecatsetup.md#hal-files-without-a-linuxcnc-configuration));
   `--yes` and `--overwrite-edited` as for `--apply`.
+- `--try-config FILE [DIR]` makes a LinuxCNC configuration to try the
+  configuration in, in a new folder (default `~/linuxcnc/configs/ecat-try`,
+  then `-2`, `-3`, ...): AXIS, a joint per CSP drive in bus order, the scales
+  guessed, careful limits, the e-stop only in the program ([a configuration
+  to try the bus in](ecatsetup.md#a-configuration-to-try-the-bus-in)).
+  It shows what it makes and asks first; `--yes` does not ask. A folder
+  that is there and not empty is refused.
 
 ## Device files
 

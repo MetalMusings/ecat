@@ -153,7 +153,18 @@ sudo ethercat-uspace stop
 sudo systemctl start ethercat
 ```
 
-**3. Writing into a copy of your configuration.** Work on a copy, never
+**3a. A configuration of its own, to try the bus in.** With no LinuxCNC
+configuration yet, or one you do not want to touch: after reading the bus,
+*Make a configuration to try...* (the guide's step *Choose the machine*, or
+the *LinuxCNC* tab) makes `~/linuxcnc/configs/ecat-try`: AXIS with an axis
+per drive in bus order, the scales guessed, slow, and the e-stop only in
+the program. Start it, home (nothing moves) and jog each axis a little to
+see whether it is the right axis, the right way and the right distance;
+put right what is not ([a configuration to try the bus
+in](ecatsetup.md#a-configuration-to-try-the-bus-in)). Do the workbench
+(step 4) first if a drive has never moved.
+
+**3b. Writing into a copy of your configuration.** Work on a copy, never
 on the configuration that runs your machine:
 
 ```

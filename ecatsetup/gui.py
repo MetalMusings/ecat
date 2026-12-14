@@ -8745,8 +8745,15 @@ class HalPage(QWidget):
             "(ecatsetup-ini.txt), into a chosen folder: the files as they are in a "
             "configuration of their own. No INI file is needed or changed.")
         self.export_button.clicked.connect(self.export)
+        self.try_button = QPushButton("Make a configuration to try...")
+        self.try_button.setToolTip(
+            "A LinuxCNC configuration of its own in a new folder (~/linuxcnc/configs/ecat-try): "
+            "AXIS, a joint per drive in bus order, the scales guessed, slow and careful limits, "
+            "the e-stop only in the program. Jog each axis and put right what is wrong.")
+        self.try_button.clicked.connect(self.win.make_try_config)
         ex = QHBoxLayout()
         ex.addWidget(self.export_button)
+        ex.addWidget(self.try_button)
         ex.addStretch(1)
         side.addLayout(ex)
         # Write and Show all changes are in the bar under the page (always in view)
@@ -9470,6 +9477,7 @@ class HalPage(QWidget):
                 w.setParent(None)
         self.plan = None
         self.export_button.setEnabled(s.cfg is not None and not self.win.busy)
+        self.try_button.setEnabled(s.cfg is not None and not self.win.busy)
         if ini is None or s.cfg is None:
             self.bar_text.setText("Choose the machine's INI file first (Joints card): the "
                                   "files are written in its folder.")
@@ -10708,8 +10716,10 @@ def next_step(win):
                 % (len(errors + problems), "" if len(errors + problems) == 1 else "s"),
                 "Bus", "bus")
     if not s.ini_path:
-        return ("Choose the machine's INI file: its joints are connected to the drives and "
-                "the files are written into its folder.", "Choose the INI file...", "ini")
+        return ("Make a configuration to try the bus in (AXIS, an axis per drive, the scales "
+                "guessed), or choose the machine's INI file on the Joints card: its joints are "
+                "connected to the drives and the files are written into its folder.",
+                "Make a configuration to try...", "tryconfig")
     if s.dirty and s.path:
         return ("The configuration has changes that are not saved.", "Save", "save")
     stale = win.linuxcnc_stale()
@@ -10770,8 +10780,8 @@ def joints_left(win, ini):
     return free, empty
 
 # the tasks shown on the Start page at once; the others behind More tasks
-FIRST_TASKS = ("A new machine, from a simulated configuration", "Moving an lcec configuration to ecat",
-               "Bringing up a new slave")
+FIRST_TASKS = ("Trying the bus in LinuxCNC", "A new machine, from a simulated configuration",
+               "Moving an lcec configuration to ecat")
 
 
 def path_steps(win):
@@ -10826,6 +10836,11 @@ def guide_step(win, key):
         return ("%d slaves read, each with a proposal. A slave's page (Bus, choose it in the "
                 "list) says what it is and whether something is left." % len(s.bus), None)
     if key == "ini":
+        if ini is None and s.cfg is not None:
+            return ("Make a configuration to try the bus in: AXIS, an axis per drive, the "
+                    "scales guessed, to jog and put right. Or choose the INI file of the "
+                    "machine's own configuration (Joints card), a copy of it.",
+                    ("Make a configuration to try...", "tryconfig"))
         if ini is None:
             return ("Choose the INI file of the LinuxCNC configuration to run the machine: its "
                     "joints are read from it, and the files are written into its folder. Work "
@@ -11028,10 +11043,11 @@ class StartPage(QWidget):
                 num.setAlignment(Qt.AlignCenter)
                 row.addWidget(num)
                 row.addWidget(label(text, wrap=True), 1)
-                b = QPushButton(button)
-                b.clicked.connect(lambda _c=False, t=target: win.go(t))
-                row.addWidget(b)
-                self.buttons.append((target, b))
+                if button:      # a step done outside the window (in LinuxCNC) has none
+                    b = QPushButton(button)
+                    b.clicked.connect(lambda _c=False, t=target: win.go(t))
+                    row.addWidget(b)
+                    self.buttons.append((target, b))
                 bl.addLayout(row)
             (lay if title in FIRST_TASKS else more_lay).addWidget(card)
         lay.addWidget(self.more_tasks, 0, Qt.AlignLeft)
@@ -11224,6 +11240,7 @@ class MainWindow(QMainWindow):
                  "hal": self.hal_page, "timing": self.timing_page}
         actions = {"scan": self.read_bus, "open": self.open_file, "update": self.update_from_bus,
                    "esi": self.add_esi, "watch": self.start_watch, "ini": self.choose_ini,
+                   "tryconfig": self.make_try_config,
                    "save": self.save, "write": self.go_write,
                    "master": lambda: self.offer_master_start(force=True),
                    "examine": lambda: self.examine(None)}
@@ -12610,6 +12627,51 @@ class MainWindow(QMainWindow):
         self.check()
         self.refresh(keep_page=True)
         self.status("%s changed on disk: read again" % names)
+
+    def make_try_config(self):
+        """A LinuxCNC configuration to try the bus in (tryconfig): AXIS, a
+        joint per CSP drive in bus order, the scales guessed, careful limits.
+        Written into a new folder, then opened here as the machine."""
+        from . import tryconfig
+        s = self.session
+        if s.cfg is None:
+            self.status("Read the bus first: the configuration to try is made from it")
+            return
+        if not self.ask_save():
+            return
+        p = tryconfig.make(s.cfg, yaml_name=self.hal_page.yaml_name())
+        if p.errors:
+            QMessageBox.warning(self, TITLE, "No configuration to try can be made:\n\n%s"
+                                % "\n".join("- " + e for e in p.errors))
+            return
+        by = {j["joint"]: j.get("slave") for j in integrate.joints(p.cfg)}
+        rows = ["%s: %s" % (x, "simulated (no drive)" if n in p.simulated else
+                            by[n] + (", scale guessed" if n in p.guessed else ""))
+                for n, x in enumerate(p.letters)]
+        if QMessageBox.question(
+                self, TITLE, "Make a LinuxCNC configuration to try the bus in?\n\n%s\n\n"
+                "AXIS, the axes in bus order:\n%s\n\nWhat the bus cannot say is guessed: "
+                "jog each axis in AXIS and see whether the order, the direction and the "
+                "distance are right, then put them right here (Joints card) or in the INI "
+                "file. Slow, +-%g around where each axis is homed; homing does not move.\n\n"
+                "The e-stop is only in the program (F1). No input of the machine stops it."
+                "%s" % (p.directory, "\n".join("  " + r for r in rows), tryconfig.TRAVEL,
+                        "".join("\n\n" + n[0].upper() + n[1:] + "." for n in p.notes)),
+                QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
+            return
+        try:
+            ini, written = tryconfig.write(p, self.hal_page.yaml_name())
+        except (OSError, ValueError) as e:
+            QMessageBox.warning(self, TITLE, "Not all was written:\n%s" % e)
+            return
+        if self.load(os.path.join(p.directory, self.hal_page.yaml_name())):
+            self.set_ini(ini)
+        self.status("Made %s: start it with  linuxcnc %s" % (p.directory, ini))
+        QMessageBox.information(
+            self, TITLE, "Made in %s:\n%s\n\nStart it with\n\n  linuxcnc %s\n\n"
+            "or from LinuxCNC's configuration picker (My Configurations, %s)." % (
+                p.directory, "\n".join("  " + os.path.basename(x) for x in written), ini,
+                os.path.basename(p.directory)))
 
     def choose_ini(self):
         path, _ = QFileDialog.getOpenFileName(self, "The machine's INI file", self.start_dir(),
