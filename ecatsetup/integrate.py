@@ -1965,7 +1965,8 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
     load, main = ecat_hal(cfg, ctx, p)
     prm = params(cfg)
     from . import halcheck
-    unknown = halwiring.unknown_lines(ini_path) if ctx.in_ini and lost else {}
+    moved = ctx.in_ini and not ini_holds_config(ini_path)
+    unknown = halwiring.unknown_lines(ini_path) if ctx.in_ini and lost and not moved else {}
     for role, text, what in (("load", load, "loads ecat"), ("main", main, "functions and joints")):
         if not ctx.in_ini:
             text = halcheck.with_checksum(text)
@@ -1983,7 +1984,8 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
                 what += ", was %s" % os.path.basename(was)
         elif old and ctx.in_ini:
             # read back as the configuration (halwiring): only lines it cannot make again are lost
-            gone = unknown.get(role) or []
+            # moved from a file of its own: what the old file has that Write does not make
+            gone = (unknown.get(role) if moved is False else halwiring.lost_lines(old, text)) or []
             if gone:
                 p.edited.append(names[role])
                 p.notes.append("%s has line%s EtherCAT Setup cannot make again, which Write takes "

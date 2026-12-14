@@ -5048,6 +5048,15 @@ What is not done on the branch:
   INI file and ecat's two files (anything more is Write's). The window
   watches ecat's two files, so a hand edit there is read again. A setp of a
   setting's parameter is read as its hal-value (one meaning of the line).
-- The window has no button for moving a configuration into its INI file
-  (`--apply ... --into-ini`); configurations to try are made in the INI
-  file.
+- Decided 2026-12-14 evening (the user): the INI file becomes the only
+  place of the configuration and ethercat.yaml goes away, after a time of
+  transition in which the component still reads it. StepConf/PnCConf do
+  not matter here (EtherCAT configurations come from the window); a bus
+  without a machine is an INI file with only `[ETHERCAT]`.
+- Moving: when the window shows the ethercat.yaml an INI file names
+  (`[ETHERCAT]CONFIG`), it offers once to move it into the INI file
+  (`Session.into_ini_plan`/`move_into_ini`, the changes shown first, the
+  file kept as .bak). Lines changed by hand in ecat's old (checksummed)
+  files are named in the offer. Tried on a copy of QtPlasma: the same
+  joints, nets, parameters and slaves read back, nothing more to change.
+  On the command line: `--apply ... --into-ini`.

@@ -532,5 +532,101 @@ class HalIsTheWiring(unittest.TestCase):
         self.assertIn("spindle.0.on", integrate.nets(s.cfg)[0]["pins"])
 
 
+class MovedFromItsOwnFile(unittest.TestCase):
+    """A machine with ethercat.yaml beside its INI file (ecat before the INI
+    file held it): moved into [ETHERCAT] once, when the user says so."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = os.path.join(self.tmp.name, "m")
+        p = tryconfig.make(drives(2), self.dir, yaml_name="ethercat.yaml")
+        self.ini, _ = tryconfig.write(p, "ethercat.yaml")
+        self.yaml = os.path.join(self.dir, "ethercat.yaml")
+        c = config.load(self.yaml)
+        integrate.fill_scales(self.ini, c)
+        integrate.set_net(c, "io.out-1", ["motion.digital-out-00"], "spark")
+        c["linuxcnc"]["params"] = [{"pin": "d1.watchdog-ms", "value": 7}]
+        plan = integrate.plan(self.ini, c, "ethercat.yaml")
+        integrate.apply(plan, overwrite_edited=True)
+        config.write(integrate.without_scales(c), self.yaml)
+        self.before = c
+
+    def session(self):
+        s = session.Session()
+        s.ini_path = self.ini
+        s.load(integrate.ini_config(self.ini))
+        return s
+
+    def read(self, name):
+        with open(os.path.join(self.dir, name)) as f:
+            return f.read()
+
+    def test_moved(self):
+        s = self.session()
+        self.assertEqual(s.yaml_to_move(), self.yaml)
+        p = s.into_ini_plan()
+        self.assertEqual((p.errors, p.edited), ([], []))
+        written = s.move_into_ini(p)
+        self.assertIn(self.yaml + ".bak", written)
+        self.assertFalse(os.path.exists(self.yaml))
+        self.assertTrue(integrate.ini_holds_config(self.ini))
+        self.assertNotIn("\nCONFIG =", self.read("ecat-try.ini"))
+        self.assertEqual(s.path, self.ini)
+        self.assertIsNone(s.yaml_to_move())
+        # the same configuration, the wiring in the HAL files only
+        self.assertEqual(norm(config.load(self.ini)), norm(integrate.without_scales(self.before)))
+        self.assertIn("net spark ", self.read(integrate.MAIN_FILE))
+        self.assertIn("setp d1.watchdog-ms 7", self.read(integrate.LOAD_FILE))
+        self.assertIn("loadrt ecat config=$(INI_FILE_NAME)", self.read(integrate.LOAD_FILE))
+        self.assertEqual(integrate.plan(self.ini, config.load(self.ini), "ecat-try.ini").changes, [])
+
+    def test_a_hand_edit_in_the_old_files_is_named(self):
+        with open(os.path.join(self.dir, integrate.MAIN_FILE), "a") as f:
+            f.write("loadrt and2 count=1\n")
+        p = self.session().into_ini_plan()
+        self.assertEqual(p.edited, [integrate.MAIN_FILE])
+        self.assertTrue(any("loadrt and2 count=1" in n for n in p.notes), p.notes)
+
+    def test_nothing_to_move(self):
+        s = session.Session()
+        self.assertIsNone(s.yaml_to_move())         # no INI file
+        s.ini_path = self.ini
+        s.load(self.yaml + "")
+        other = os.path.join(self.dir, "other.yaml")
+        s.save(other)
+        self.assertIsNone(s.yaml_to_move())         # not the file the INI file names
+
+    def test_the_window_asks_first(self):
+        try:
+            from PyQt5.QtWidgets import QApplication
+            from ecatsetup import gui
+        except ImportError:
+            self.skipTest("needs PyQt5")
+        self.app = QApplication.instance() or QApplication([])
+        asked = []
+
+        def answer(result):
+            def exec_(dlg):
+                asked.append(dlg.findChildren(gui.QPlainTextEdit)[0].toPlainText())
+                return result
+            return exec_
+        with mock.patch.object(gui.MainWindow, "OFFER_INTO_INI", True):
+            win = gui.MainWindow(self.session())
+            self.addCleanup(win.close)
+            with mock.patch.object(gui.IntoIniDialog, "exec_", answer(gui.QDialog.Rejected)):
+                win.offer_into_ini()
+                win.offer_into_ini()            # asked once
+            self.assertEqual(len(asked), 1)
+            self.assertIn("ecatsetup.hal", asked[0])
+            self.assertTrue(os.path.exists(self.yaml))
+            win.into_ini_asked.clear()
+            with mock.patch.object(gui.IntoIniDialog, "exec_", answer(gui.QDialog.Accepted)):
+                win.offer_into_ini()
+        self.assertFalse(os.path.exists(self.yaml))
+        self.assertEqual(win.session.path, self.ini)
+        self.assertTrue(integrate.ini_holds_config(self.ini))
+
+
 if __name__ == "__main__":
     unittest.main()

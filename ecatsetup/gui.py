@@ -10785,6 +10785,10 @@ class TimingPage(QWidget):
         self.win.status("Wrote %s; look it through before sending it" % path)
 
 
+class IntoIniDialog(QDialog):
+    """The offer to move ethercat.yaml into the INI file (MainWindow.offer_into_ini)."""
+
+
 class TodoDialog(QDialog):
     """The real-time check's lasting changes for the user to make
     (rttodo.text): shown, copied or saved."""
@@ -11267,6 +11271,8 @@ class NavTabs(QStackedWidget):
         return inner if inner is not None else page
 
 class MainWindow(QMainWindow):
+    OFFER_INTO_INI = None       # None: offered, except in the tests (offer_into_ini_now)
+
     def __init__(self, session):
         use_point()
         super().__init__()
@@ -11288,6 +11294,7 @@ class MainWindow(QMainWindow):
         self.master_restart_asked = False   # a master that does not fit was offered a restart
         self.master_just_started = False    # a failed read after a start is not offered again
         self.restore_offered = False        # left drive values offered once a master answers
+        self.into_ini_asked = set()         # configurations of their own offered to move into the INI
         self.test_timer = QTimer(self)
         self.external = None    # an externaltune.Handover while a tuning program runs the bus
         self.external_timer = QTimer(self)
@@ -12959,7 +12966,70 @@ class MainWindow(QMainWindow):
                     os.path.basename(s.ini_path), path),
                 QMessageBox.Open | QMessageBox.Cancel) != QMessageBox.Open:
             return
-        self.load(path)
+        if self.load(path) and self.isVisible():
+            self.offer_into_ini()
+
+    def offer_into_ini(self):
+        """The configuration the INI file names is a file of its own
+        (ethercat.yaml): offer to move it into the INI file's [ETHERCAT], with
+        the changes shown first. Asked once per file and session."""
+        s = self.session
+        old = s.yaml_to_move()
+        if not old or old in self.into_ini_asked or not self.offer_into_ini_now():
+            return
+        self.into_ini_asked.add(old)
+        try:
+            p = s.into_ini_plan()
+        except (OSError, ValueError) as e:
+            self.status("Cannot plan the move into %s: %s" % (os.path.basename(s.ini_path), e))
+            return
+        if p.errors:
+            self.status("Not moved into %s: %s" % (os.path.basename(s.ini_path), "; ".join(p.errors)))
+            return
+        out = []
+        integrate.describe(p, out.append)
+        ini = os.path.basename(s.ini_path)
+        dlg = IntoIniDialog(self)
+        dlg.setWindowTitle("Into the INI file - %s" % TITLE)
+        dlg.resize(900, 650)
+        dl = QVBoxLayout(dlg)
+        lead = QLabel(
+            "The configuration is in %s. EtherCAT Setup now keeps it in %s itself: the bus in "
+            "its [ETHERCAT] section, the joints and connections in ecat's HAL files, so that "
+            "there is one place for each and a line changed by hand applies. %s is kept as "
+            "%s.bak.%s\n\nThe changes:" % (
+                os.path.basename(old), ini, os.path.basename(old), os.path.basename(old),
+                ("\n\n" + "\n".join(n for n in p.notes if "cannot make again" in n))
+                if p.edited else ""))
+        lead.setWordWrap(True)
+        dl.addWidget(lead)
+        text = QPlainTextEdit("\n".join(out))
+        text.setReadOnly(True)
+        text.setFont(mono())
+        dl.addWidget(text)
+        box = QDialogButtonBox()
+        box.addButton("Move into %s" % ini, QDialogButtonBox.AcceptRole)
+        box.addButton("Not now", QDialogButtonBox.RejectRole)
+        box.accepted.connect(dlg.accept)
+        box.rejected.connect(dlg.reject)
+        dl.addWidget(box)
+        if dlg.exec_() != QDialog.Accepted:
+            return
+        try:
+            written = s.move_into_ini(p)
+        except (OSError, ValueError) as e:
+            QMessageBox.warning(self, TITLE, "Not all was written:\n%s" % e)
+            return
+        self.check()
+        self.refresh()
+        self.status("Moved into %s: %s" % (ini, ", ".join(os.path.basename(x) for x in written)))
+
+    @staticmethod
+    def offer_into_ini_now():
+        """Whether to offer the move (tests that build a window ask for it: a
+        modal dialog would wait for nobody there)."""
+        return MainWindow.OFFER_INTO_INI if MainWindow.OFFER_INTO_INI is not None \
+            else not os.environ.get("ECATSETUP_TEST_STATE")
 
     def news(self):
         """(errors, warnings) among the recorder's events and the master's
@@ -13217,6 +13287,8 @@ def main(path=None, esi_paths=(), ini_path=None, mode="csp", read_bus=True):
         # no file given: the one the INI file names, as LinuxCNC runs it
         win.open_ini_config()
     win.show()
+    # a configuration of its own (ethercat.yaml) the INI file names: offered into the INI file
+    QTimer.singleShot(400, win.offer_into_ini)
     if ini_path and integrate.expanded_source(ini_path):
         QTimer.singleShot(300, lambda: win.set_ini(ini_path))
     if read_bus:

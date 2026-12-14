@@ -578,6 +578,34 @@ class Session:
         self.path, self.saved = path, copy.deepcopy(self.cfg)
         self.stamp()
 
+    def yaml_to_move(self):
+        """The configuration file of its own (ethercat.yaml) the INI file names,
+        when it is the one shown: what into_ini_plan moves into the INI file's
+        [ETHERCAT]. None otherwise."""
+        ini = self.ini_path
+        if not ini or not os.path.exists(ini) or not self.path or self.cfg is None:
+            return None
+        named = integrate.ini_config(ini)
+        if not named or iniconfig.is_ini(named) or not os.path.exists(named):
+            return None
+        return named if os.path.abspath(named) == os.path.abspath(self.path) else None
+
+    def into_ini_plan(self):
+        """The plan that moves the configuration shown (yaml_to_move) into the
+        INI file: [ETHERCAT] instead of CONFIG, the wiring in ecat's HAL files."""
+        ini = self.ini_path
+        return integrate.plan(ini, self.cfg, os.path.basename(ini), self.drive_max_counts())
+
+    def move_into_ini(self, p):
+        """Write the plan of into_ini_plan; the configuration file of its own is
+        kept as .bak, and the INI file is the configuration from now on."""
+        old = self.yaml_to_move()
+        written = integrate.apply(p, overwrite_edited=True)
+        if old:
+            os.replace(old, old + ".bak")
+        self.load(self.ini_path)
+        return written + ([old + ".bak"] if old else [])
+
     def _save_into_ini(self, path):
         """Saved into the INI file's [ETHERCAT] (branch ini-config): the wiring
         is the HAL files', so ecat's two HAL files are written with it, through
