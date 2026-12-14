@@ -8757,7 +8757,7 @@ class HalPage(QWidget):
         self.try_button = QPushButton("Make a configuration to try...")
         self.try_button.setToolTip(
             "A LinuxCNC configuration of its own in a new folder (~/linuxcnc/configs/ecat-try): "
-            "AXIS, a joint per drive in bus order, the scales guessed, slow and careful limits, "
+            "AXIS, a joint per drive in bus order, the scales guessed (100 counts per unit), slow and careful limits, "
             "the e-stop only in the program. Jog each axis and put right what is wrong.")
         self.try_button.clicked.connect(self.win.make_try_config)
         self.start_button = QPushButton("Start in LinuxCNC")

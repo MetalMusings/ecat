@@ -69,11 +69,11 @@ class TestMake(Dir):
                      "JOINTS = 3", "CONFIG = ethercat.yaml", "SERVO_PERIOD = 1000000",
                      "HOME_SEARCH_VEL = 0", "THE E-STOP IS ONLY IN THE PROGRAM"):
             self.assertIn(line, text)
-        # the scale under the note that it is a guess, 10000 counts per 5 mm
-        self.assertIn("[JOINT_0]\n# when made: d0 (guessed, bus order), SCALE 2000.0 (guessed: "
-                      "10000 counts per motor revolution, 5 mm per revolution)\nSCALE = 2000", text)
+        # the scale under the note that it is a guess: 100 counts per unit, whatever the drive
+        self.assertIn("[JOINT_0]\n# when made: d0 (guessed, bus order), SCALE 100.0 (guessed: "
+                      "100 counts per mm, a plain guess)\nSCALE = 100.0", text)
         self.assertIn("[ECATSETUP]", text)
-        self.assertIn("JOINT_2 = d2 guessed 2000.0 guessed", text)
+        self.assertIn("JOINT_2 = d2 guessed 100.0 guessed", text)
         # ecat's files first and last, the machine's in between
         hal = [l for l in text.splitlines() if l.startswith("HALFILE")]
         self.assertEqual(hal, ["HALFILE = " + integrate.LOAD_FILE, "HALFILE = machine.hal",
@@ -87,13 +87,12 @@ class TestMake(Dir):
                          [{"joint": n, "slave": "d%d" % n} for n in range(3)])
         self.assertEqual(halcheck.check(ini, config.load(os.path.join(self.dir, "ethercat.yaml"))), [])
 
-    def test_a_rotary_axis_guessed_in_degrees(self):
+    def test_a_rotary_axis_guessed_the_same(self):
         p, _, _ = self.made(drives(4))
         self.assertEqual(p.letters, "XYZA")
         text = self.read("ecat-try.ini")
-        self.assertIn("[JOINT_3]\n# when made: d3 (guessed, bus order), SCALE 27.77777777777778 "
-                      "(guessed: 10000 counts per motor revolution, 360 degrees per revolution)"
-                      "\nSCALE = 27.7777", text)
+        self.assertIn("[JOINT_3]\n# when made: d3 (guessed, bus order), SCALE 100.0 "
+                      "(guessed: 100 counts per degree, a plain guess)\nSCALE = 100.0", text)
         self.assertIn("TYPE = ANGULAR", text)
 
     def test_no_drive_one_simulated_joint(self):
@@ -113,7 +112,7 @@ class TestMake(Dir):
         self.assertTrue(any("left out: linuxcnc.nets" in n for n in p.notes))
         text = self.read("ecat-try.ini")
         self.assertIn("[JOINT_0]\n# when made: d1 (kept), SCALE 400.0 (kept)\nSCALE = 400", text)
-        self.assertIn("[JOINT_2]\n# when made: d0 (kept), SCALE 2000.0 (guessed:", text)
+        self.assertIn("[JOINT_2]\n# when made: d0 (kept), SCALE 100.0 (guessed:", text)
         self.assertIn("JOINT_1 = - simulated - -", text)
         self.assertNotIn("qtplasmac", self.read(integrate.MAIN_FILE))
         self.assertIn("net j1-sim joint.1.motor-pos-cmd => joint.1.motor-pos-fb", self.read("machine.hal"))
@@ -207,7 +206,7 @@ class TestWindow(Dir):
         self.assertIn("e-stop is only in the program", ask.call_args[0][2])
         self.assertEqual(s.ini_path, os.path.join(self.dir, "ecat-try.ini"))
         self.assertEqual(s.path, os.path.join(self.dir, "ethercat.yaml"))
-        self.assertEqual({j["joint"]: j["scale"] for j in integrate.joints(s.cfg)}, {0: 2000.0, 1: 2000.0})
+        self.assertEqual({j["joint"]: j["scale"] for j in integrate.joints(s.cfg)}, {0: 100.0, 1: 100.0})
         # nothing left to write: the files are as the window would write them
         self.assertIsNone(w.linuxcnc_stale())
 
@@ -223,7 +222,7 @@ class TestJointStatus(Dir):
         integrate.fill_scales(ini, c)
         st = lambda j: tryconfig.joint_status(ini, c, j)
         self.assertEqual(st(0), "drive guessed (bus order) · scale guessed")
-        integrate.set_joint(c, 0, "d0", -2000.0)
+        integrate.set_joint(c, 0, "d0", -100.0)
         self.assertEqual(st(0), "drive guessed (bus order) · direction turned by you")
         integrate.set_joint(c, 0, "d0", 2500.0)
         self.assertEqual(st(0), "drive guessed (bus order) · scale set by you")
@@ -327,7 +326,7 @@ class TestWindowBackAndForth(Dir):
         self.assertFalse(w.hal_page.start_button.isHidden())
         self.assertEqual([r.made.text() for r in w.hal_page.rows],
                          ["drive guessed (bus order) · scale guessed"] * 2)
-        integrate.set_joint(w.session.cfg, 0, "d0", -2000.0)
+        integrate.set_joint(w.session.cfg, 0, "d0", -100.0)
         w.changed()
         w.hal_page.refresh()
         self.assertEqual(w.hal_page.rows[0].made.text(),

@@ -22,11 +22,9 @@ TOOL_TABLE = "tool.tbl"
 LETTERS = "XYZABCUVW"          # trivkins' coordinates, one joint each
 PERIOD_NS = 1000000            # works with every drive tried; shorter from the Timing tab
 
-# the guess of a joint's scale, as the Joints card's Calculate... starts:
-# 10000 counts per motor revolution, 5 mm per revolution (360 degrees for A, B, C)
-COUNTS_PER_REV = 10000
-LEAD_MM = 5.0
-LEAD_DEG = 360.0
+# the guess of a joint's scale: a plain guess, the same for every axis
+# (the user's choice 2026-12-14); the bus does not say the mechanics
+COUNTS_PER_UNIT = 100.0
 
 # careful limits: slow, and a short way around where the joint was homed
 MAX_VELOCITY = 5.0             # units/s
@@ -68,7 +66,7 @@ def angular(letter):
 
 
 def guess_scale(letter):
-    return integrate.scale_from(COUNTS_PER_REV, LEAD_DEG if angular(letter) else LEAD_MM)
+    return COUNTS_PER_UNIT
 
 
 def with_joints(cfg):
@@ -96,9 +94,7 @@ def with_joints(cfg):
 
 
 def guess_text(letter):
-    return "%d counts per motor revolution, %g %s per revolution" % (
-        COUNTS_PER_REV, LEAD_DEG if angular(letter) else LEAD_MM,
-        "degrees" if angular(letter) else "mm")
+    return "%g counts per %s, a plain guess" % (COUNTS_PER_UNIT, "degree" if angular(letter) else "mm")
 
 
 def ini_text(cfg, letters, guessed, simulated, period_ns=PERIOD_NS, yaml_name="ethercat.yaml",

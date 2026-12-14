@@ -2192,7 +2192,7 @@ What it holds:
 | | |
 |---|---|
 | The axes | AXIS and `trivkins`, a joint per CSP drive in bus order: X, Y, Z, then A, B, C, U, V, W. Joints the configuration already connects stay as they are, and a joint number no drive has is simulated (its command looped back to its feedback). Without any CSP drive, X is simulated and the slaves' I/O can be tried in AXIS and with halshow. |
-| The scale | `[JOINT_n]SCALE`, guessed as *Calculate...* on the Joints card starts: 10000 counts per motor revolution and 5 mm per revolution (360 degrees for A, B, C), 2000 counts per mm. A scale the configuration already has stays. A comment over each says which. |
+| The scale | `[JOINT_n]SCALE`: 100 counts per unit (mm, or degree for A, B, C) on every axis, a plain guess: the bus does not say the mechanics. A scale the configuration already has stays. A comment over each says which. Jog a short way first: with a drive that counts more per mm the axis moves less than AXIS shows, with one that counts less it moves more. |
 | The limits | Slow (5 units/s, 50 units/s²) and short: soft limits at ±50 around where the joint is homed. Homing does not move: *Home All* takes the position where each joint stands. |
 | The e-stop | **Only in the program**: AXIS's F1, and machine off (F2) drops the drives' enable. No input of the machine stops it. The INI file and the window say so; keep the drives' power switch within reach. |
 | The rest | Servo period 1 ms, a tool table with one tool, the tool change looped back. The slaves' other pins are not connected (*Still to connect* lists what LinuxCNC has for them). Connections to another machine's pins (`linuxcnc.nets`, `linuxcnc.old-pins`) are left out, with a note. |
