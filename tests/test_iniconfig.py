@@ -303,6 +303,22 @@ class Writing(unittest.TestCase):
             with self.assertRaises(ValueError):
                 config.load(path)
 
+    def test_an_ini_file_naming_ethercat_yaml_loads_the_yaml(self):
+        # the old format: [ETHERCAT]CONFIG = ethercat.yaml beside the INI file,
+        # as the component still reads it (--check on Turner.ini, 0.33)
+        cfg = fixtures()["ecat-try-3.yaml"]
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "ethercat.yaml"), "w") as f:
+                yaml.safe_dump(cfg, f)
+            path = os.path.join(d, "m.ini")
+            with open(path, "w") as f:
+                f.write("[EMC]\nVERSION = 1.1\n\n[ETHERCAT]\nCONFIG = ethercat.yaml\n")
+            self.assertEqual(norm(config.load(path)), norm(config.canonical_hal_types(cfg)))
+            with open(path, "w") as f:
+                f.write("[EMC]\nVERSION = 1.1\n")
+            with self.assertRaises(iniconfig.IniConfigError):
+                config.load(path)
+
 
 class IntoLinuxCNC(unittest.TestCase):
     """A LinuxCNC configuration whose INI file holds the bus."""

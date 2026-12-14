@@ -10,6 +10,7 @@ read as they do in vendor documentation.
 import copy
 import ipaddress
 import json
+import os
 import re
 import subprocess
 
@@ -827,6 +828,12 @@ def canonical_hal_types(cfg):
 def load(path, wiring=True):
     from . import iniconfig
     if iniconfig.is_ini(path):
+        from . import integrate
+        named = integrate.ini_config(path)
+        if named and os.path.abspath(named) != os.path.abspath(path):
+            # an INI file of the old format ([ETHERCAT]CONFIG = ethercat.yaml):
+            # the file it names, as the component reads it during the transition
+            return load(named, wiring)
         # the INI file's [ETHERCAT] section (branch ini-config); the wiring
         # (joints, nets, parameters) from ecat's HAL files beside it
         cfg = canonical_hal_types(iniconfig.load(path))
