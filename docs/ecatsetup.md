@@ -4663,7 +4663,7 @@ shows which.
    computers. A late cycle that came with a counter no rule knows is listed
    as such. What the rules look at is listed below ([What the check looks
    at](#what-the-check-looks-at)).
-4. **Change.** The page has two modes, chosen in the *Mode* card and shown beside the page title (*Read-only* / *Changes allowed*): *Measure only* changes nothing; *Measure and change (sudo)* also lets you try changes (it asks first). There, press *Try* on a run-time change (with *Measure only* the button is there but greyed out). It shows the command and asks
+4. **Change.** The page has two modes, a switch beside the page title: *Measure only* changes nothing; *Measure and change (sudo)* also lets you try changes (it asks first). There, press *Try* on a run-time change (with *Measure only* the button is there but greyed out). It shows the command and asks
    again; a run-time change never needs a restart, *Undo* takes it back at once, and a restart takes it back too. The change then stays at the top
    of the findings as *On trial*, with *Undo* and *Keep* beside it: its commands run as root with sudo and the change is
    logged. If sudo needs a password, the window shows the commands for a

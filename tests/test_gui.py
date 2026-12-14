@@ -4317,7 +4317,7 @@ class TestTimingPage(WindowBase):
         tries = [v.try_button for v in tp.finding_views if v.try_button.isVisibleTo(tp)]
         self.assertTrue(tries)
         self.assertFalse(any(b.isEnabled() for b in tries))
-        self.assertIn("Tick Improve", tries[0].toolTip())
+        self.assertIn("Measure and change (sudo) at the top first", tries[0].toolTip())
         # the computer is one line; the table on request
         self.assertFalse(tp.inv_table.isVisibleTo(tp))
         self.assertIn("Intel(R) N100", tp.inv_summary.text())
@@ -4326,10 +4326,14 @@ class TestTimingPage(WindowBase):
         # the mode is two buttons
         with mock.patch.object(gui.QMessageBox, "question", return_value=gui.QMessageBox.Yes):
             tp.improve_button.click()
-        self.assertEqual(tp.mode.text(), "Changes allowed")
         self.assertTrue(tp.improve_button.isChecked())
         self.assertFalse(tp.look_button.isChecked())
-        self.assertIn("No restart", tp.mode_text.text())
+        self.assertEqual(tp.improve_button.objectName(), "primary")
+        self.assertIn("No restart", tp.improve_button.toolTip())
+        # the switch is beside the title, not in a card further down
+        self.assertFalse(any(c.title.text() == "MODE" for c in tp.findChildren(gui.Card)))
+        top = tp.look_button.mapTo(tp, gui.QPointF(0, 0).toPoint()).y()
+        self.assertLess(top, tp.period_card.mapTo(tp, gui.QPointF(0, 0).toPoint()).y())
         turbo = next(v for v in tp.finding_views if "Turbo" in v.f.title)
         self.assertTrue(turbo.try_button.isEnabled())
         calls = []

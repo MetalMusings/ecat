@@ -9956,13 +9956,27 @@ class TimingPage(QWidget):
 
         row = QHBoxLayout()
         row.addWidget(label("Real-time timing", "bigTitle"))
-        self.mode = pill("Read-only", "grey")
-        row.addWidget(self.mode)
-        row.addStretch(1)
-        # the mode's state; the two buttons below set it
+        # the mode, a two-button switch beside the title; self.improve holds it
         self.improve = QCheckBox()
         self.improve.toggled.connect(self.improve_toggled)
         self.improve.hide()
+        self.look_button = QPushButton("Measure only")
+        self.improve_button = QPushButton("Measure and change (sudo)")
+        self.look_button.setToolTip("Reads and measures; changes nothing on this computer.")
+        self.improve_button.setToolTip(
+            "Also allows Try on a finding's run-time change (asks first, with the command). No restart "
+            "needed; Undo takes it back, and a restart does too.")
+        switch = QHBoxLayout()
+        switch.setSpacing(0)
+        for b in (self.look_button, self.improve_button):
+            b.setCheckable(True)
+            switch.addWidget(b)
+        self.look_button.setChecked(True)
+        self.look_button.clicked.connect(lambda: self.improve.setChecked(False))
+        self.improve_button.clicked.connect(lambda: self.improve.setChecked(True))
+        row.addSpacing(12)
+        row.addLayout(switch)
+        row.addStretch(1)
         self.save_report = QPushButton("Save report...")
         self.save_report.setToolTip("One file with the computer, every run, the changes and what is "
                                     "left: what was seen, done and got. Only reads.")
@@ -10042,21 +10056,6 @@ class TimingPage(QWidget):
         self.period_result.hide()
         self.period_card.add(self.period_result)
         lay.addWidget(self.period_card)
-
-        # the two modes
-        self.mode_card = Card("Mode", None)
-        mrow0 = QHBoxLayout()
-        self.look_button = QPushButton("Measure only")
-        self.improve_button = QPushButton("Measure and change (sudo)")
-        for b in (self.look_button, self.improve_button):
-            b.setCheckable(True)
-            mrow0.addWidget(b)
-        self.look_button.setChecked(True)
-        self.look_button.clicked.connect(lambda: self.improve.setChecked(False))
-        self.improve_button.clicked.connect(lambda: self.improve.setChecked(True))
-        self.mode_text = label("", "hint", wrap=True)
-        mrow0.addWidget(self.mode_text, 1)
-        self.mode_card.add(mrow0)
 
         # where the work is
         self.step_card = Card("Procedure", "Steps advance automatically; stopping is possible at any step (change "
@@ -10188,7 +10187,7 @@ class TimingPage(QWidget):
         lay.addWidget(self.result_card)
 
         # findings
-        self.find_card = Card("Findings", "Largest gain first. Run-time changes: Try (Improve mode). Kernel "
+        self.find_card = Card("Findings", "Largest gain first. Run-time changes: Try (with Measure and change). Kernel "
                               "parameters, BIOS: manual, restart required.")
         trow = QHBoxLayout()
         self.todo_button = QPushButton("Manual changes (GRUB, sysctl, BIOS)...")
@@ -10202,8 +10201,6 @@ class TimingPage(QWidget):
         self.find_card.add(trow)
         self.find_box = QVBoxLayout()
         self.find_card.add(self.find_box)
-        # Look or Improve: about changing the computer, so beside the findings
-        lay.addWidget(self.mode_card)
         lay.addWidget(self.find_card)
 
         # changes
@@ -10330,18 +10327,12 @@ class TimingPage(QWidget):
         self.period_graphics.setEnabled(not running)
         self.read_button.setEnabled(not running)
         on = self.improve.isChecked()
-        set_pill(self.mode, "Changes allowed" if on else "Read-only", "amber" if on else "grey")
         self.look_button.setChecked(not on)
         self.improve_button.setChecked(on)
         self.look_button.setObjectName("" if on else "primary")
         self.improve_button.setObjectName("primary" if on else "")
         restyle(self.look_button)
         restyle(self.improve_button)
-        self.mode_text.setText(
-            "Improve: a run-time change in the findings can be tried with Try it (it asks first). "
-            "No restart is ever needed for it; Undo takes it back, and a restart does too." if on else
-            "Look reads and measures, and changes nothing. Choose Improve to try a finding's "
-            "run-time change with one press.")
 
         # the guided steps belong to improving the computer; Look only measures
         self.step_card.setVisible(on)
@@ -10499,7 +10490,7 @@ class TimingPage(QWidget):
             v.try_button.setVisible(fd.kind == "runtime" and bool(fd.commands))
             v.try_button.setEnabled(self.improve.isChecked() and self.flow.tryable(fd) and self.worker is None)
             if not self.improve.isChecked():
-                v.try_button.setToolTip("Tick Improve at the top first: then this runs the command(s) "
+                v.try_button.setToolTip("Measure and change (sudo) at the top first: then this runs the command(s) "
                                         "below as root; measure again to see what it did.")
             elif not self.flow.tryable(fd):
                 v.try_button.setToolTip("One change at a time: keep or undo the change being tried "
@@ -10551,9 +10542,9 @@ class TimingPage(QWidget):
 
     def improve_toggled(self, on):
         if on and QMessageBox.question(
-                self, TITLE, "Improve mode changes this computer from the findings, one change "
-                "at a time, with sudo. Every change is logged with the command that takes it back, and "
-                "run-time changes are gone after a restart anyway.\n\nTurn Improve mode on?") != QMessageBox.Yes:
+                self, TITLE, "Measure and change: the findings' run-time changes, one at a time, "
+                "with sudo. Every change is logged with the command that takes it back, and "
+                "run-time changes are gone after a restart anyway.\n\nAllow changes?") != QMessageBox.Yes:
             self.improve.blockSignals(True)
             self.improve.setChecked(False)
             self.improve.blockSignals(False)

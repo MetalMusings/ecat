@@ -189,7 +189,6 @@ TOPICS = {
     "Messages from the slave (0x10F3)": ("ecatsetup.md", "diagnose"),
     "When something goes wrong in a running machine": ("ecatsetup.md", "diagnose"),
     "Faults in a running machine": ("ecatsetup.md", "diagnose"),     # the task
-    "Mode": ("ecatsetup.md", "real-time-timing"),
     "Servo period check": ("ecatsetup.md", "servo-period-check"),
     "Procedure": ("ecatsetup.md", "real-time-timing"),
     "Latest run": ("ecatsetup.md", "real-time-timing"),
