@@ -245,7 +245,7 @@ slaves follow the servo thread" sets it to 100 cycles when it was more or
 unset; more than 100 is warned about, since the slaves' clock then wanders),
 and the global
 shift time (`auto` lets the component find it; see
-[file format](reference.md#the-configuration-file)).
+[file format](reference.md#the-configuration)).
 
 ![Bus: a slave](images/gui-slave.png)
 

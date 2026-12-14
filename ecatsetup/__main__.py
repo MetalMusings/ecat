@@ -477,7 +477,7 @@ def export_hal(args):
     if not os.path.isdir(d):
         print("%s is not a folder" % d)
         return 2
-    p = integrate.export_hal(cfg, d, os.path.basename(src))
+    p = integrate.export_hal(cfg, d)
     if not p.changes and not p.errors:
         print("Nothing to change: the files in %s are up to date" % d)
         return 0

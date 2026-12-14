@@ -24,7 +24,7 @@ FORMAT_VERSION = 1
 HEADER = """\
 # ecat configuration, written by EtherCAT Setup.
 # Read by the ecat HAL component: loadrt ecat config=<this file>
-# Format: https://github.com/MetalMusings/ecat/blob/main/docs/reference.md#the-configuration-file
+# Format: https://github.com/MetalMusings/ecat/blob/main/docs/reference.md#the-configuration
 # The program rewrites this file; comments added by hand are not kept.
 """
 

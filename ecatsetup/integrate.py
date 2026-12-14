@@ -2345,13 +2345,14 @@ def joint_errors(cfg, njoints=None):
 INI_SNIPPET = "ecatsetup-ini.txt"
 
 
-def ini_snippet(cfg, yaml_name):
-    """What an INI file needs for exported HAL files (export_hal): the
-    configuration file, the two HALFILEs in their places, the homing module,
-    the joints' scales, and the INI values the HAL files read."""
+def ini_snippet(cfg):
+    """What an INI file needs for exported HAL files (export_hal): the bus in
+    [ETHERCAT], the two HALFILEs in their places, the homing module, the
+    joints' scales, and the INI values the HAL files read."""
     out = ["# What the INI file needs for the HAL files beside this one, written by",
            "# EtherCAT Setup. Put each line into the section of that name.", "",
-           "[ETHERCAT]", "CONFIG = %s" % yaml_name, "",
+           "[ETHERCAT]"] + iniconfig.lines(halwiring.without_wiring(without_scales(cfg))) + [
+           "",
            "[HAL]",
            "# first, before the configuration's own HAL files (it loads ecat):",
            "HALFILE = %s" % LOAD_FILE,
@@ -2371,34 +2372,35 @@ def ini_snippet(cfg, yaml_name):
     return "\n".join(out)
 
 
-def export_hal(cfg, directory, yaml_name="ethercat.yaml"):
+def export_hal(cfg, directory):
     """A plan for ecat's HAL files as they are in a LinuxCNC configuration of
-    their own, without one: ecatsetup-load.hal, ecatsetup.hal, the
-    configuration (yaml_name) and ecatsetup-ini.txt, what the INI file needs,
-    in directory (None: only the texts, as new files). The same texts Apply writes where nothing of the machine's
-    own connects the pins (ecat_hal with an empty Context): every connection
-    to LinuxCNC has its signal on ecat's side only, the joints' as j<n>-...;
-    the scales are read from [JOINT_n]SCALE. Nothing is written (apply())."""
-    from . import halcheck
+    their own, without one: ecatsetup-load.hal, ecatsetup.hal and
+    ecatsetup-ini.txt, what the INI file needs (the bus in [ETHERCAT] too),
+    in directory (None: only the texts, as new files). The same texts Write
+    puts where nothing of the machine's own connects the pins (ecat_hal with
+    an empty Context): every connection to LinuxCNC has its signal on ecat's
+    side only, the joints' as j<n>-...; the scales are read from
+    [JOINT_n]SCALE. Nothing is written (apply())."""
     p = Plan()
     p.errors += config.check(cfg) + joint_errors(cfg)
     if uses_homecomp(cfg):
         p.notes.append("a joint homes through %s: [EMCMOT]HOMEMOD in %s" % (HOMECOMP, INI_SNIPPET))
-    load, main = ecat_hal(cfg, Context(), p)
-    texts = [(yaml_name, config.dumps(without_scales(cfg)), "the bus"),
-             (LOAD_FILE, halcheck.with_checksum(load), "loads ecat"),
-             (MAIN_FILE, halcheck.with_checksum(main), "functions and joints"),
-             (INI_SNIPPET, ini_snippet(cfg, yaml_name) + "\n", "what the INI file needs")]
+    ctx = Context()
+    ctx.in_ini = True
+    load, main = ecat_hal(cfg, ctx, p)
+    texts = [(LOAD_FILE, load, "loads ecat"),
+             (MAIN_FILE, main, "functions and joints"),
+             (INI_SNIPPET, ini_snippet(cfg) + "\n", "what the INI file needs, the bus too")]
     for name, text, what in texts:
         path = os.path.join(directory, name) if directory else name
         old = read_text(path) if directory and os.path.exists(path) else ""
-        if name in (LOAD_FILE, MAIN_FILE) and old and halcheck.edited(old):
-            p.edited.append(name)
+        if name in (LOAD_FILE, MAIN_FILE) and old and halwiring.lost_lines(old, text):
+            p.edited.append(name)       # lines changed there by hand that this does not make
         if old != text:
             p.changes.append(FileChange(path, "change" if old else "new", old, text, what))
     if joints(cfg):
-        p.notes.append("the joints' scales are read from [JOINT_n]SCALE and the files from "
-                       "[ETHERCAT]CONFIG: %s has the lines for the INI file" % INI_SNIPPET)
+        p.notes.append("the bus goes into the INI file's [ETHERCAT], the joints' scales into "
+                       "[JOINT_n]SCALE: %s has the lines for the INI file" % INI_SNIPPET)
     return p
 
 def broken_lines(p, ini_path, ini_e, cfg, hal_files, hits, text_of):

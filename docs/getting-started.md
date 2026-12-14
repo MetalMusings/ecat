@@ -122,7 +122,7 @@ machine, one step and one page at a time ([the guide](ecatsetup.md#the-guide)).
 The window starts in the simple view; *Expert* on top shows everything
 ([the two views](ecatsetup.md#the-simple-and-the-expert-view)). `--import` turns an lcec XML file
 into an ecat file; `--check` checks a file (see
-[file format](reference.md#the-configuration-file)). Open the result and look at what
+[file format](reference.md#the-configuration)). Open the result and look at what
 it proposes.
 
 **2. Reading the bus.** Reading needs a master. Stop the kernel master

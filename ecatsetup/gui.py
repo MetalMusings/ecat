@@ -9534,7 +9534,7 @@ class HalPage(QWidget):
                                     "they are on their own (shown here).")
             text = ""
             if s.cfg is not None:
-                ep = integrate.export_hal(s.cfg, None, self.yaml_name())
+                ep = integrate.export_hal(s.cfg, None)
                 text = next((c.new for c in ep.changes if c.name == integrate.MAIN_FILE), "")
             self.code.setPlainText(text)
             self.problems.setText("")
@@ -9610,7 +9610,7 @@ class HalPage(QWidget):
         d = QFileDialog.getExistingDirectory(self, "Export the HAL files to", start)
         if not d:
             return
-        p = integrate.export_hal(s.cfg, d, self.yaml_name())
+        p = integrate.export_hal(s.cfg, d)
         if p.errors:
             QMessageBox.warning(self, TITLE, "Not exported, the configuration has errors:\n\n%s"
                                 % "\n".join("- " + e for e in p.errors))

@@ -83,7 +83,8 @@ class TestExport(Dir):
             with open(os.path.join(cfgdir, name), "w") as f:
                 f.write(text)
         c = machine_cfg()
-        written = {x.name: x.new for x in integrate.plan(os.path.join(cfgdir, "machine.ini"), c).changes}
+        written = {x.name: x.new for x in integrate.plan(os.path.join(cfgdir, "machine.ini"), c,
+                                                         "machine.ini").changes}
         exported = {x.name: x.new for x in integrate.export_hal(c, None).changes}
         for name in (integrate.LOAD_FILE, integrate.MAIN_FILE):
             self.assertEqual(exported[name], written[name], name)
@@ -92,31 +93,30 @@ class TestExport(Dir):
         self.assertIn("net j1-pos-fb y.pos-fb => joint.1.motor-pos-fb", main)
         self.assertIn("net io-out motion.digital-out-00 => io.out-1", main)
         load = exported[integrate.LOAD_FILE]
-        self.assertIn("loadrt ecat config=[ETHERCAT]CONFIG", load)
+        self.assertIn("loadrt ecat config=$(INI_FILE_NAME)", load)
         self.assertIn("setp x.pos-scale [JOINT_0]SCALE", load)
         self.assertIn("setp x.command-filter [JOINT_0]COMMAND_FILTER", load)
 
     def test_written_into_a_folder(self):
         c = machine_cfg()
-        p = integrate.export_hal(c, self.dir, "machine.yaml")
+        p = integrate.export_hal(c, self.dir)
         self.assertEqual(p.errors, [])
         self.assertEqual(sorted(x.name for x in p.changes),
-                         sorted(["machine.yaml", integrate.LOAD_FILE, integrate.MAIN_FILE,
-                                 integrate.INI_SNIPPET]))
+                         sorted([integrate.LOAD_FILE, integrate.MAIN_FILE, integrate.INI_SNIPPET]))
         integrate.apply(p)
-        # the scales are the INI file's: in the snippet, not in the configuration
-        self.assertEqual(config.load(os.path.join(self.dir, "machine.yaml"))["linuxcnc"]["joints"],
-                         [{"joint": 0, "slave": "x"}, {"joint": 1, "slave": "y"}])
         ini = self.read(integrate.INI_SNIPPET)
-        for line in ("CONFIG = machine.yaml", "HALFILE = ecatsetup-load.hal",
+        for line in ("[ETHERCAT]\n", "\nSLAVE = ", "HALFILE = ecatsetup-load.hal",
                      "HALFILE = ecatsetup.hal", "[JOINT_1]\nSCALE = 200", "#   [JOINT_0]COMMAND_FILTER"):
             self.assertIn(line, ini)
+        self.assertNotIn("CONFIG =", ini)
         self.assertLess(ini.index("HALFILE = ecatsetup-load.hal"), ini.index("HALFILE = ecatsetup.hal"))
         self.assertNotIn("HOMEMOD", ini)
-        # the HAL files carry their checksum: a hand edit is seen
-        self.assertFalse(halcheck.edited(self.read(integrate.MAIN_FILE)))
+        # the bus in the snippet is the configuration's, without the wiring and the scales
+        from ecatsetup import halwiring, iniconfig
+        self.assertEqual(iniconfig.parse(ini), config.canonical_hal_types(
+            halwiring.without_wiring(integrate.without_scales(c))))
         # again: nothing to change
-        self.assertEqual(integrate.export_hal(c, self.dir, "machine.yaml").changes, [])
+        self.assertEqual(integrate.export_hal(c, self.dir).changes, [])
 
     def test_a_hand_edit_is_named(self):
         c = machine_cfg()
@@ -173,7 +173,7 @@ class TestCommandLine(Dir):
         os.mkdir(out)
         self.assertEqual(self.run_cli("--export-hal", src, out, "--yes"), 0)
         self.assertEqual(sorted(os.listdir(out)), sorted(
-            ["bus.yaml", integrate.LOAD_FILE, integrate.MAIN_FILE, integrate.INI_SNIPPET]))
+            [integrate.LOAD_FILE, integrate.MAIN_FILE, integrate.INI_SNIPPET]))
         self.assertEqual(self.run_cli("--export-hal", src, os.path.join(self.dir, "none")), 2)
         # without --yes and no answer: nothing written
         os.remove(os.path.join(out, integrate.MAIN_FILE))
@@ -210,7 +210,7 @@ class TestWindow(Dir):
                 mock.patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
             page.export()
         self.assertEqual(sorted(os.listdir(out)), sorted(
-            ["bus.yaml", integrate.LOAD_FILE, integrate.MAIN_FILE, integrate.INI_SNIPPET]))
+            [integrate.LOAD_FILE, integrate.MAIN_FILE, integrate.INI_SNIPPET]))
         # what was shown is what was written
         self.assertEqual(self.read(os.path.join("out", integrate.MAIN_FILE)), page.code.toPlainText())
 

@@ -1,22 +1,21 @@
-# The configuration file (reference)
+# The configuration (reference)
 
-EtherCAT Setup writes `ethercat.yaml`, and the `ecat` HAL component reads
-it. **You do not need to edit it**: everything here is set in the window
-([EtherCAT Setup](ecatsetup.md)), and the program rewrites the file
-without the comments added by hand. This document is for those who write
-tools around ecat, read a file someone posted when asking for help, or
-configure a machine by hand anyway: the file's format, loading the
-component without EtherCAT Setup, the full command line, and the format of
-device files.
+EtherCAT Setup writes the EtherCAT bus into the machine's INI file, in its
+section `[ETHERCAT]`, and the `ecat` HAL component reads it from there.
+**You do not need to edit it**: everything here is set in the window
+([EtherCAT Setup](ecatsetup.md)), though a line changed by hand applies.
+This document is for those who write tools around ecat, read a
+configuration someone posted when asking for help, or configure a machine
+by hand anyway: the format, loading the component without EtherCAT Setup,
+the full command line, and the format of device files.
 
 What each kind of slave does in LinuxCNC (pins, parameters, behaviour)
 is in [EtherCAT Setup: What the slaves give in
 LinuxCNC](ecatsetup.md#what-the-slaves-give-in-linuxcnc).
 
 - [Loading the component by hand](#loading-the-component-by-hand)
-- [The configuration file](#the-configuration-file)
-- [The configuration in the INI file (experiment)](#the-configuration-in-the-ini-file-experiment)
-- [The profiles in the file](#the-profiles-in-the-file)
+- [The configuration](#the-configuration)
+- [The profiles in the configuration](#the-profiles-in-the-configuration)
 - [Command line](#command-line)
 - [Device files](#device-files)
 
@@ -27,10 +26,15 @@ EtherCAT Setup writes these lines itself
 By hand, in a HAL file, instead of `lcec_conf` and `lcec`:
 
 ```
-loadrt ecat config=ethercat.yaml
+loadrt ecat config=$(INI_FILE_NAME)
 addf ecat.read-all  servo-thread
 addf ecat.write-all servo-thread
 ```
+
+`$(INI_FILE_NAME)` is the machine's INI file (LinuxCNC sets it, halcmd puts
+it in place). Without a machine, in `halrun`, give an INI file that has only
+the section `[ETHERCAT]` (EtherCAT Setup's *Save as* writes one, as do
+`--write` and `--import`): `loadrt ecat config=ethercat.ini`.
 
 
 A configuration imported from lcec can keep lcec's pin names by naming
@@ -43,92 +47,118 @@ prefix>`), `linuxcnc-uspace-dev` and `libyaml-dev`; see
 [Developing ecat](development.md#build-and-test).
 
 
-## The configuration file
+## The configuration
 
-Status: **draft, format version 1**, 2026-11-08. It will change as the
-component and the setup program are built.
-
-`ethercat.yaml` describes the EtherCAT bus of one LinuxCNC machine
-configuration. EtherCAT Setup writes it; the `ecat` HAL component reads it:
+Status: **format version 1**. The section `[ETHERCAT]` of the machine's INI
+file describes its EtherCAT bus. EtherCAT Setup writes it; the `ecat` HAL
+component reads it:
 
 ```
-loadrt ecat config=ethercat.yaml
+loadrt ecat config=$(INI_FILE_NAME)
 ```
 
-It is YAML, so it can be read, compared and posted when asking for help,
-but it is not meant to be written by hand: the program rewrites it and
-does not keep comments added by hand. EtherCAT identifiers (vendor,
-product, object indexes) are written as `"0x..."` strings, as in vendor
+A `config=` file whose name ends in `.ini` is read this way; any other is
+an [old `ethercat.yaml`](#ethercatyaml-before). EtherCAT identifiers
+(vendor, product, object indexes) are written as `0x...`, as in vendor
 documentation.
 
 ### Example
 
 From a bus with a CiA 402 drive and an I/O slave (shortened):
 
-```yaml
-ecat: 1
-master:
-  interface: enp2s0
-  transport: xdp-native
-  dc:
-    ref-clock-sync-cycles: 1000
-    servo-thread-follows-ref-clock: true
-    sync0-shift-ns: auto
-slaves:
-- position: 0
-  name: x-drive
-  device: ECT60V202(COE)
-  identity: {vendor: '0x00000A88', product: '0x0A880002', revision: '0x00000202'}
-  profile: cia402
-  cia402:
-    mode: csp
-  configure-pdos: true
-  process-data:
-    outputs:
-    - pdo: '0x1600'
-      sm: 2
-      entries:
-      - {object: '0x6040:00', bits: 16, type: UINT, use: profile}
-      - {object: '0x6060:00', bits: 8, type: SINT, use: profile}
-      - {object: '0x607A:00', bits: 32, type: DINT, use: profile}
-    inputs:
-    - pdo: '0x1A00'
-      sm: 3
-      entries:
-      - {object: '0x6041:00', bits: 16, type: UINT, use: profile}
-      - {object: '0x6061:00', bits: 8, type: SINT, use: profile}
-      - {object: '0x6064:00', bits: 32, type: DINT, use: profile}
-  dc:
-    assign-activate: '0x0300'
-    sync0-cycles: 1
-    sync0-shift-ns: 0
-  settings:
-  - {object: '0x2000:00', name: Peak Current, type: UINT, value: 4000}
-- position: 3
-  name: io
-  device: MetalMusings EaserCAT 7000
-  identity: {vendor: '0xD0BED1D0', product: '0x00007000', revision: '0x00000002'}
-  profile: mdp
-  configure-pdos: false
-  process-data:
-    inputs:
-    - pdo: '0x1A00'
-      sm: 3
-      entries:
-      - {object: '0x6000:00', bits: 32, type: DINT, split: [in-1, in-2, in-3, in-4]}
-    - pdo: '0x1A01'
-      sm: 3
-      entries:
-      - {object: '0x6001:02', bits: 32, type: REAL, pin: unit1.voltage, hal-type: real}
-  settings:
-  - {object: '0x2000:02', name: 'Settings_Unit1: I2C_address', type: USINT, value: 72}
+```
+[ETHERCAT]
+FORMAT = 1
+MASTER = interface=enp2s0 transport=xdp-native \
+    dc={ref-clock-sync-cycles: 1000, servo-thread-follows-ref-clock: true, sync0-shift-ns: auto}
+
+# slave 0: ECT60V202(COE)
+SLAVE = 0 x-drive device=ECT60V202(COE) \
+    identity={vendor: '0x00000A88', product: '0x0A880002', revision: '0x00000202'} profile=cia402 \
+    cia402={mode: csp} configure-pdos=true \
+    dc={assign-activate: '0x0300', sync0-cycles: 1, sync0-shift-ns: 0}
+PDO = x-drive out 0x1600 sm=2
+ENTRY = x-drive 0x1600 0x6040:00 16 UINT use=profile
+ENTRY = x-drive 0x1600 0x6060:00 8 SINT use=profile
+ENTRY = x-drive 0x1600 0x607A:00 32 DINT use=profile
+PDO = x-drive in 0x1A00 sm=3
+ENTRY = x-drive 0x1A00 0x6041:00 16 UINT use=profile
+ENTRY = x-drive 0x1A00 0x6061:00 8 SINT use=profile
+ENTRY = x-drive 0x1A00 0x6064:00 32 DINT use=profile
+SETTING = x-drive 0x2000:00 name='Peak Current' type=UINT value=4000
+
+# slave 3: MetalMusings EaserCAT 7000
+SLAVE = 3 io device='MetalMusings EaserCAT 7000' \
+    identity={vendor: '0xD0BED1D0', product: '0x00007000', revision: '0x00000002'} profile=mdp \
+    configure-pdos=false
+PDO = io in 0x1A00 sm=3
+ENTRY = io 0x1A00 0x6000:00 32 DINT split=[in-1, in-2, in-3, in-4]
+PDO = io in 0x1A01 sm=3
+ENTRY = io 0x1A01 0x6001:02 32 REAL pin=unit1.voltage hal-type=real
+SETTING = io 0x2000:02 name='Settings_Unit1: I2C_address' type=USINT value=72
 ```
 
-### Top level
+### The lines
+
+A line is `KIND = ` its fields in order, then `key=value`s. The kinds and
+their fields; the keys are those of [the keys](#the-keys) below:
+
+| Kind | Fields | Key |
+|---|---|---|
+| `FORMAT` | the format, 1 | `ecat` |
+| `MASTER` | (`key=value` only) | `master` |
+| `SLAVE` | position, name | a slave; its other keys as `key=value` |
+| `PDO` | slave, `out` or `in`, PDO | a PDO of `process-data.outputs` / `inputs`; `sm=` |
+| `ENTRY` | slave, PDO, object, bits, type | an entry of that PDO; bits and type may be left out (a gap) |
+| `SETTING` | slave, object | `settings` |
+| `INIT_CMD` | slave | `init-cmds` |
+| `ENCODER` | slave | `encoders` |
+| `SERIAL` | slave | `serial` |
+| `JOINT` | joint, slave | `linuxcnc.joints` |
+| `NET` | signal, then its pins | `linuxcnc.nets` |
+| `PARAM` | pin, value | `linuxcnc.params` |
+| `OLD_PIN` | old, new | `linuxcnc.old-pins` |
+| `LINUXCNC` | (`key=value` only) | the other keys of `linuxcnc` |
+
+- A value is YAML: a number, a word, `'a text with blanks'`, `{a: map}` or
+  `[a, list]`. A field with blanks is quoted the same way.
+- The lines of a slave come after its `SLAVE` line, an `ENTRY` after its
+  `PDO`; otherwise the order is free. Several `MASTER` lines add up.
+- A long line goes on with ` \` at its end, as LinuxCNC's INI files allow
+  (LinuxCNC 2.9 takes at most 255 characters a line; EtherCAT Setup breaks
+  lines at 100). No other backslash: LinuxCNC 2.10 reads it as an escape.
+- Comments (`#`, `;`) are EtherCAT Setup's: writing replaces them. Other
+  keys in `[ETHERCAT]` are kept, but the component refuses them, so that a
+  mistyped kind is not left out without a word.
+- The component and EtherCAT Setup turn the lines into the YAML text of the
+  same configuration and read that (`component/ecat_iniconfig.c`,
+  `ecatsetup/iniconfig.py`), so the rules are those of the keys below. An
+  error names the INI file's line.
+- The joints' scales stay in `[JOINT_n]SCALE`.
+- **The wiring is the HAL files'.** What is connected (`JOINT`, `NET`),
+  the parameters' values (`PARAM`), the settings' `hal-value` and the HAL
+  check at start are not written into `[ETHERCAT]`: they are the lines of
+  `ecatsetup.hal` and `ecatsetup-load.hal`, and EtherCAT Setup reads them
+  back from there (the `net` lines of a joint's pins and of the slaves'
+  pins, the `setp` lines of the slaves' parameters, `loadusr -w ecatsetup
+  --check-hal`). A line changed there by hand applies, as a line changed in
+  `[ETHERCAT]` does. A line in them that is not one of these (another
+  component's, for instance) is not the configuration's: Write names it
+  and takes it out (move it into a HAL file of the machine's own), and Save
+  refuses until then. The two files have no checksum. `JOINT`, `NET` and
+  `PARAM` lines in `[ETHERCAT]` count only as long as ecat's HAL files are
+  not there: in an INI file of the bus alone, or written by hand before the
+  first Write.
+
+### The keys
+
+The fields of the lines are the configuration's keys, in the tables below
+(`key=value` on a line; a map of keys, such as a slave's `dc`, as a YAML
+value `{key: value, ...}`).
 
 | Key | Meaning |
 |---|---|
-| `ecat` | Format version, `1`. |
+| `ecat` | Format version, `1` (`FORMAT`). |
 | `master` | The master, below. |
 | `slaves` | The slaves, in any order. |
 | `linuxcnc` | How the configuration is connected in LinuxCNC; optional, below. |
@@ -307,10 +337,8 @@ gateway) speak Ethernet over EtherCAT. This block gives such a slave its
 address: the master sends it to the slave when it configures it, before
 the slave goes to SAFE-OP.
 
-```yaml
-- position: 2
-  name: x
-  eoe: {ip: 192.168.10.21/24, host-ip: 192.168.10.1, hostname: drive-x}
+```
+SLAVE = 2 x eoe={ip: 192.168.10.21/24, host-ip: 192.168.10.1, hostname: drive-x}
 ```
 
 | Key | Meaning |
@@ -342,7 +370,7 @@ is yours to configure.
   mind that a bridge puts the machine's bus on your network.
 - The address is there while `ecat` is loaded. The idle master (after
   `ethercat-uspace start`, with LinuxCNC not running) knows no
-  `ethercat.yaml` and sets none: `sudo ip addr add 192.168.10.1/24 dev
+  configuration and sets none: `sudo ip addr add 192.168.10.1/24 dev
   eoe0s2; sudo ip link set eoe0s2 up` then.
 
 In the window the block is edited on the slave page's *Network (EoE)* card
@@ -371,10 +399,11 @@ people.
 A setting with `type` and `value` can take its value from HAL
 ([Settings set in HAL](ecatsetup.md#settings-set-in-hal)):
 
-```yaml
-  settings:
-  - {object: '0x2009:00', name: Command filter, type: UINT, value: 6400,
-     param: command-filter, hal-value: '[JOINT_0]COMMAND_FILTER'}
+```
+SETTING = x 0x2009:00 name='Command filter' type=UINT value=6400 param=command-filter
+
+# in ecatsetup-load.hal, the hal-value (the window writes it):
+setp x.command-filter [JOINT_0]COMMAND_FILTER
 ```
 
 | Key | Meaning |
@@ -384,23 +413,21 @@ A setting with `type` and `value` can take its value from HAL
 
 ### linuxcnc
 
-Written by EtherCAT Setup when joints are connected to drives, or
-slaves' pins to LinuxCNC's ([writing into LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc)); the component
-does not read it.
+How the configuration is connected in LinuxCNC
+([writing into LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc)); the component
+does not read it. In a machine's INI file these are not lines of
+`[ETHERCAT]` but the lines of ecat's HAL files, which EtherCAT Setup writes
+and reads back ([the lines](#the-lines)); only `old-pins` and
+`check-hal-at-start` (`LINUXCNC =`) are lines. In an INI file of the bus
+alone:
 
-```yaml
-linuxcnc:
-  joints:
-  - {joint: 0, slave: lcec.0.X}
-  - {joint: 1, slave: lcec.0.Y}
-  nets:
-  - signal: home-x
-    pins: [lcec.0.E7000.in-1, joint.0.home-sw-in]
-  params:
-  - {pin: Encoder.enc.pos-scale, value: 4096.0}
-  old-pins:
-  - {old: lcec.0.E7000.in-1, new: E7000.in-1}
-  - {old: lcec.0.E7000.rawData-1}
+```
+JOINT = 0 lcec.0.X
+JOINT = 1 lcec.0.Y
+NET = home-x lcec.0.E7000.in-1 joint.0.home-sw-in
+PARAM = Encoder.enc.pos-scale 4096.0
+OLD_PIN = lcec.0.E7000.in-1 E7000.in-1
+OLD_PIN = lcec.0.E7000.rawData-1
 ```
 
 | Key | Meaning |
@@ -414,7 +441,7 @@ linuxcnc:
 ### Importing lcec XML files
 
 ```
-python3 -m ecatsetup --import ethercat-conf.xml --ini machine.ini --write ethercat.yaml
+python3 -m ecatsetup --import ethercat-conf.xml --ini machine.ini --write ethercat.ini
 ```
 
 Generic slaves are carried over with their process data, pin names, bit
@@ -444,7 +471,7 @@ drivers](development.md#decision-profiles-with-quirks-no-product-drivers)).
 
 ### In the component
 
-The `ecat` component reads the file with `loadrt ecat config=<file>`. It
+The `ecat` component reads the configuration with `loadrt ecat config=<file>`. It
 supports the profiles `cia402` ([cia402](ecatsetup.md#cia-402-drives)), `mdp` and
 `generic`, and encoder channels on any of them ([encoder channels](ecatsetup.md#encoder-channels)). 64-bit integer entries are `sint`/`uint` pins (above).
 
@@ -458,127 +485,36 @@ the HAL parameter `pos-scale`, set from the joint's `[JOINT_n]SCALE` by the
 `ecatsetup-load.hal` EtherCAT Setup writes; drives that are not joints set it
 in HAL.
 
-## The configuration in the INI file (experiment)
+### ethercat.yaml (before)
 
-**Experiment** (branch `ini-config`): the format may change. The same
-configuration as `ethercat.yaml`, in the machine's INI file instead, in
-the section `[ETHERCAT]`: one place for it, where LinuxCNC's own settings
-are, and no file beside them. EtherCAT Setup writes it, and a line changed
-by hand applies (the window reads the file again when it changes).
-
-```
-[ETHERCAT]
-FORMAT = 1
-MASTER = interface=enp2s0 transport=xdp-native \
-    dc={ref-clock-sync-cycles: 1000, servo-thread-follows-ref-clock: true, sync0-shift-ns: auto}
-
-# slave 0: ECT60V202(COE)
-SLAVE = 0 drive-0 device=ECT60V202(COE) profile=cia402 cia402={mode: csp} \
-    identity={vendor: '0x00000A88', product: '0x0A880002', revision: '0x00000202'}
-PDO = drive-0 out 0x1600 sm=2
-ENTRY = drive-0 0x1600 0x6040:00 16 UINT use=profile
-ENTRY = drive-0 0x1600 0x607A:00 32 DINT use=profile
-PDO = drive-0 in 0x1A00 sm=3
-ENTRY = drive-0 0x1A00 0x60FD:00 32 UDINT pin=digital-inputs hal-type=uint
-INIT_CMD = drive-0 at=PS object=0x6060:00 from=profile
-SETTING = drive-0 0x2009:00 type=UINT value=6400 name='Command filter'
+Up to version 0.32 the configuration was a file of its own,
+`ethercat.yaml`, beside the INI file (`[ETHERCAT]CONFIG = ethercat.yaml`,
+`loadrt ecat config=[ETHERCAT]CONFIG`), in YAML with the same keys. The
+component still reads such a file for a while, so that a machine not yet
+moved starts as before. When EtherCAT Setup opens a machine whose INI file
+names one, it offers to move it into the INI file (the changes shown
+first); Write does the same. The file is kept as `ethercat.yaml.bak`. On
+the command line:
 
 ```
-
-The component reads it with
-
-```
-loadrt ecat config=$(INI_FILE_NAME)
+ecatsetup --apply ethercat.yaml --ini machine.ini
 ```
 
-(`ecatsetup-load.hal` has that line; halcmd puts the INI file's path,
-which LinuxCNC sets, in place of `$(INI_FILE_NAME)`). A `config=` file
-whose name ends in `.ini` is read this way; any other is YAML.
-
-A line is `KIND = ` its fields in order, then `key=value`s. The kinds and
-their fields, which are the YAML file's keys of the same names
-([The configuration file](#the-configuration-file)):
-
-| Kind | Fields | YAML |
-|---|---|---|
-| `FORMAT` | the format, 1 | `ecat` |
-| `MASTER` | (`key=value` only) | `master` |
-| `SLAVE` | position, name | a slave; its other keys as `key=value` |
-| `PDO` | slave, `out` or `in`, PDO | a PDO of `process-data.outputs` / `inputs`; `sm=` |
-| `ENTRY` | slave, PDO, object, bits, type | an entry of that PDO; bits and type may be left out (a gap) |
-| `SETTING` | slave, object | `settings` |
-| `INIT_CMD` | slave | `init-cmds` |
-| `ENCODER` | slave | `encoders` |
-| `SERIAL` | slave | `serial` |
-| `JOINT` | joint, slave | `linuxcnc.joints` |
-| `NET` | signal, then its pins | `linuxcnc.nets` |
-| `PARAM` | pin, value | `linuxcnc.params` |
-| `OLD_PIN` | old, new | `linuxcnc.old-pins` |
-| `LINUXCNC` | (`key=value` only) | the other keys of `linuxcnc` |
-
-- A value is YAML: a number, a word, `'a text with blanks'`, `{a: map}` or
-  `[a, list]`. A field with blanks is quoted the same way.
-- The lines of a slave come after its `SLAVE` line, an `ENTRY` after its
-  `PDO`; otherwise the order is free. Several `MASTER` lines add up.
-- A long line goes on with ` \` at its end, as LinuxCNC's INI files allow
-  (LinuxCNC 2.9 takes at most 255 characters a line; EtherCAT Setup breaks
-  lines at 100). No other backslash: LinuxCNC 2.10 reads it as an escape.
-- Comments (`#`, `;`) are EtherCAT Setup's: writing replaces them. Other
-  keys in `[ETHERCAT]` are kept, but the component refuses them, so that a
-  mistyped kind is not left out without a word.
-- The rules are those of the YAML file: the component and EtherCAT Setup
-  turn the lines into the YAML text of the same configuration and read that
-  (`component/ecat_iniconfig.c`, `ecatsetup/iniconfig.py`). An error names
-  the INI file's line.
-- The joints' scales stay in `[JOINT_n]SCALE`.
-- **The wiring is the HAL files'.** What is connected (`JOINT`, `NET`),
-  the parameters' values (`PARAM`), the settings' `hal-value` and the HAL
-  check at start are not written into `[ETHERCAT]`: they are the lines of
-  `ecatsetup.hal` and `ecatsetup-load.hal`, and EtherCAT Setup reads them
-  back from there (the `net` lines of a joint's pins and of the slaves'
-  pins, the `setp` lines of the slaves' parameters, `loadusr -w ecatsetup
-  --check-hal`). A line changed there by hand applies, as a line changed in
-  `[ETHERCAT]` does. A line in them that is not one of these (another
-  component's, for instance) is not the configuration's: Write names it
-  and takes it out (move it into a HAL file of the machine's own), and Save
-  refuses until then. The two files have no checksum. `JOINT`, `NET` and
-  `PARAM` lines in `[ETHERCAT]` count only as long as ecat's HAL files are
-  not there (written by hand, before the first Write).
-
-Moving a configuration with `ethercat.yaml` into its INI file:
-
-```
-ecatsetup --apply ethercat.yaml --ini machine.ini --into-ini
-```
-
-`CONFIG = ethercat.yaml` is taken out of `[ETHERCAT]` and the file is left
-where it is (not read any more). A configuration to try (*Make a
-configuration to try...*, `--try-config`) is made this way.
-
-## The profiles in the file
+## The profiles in the configuration
 
 ### cia402
 
-```yaml
-  profile: cia402
-  cia402:
-    mode: csp
-  process-data:
-    outputs:
-    - pdo: '0x1600'
-      sm: 2
-      entries:
-      - {object: '0x6040:00', bits: 16, type: UINT, use: profile}
-      - {object: '0x6060:00', bits: 8, type: SINT, use: profile}
-      - {object: '0x607A:00', bits: 32, type: DINT, use: profile}
-    inputs:
-    - pdo: '0x1A00'
-      sm: 3
-      entries:
-      - {object: '0x6041:00', bits: 16, type: UINT, use: profile}
-      - {object: '0x6061:00', bits: 8, type: SINT, use: profile}
-      - {object: '0x6064:00', bits: 32, type: DINT, use: profile}
-      - {object: '0x6077:00', bits: 32, type: DINT, pin: torque-fb, hal-type: sint}
+```
+SLAVE = 0 x profile=cia402 cia402={mode: csp}
+PDO = x out 0x1600 sm=2
+ENTRY = x 0x1600 0x6040:00 16 UINT use=profile
+ENTRY = x 0x1600 0x6060:00 8 SINT use=profile
+ENTRY = x 0x1600 0x607A:00 32 DINT use=profile
+PDO = x in 0x1A00 sm=3
+ENTRY = x 0x1A00 0x6041:00 16 UINT use=profile
+ENTRY = x 0x1A00 0x6061:00 8 SINT use=profile
+ENTRY = x 0x1A00 0x6064:00 32 DINT use=profile
+ENTRY = x 0x1A00 0x6077:00 32 DINT pin=torque-fb hal-type=sint
 ```
 
 `mode` is `csp` (cyclic synchronous position) or `csv` (cyclic
@@ -633,31 +569,25 @@ when the bus first reaches OP; see [Zero at start](ecatsetup.md#zero-at-start).
 #### Profile position (PP)
 
 
-```yaml
-  cia402: {mode: pp}
-  settings:
-  - {object: '0x607D:01', type: DINT, value: -100000}   # software limit, min
-  - {object: '0x607D:02', type: DINT, value: 100000}    # software limit, max
-  - {object: '0x607F:00', type: UDINT, value: 50000}    # max profile velocity, if the drive has it
+```
+SLAVE = 0 x profile=cia402 cia402={mode: pp}
+# software limits, min and max; max profile velocity, if the drive has it
+SETTING = x 0x607D:01 type=DINT value=-100000
+SETTING = x 0x607D:02 type=DINT value=100000
+SETTING = x 0x607F:00 type=UDINT value=50000
 ```
 
 #### Several axes
 
 
-```yaml
-  name: xy
-  profile: cia402
-  cia402: {mode: csp, axes: [xy-1, xy-2]}
-  process-data:
-    outputs:
-    - pdo: '0x1600'
-      sm: 2
-      entries:
-      - {object: '0x6040:00', bits: 16, type: UINT, use: profile}
-      - {object: '0x607A:00', bits: 32, type: DINT, use: profile}
-      - {object: '0x6840:00', bits: 16, type: UINT, use: profile}
-      - {object: '0x687A:00', bits: 32, type: DINT, use: profile}
-    ...
+```
+SLAVE = 0 xy profile=cia402 cia402={mode: csp, axes: [xy-1, xy-2]}
+PDO = xy out 0x1600 sm=2
+ENTRY = xy 0x1600 0x6040:00 16 UINT use=profile
+ENTRY = xy 0x1600 0x607A:00 32 DINT use=profile
+ENTRY = xy 0x1600 0x6840:00 16 UINT use=profile
+ENTRY = xy 0x1600 0x687A:00 32 DINT use=profile
+...
 ```
 
 Joints connect to an axis like to a drive (`linuxcnc.joints: [{joint: 0, slave: xy-1, ...}]`).
@@ -665,30 +595,23 @@ Joints connect to an axis like to a drive (`linuxcnc.joints: [{joint: 0, slave: 
 #### Zero at start
 
 
-```yaml
-  cia402:
-    mode: csp
-    zero-at-start: true
+```
+SLAVE = 0 x profile=cia402 cia402={mode: csp, zero-at-start: true}
 ```
 
 #### Feedforward
 
 
-```yaml
-  cia402:
-    mode: csp
-    feedforward:
-      velocity: 1.0       # the share of the velocity fed forward
-      torque: 0.012       # % of rated torque per mm/s² of acceleration
-      torque-max: 30      # the torque offset's limit, %; default 30
-  process-data:
-    outputs:
-    - pdo: '0x1600'
-      entries:
-      - {object: '0x6040:00', bits: 16, type: UINT, use: profile}
-      - {object: '0x607A:00', bits: 32, type: DINT, use: profile}
-      - {object: '0x60B1:00', bits: 32, type: DINT, use: profile}
-      - {object: '0x60B2:00', bits: 16, type: INT, use: profile}
+```
+# feedforward: velocity, the share of the velocity fed forward; torque, % of rated
+# torque per mm/s² of acceleration; torque-max, the torque offset's limit, % (default 30)
+SLAVE = 0 x profile=cia402 \
+    cia402={mode: csp, feedforward: {velocity: 1.0, torque: 0.012, torque-max: 30}}
+PDO = x out 0x1600
+ENTRY = x 0x1600 0x6040:00 16 UINT use=profile
+ENTRY = x 0x1600 0x607A:00 32 DINT use=profile
+ENTRY = x 0x1600 0x60B1:00 32 DINT use=profile
+ENTRY = x 0x1600 0x60B2:00 16 INT use=profile
 ```
 
 #### Homing
@@ -697,35 +620,24 @@ With `modes: [hm]` (and `0x6060` and `0x6061` as `use: profile` entries) the dri
 
 #### From lcec and the cia402 component
 
-`csp-mode` is `cia402.mode` in the file; give the drive `profile: cia402` and turn the entries the profile owns into `use: profile`. EtherCAT Setup proposes drives this way.
+`csp-mode` is `cia402.mode` in the configuration; give the drive `profile: cia402` and turn the entries the profile owns into `use: profile`. EtherCAT Setup proposes drives this way.
 
 ### Encoder channels
 
-```yaml
-- position: 3
-  name: io-3
-  profile: mdp
-  encoders:
-  - name: enc
-    index: '0x6010'
-  process-data:
-    outputs:
-    - pdo: '0x1603'
-      sm: 2
-      entries:
-      - {object: '0x7010:01', bits: 1, type: BOOL, use: profile}
-      ...
-      - {object: '0x7010:11', bits: 32, type: UDINT, use: profile}
-    inputs:
-    - pdo: '0x1A04'
-      sm: 3
-      entries:
-      - {object: '0x6010:01', bits: 1, type: BOOL, use: profile}
-      ...
-      - {object: '0x6010:09', bits: 1, type: BOOL, pin: status-of-input-a, hal-type: bool}
-      ...
-      - {object: '0x6010:11', bits: 32, type: UDINT, use: profile}
-      - {object: '0x6010:12', bits: 32, type: UDINT, use: profile}
+```
+SLAVE = 3 io-3 profile=mdp
+ENCODER = io-3 name=enc index=0x6010
+PDO = io-3 out 0x1603 sm=2
+ENTRY = io-3 0x1603 0x7010:01 1 BOOL use=profile
+...
+ENTRY = io-3 0x1603 0x7010:11 32 UDINT use=profile
+PDO = io-3 in 0x1A04 sm=3
+ENTRY = io-3 0x1A04 0x6010:01 1 BOOL use=profile
+...
+ENTRY = io-3 0x1A04 0x6010:09 1 BOOL pin=status-of-input-a hal-type=bool
+...
+ENTRY = io-3 0x1A04 0x6010:11 32 UDINT use=profile
+ENTRY = io-3 0x1A04 0x6010:12 32 UDINT use=profile
 ```
 
 EtherCAT Setup finds the channels, a "Counter value" at S:11 with
@@ -736,34 +648,19 @@ gives the 32-bit one. Both work, since the count is extended (below).
 
 ### Serial channels
 
-```yaml
-- position: 4
-  name: rs485
-  profile: generic
-  serial:
-  - name: vfd
-    output-pdo: '0x1602'
-    input-pdo: '0x1A02'
-    port: /dev/ttyECAT0
-    baud: 19200
-    frame: 8E1
-  process-data:
-    outputs:
-    - pdo: '0x1602'
-      sm: 2
-      entries:
-      - {object: '0x3003:01', bits: 16, type: UINT, use: profile}
-      - {object: '0x3003:02', bits: 8, type: USINT, use: profile}
-      # ... to 0x3003:17, 22 data bytes
-    inputs:
-    - pdo: '0x1A02'
-      sm: 3
-      entries:
-      - {object: '0x3103:01', bits: 16, type: UINT, use: profile}
-      - {object: '0x3103:02', bits: 8, type: USINT, use: profile}
-      # ... to 0x3103:17
-  settings:
-  - {object: '0x8000:06', value: 1, type: BOOL}   # half duplex (RS485)
+```
+SLAVE = 4 rs485 profile=generic
+SERIAL = rs485 name=vfd output-pdo=0x1602 input-pdo=0x1A02 port=/dev/ttyECAT0 baud=19200 frame=8E1
+PDO = rs485 out 0x1602 sm=2
+ENTRY = rs485 0x1602 0x3003:01 16 UINT use=profile
+ENTRY = rs485 0x1602 0x3003:02 8 USINT use=profile
+# ... to 0x3003:17, 22 data bytes
+PDO = rs485 in 0x1A02 sm=3
+ENTRY = rs485 0x1A02 0x3103:01 16 UINT use=profile
+ENTRY = rs485 0x1A02 0x3103:02 8 USINT use=profile
+# ... to 0x3103:17
+# half duplex (RS485)
+SETTING = rs485 0x8000:06 type=BOOL value=1
 ```
 
 | Key | | |
@@ -783,34 +680,30 @@ settings. A slave can have up to 8 channels (an EL6022 has two).
 
 ### Analog terminals
 
-```yaml
-  - pdo: '0x1A00'
-    sm: 3
-    entries:
-    - {object: '0x6000:01', bits: 1, type: BOOL, pin: underrange, hal-type: bool}
-    - {object: '0x6000:07', bits: 1, type: BOOL, pin: error, hal-type: bool}
-    - {object: '0x6000:11', bits: 16, type: INT, pin: value, hal-type: real, scale: 0.00030518509475997192}
+```
+PDO = ai in 0x1A00 sm=3
+ENTRY = ai 0x1A00 0x6000:01 1 BOOL pin=underrange hal-type=bool
+ENTRY = ai 0x1A00 0x6000:07 1 BOOL pin=error hal-type=bool
+ENTRY = ai 0x1A00 0x6000:11 16 INT pin=value hal-type=real scale=0.00030518509475997192
 ```
 
 `scale` and `offset` of a float pin come from the range (EtherCAT Setup writes both; [the range](ecatsetup.md#the-range)).
 
 ### Stepper terminals: the position interface
 
-The position pin is a raw `sint` in microsteps. In the file, make it a
+The position pin is a raw `sint` in microsteps. In the configuration, make it a
 float in machine units:
 
-```yaml
-    - {object: '0x7010:11', bits: 32, type: DINT, pin: position, hal-type: real, scale: 6400.0}
+```
+ENTRY = stepper 0x1601 0x7010:11 32 DINT pin=position hal-type=real scale=6400.0
 ```
 
 ### Modular devices
 
 The detected modules are recorded in the file:
 
-```yaml
-- position: 2
-  name: io
-  modules: ['0x00000101', '0x00000202']
+```
+SLAVE = 2 io modules=['0x00000101', '0x00000202']
 ```
 
 The `ecat` component does not read them; EtherCAT Setup uses them to notice a change.
@@ -824,11 +717,11 @@ the bus needs a running master.
 
 ```
 ecatsetup --esi <ESI folder> --ini <machine>.ini --compare ethercat-conf.xml
-ecatsetup --ini <machine>.ini --write ethercat.yaml [--interface enp2s0]
-ecatsetup --esi <ESI folder> --pdo-set "3=Standard 32 Bit (MDP 511)" --write ethercat.yaml
-ecatsetup --import ethercat-conf.xml --ini <machine>.ini --write ethercat.yaml
-ecatsetup --ini <machine>.ini --update ethercat.yaml
-ecatsetup --check ethercat.yaml
+ecatsetup --ini <machine>.ini --write ethercat.ini [--interface enp2s0]
+ecatsetup --esi <ESI folder> --pdo-set "3=Standard 32 Bit (MDP 511)" --write ethercat.ini
+ecatsetup --import ethercat-conf.xml --ini <machine>.ini --write ethercat.ini
+ecatsetup --ini <machine>.ini --update <machine>.ini
+ecatsetup --check <machine>.ini
 ecatsetup --diagnose
 ecatsetup --check-hal <machine>.ini
 ecatsetup --events [prev]
@@ -841,10 +734,10 @@ ecatsetup --rt-check <machine>.ini --improve [--rt-report report.md]
 ecatsetup --rt-todo [todo.md]
 ecatsetup --fastest-period [--rt-seconds 60] [--no-memory-load] [--no-graphics-load]
 ecatsetup --from-run ~/.local/state/ecatsetup/rt-runs/<file>.json
-ecatsetup --apply ethercat.yaml --ini <machine>.ini
-ecatsetup --export-hal ethercat.yaml <folder>
-ecatsetup --try-config ethercat.yaml [<folder>]
-ecatsetup --gui ethercat.yaml --ini <machine>.ini --esi <ESI folder>
+ecatsetup --apply ethercat.ini --ini <machine>.ini
+ecatsetup --export-hal <machine>.ini <folder>
+ecatsetup --try-config ethercat.ini [<folder>]
+ecatsetup --gui --ini <machine>.ini --esi <ESI folder>
 ```
 
 - Without options, the bus is read and the proposals are reported;
@@ -855,9 +748,12 @@ ecatsetup --gui ethercat.yaml --ini <machine>.ini --esi <ESI folder>
   pins, since they count down past 0. Input counters of 16 and 32 bits get
   `extend: true`, so that the pin goes on counting past the wrap of the entry
   (64 bits); a note says so. The digital outputs (`0x60FE`) get `raw: true`.
-- `--write` writes the proposals as an ecat configuration file;
-  `--import` converts an lcec XML file; `--check` checks a file and
-  compares the bus with it.
+- `--write` writes the proposals as an ecat configuration, an INI file
+  of the bus alone (or into an INI file's `[ETHERCAT]`);
+  `--import` converts an lcec XML file; `--check` checks a configuration and
+  compares the bus with it. `--apply` writes a configuration into a
+  machine (the bus into its INI file, ecat's HAL files); an old
+  `ethercat.yaml` it names is kept as `.bak`.
 - `--update` brings a file up to date with the bus and keeps what is in
   it: slaves still on the bus keep their entries (names, pins, settings,
   mapping), slaves moved by others put in or taken out before them keep
@@ -942,9 +838,9 @@ ecatsetup --gui ethercat.yaml --ini <machine>.ini --esi <ESI folder>
   LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc)); `--net PIN=PIN`
   connects I/O pins, `--take-over-io` reads the connections your HAL
   files already make, `--yes` does not ask, and `--overwrite-edited`
-  replaces files edited by hand; `--into-ini` (experiment) writes the
-  configuration into the INI file's `[ETHERCAT]` instead of a file of its own
-  ([The configuration in the INI file](#the-configuration-in-the-ini-file-experiment)).
+  replaces files edited by hand. The bus goes into the INI file's
+  `[ETHERCAT]` ([the lines](#the-lines)); an `ethercat.yaml` the INI file
+  named is kept as `.bak` ([before](#ethercatyaml-before)).
   `ecatsetup --help` lists them all.
 - `--export-hal FILE DIR` writes the HAL files of a configuration into a
   folder without a LinuxCNC configuration, with `ecatsetup-ini.txt` for

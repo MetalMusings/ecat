@@ -659,7 +659,7 @@ described.
   better is known; swapped drives of the same type are not noticed
   automatically.
 - **File format**: YAML, `ethercat.yaml`
-  ([file format](reference.md#the-configuration-file)).
+  ([file format](reference.md#the-configuration)).
 - **Scaling**: in HAL, as today. `ethercat.hal` sets each joint's
   `pos-scale` from `linuxcnc.joints` ([writing into LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc)).
 - **INI keys**: `[ETHERCAT]CONFIG`, and `HALFILE = ethercat-load.hal`
@@ -5006,7 +5006,7 @@ structure (slaves, PDOs, pins and their types, DC) must be known to the
 component when it loads. The INI file can: LinuxCNC sets `INI_FILE_NAME`,
 halcmd puts it in place of `$(INI_FILE_NAME)`, and `loadrt ecat
 config=$(INI_FILE_NAME)` reads `[ETHERCAT]`
-([reference](reference.md#the-configuration-in-the-ini-file-experiment)).
+([reference](reference.md#the-lines)).
 
 How it is built, so that nothing is checked twice:
 
