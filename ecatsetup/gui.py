@@ -47,7 +47,7 @@ from PyQt5.QtWidgets import (QLayout,
 
 from . import (busowner, config, dcinfo, externaltune, helpdocs, diagnose, drivetest, esi, events, explain, fromlcec, guidance, halcheck, halpins, pdoedit, pdoreq,
                homing,
-               integrate, lcnc_env, lcncstart, masterlog, masterstart, measured,
+               integrate, lcnc_env, lcncstart, livehal, masterlog, masterstart, measured,
                netif, pindocs, propose, quirks, response, sdowatch, settings, switches, symptoms, tasks, testmode, tool, tryconfig,
                tuning,
                update, wiring)
@@ -9579,7 +9579,9 @@ class HalPage(QWidget):
         self.notes.setText("\n".join(["\u26a0 " + w for w in p.warnings] +
                                     ["· " + n for n in p.notes]))
         self.write_button.setText("Write to %s" % os.path.basename(d))
-        self.write_button.setEnabled(not errors and not self.win.busy and self.win.test is None)
+        # while LinuxCNC is watched too: the changes are made in it as well (make_live)
+        self.write_button.setEnabled(not errors and not self.win.busy and
+                                     (self.win.test is None or self.win.test.watching))
         self.show_button.setEnabled(True)
 
     def export(self):
@@ -9649,15 +9651,25 @@ class HalPage(QWidget):
         s, ini = self.win.session, self.ini()
         if self.plan is None or ini is None:
             return
-        if self.win.test is not None:
+        if self.win.test is not None and not self.win.test.watching:
             QMessageBox.warning(self, TITLE, "Stop the workbench first.")
             return
         d = os.path.dirname(os.path.abspath(ini))
         dest = os.path.join(d, self.yaml_name())
+        # LinuxCNC runs with this configuration: the changes are made in its HAL too, where
+        # they can be (the user, 2026-12-14: no stop, change, start to try a switch)
+        live = livehal.changes(self.plan, s.cfg) if self.runs_with(ini) else None
+        if live is not None and s.dirty:
+            live.restart.insert(0, "%s: ecat reads it at its start (a bit pin's invert is "
+                                   "changed at once)" % self.yaml_name())
+        running = "" if live is None else (
+            "\n\nLinuxCNC runs with this configuration: %d change%s made in it now as well%s; "
+            "the rest at its next start." % (
+                len(live.now), "" if len(live.now) == 1 else "s",
+                " (%d with the machine off)" % len(live.machine_off) if live.machine_off else ""))
         if QMessageBox.question(
                 self, TITLE, "Write these files in %s?\n\n%s\n\nEvery existing file is kept as "
-                ".bak. LinuxCNC must not run with this configuration now." % (
-                    d, write_summary(self.yaml_name(), self.plan)),
+                ".bak.%s" % (d, write_summary(self.yaml_name(), self.plan), running),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             return
         if self.plan.warnings and QMessageBox.warning(
@@ -9683,7 +9695,53 @@ class HalPage(QWidget):
         s.stamp()
         self.win.status("Wrote %s" % ", ".join(os.path.basename(x) for x in [dest] + written))
         self.rows_for = None
+        if live:
+            self.make_live(live)
         self.win.refresh(keep_page=True)
+
+    @staticmethod
+    def runs_with(ini):
+        """Whether a LinuxCNC runs now with this INI file."""
+        from . import rtcheck
+        r = rtcheck.running_linuxcnc()
+        try:
+            return r is not None and os.path.samefile(r[1], ini)
+        except OSError:
+            return False
+
+    def make_live(self, live):
+        """Make a written plan's changes in the HAL of the LinuxCNC that runs; those that
+        move an axis (a scale, the axis order) only with the machine off, after asking."""
+        def on():
+            try:
+                return livehal.machine_on(lambda *a: testmode.halcmd(*a, check=False))
+            except OSError:
+                return False
+        machine_on = on()
+        while live.machine_off and machine_on:
+            answer = QMessageBox.question(
+                self, TITLE, "These changes move an axis, so they are made only with the machine "
+                "off:\n\n%s\n\nSwitch the machine off in AXIS (F2) and press Retry; Ignore "
+                "leaves them for the next start." % "\n".join("- " + c.text for c in live.machine_off),
+                QMessageBox.Retry | QMessageBox.Ignore)
+            if answer != QMessageBox.Retry:
+                break
+            machine_on = on()
+        done, failed = livehal.run(live, testmode.halcmd_lines, machine_on)
+        lines = []
+        if done:
+            lines += ["Made in LinuxCNC now:"] + ["- " + c.text for c in done]
+        if failed:
+            lines += [""] * bool(lines) + ["Not made now (at the next start):"] + \
+                ["- %s: %s" % (c.text, why) for c, why in failed]
+        if live.restart:
+            lines += [""] * bool(lines) + ["At the next start of LinuxCNC:"] + \
+                ["- " + t for t in live.restart]
+        if any(c.machine_off for c in done):
+            lines += ["", "A scale or a joint's connection changed: home the axes again "
+                          "(Home All) before moving."]
+        if lines:
+            QMessageBox.information(self, TITLE, "\n".join(lines))
 
 
 # -- the window
@@ -11534,7 +11592,8 @@ class MainWindow(QMainWindow):
         in the HAL that runs (the workbench or LinuxCNC, watched): a switch is tried at
         once, without a restart (the user, 2026-12-14). The file keeps it once saved."""
         run, cfg = self.test, self.session.cfg
-        if run is None or not run.running or cfg is None:
+        if run is None or not getattr(run, "running", False) or cfg is None or \
+                not hasattr(run, "set_inverts"):
             return
         try:
             done = run.set_inverts(halpins.invert_values(cfg))

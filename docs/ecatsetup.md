@@ -2128,6 +2128,39 @@ ecatsetup --apply ethercat.yaml --ini <machine>.ini
 writes without asking). Nothing is written while the configuration has
 errors.
 
+#### Writing while LinuxCNC runs
+
+*Write* works while LinuxCNC runs with the configuration (watched or not;
+not while the workbench runs), so that a switch or a value can be tried
+without stopping LinuxCNC, changing and starting it again (decided
+2026-12-14). The files are written as always, and their changes are made in
+LinuxCNC's HAL too, where they can be. The question before writing says how
+many; afterwards a window lists what was made, what was not, and what waits
+for the next start:
+
+- a connection added or moved (a home or limit switch, an output):
+  `net` in the running HAL, and `unlinkp` for a pin taken off its signal
+  (also a line of the machine's own files that *Write* comments out);
+- a value (`setp`), also one that comes from the INI file such as a
+  joint's `[JOINT_n]SCALE` behind the drive's `pos-scale`;
+- INI values LinuxCNC takes while it runs, through its `ini.*` pins: a
+  joint's or axis's limits, velocity, acceleration, following error,
+  `HOME`, `HOME_OFFSET`, `HOME_SEQUENCE`, `BACKLASH`, and `[TRAJ]`'s
+  velocities and accelerations;
+- **with the machine off only**: a scale, and the connections of the
+  joints' motor pins and the drives' pins (the axis order). With the machine
+  on, *Write* asks to switch it off in AXIS (F2) and *Retry*; *Ignore*
+  leaves them for the next start. After such a change, home the axes again;
+- **at the next start**: a component loaded or a function added
+  (`loadrt`, `addf`), a `setp` removed (the value stays until then), other
+  INI keys (such as `HOME_SEARCH_VEL`), and `ethercat.yaml` itself, which
+  ecat reads when it is loaded: a new slave, PDOs, settings. A bit pin's
+  *Invert* is the exception: it changes at once while LinuxCNC is
+  watched (its `<pin>-invert` parameter).
+
+Nothing moves from the window: the changes are made in HAL, the machine is
+moved in AXIS.
+
 ### What is written
 
 In the folder of the INI file:

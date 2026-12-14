@@ -750,6 +750,54 @@ class TestWindow(WindowBase):
         w.session.cfg["slaves"][0]["name"] = "renamed"
         self.assertIn("ethercat.yaml", w.linuxcnc_stale())
 
+    def test_write_while_linuxcnc_runs_makes_the_changes_in_it(self):
+        """Write while LinuxCNC runs with the configuration (watched): the files are
+        written and their changes made in its HAL; one that moves an axis waits for
+        the machine to be off (Retry), the rest are named (the user, 2026-12-14)."""
+        from unittest import mock
+        w = self.window()
+        d = os.path.join(self.dir.name, "mill")
+        os.makedirs(d)
+        ini = os.path.join(d, "machine.ini")
+        with open(ini, "w") as f:
+            f.write("[EMC]\nMACHINE = mill\n")
+        w.session.ini_path = ini
+        page = w.hal_page
+        old = "net home-x io.in-1 => joint.0.home-sw-in\nsetp x.pos-scale 100\n"
+        new = "net home-x io.in-3 => joint.0.home-sw-in\nsetp x.pos-scale -100\n"
+        page.plan = gui.integrate.Plan(changes=[gui.integrate.FileChange(
+            os.path.join(d, "ecatsetup.hal"), "change", old, new, "ecat's HAL")])
+        w.test = mock.Mock(running=True, watching=True)
+        asked, told, ran = [], [], []
+        on = iter([True, False])         # on when asked first, off after Retry
+
+        def question(parent, title, text, *rest):
+            asked.append(text)
+            return gui.QMessageBox.Retry if "Switch the machine off" in text else gui.QMessageBox.Yes
+
+        def halcmd_lines(text):
+            ran.append(text)
+            return True, ""
+        try:
+            with mock.patch.object(gui.HalPage, "runs_with", staticmethod(lambda ini: True)), \
+                    mock.patch.object(gui.livehal, "machine_on", lambda h: next(on)), \
+                    mock.patch.object(gui.testmode, "halcmd_lines", halcmd_lines), \
+                    mock.patch.object(gui.integrate, "apply", return_value=[]), \
+                    mock.patch.object(gui.QMessageBox, "question", question), \
+                    mock.patch.object(gui.QMessageBox, "warning",
+                                      lambda p, t, text, *r: told.append(text)), \
+                    mock.patch.object(gui.QMessageBox, "information",
+                                      lambda p, t, text, *r: told.append(text)):
+                page.write()
+        finally:
+            w.test = None
+        self.assertIn("LinuxCNC runs with this configuration: 3 changes made in it now as well "
+                      "(1 with the machine off)", asked[0])
+        self.assertIn("x.pos-scale = -100", asked[1])      # Switch the machine off ... Retry
+        self.assertEqual(ran, ["unlinkp io.in-1\n", "net home-x io.in-3\n", "setp x.pos-scale -100\n"])
+        self.assertIn("Made in LinuxCNC now:", told[0])
+        self.assertIn("home the axes again", told[0])
+
     def test_long_tables_have_a_filter(self):
         w = self.window()
         page = w.hal_page

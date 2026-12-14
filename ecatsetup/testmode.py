@@ -254,6 +254,14 @@ def halcmd(*args, check=True):
     return proc.stdout
 
 
+def halcmd_lines(text):
+    """Run halcmd lines (a file's text) in the running HAL, stopping at the
+    first that fails. Returns (ok, halcmd's message)."""
+    proc = subprocess.run([HALCMD, "-f"], input=text, capture_output=True, text=True,
+                          env=lcnc_env.env())
+    return proc.returncode == 0, (proc.stderr or proc.stdout).strip()
+
+
 # LinuxCNC 2.9's halcmd names the types bit, s32, u32, float (2.10: bool,
 # sint, uint, real) and prints a u32 in hex
 HALCMD_TYPES = {"bit": "bool", "s32": "sint", "u32": "uint", "float": "real",
