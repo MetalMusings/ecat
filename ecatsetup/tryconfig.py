@@ -44,6 +44,7 @@ class TryPlan:
     letters: str = ""
     simulated: list = field(default_factory=list)   # joints without a drive (looped back)
     guessed: list = field(default_factory=list)     # joints whose scale is the guess
+    in_bus_order: bool = False                      # the drives put on the joints here
     errors: list = field(default_factory=list)
     notes: list = field(default_factory=list)
 
@@ -71,7 +72,8 @@ def guess_scale(letter):
 
 
 def with_joints(cfg):
-    """(a copy of cfg with its joints, the joints whose scale was guessed).
+    """(a copy of cfg with its joints, the joints whose scale was guessed,
+    whether the drives were put on the joints here, in bus order).
     Joints the configuration already has stay as they are; without any,
     each CSP drive gets a joint, in bus order, the scale guessed."""
     out = copy.deepcopy(cfg)
@@ -86,14 +88,21 @@ def with_joints(cfg):
         for j in integrate.joints(out):
             if j["joint"] in guessed and j["joint"] < len(LETTERS):
                 j["scale"] = guess_scale(LETTERS[j["joint"]])
-        return out, guessed
+        return out, guessed, False
     names = list(integrate.drives(out))[:len(LETTERS)]
     for n, name in enumerate(names):
         integrate.set_joint(out, n, name, guess_scale(LETTERS[n]))
-    return out, list(range(len(names)))
+    return out, list(range(len(names))), True
 
 
-def ini_text(cfg, letters, guessed, simulated, period_ns=PERIOD_NS, yaml_name="ethercat.yaml"):
+def guess_text(letter):
+    return "%d counts per motor revolution, %g %s per revolution" % (
+        COUNTS_PER_REV, LEAD_DEG if angular(letter) else LEAD_MM,
+        "degrees" if angular(letter) else "mm")
+
+
+def ini_text(cfg, letters, guessed, simulated, period_ns=PERIOD_NS, yaml_name="ethercat.yaml",
+             in_bus_order=True):
     out = [
         "# A configuration to try the EtherCAT bus in, made by EtherCAT Setup.",
         "#",
@@ -175,13 +184,11 @@ def ini_text(cfg, letters, guessed, simulated, period_ns=PERIOD_NS, yaml_name="e
     for n, x in enumerate(letters):
         if n in simulated:
             what = "# no drive: simulated (motor-pos-cmd looped back to motor-pos-fb)"
-        elif n in guessed:
-            what = ("# %s. SCALE is a guess: %d counts per motor revolution, %g %s per "
-                    "revolution" % (by_joint.get(n), COUNTS_PER_REV,
-                                    LEAD_DEG if angular(x) else LEAD_MM,
-                                    "degrees" if angular(x) else "mm"))
         else:
-            what = "# %s" % by_joint.get(n)
+            what = "# when made: %s (%s), SCALE %s (%s)" % (
+                by_joint.get(n), "guessed, bus order" if in_bus_order else "kept",
+                integrate.scale_text(scales[n]),
+                "guessed: " + guess_text(x) if n in guessed else "kept")
         out += ["[JOINT_%d]" % n,
                 what] + (["SCALE = %s" % integrate.scale_text(scales[n])] if n in scales else []) + [
                 "TYPE = %s" % ("ANGULAR" if angular(x) else "LINEAR"),
@@ -197,7 +204,78 @@ def ini_text(cfg, letters, guessed, simulated, period_ns=PERIOD_NS, yaml_name="e
                 "HOME_LATCH_VEL = 0",
                 "HOME_SEQUENCE = 0",
                 ""]
+    # what was made here, for the Joints card to tell guessed from changed (joint_status)
+    out += ["[ECATSETUP]",
+            "# what EtherCAT Setup put on each joint when it made this configuration:",
+            "# drive and how (guessed in bus order, kept from the configuration, simulated),",
+            "# scale and how (guessed, kept); LinuxCNC does not read this section",
+            "TRY_CONFIG = 1"]
+    for n, x in enumerate(letters):
+        if n in simulated:
+            out.append("JOINT_%d = - simulated - -" % n)
+        else:
+            out.append("JOINT_%d = %s %s %s %s" % (
+                n, by_joint.get(n), "guessed" if in_bus_order else "kept",
+                integrate.scale_text(scales[n]), "guessed" if n in guessed else "kept"))
+    out.append("")
     return "\n".join(out)
+
+
+def is_try(ini):
+    """Whether ini is a configuration to try the bus in, made here."""
+    try:
+        return integrate.ini_get(integrate.read_ini(ini), "ECATSETUP", "TRY_CONFIG") == "1"
+    except OSError:
+        return False
+
+
+def made(ini):
+    """{joint: (drive or None, how, scale or None, how)} as the configuration was made."""
+    out = {}
+    try:
+        e = integrate.read_ini(ini)
+    except OSError:
+        return out
+    for k, v in ((k, integrate.ini_get(e, "ECATSETUP", k)) for k in
+                 ("JOINT_%d" % n for n in range(len(LETTERS)))):
+        t = str(v or "").split()
+        if len(t) != 4:
+            continue
+        try:
+            scale = None if t[2] == "-" else float(t[2])
+        except ValueError:
+            continue
+        out[int(k[len("JOINT_"):])] = (None if t[0] == "-" else t[0], t[1], scale, t[3])
+    return out
+
+
+def joint_status(ini, cfg, joint):
+    """What the Joints card says of a joint of a configuration to try: the
+    drive and the scale as they were made (guessed, kept) or changed by
+    the user since. Only what the program did is said; whether it is the
+    right axis, the right way and the right distance it cannot see."""
+    m = made(ini).get(joint)
+    if m is None:
+        return ""
+    drive, how, scale, scale_how = m
+    now = {j.get("joint"): j for j in integrate.joints(cfg)}.get(joint)
+    slave = now.get("slave") if now else None
+    if how == "simulated":
+        d = "simulated when made" if slave is None else "drive chosen by you"
+    elif slave == drive:
+        d = "drive guessed (bus order)" if how == "guessed" else "drive as it was"
+    else:
+        d = "drive chosen by you" if slave else "drive taken off by you"
+    if slave is None:
+        return d
+    v = float(now.get("scale") or 1.0)
+    if scale is not None and slave == drive and abs(v - scale) <= 1e-9 * max(1.0, abs(scale)):
+        sc = "scale guessed" if scale_how == "guessed" else "scale as it was"
+    elif scale is not None and abs(v + scale) <= 1e-9 * max(1.0, abs(scale)):
+        sc = "direction turned by you"
+    else:
+        sc = "scale set by you"
+    return "%s · %s" % (d, sc)
 
 
 def machine_hal(letters, simulated):
@@ -229,7 +307,7 @@ def make(cfg, directory=None, period_ns=PERIOD_NS, yaml_name="ethercat.yaml"):
     if cfg is None:
         p.errors.append("there is no configuration: read the bus first")
         return p
-    p.cfg, p.guessed = with_joints(cfg)
+    p.cfg, p.guessed, p.in_bus_order = with_joints(cfg)
     lc = cfg.get("linuxcnc") or {}
     dropped = [k for k in lc if k != "joints" and lc[k]]
     if dropped:
@@ -255,7 +333,8 @@ def make(cfg, directory=None, period_ns=PERIOD_NS, yaml_name="ethercat.yaml"):
     if left:
         p.notes.append("not on a joint (more drives than %d): %s" % (len(LETTERS), ", ".join(left)))
     p.files = {
-        NAME + ".ini": ini_text(p.cfg, p.letters, p.guessed, p.simulated, period_ns, yaml_name),
+        NAME + ".ini": ini_text(p.cfg, p.letters, p.guessed, p.simulated, period_ns, yaml_name,
+                                 p.in_bus_order),
         MACHINE_HAL: machine_hal(p.letters, p.simulated),
         TOOL_TABLE: "T1 P1 D0 ;the only tool, of no size\n",
     }

@@ -160,7 +160,9 @@ the *LinuxCNC* tab) makes `~/linuxcnc/configs/ecat-try`: AXIS with an axis
 per drive in bus order, the scales guessed, slow, and the e-stop only in
 the program. Start it, home (nothing moves) and jog each axis a little to
 see whether it is the right axis, the right way and the right distance;
-put right what is not ([a configuration to try the bus
+put right what is not. *Start in LinuxCNC* in the window starts it and
+watches it; closing AXIS gives the bus back to the workbench, so you can go
+back and forth ([a configuration to try the bus
 in](ecatsetup.md#a-configuration-to-try-the-bus-in)). Do the workbench
 (step 4) first if a drive has never moved.
 

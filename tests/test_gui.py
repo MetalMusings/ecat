@@ -382,7 +382,7 @@ class TestWindow(WindowBase):
         w = self.window()
         pages = {"bus": w.bus_page, "status": w.trouble_page, "test": w.test_page,
                  "live": w.live_page, "hal": w.hal_page, "timing": w.timing_page}
-        known = set(pages) | {"scan", "open", "update", "esi", "watch", "ini", "tryconfig"}
+        known = set(pages) | {"scan", "open", "update", "esi", "watch", "ini", "tryconfig", "startlcnc"}
         targets = {t for _, _, steps in tasks.TASKS for _, t, _ in steps if t}
         helps = {t for t in targets if t.startswith("help:")}
         self.assertEqual(targets - known - helps, set())

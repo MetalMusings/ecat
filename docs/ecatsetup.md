@@ -2209,7 +2209,35 @@ right what is not:
   Joints card (*Calculate...*) and *Write*;
 - the direction: a negative `SCALE`.
 
-Start again and look. The folder is an ordinary configuration: it can
+Start again and look.
+
+#### Back and forth
+
+The configuration to try is worked on in turns: a drive on the
+workbench, then the machine in LinuxCNC, then the workbench again.
+
+- **Start in LinuxCNC** (beside *Make a configuration to try...*, on the
+  Start page and in the guide's last step once everything is written)
+  starts `linuxcnc` with the configuration's INI file. The workbench is
+  stopped first, when it runs, after you confirm (the drives' own limits are
+  written back). When ecat is loaded, the window watches LinuxCNC (read
+  only). Nothing moves by starting it: the drives are enabled only when
+  the machine is switched on in AXIS. Changes that are not written yet
+  must be written first (*Write*). LinuxCNC's messages go to
+  `~/.local/state/ecatsetup/linuxcnc-try.log`.
+- **Closing AXIS** gives the bus back. The window notices, says so (with
+  the last lines of the messages when LinuxCNC stopped with an error), and
+  the workbench can start again.
+- **The Joints card** says beside each joint what the program put on it
+  and what you have changed since: *drive guessed (bus order)*, *drive as
+  it was*, *drive chosen by you*; *scale guessed*, *scale set by you*,
+  *direction turned by you*. It never says that a joint is right: whether
+  it is the right axis, the right way and the right distance the program
+  does not see, and that is yours to see in the machine. What was made is
+  kept in the INI file's `[ECATSETUP]` section, which LinuxCNC does not
+  read; each `[JOINT_n]` has a comment with the same.
+
+The folder is an ordinary configuration: it can
 become the start of the real machine, or the configuration's
 `ethercat.yaml` can be written into the machine's own configuration as
 [usual](#writing-the-configuration-into-linuxcnc). A folder that is

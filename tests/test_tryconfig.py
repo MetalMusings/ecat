@@ -70,8 +70,10 @@ class TestMake(Dir):
                      "HOME_SEARCH_VEL = 0", "THE E-STOP IS ONLY IN THE PROGRAM"):
             self.assertIn(line, text)
         # the scale under the note that it is a guess, 10000 counts per 5 mm
-        self.assertIn("SCALE is a guess: 10000 counts per motor revolution, 5 mm per "
-                      "revolution\nSCALE = 2000", text)
+        self.assertIn("[JOINT_0]\n# when made: d0 (guessed, bus order), SCALE 2000.0 (guessed: "
+                      "10000 counts per motor revolution, 5 mm per revolution)\nSCALE = 2000", text)
+        self.assertIn("[ECATSETUP]", text)
+        self.assertIn("JOINT_2 = d2 guessed 2000.0 guessed", text)
         # ecat's files first and last, the machine's in between
         hal = [l for l in text.splitlines() if l.startswith("HALFILE")]
         self.assertEqual(hal, ["HALFILE = " + integrate.LOAD_FILE, "HALFILE = machine.hal",
@@ -89,8 +91,9 @@ class TestMake(Dir):
         p, _, _ = self.made(drives(4))
         self.assertEqual(p.letters, "XYZA")
         text = self.read("ecat-try.ini")
-        self.assertIn("[JOINT_3]\n# d3. SCALE is a guess: 10000 counts per motor revolution, "
-                      "360 degrees per revolution\nSCALE = 27.7777", text)
+        self.assertIn("[JOINT_3]\n# when made: d3 (guessed, bus order), SCALE 27.77777777777778 "
+                      "(guessed: 10000 counts per motor revolution, 360 degrees per revolution)"
+                      "\nSCALE = 27.7777", text)
         self.assertIn("TYPE = ANGULAR", text)
 
     def test_no_drive_one_simulated_joint(self):
@@ -109,8 +112,9 @@ class TestMake(Dir):
         self.assertEqual((p.letters, p.simulated, p.guessed), ("XYZ", [1], [2]))
         self.assertTrue(any("left out: linuxcnc.nets" in n for n in p.notes))
         text = self.read("ecat-try.ini")
-        self.assertIn("[JOINT_0]\n# d1\nSCALE = 400", text)
-        self.assertIn("[JOINT_2]\n# d0. SCALE is a guess", text)
+        self.assertIn("[JOINT_0]\n# when made: d1 (kept), SCALE 400.0 (kept)\nSCALE = 400", text)
+        self.assertIn("[JOINT_2]\n# when made: d0 (kept), SCALE 2000.0 (guessed:", text)
+        self.assertIn("JOINT_1 = - simulated - -", text)
         self.assertNotIn("qtplasmac", self.read(integrate.MAIN_FILE))
         self.assertIn("net j1-sim joint.1.motor-pos-cmd => joint.1.motor-pos-fb", self.read("machine.hal"))
         # the configuration it was made from is not changed
@@ -206,3 +210,178 @@ class TestWindow(Dir):
         self.assertEqual({j["joint"]: j["scale"] for j in integrate.joints(s.cfg)}, {0: 2000.0, 1: 2000.0})
         # nothing left to write: the files are as the window would write them
         self.assertIsNone(w.linuxcnc_stale())
+
+
+class TestJointStatus(Dir):
+    """What the Joints card says of each joint: made (guessed, kept) or
+    changed by you; never that it is right."""
+
+    def test_guessed_then_changed(self):
+        _, ini, _ = self.made(drives(2))
+        self.assertTrue(tryconfig.is_try(ini))
+        c = config.load(os.path.join(self.dir, "ethercat.yaml"))
+        integrate.fill_scales(ini, c)
+        st = lambda j: tryconfig.joint_status(ini, c, j)
+        self.assertEqual(st(0), "drive guessed (bus order) · scale guessed")
+        integrate.set_joint(c, 0, "d0", -2000.0)
+        self.assertEqual(st(0), "drive guessed (bus order) · direction turned by you")
+        integrate.set_joint(c, 0, "d0", 2500.0)
+        self.assertEqual(st(0), "drive guessed (bus order) · scale set by you")
+        # the order swapped: both drives chosen by you
+        integrate.set_joint(c, 0, "d1", 2000.0)
+        integrate.set_joint(c, 1, "d0", 2000.0)
+        self.assertEqual(st(0), "drive chosen by you · scale set by you")
+        integrate.set_joint(c, 1, None)
+        self.assertEqual(st(1), "drive taken off by you")
+        self.assertEqual(st(5), "")
+
+    def test_kept_and_simulated(self):
+        c = drives(2)
+        integrate.set_joint(c, 0, "d1", 400.0)
+        integrate.set_joint(c, 2, "d0", 1.0)
+        _, ini, _ = self.made(c)
+        c = config.load(os.path.join(self.dir, "ethercat.yaml"))
+        integrate.fill_scales(ini, c)
+        self.assertEqual(tryconfig.joint_status(ini, c, 0), "drive as it was · scale as it was")
+        self.assertEqual(tryconfig.joint_status(ini, c, 2), "drive as it was · scale guessed")
+        self.assertEqual(tryconfig.joint_status(ini, c, 1), "simulated when made")
+        integrate.set_joint(c, 1, "d0", 1000.0)
+        self.assertEqual(tryconfig.joint_status(ini, c, 1), "drive chosen by you · scale set by you")
+
+    def test_not_a_configuration_to_try(self):
+        os.makedirs(self.dir)
+        ini = os.path.join(self.dir, "m.ini")
+        with open(ini, "w") as f:
+            f.write("[EMC]\n[ECATSETUP]\nTRY_CONFIG = 0\n")
+        self.assertFalse(tryconfig.is_try(ini))
+        self.assertFalse(tryconfig.is_try(os.path.join(self.dir, "none.ini")))
+        self.assertEqual(tryconfig.joint_status(ini, drives(1), 0), "")
+
+
+class TestStart(Dir):
+    """lcncstart: never a real LinuxCNC here (the process is a fake)."""
+
+    def test_started_in_its_folder_and_its_own_session(self):
+        from ecatsetup import lcncstart
+        _, ini, _ = self.made(drives(1))
+        calls = []
+
+        class Proc:
+            code = None
+
+            def poll(self):
+                return self.code
+
+        def popen(cmd, **kw):
+            calls.append((cmd, kw))
+            kw["stdout"].write("LinuxCNC says hello\n")
+            return Proc()
+        with mock.patch.dict(os.environ, {"XDG_STATE_HOME": self.tmp.name}):
+            st = lcncstart.Started(ini, popen=popen)
+        cmd, kw = calls[0]
+        self.assertEqual(cmd[-1], os.path.abspath(ini))
+        self.assertTrue(cmd[0].endswith("linuxcnc"))
+        self.assertEqual(kw["cwd"], os.path.dirname(os.path.abspath(ini)))
+        self.assertTrue(kw["start_new_session"])
+        self.assertIsNone(st.exited())
+        st.proc.code = 1
+        self.assertEqual(st.exited(), 1)
+        self.assertIn("hello", st.tail())
+
+    def test_why_not(self):
+        from ecatsetup import lcncstart
+        _, ini, _ = self.made(drives(1))
+        with mock.patch.object(lcncstart.masterstart, "linuxcnc_running", return_value=False), \
+                mock.patch.object(lcncstart.testmode, "hal_running", return_value=False):
+            self.assertIsNone(lcncstart.why_not(ini))
+            self.assertEqual(lcncstart.why_not(None), "there is no INI file")
+        with mock.patch.object(lcncstart.masterstart, "linuxcnc_running", return_value=True):
+            self.assertEqual(lcncstart.why_not(ini), "LinuxCNC runs already")
+        with mock.patch.object(lcncstart.masterstart, "linuxcnc_running", return_value=False), \
+                mock.patch.object(lcncstart.testmode, "hal_running", return_value=True):
+            self.assertIn("a HAL session runs already", lcncstart.why_not(ini))
+
+
+@unittest.skipIf(gui is None, "PyQt5 is not installed")
+class TestWindowBackAndForth(Dir):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def window(self):
+        from ecatsetup import lcncstart
+        _, ini, _ = self.made(drives(2))
+        s = session.Session()
+        w = gui.MainWindow(s)
+        self.addCleanup(lambda: (s.__setattr__("saved", s.cfg), w.lcnc_timer.stop(), w.close()))
+        w.load(os.path.join(self.dir, "ethercat.yaml"))
+        w.set_ini(ini)
+        return w, ini, lcncstart
+
+    def test_the_joints_card_says_what_was_made(self):
+        w, ini, _ = self.window()
+        w.tabs.setCurrentWidget(w.hal_page)
+        w.hal_page.refresh()
+        self.assertFalse(w.hal_page.try_text.isHidden())
+        self.assertFalse(w.hal_page.start_button.isHidden())
+        self.assertEqual([r.made.text() for r in w.hal_page.rows],
+                         ["drive guessed (bus order) · scale guessed"] * 2)
+        integrate.set_joint(w.session.cfg, 0, "d0", -2000.0)
+        w.changed()
+        w.hal_page.refresh()
+        self.assertEqual(w.hal_page.rows[0].made.text(),
+                         "drive guessed (bus order) · direction turned by you")
+
+    def test_started_watched_and_given_back(self):
+        w, ini, lcncstart = self.window()
+        self.assertEqual(gui.next_step(w)[2], "startlcnc")
+        self.assertEqual(gui.guide_step(w, "try")[1], ("Start in LinuxCNC", "startlcnc"))
+
+        class Fake:
+            def __init__(self, ini):
+                self.ini, self.log, self.since, self.code = ini, "/x.log", 0, None
+
+            def exited(self):
+                return self.code
+
+            def tail(self):
+                return "the last lines"
+        with mock.patch.object(lcncstart, "why_not", return_value=None), \
+                mock.patch.object(lcncstart, "Started", side_effect=Fake) as started, \
+                mock.patch.object(lcncstart, "ecat_loaded", return_value=True), \
+                mock.patch.object(gui.time, "monotonic", return_value=1.0), \
+                mock.patch.object(w, "start_watch") as watch:
+            w.go("startlcnc")
+            started.assert_called_once_with(ini)
+            self.assertTrue(w.lcnc_timer.isActive())
+            w.check_started_linuxcnc()
+            watch.assert_called_once_with()
+            # AXIS closed with an error: the window says so, and is free again
+            w.lcnc_started.code = 1
+            with mock.patch.object(QMessageBox, "warning") as warn:
+                w.check_started_linuxcnc()
+            self.assertIn("the last lines", warn.call_args[0][2])
+            self.assertIsNone(w.lcnc_started)
+            self.assertFalse(w.lcnc_timer.isActive())
+
+    def test_the_workbench_is_stopped_first(self):
+        w, ini, lcncstart = self.window()
+        w.test = mock.Mock(watching=False)
+        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.Yes), \
+                mock.patch.object(w, "stop_test") as stop, \
+                mock.patch.object(lcncstart, "Started") as started:
+            w.start_linuxcnc()
+        started.assert_not_called()
+        self.assertTrue(callable(stop.call_args[1]["then"]))
+        w.test = None
+
+    def test_written_first(self):
+        w, ini, lcncstart = self.window()
+        integrate.set_joint(w.session.cfg, 0, "d1", 2000.0)
+        integrate.set_joint(w.session.cfg, 1, "d0", 2000.0)
+        w.changed()
+        with mock.patch.object(QMessageBox, "information") as info, \
+                mock.patch.object(lcncstart, "Started") as started:
+            w.start_linuxcnc()
+        started.assert_not_called()
+        self.assertIn("Write into LinuxCNC first", info.call_args[0][2])

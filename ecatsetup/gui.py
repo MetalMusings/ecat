@@ -47,8 +47,8 @@ from PyQt5.QtWidgets import (QLayout,
 
 from . import (busowner, config, dcinfo, externaltune, helpdocs, diagnose, drivetest, esi, events, explain, fromlcec, guidance, halcheck, halpins, pdoedit, pdoreq,
                homing,
-               integrate, lcnc_env, masterlog, masterstart, measured,
-               netif, pindocs, propose, quirks, response, sdowatch, settings, switches, symptoms, tasks, testmode, tool,
+               integrate, lcnc_env, lcncstart, masterlog, masterstart, measured,
+               netif, pindocs, propose, quirks, response, sdowatch, settings, switches, symptoms, tasks, testmode, tool, tryconfig,
                tuning,
                update, wiring)
 from .session import Session, servo_period, _row_text as session_row_text, \
@@ -8380,6 +8380,9 @@ class JointRow(QWidget):
         lay.addWidget(self.calc)
         self.tested = pill("", "green")
         lay.addWidget(self.tested)
+        # in a configuration to try: what the program put on the joint, or that you changed it
+        self.made = label("", "hint")
+        lay.addWidget(self.made)
         lay.addStretch(1)
 
     def fill(self, cfg, tested):
@@ -8586,6 +8589,12 @@ class HalPage(QWidget):
         self.expanded_warning = self.axes.add(label(wrap=True))
         self.expanded_warning.setObjectName("warnText")
         self.expanded_warning.hide()
+        self.try_text = self.axes.add(label(
+            "A configuration to try the bus in: beside each joint, what the program put on it "
+            "(guessed, kept) or that you changed it. What the program does not see: whether it "
+            "is the right axis, the right way and the right distance. That is yours to see in "
+            "the machine.", "hint", wrap=True))
+        self.try_text.hide()
         self.rows_box = QVBoxLayout()
         self.axes.lay.addLayout(self.rows_box)
         row = QHBoxLayout()
@@ -8751,9 +8760,16 @@ class HalPage(QWidget):
             "AXIS, a joint per drive in bus order, the scales guessed, slow and careful limits, "
             "the e-stop only in the program. Jog each axis and put right what is wrong.")
         self.try_button.clicked.connect(self.win.make_try_config)
+        self.start_button = QPushButton("Start in LinuxCNC")
+        self.start_button.setToolTip(
+            "Start LinuxCNC with this configuration to try (the workbench is stopped first) and "
+            "watch it read only. Nothing moves until the machine is switched on in AXIS; "
+            "closing AXIS gives the bus back.")
+        self.start_button.clicked.connect(self.win.start_linuxcnc)
         ex = QHBoxLayout()
         ex.addWidget(self.export_button)
         ex.addWidget(self.try_button)
+        ex.addWidget(self.start_button)
         ex.addStretch(1)
         side.addLayout(ex)
         # Write and Show all changes are in the bar under the page (always in view)
@@ -9448,9 +9464,13 @@ class HalPage(QWidget):
         self.axes.hint.setText("Joints from %s. Choose the drive for each; ecatsetup.hal "
                                "connects them." % os.path.basename(ini) if ini else "")
         tested = set(self.win.tested_drives)
+        is_try = bool(ini) and tryconfig.is_try(ini)
+        self.try_text.setVisible(is_try)
         for r in self.rows:
             r.fill(s.cfg, tested)
             r.setEnabled(s.cfg is not None)
+            r.made.setText(tryconfig.joint_status(ini, s.cfg, r.joint)
+                           if is_try and s.cfg is not None else "")
         pending = {j: v for j, v in self.proposal.items()
                    if j not in {x.get("joint") for x in integrate.joints(s.cfg)}}
         self.take_over.setVisible(bool(pending))
@@ -9478,6 +9498,11 @@ class HalPage(QWidget):
         self.plan = None
         self.export_button.setEnabled(s.cfg is not None and not self.win.busy)
         self.try_button.setEnabled(s.cfg is not None and not self.win.busy)
+        is_try = bool(ini) and tryconfig.is_try(ini)
+        self.start_button.setVisible(is_try)
+        self.start_button.setEnabled(is_try and not self.win.busy and self.win.lcnc_started is None
+                                     and self.win.owner != busowner.LINUXCNC
+                                     and not (self.win.test is not None and self.win.test.watching))
         if ini is None or s.cfg is None:
             self.bar_text.setText("Choose the machine's INI file first (Joints card): the "
                                   "files are written in its folder.")
@@ -10728,6 +10753,9 @@ def next_step(win):
     if win.owner == busowner.LINUXCNC:
         return ("LinuxCNC runs with this configuration. Watch it to see its pins (read only).",
                 "Watch LinuxCNC", "watch")
+    if tryconfig.is_try(s.ini_path) and win.lcnc_started is None:
+        return ("Everything is written. Start it in LinuxCNC (home, then jog each axis a little), "
+                "or try the drives on the workbench first.", "Start in LinuxCNC", "startlcnc")
     return ("Everything is written into LinuxCNC. Try it on the workbench, or start LinuxCNC.",
             "Workbench", "test")
 
@@ -10884,6 +10912,10 @@ def guide_step(win, key):
             return ("Write the files into the machine's folder: %s" % stale,
                     ("Write into LinuxCNC...", "write"))
         return ("Written: LinuxCNC's folder has what the configuration gives.", None)
+    if key == "try" and ini and tryconfig.is_try(ini):
+        return ("Start it in LinuxCNC: home (nothing moves) and jog each axis a little. Is it the "
+                "right axis, the right way, the right distance? Closing AXIS gives the bus back "
+                "for the workbench.", ("Start in LinuxCNC", "startlcnc"))
     if key == "try":
         return ("Start the workbench and try each slave: an output, an input, a drive's first "
                 "move (with someone at the machine). Then start LinuxCNC.", ("To the workbench", "test"))
@@ -11132,6 +11164,11 @@ class MainWindow(QMainWindow):
         self.current = None     # the chosen slave's position, MASTER_ITEM, or None
         self.messages_by_slave = {}
         self.owner = busowner.NONE          # who drives the bus (busowner), set by update_owner
+        self.lcnc_started = None            # a LinuxCNC this window started (lcncstart.Started)
+        self.lcnc_watch_pending = False     # watch it once ecat is loaded
+        self.lcnc_timer = QTimer(self)
+        self.lcnc_timer.setInterval(1000)
+        self.lcnc_timer.timeout.connect(self.check_started_linuxcnc)
         self.live_states = {}               # position -> (state, pill kind) while a run has the bus
         self.master_offer_off = False       # "Don't ask again this session"
         self.master_restart_asked = False   # a master that does not fit was offered a restart
@@ -11240,7 +11277,7 @@ class MainWindow(QMainWindow):
                  "hal": self.hal_page, "timing": self.timing_page}
         actions = {"scan": self.read_bus, "open": self.open_file, "update": self.update_from_bus,
                    "esi": self.add_esi, "watch": self.start_watch, "ini": self.choose_ini,
-                   "tryconfig": self.make_try_config,
+                   "tryconfig": self.make_try_config, "startlcnc": self.start_linuxcnc,
                    "save": self.save, "write": self.go_write,
                    "master": lambda: self.offer_master_start(force=True),
                    "examine": lambda: self.examine(None)}
@@ -12672,6 +12709,75 @@ class MainWindow(QMainWindow):
             "or from LinuxCNC's configuration picker (My Configurations, %s)." % (
                 p.directory, "\n".join("  " + os.path.basename(x) for x in written), ini,
                 os.path.basename(p.directory)))
+
+    def start_linuxcnc(self):
+        """Start LinuxCNC with the configuration to try (lcncstart): the
+        workbench stopped first, then watched read only once ecat is loaded."""
+        s = self.session
+        ini = s.ini_path
+        if not ini or not tryconfig.is_try(ini):
+            self.status("Start in LinuxCNC is for a configuration to try the bus in")
+            return
+        stale = self.linuxcnc_stale()
+        if stale:
+            QMessageBox.information(self, TITLE, "Write into LinuxCNC first: %s" % stale)
+            return
+
+        def launch():
+            why = lcncstart.why_not(ini)
+            if why:
+                QMessageBox.warning(self, TITLE, "LinuxCNC is not started: %s." % why)
+                return
+            try:
+                self.lcnc_started = lcncstart.Started(ini)
+            except OSError as e:
+                QMessageBox.warning(self, TITLE, "LinuxCNC could not be started: %s" % e)
+                return
+            self.lcnc_watch_pending = True
+            self.lcnc_timer.start()
+            self.status("Starting LinuxCNC with %s (its messages in %s)"
+                        % (os.path.basename(ini), self.lcnc_started.log))
+            self.refresh(keep_page=True)
+        if self.test is not None:
+            if QMessageBox.question(
+                    self, TITLE, "The workbench has the bus. Stop it (the drives' own limits are "
+                    "written back) and start LinuxCNC?",
+                    QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
+                return
+            self.stop_test(then=launch)
+            return
+        launch()
+
+    def check_started_linuxcnc(self):
+        """Every second while a LinuxCNC this window started runs: watch it once
+        ecat is loaded; say so when it has stopped."""
+        st = self.lcnc_started
+        if st is None:
+            self.lcnc_timer.stop()
+            return
+        code = st.exited()
+        if code is not None:
+            self.lcnc_timer.stop()
+            self.lcnc_started, self.lcnc_watch_pending = None, False
+            if self.test is not None and self.test.watching:
+                self.stop_test()
+            if code == 0:
+                self.status("LinuxCNC has stopped: the workbench can start again")
+            else:
+                QMessageBox.warning(self, TITLE, "LinuxCNC stopped with exit code %d. The last "
+                                    "lines of its messages (%s):\n\n%s" % (code, st.log, st.tail()))
+            self.update_owner()
+            self.refresh(keep_page=True)
+            return
+        if not self.lcnc_watch_pending or self.busy or self.test is not None:
+            return
+        if lcncstart.ecat_loaded():
+            self.lcnc_watch_pending = False
+            self.start_watch()
+        elif time.monotonic() - st.since > 120:
+            self.lcnc_watch_pending = False
+            self.status("LinuxCNC runs, but ecat is not loaded in it yet: Watch LinuxCNC by hand "
+                        "when it is")
 
     def choose_ini(self):
         path, _ = QFileDialog.getOpenFileName(self, "The machine's INI file", self.start_dir(),

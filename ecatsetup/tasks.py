@@ -12,9 +12,11 @@ TASKS = [
        "slow and careful limits, the e-stop only in the program.", "tryconfig",
        "Make a configuration to try..."),
       ("Start LinuxCNC with it, home (it does not move) and jog each axis a little: is it the "
-       "right axis, the right way, the right distance?", None, None),
+       "right axis, the right way, the right distance? Closing AXIS gives the bus back.",
+       "startlcnc", "Start in LinuxCNC"),
       ("Put right what is not: the order on the Joints card (then Write), the scale in the INI "
-       "file's [JOINT_n]SCALE (negative turns the direction). Start again.", "hal", "LinuxCNC")]),
+       "file's [JOINT_n]SCALE (negative turns the direction). Try a drive on the workbench, "
+       "start LinuxCNC again: back and forth as often as needed.", "hal", "LinuxCNC")]),
     ("A new machine, from a simulated configuration",
      "A LinuxCNC sim configuration copied into configs/, its axes to go on real drives.",
      [("Read the bus: the slaves and what they can do.", "scan", "Read the bus"),
