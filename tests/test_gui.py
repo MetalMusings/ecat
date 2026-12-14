@@ -401,7 +401,7 @@ class TestWindow(WindowBase):
             w.go(target)
             self.assertIs(w.tabs.currentWidget(), page)
         w.show_tab(w.start_page)
-        self.assertIn("configuration: open", w.start_page.state.text())
+        self.assertIn("configuration: from the bus, not written yet", w.start_page.state.text())
         with mock.patch.object(w, "start_watch") as watch:
             w.go("watch")
             watch.assert_called_once()
@@ -883,7 +883,7 @@ class TestWindow(WindowBase):
         with open(ini, "w") as f:
             f.write("[EMCMOT]\nSERVO_PERIOD = 500000\n")
         with mock.patch.object(gui.QFileDialog, "getOpenFileName", lambda *a, **k: (ini, "")):
-            w.a_ini.trigger()
+            w.a_open.trigger()
         self.assertEqual(w.session.ini_path, ini)
         self.assertEqual(w.session.period, 500000)
         self.assertFalse(page.ini_row.isHidden())
@@ -1306,7 +1306,7 @@ class TestWindow(WindowBase):
 
     def test_an_invert_changed_is_set_in_the_running_hal(self):
         """Inverting a bit pin in the window inverts it in the HAL that runs at once
-        (workbench or LinuxCNC watched), and says that Save keeps it."""
+        (workbench or LinuxCNC watched), and says that Write keeps it."""
         w = self.window()
         run = mock.Mock(running=True, watching=True)
         run.set_inverts.return_value = ["io-1.in-1-invert"]
@@ -1317,7 +1317,7 @@ class TestWindow(WindowBase):
             wanted = run.set_inverts.call_args[0][0]
             self.assertEqual(wanted, gui.halpins.invert_values(w.session.cfg))
             self.assertTrue(wanted)
-            self.assertIn("io-1.in-1-invert now in the running HAL; Save keeps it",
+            self.assertIn("io-1.in-1-invert now in the running HAL; Write keeps it",
                           w.statusBar().currentMessage())
             run.set_inverts.side_effect = gui.testmode.TestError("halcmd failed")
             w.changed()

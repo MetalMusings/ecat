@@ -435,6 +435,56 @@ class TestWindowBackAndForth(Dir):
         self.assertEqual((hp.start_button.objectName(), hp.write_button.objectName()),
                          ("", "primary"))
 
+    def test_save_is_write_with_a_machine(self):
+        # the configuration is in the machine's INI file: Save is Write, not a second
+        # way into the same file (the user, 2026-12-14)
+        w, ini, _ = self.window()
+        self.assertEqual(w.machine_ini(), ini)
+        w.refresh()
+        self.assertEqual(w.header.save.text(), "Written")
+        self.assertEqual(w.a_save.text(), "Write into LinuxCNC")
+        self.assertFalse(w.a_save_as.isEnabled())
+        integrate.set_joint(w.session.cfg, 0, "d0", 2000.0)
+        w.changed()
+        self.assertEqual(w.header.save.text(), "Write to %s \u25cf" % os.path.basename(os.path.dirname(ini)))
+        self.assertEqual(w.header.save.objectName(), "savedirty")
+        self.assertEqual(gui.next_step(w)[2], "write")
+        with mock.patch.object(w.hal_page, "write", return_value=True) as write:
+            w.header.save.click()
+            write.assert_called_once_with()
+            self.assertIs(w.tabs.currentWidget(), w.hal_page)
+            w.a_save.trigger()
+            self.assertEqual(write.call_count, 2)
+        # dropping the changes asks to write them, not to save them
+        with mock.patch.object(w, "write_into_linuxcnc", return_value=True) as wil, \
+                mock.patch.object(gui.QMessageBox, "exec_", lambda box: box.buttons()[0].click()):
+            self.assertTrue(w.ask_save())
+            wil.assert_called_once_with()
+
+    def test_open_is_the_one_way_to_the_ini_file(self):
+        w, ini, _ = self.window()
+        self.assertIs(gui.MainWindow.choose_ini, gui.MainWindow.open_file)
+        # a machine's INI file without a configuration: the one shown stays, for it
+        sim = os.path.join(self.dir, "sim.ini")
+        with open(sim, "w") as f:
+            f.write("[EMCMOT]\nSERVO_PERIOD = 500000\n")
+        cfg = w.session.cfg
+        with mock.patch.object(gui.QFileDialog, "getOpenFileName", lambda *a, **k: (sim, "")), \
+                mock.patch.object(w, "ask_save") as ask:
+            w.go("ini")
+            ask.assert_not_called()
+        self.assertEqual(w.session.ini_path, sim)
+        self.assertIs(w.session.cfg, cfg)
+        # one with its configuration: that one is opened, after asking about changes
+        integrate.set_joint(w.session.cfg, 0, "d0", 2000.0)
+        w.changed()
+        with mock.patch.object(gui.QFileDialog, "getOpenFileName", lambda *a, **k: (ini, "")), \
+                mock.patch.object(w, "ask_save", return_value=True) as ask:
+            w.go("open")
+            ask.assert_called_once_with()
+        self.assertEqual((w.session.ini_path, w.session.path), (ini, os.path.abspath(ini)))
+        self.assertFalse(w.session.dirty)
+
     def test_the_workbench_is_stopped_first(self):
         w, ini, lcncstart = self.window()
         w.test = mock.Mock(watching=False)

@@ -1018,15 +1018,27 @@ class Worker(QThread):
 # -- the header
 
 class Header(QFrame):
-    def mark_dirty(self, dirty, new=False):
+    def mark_dirty(self, dirty, new=False, machine=None):
         """The Save button shows whether there is something to save. A new
         configuration (the bus's proposal, no file yet) is not a change the user
-        made: Save as..., not the alarm colour; writing into LinuxCNC saves it."""
-        if new:
+        made: Save as..., not the alarm colour; writing into LinuxCNC saves it.
+        machine: (its folder's name, whether anything is left to write) when a
+        machine's INI file is chosen: the button is Write then (the configuration
+        is in the INI file, 2026-12-14: no Save beside Write)."""
+        if machine is not None:
+            name, left = machine
+            self.save.setText(("Write to %s \u25cf" % name) if left else "Written")
+            self.save.setToolTip(
+                "Changes not written into the machine's configuration yet: press to write "
+                "them (its INI file and ecat's HAL files; every old file kept as .bak)" if left
+                else "Everything is written into the machine's configuration")
+            dirty = left
+        elif new:
             self.save.setText("Save as...")
             self.save.setToolTip("The configuration proposed from the bus is not in a file yet. "
-                                 "Writing it into LinuxCNC (LinuxCNC tab) saves it beside the INI "
-                                 "file; or save it anywhere here.")
+                                 "Writing it into LinuxCNC (LinuxCNC tab) puts it into the "
+                                 "machine's INI file; without a machine, save it as an INI "
+                                 "file of the bus alone here.")
             dirty = False
         else:
             self.save.setText("Save changes \u25cf" if dirty else "Saved")
@@ -6380,8 +6392,8 @@ class MoveCard(Card):
             self.win.status(
                 "%s: homed, but afterwards the drive did not follow its target (moved %g both "
                 "ways): it may need enabling again after this homing method. Tick \"Enable the "
-                "drive again after homing\" on its page (Homing by the drive), save, and home "
-                "again." % (dt.name, drivetest.FOLLOW_STEP))
+                "drive again after homing\" on its page (Homing by the drive), %s, and home "
+                "again." % (dt.name, drivetest.FOLLOW_STEP, self.win.keep_hint()))
             return
         if self.test() is dt:
             self.home_state("home-ok" if ok else "home-failed",
@@ -6720,8 +6732,8 @@ class ResponseCard(Card):
         self.ff_off.clicked.connect(lambda: self.feedforward_off())
         brow.addWidget(self.ff_off)
         self.ff_keep = QPushButton("Keep in the configuration")
-        self.ff_keep.setToolTip("Writes the values as cia402.feedforward of the slave (save the "
-                                "file); Apply then sets the joint's velo-scale for it")
+        self.ff_keep.setToolTip("Writes the values as cia402.feedforward of the slave; Write "
+                                "(LinuxCNC page) keeps it and sets the joint's velo-scale for it")
         self.ff_keep.clicked.connect(lambda: self.keep_feedforward())
         brow.addWidget(self.ff_keep)
         brow.addStretch(1)
@@ -6966,7 +6978,7 @@ class ResponseCard(Card):
             return
         ff = response.keep_feedforward(s, values)
         self.win.changed()
-        self.win.status("cia402.feedforward of %s: %s; save the configuration, then Apply writes "
+        self.win.status("cia402.feedforward of %s: %s; Write (LinuxCNC page) keeps it and sets "
                         "the joint's velo-scale" % (s.get("name"), ", ".join(
                             "%s %g" % kv for kv in (ff or {}).items()) or "removed"))
         self.show_feedforward_now(dt)
@@ -6991,8 +7003,8 @@ class ResponseCard(Card):
             QMessageBox.warning(self, TITLE, str(e))
             return
         self.win.changed()
-        self.win.status("Added %s to %s's inputs; save, then stop and start the workbench to record them"
-                        % (", ".join(e["object"] for e in added), s.get("name")))
+        self.win.status("Added %s to %s's inputs; stop and start the workbench to record them, "
+                        "and %s" % (", ".join(e["object"] for e in added), s.get("name"), self.win.keep_hint()))
         self.show_drive(s)
 
     def look_for_settings(self):
@@ -7096,7 +7108,7 @@ class ResponseCard(Card):
             cl.setContentsMargins(0, 0, 0, 0)
             keep = QPushButton("Keep as setting")
             keep.setToolTip("Adds it to the slave's Settings in the configuration (written at "
-                            "every start); save the file to keep it. ecat does not ask the drive "
+                            "every start); Write (or Save without a machine) keeps it. ecat does not ask the drive "
                             "to store it in its EEPROM (some drives store every write themselves).")
             keep.clicked.connect(lambda _c=False, x=e: self.keep_trial(x))
             back = QPushButton("Undo")
@@ -7117,8 +7129,8 @@ class ResponseCard(Card):
             return
         st = tuning.keep(e, s)
         self.win.changed()
-        self.win.status("%s = %s is now a setting of %s: save the configuration to keep it"
-                        % (st["object"], st["value"], s.get("name")))
+        self.win.status("%s = %s is now a setting of %s: %s"
+                        % (st["object"], st["value"], s.get("name"), self.win.keep_hint()))
         self.show_trials()
 
     def undo_trial(self, e):
@@ -8574,7 +8586,7 @@ class HalPage(QWidget):
             "How do I, A new machine, from a simulated configuration, has the steps.",
             "hint", wrap=True))
         nrow = QHBoxLayout()
-        choose = QPushButton("Choose the INI file...")
+        choose = QPushButton("Open the INI file...")
         choose.setObjectName("primary")
         choose.clicked.connect(win.choose_ini)
         nrow.addWidget(choose)
@@ -9673,10 +9685,10 @@ class HalPage(QWidget):
     def write(self):
         s, ini = self.win.session, self.ini()
         if self.plan is None or ini is None:
-            return
+            return False
         if self.win.test is not None and not self.win.test.watching:
             QMessageBox.warning(self, TITLE, "Stop the workbench first.")
-            return
+            return False
         d = os.path.dirname(os.path.abspath(ini))
         dest = os.path.join(d, self.yaml_name())
         # LinuxCNC runs with this configuration: the changes are made in its HAL too, where
@@ -9694,25 +9706,25 @@ class HalPage(QWidget):
                 self, TITLE, "Write these files in %s?\n\n%s\n\nEvery existing file is kept as "
                 ".bak.%s" % (d, write_summary(self.yaml_name(), self.plan), running),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
-            return
+            return False
         if self.plan.warnings and QMessageBox.warning(
                 self, TITLE, "%s\n\nWrite here anyway?" % "\n\n".join(self.plan.warnings),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
-            return
+            return False
         in_ini = integrate.in_ini(ini, self.yaml_name())
         if self.plan.edited and in_ini and QMessageBox.warning(
                 # the HAL files are read back (branch ini-config): only these lines go
                 self, TITLE, "%s\n\nWrite anyway?" % "\n\n".join(
                     n[0].upper() + n[1:] for n in self.plan.notes if "cannot make again" in n),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
-            return
+            return False
         if self.plan.edited and not in_ini and QMessageBox.warning(
                 self, TITLE, "%s was changed by hand since EtherCAT Setup wrote it. Writing "
                 "replaces the change (Show all changes shows it as removed); move it into a "
                 "HAL file of the machine's own first if it is needed.\n\nWrite anyway?"
                 % ", ".join(self.plan.edited),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
-            return
+            return False
         try:
             # the plan writes the INI file, with the joints' scales
             if integrate.in_ini(ini, self.yaml_name()):
@@ -9731,13 +9743,14 @@ class HalPage(QWidget):
             QMessageBox.warning(self, TITLE, "Not all was written:\n%s" % e)
             s.stamp()
             self.win.refresh(keep_page=True)
-            return
+            return False
         s.stamp()
         self.win.status("Wrote %s" % ", ".join(os.path.basename(x) for x in [dest] + written))
         self.rows_for = None
         if live:
             self.make_live(live)
         self.win.refresh(keep_page=True)
+        return True
 
     def compare_running(self):
         """What of ecat's HAL files the running LinuxCNC's HAL does not have."""
@@ -10870,7 +10883,7 @@ def next_step(win):
                 "Read the bus", "scan")
     if s.cfg is None:
         return ("Open the machine's INI file, or start from the proposals of the bus "
-                "(Update the file from the bus).", "Open...", "open")
+                "(Update the file from the bus).", "Open the INI file...", "open")
     errors, problems, _notes = s.check()
     if errors or problems:
         return ("The configuration has %d error%s: they are listed on the Bus tab."
@@ -10881,7 +10894,7 @@ def next_step(win):
                 "guessed), or choose the machine's INI file on the Joints card: its joints are "
                 "connected to the drives and the files are written into its folder.",
                 "Make a configuration to try...", "tryconfig")
-    if s.dirty and s.path:
+    if s.dirty and s.path and not win.machine_ini():
         return ("The configuration has changes that are not saved.", "Save", "save")
     stale = win.linuxcnc_stale()
     if stale:
@@ -10913,7 +10926,7 @@ PATH_TITLES = {k: title for k, title, _ in PATH}
 STAGES = [("bus", "The bus", ("bus",),
            [("master", "Start the master..."), ("scan", "Read the bus"), ("test", "Workbench")]),
           ("config", "The configuration", ("ini", "joints", "connect"),
-           [("tryconfig", "Make a configuration to try..."), ("ini", "Choose the INI file..."),
+           [("tryconfig", "Make a configuration to try..."), ("ini", "Open the INI file..."),
             ("hal", "Joints and pins")]),
           ("linuxcnc", "In LinuxCNC", ("write", "try"),
            [("write", "Write..."), ("startlcnc", "Start LinuxCNC"), ("watch", "Watch LinuxCNC")])]
@@ -10986,7 +10999,7 @@ def stage_button(win, target):
     if target == "tryconfig":
         return ("Make a configuration to try...", s.cfg is not None, True)
     if target == "ini":
-        return ("Another INI file..." if ini else "Choose the INI file...", True, True)
+        return ("Another INI file..." if ini else "Open the INI file...", True, True)
     if target == "hal":
         return ("Joints and pins", ini is not None and s.cfg is not None, True)
     if target == "write":
@@ -11103,7 +11116,7 @@ def guide_step(win, key):
         if ini is None:
             return ("Choose the INI file of the LinuxCNC configuration to run the machine: its "
                     "joints are read from it, and the files are written into its folder. Work "
-                    "on a copy of it.", ("Choose the INI file...", "ini"))
+                    "on a copy of it.", ("Open the INI file...", "ini"))
         return ("The machine: %s." % ini, ("Another INI file...", "ini"))
     if key == "joints":
         if ini is None or s.cfg is None:
@@ -11340,9 +11353,14 @@ class StartPage(QWidget):
 
     def show_state(self, win):
         s = win.session
-        parts = ["configuration: %s" % ("open" if s.cfg is not None else "none"),
-                 "bus: %s" % ("%d slaves read" % len(s.bus) if s.bus else "not read"),
-                 "INI file: %s" % (os.path.basename(s.ini_path) if s.ini_path else "none")]
+        machine = win.machine_ini()
+        parts = ["machine: %s" % (os.path.basename(machine) if machine else "none"),
+                 "configuration: %s" % (
+                     "none" if s.cfg is None else
+                     "in the machine's INI file" if machine and s.path and
+                     os.path.abspath(s.path) == os.path.abspath(machine) else
+                     "from the bus, not written yet" if not s.path else os.path.basename(s.path)),
+                 "bus: %s" % ("%d slaves read" % len(s.bus) if s.bus else "not read")]
         self.state.setText("   ·   ".join(parts))
         steps = path_steps(win)
         texts = stage_texts(win)
@@ -11623,7 +11641,7 @@ class MainWindow(QMainWindow):
             menu.addAction(a)
             return a
 
-        self.a_open = act("Open...", self.open_file, QKeySequence.Open)
+        self.a_open = act("Open the INI file...", self.open_file, QKeySequence.Open)
         self.a_import = act("Import lcec XML...", self.import_xml)
         menu.addSeparator()
         self.a_save = act("Save", self.save, QKeySequence.Save)
@@ -11633,7 +11651,6 @@ class MainWindow(QMainWindow):
         self.a_update = act("Update the file from the bus", self.update_from_bus)
         self.a_check = act("Check", self.check)
         self.a_esi = act("Add ESI files...", self.add_esi)
-        self.a_ini = act("Machine INI file...", self.choose_ini)
         menu.addSeparator()
         self.a_test = act("Start the workbench", self.start_test)
         self.a_watch = act("Watch LinuxCNC that runs", self.start_watch)
@@ -11803,7 +11820,7 @@ class MainWindow(QMainWindow):
             return
         if done:
             self.status("%s now in the running HAL%s" % (
-                ", ".join(done), "; Save keeps it for the next start" if self.session.dirty
+                ", ".join(done), "; Write keeps it for the next start" if self.session.dirty
                 else ""))
 
     def refresh(self, keep_page=False):
@@ -11850,13 +11867,19 @@ class MainWindow(QMainWindow):
         self.show_step_button()
         if self.guide.key is not None:
             self.guide.show_step()
-        self.header.mark_dirty(has_cfg and s.dirty, new=has_cfg and not s.path)
+        machine = self.machine_ini() if has_cfg else None
+        self.header.mark_dirty(has_cfg and s.dirty, new=has_cfg and not s.path, machine=(
+            os.path.basename(os.path.dirname(os.path.abspath(machine))),
+            s.dirty or self.linuxcnc_stale() is not None) if machine else None)
+        self.a_save.setText("Write into LinuxCNC" if machine else "Save")
         self.header.save.setEnabled(has_cfg and not self.busy)
         self.header.save.setVisible(not testing)
         self.header.stop.setVisible(testing)
         self.header.stop.setEnabled(not self.busy)
         for a in (self.a_save, self.a_save_as, self.a_check):
             a.setEnabled(has_cfg and not self.busy)
+        # Save as... is for an INI file of the bus alone: with a machine, Write is the way
+        self.a_save_as.setEnabled(has_cfg and not self.busy and not machine)
         self.a_update.setEnabled(bool(s.bus) and not self.busy)
         for a in (self.a_read, self.a_import, self.a_open, self.a_esi):
             a.setEnabled(not self.busy)
@@ -12259,7 +12282,8 @@ class MainWindow(QMainWindow):
                 text += "\n\nWhat depends on the missing slaves:\n" + "\n".join(then[:12])
                 if len(then) > 12:
                     text += "\n... and %d more (the HAL check lists them)" % (len(then) - 12)
-            text += "\n\nUpdate the configuration? (The file is written only on Save.)"
+            text += "\n\nUpdate the configuration? (The file is written only on %s.)" % (
+                "Write" if self.machine_ini() else "Save")
             if QMessageBox.question(self, TITLE, text,
                                     QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
                 return
@@ -12275,7 +12299,7 @@ class MainWindow(QMainWindow):
                 self, TITLE, "Replace slave %d's process data, pins, DC and settings with a new "
                 "proposal from the bus? Its name, and the pin names of objects it still maps, are "
                 "kept; other changes made to it are lost "
-                "(until Save, the file is not changed)." % pos,
+                "(until %s, the file is not changed)." % (pos, "Write" if self.machine_ini() else "Save"),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             self.refresh(keep_page=True)     # the PDO assignment box back to the one in use
             return
@@ -12825,10 +12849,34 @@ class MainWindow(QMainWindow):
 
     # -- files
 
+    def machine_ini(self):
+        """The machine's INI file when one is chosen, else None. The
+        configuration is then in it and Write is how it is kept (Save is for an
+        INI file of the bus alone, without a machine)."""
+        ini = self.session.ini_path
+        return ini if ini and os.path.exists(ini) and not iniconfig.is_bus_only(ini) else None
+
+    def keep_hint(self):
+        """How a change is kept: Write with a machine, else Save."""
+        return "write it into LinuxCNC to keep it" if self.machine_ini() else \
+            "save the configuration to keep it"
+
     def ask_save(self):
         """True if it is fine to drop the configuration being edited."""
         if not self.session.dirty:
             return True
+        machine = self.machine_ini()
+        if machine:
+            box = QMessageBox(QMessageBox.Question, TITLE,
+                              "The configuration has changes that are not written into %s. "
+                              "Write them?" % os.path.basename(machine), parent=self)
+            write = box.addButton("Write...", QMessageBox.AcceptRole)
+            drop = box.addButton("Discard", QMessageBox.DestructiveRole)
+            box.addButton(QMessageBox.Cancel)
+            box.exec_()
+            if box.clickedButton() is write:
+                return self.write_into_linuxcnc()
+            return box.clickedButton() is drop
         r = QMessageBox.question(self, TITLE, "The configuration has changes that are not saved. "
                                  "Save them?", QMessageBox.Save | QMessageBox.Discard |
                                  QMessageBox.Cancel)
@@ -12843,22 +12891,38 @@ class MainWindow(QMainWindow):
         return os.path.expanduser("~/linuxcnc/configs")
 
     def open_file(self):
-        if not self.ask_save():
-            return
-        path, _ = QFileDialog.getOpenFileName(self, "Open an ecat configuration", self.start_dir(),
-                                              "ecat configuration (*.ini);;Old ecat configuration "
+        """The one way to an INI file (2026-12-14, the configuration is in it): a
+        machine's INI file chooses the machine and opens the configuration it
+        holds; one without it keeps the configuration shown (the bus's proposal)
+        for it. An INI file of the bus alone (or an old ethercat.yaml) is opened."""
+        path, _ = QFileDialog.getOpenFileName(self, "Open the INI file", self.start_dir(),
+                                              "INI file (*.ini);;Old ecat configuration "
                                               "(*.yaml *.yml);;All files (*)")
         if not path:
             return
         if iniconfig.is_ini(path) and not iniconfig.is_bus_only(path):
-            # a machine's INI file: the machine chosen, its configuration opened
-            # (an ethercat.yaml it names is offered into it)
-            self.session.path = None
+            named = integrate.ini_config(path)
+            if named and os.path.exists(named):
+                # the configuration in it (or the ethercat.yaml it names, offered into
+                # it) replaces the one shown
+                if not self.ask_save():
+                    return
+                self.session.cfg = self.session.path = self.session.saved = None
             self.set_ini(path)
-            if self.session.path is None and integrate.ini_holds_config(path):
-                self.load(path)
+            return
+        if not self.ask_save():
             return
         self.load(path)
+
+    choose_ini = open_file
+
+    def write_into_linuxcnc(self):
+        """Save with a machine chosen: Write on the LinuxCNC page (the
+        configuration into its INI file, ecat's HAL files beside it). True when
+        written."""
+        self.show_tab(self.hal_page)
+        self.hal_page.refresh()
+        return bool(self.hal_page.write())
 
     def load(self, path):
         try:
@@ -12888,6 +12952,8 @@ class MainWindow(QMainWindow):
         self.refresh()
 
     def save(self):
+        if self.machine_ini():
+            return self.write_into_linuxcnc()
         if not self.session.path or not iniconfig.is_ini(self.session.path):
             # an old ethercat.yaml is not written again: saved as an INI file
             return self.save_as()
@@ -13093,12 +13159,6 @@ class MainWindow(QMainWindow):
             self.lcnc_watch_pending = False
             self.status("LinuxCNC runs, but ecat is not loaded in it yet: Watch LinuxCNC by hand "
                         "when it is")
-
-    def choose_ini(self):
-        path, _ = QFileDialog.getOpenFileName(self, "The machine's INI file", self.start_dir(),
-                                              "LinuxCNC INI (*.ini);;All files (*)")
-        if path:
-            self.set_ini(path)
 
     def set_ini(self, path):
         """Use an INI file; for the .expanded file LinuxCNC writes, offer the

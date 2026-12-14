@@ -88,16 +88,21 @@ or stopped from here (the master, the workbench, watching), each with the
 reason when it cannot be now, and *Start the free master again after the
 workbench*. A button elsewhere that cannot work in this state says why.
 To the right: the **File** menu, **Expert** ([the simple and the expert
-view](#the-simple-and-the-expert-view)) and **Save**,
-which is amber and reads *Save changes ●* while the file open has changes
-not written to it, and grey and reads *Saved* when there is nothing. A
-configuration just proposed from the bus has no file yet: the button reads
-*Save as...* and stays grey, since writing into LinuxCNC saves it beside the
-INI file.
+view](#the-simple-and-the-expert-view)) and **Save**. With a machine's INI
+file chosen, the configuration is in that file and the button is *Write*:
+amber and reading *Write to <folder> ●* while something is not written into
+the machine's configuration, grey and reading *Written* when everything is;
+a press is *Write* on the LinuxCNC page (so is *File > Write into LinuxCNC*,
+Ctrl+S). Without a machine it is *Save* for an INI file of the bus alone
+(*Save changes ●* / *Saved*). A configuration just proposed from the bus
+has no file yet: the button reads *Save as...* and stays grey, since
+writing into LinuxCNC puts it into the machine's INI file.
 Saving into a folder that does not exist asks whether to create it.
 While a test or a watch runs, a red **STOP** button appears there too.
 
-The **File** menu holds Open, Import lcec XML, Save, Save as, Read the
+The **File** menu holds Open the INI file (a machine's, which chooses the
+machine, or one of the bus alone), Import lcec XML, Save (Write into
+LinuxCNC while a machine is chosen), Save as (only without a machine), Read the
 bus, Update the file from the bus, Check, Add ESI files, Start the workbench, Watch
 LinuxCNC that runs, Stop the workbench or the watching, and
 Expert view.
@@ -174,7 +179,7 @@ when they cannot be used yet):
 | Card | Says | Buttons |
 |---|---|---|
 | **The bus** | how many slaves were read, the configuration's errors | *Start the master...* (when none runs), *Read the bus*, *Workbench* |
-| **The configuration** | the machine's INI file (or that none is chosen), drives without a joint, how many of LinuxCNC's pins are still to connect | *Make a configuration to try...* ([a configuration to try the bus in](#a-configuration-to-try-the-bus-in)), *Choose the INI file...*, *Joints and pins* |
+| **The configuration** | the machine's INI file (or that none is chosen), drives without a joint, how many of LinuxCNC's pins are still to connect | *Make a configuration to try...* ([a configuration to try the bus in](#a-configuration-to-try-the-bus-in)), *Open the INI file...*, *Joints and pins* |
 | **In LinuxCNC** | not written yet, written, starting, runs | *Write...*, *Start LinuxCNC* ([Back and forth](#back-and-forth)), *Watch LinuxCNC* (while it runs) |
 
 A card that is done has a green tick; the one to do now has a blue frame,
@@ -377,7 +382,7 @@ Choosing a slave shows:
   `not` is needed in HAL. While the workbench runs or LinuxCNC is watched, a
   change of *Invert* is made in the running HAL at once (each bit pin has a
   parameter `<pin>-invert` for it), so a switch can be tried without stopping
-  LinuxCNC; *Save* keeps it for the next start.
+  LinuxCNC; *Write* keeps it for the next start.
   The order is: the profile, then its choices (for a drive the mode and the
   modes it may switch to; for a modular device what its channels are used
   for), then the PDOs these need. The mode choices say it themselves: a mode
@@ -676,7 +681,7 @@ comes from and what to do.
 ![LinuxCNC](images/gui-hal.png)
 
 Without an INI file the page shows only **Machine INI file**: what is
-written where, *Choose the INI file...*, and where a new machine comes from
+written where, *Open the INI file...*, and where a new machine comes from
 (a simulated configuration copied with LinuxCNC's configuration picker).
 The rest of the page comes with the INI file.
 
@@ -692,17 +697,18 @@ The long tables (From lcec, Inputs and outputs, Parameters) have a
 **Filter** box in their head; From lcec can show *Only those without a new
 pin* and Parameters *Only those with a value*.
 
-*Save* (top right) writes the configuration into the INI file and ecat's
-two HAL files; *Write to <folder>* also changes the machine's own files
-where needed (the HAL files' lines that stand in for hardware, the INI
-file's HALFILEs and SCALEs). Without a machine, *Save as* writes an INI
-file of the bus alone. When the INI file's folder is behind
+*Write to <folder>* writes the configuration into the INI file and ecat's
+two HAL files, and changes the machine's own files where needed (the HAL
+files' lines that stand in for hardware, the INI file's HALFILEs and
+SCALEs). The button at the top right is the same Write while a machine is
+chosen; there is no Save beside it. Without a machine, *Save as* writes an
+INI file of the bus alone. When the INI file's folder is behind
 what Write would put there now, the top strip shows **LinuxCNC: not
 written** (its tooltip names the files); a click brings you here.
 
 - **Joints**: choose the INI file, then the drive for each joint. The
   card always shows the INI file in use; its button chooses another one
-  or reads the same one again (also *File > Machine INI file...*).
+  or reads the same one again (also *File > Open the INI file...*).
   *Take over from the HAL files* reads what your HAL files already use;
 - **From lcec** (only for a configuration that uses lcec): every pin of
   lcec your HAL files use, with the ecat pin that takes its place, and the
@@ -1053,7 +1059,7 @@ master package 1.4 or later.
      warns.
    - *Gateway*, *DNS server*, *Host name* and *MAC address* can stay
      empty for a web page.
-3. **Save**, and write into LinuxCNC (*Apply*) as for any slave.
+3. **Write** into LinuxCNC as for any slave.
 4. **Start LinuxCNC** (or the workbench, which loads
    `ecat` too). When the bus is in OP, try it from a terminal on the same
    computer (the card names both):
@@ -1935,7 +1941,7 @@ LinuxCNC ends.
 
 The configuration open in the window is used to name the slaves; open
 the one LinuxCNC runs (`[ETHERCAT]CONFIG` in its INI file). With no file
-open, choosing the INI file (`--ini`, or *File > Machine INI file...*)
+open, choosing the INI file (`--ini`, or *File > Open the INI file...*)
 opens that one by itself; a new configuration with changes is dropped only
 when you say so. If none of the open configuration's slaves has pins in
 LinuxCNC's HAL, watching does not start and says that LinuxCNC runs another
@@ -2330,7 +2336,7 @@ changed with an editor while the window is open. The window looks every two
 seconds: a changed file is read again, and the status bar says so. With
 changes in the window that are not saved, it asks first: *Yes* reads the
 files again and drops those changes; *No* keeps what the window shows, and
-saving then writes it over the file (*Save* asks once more). Nothing is
+writing then writes it over the file (*Write* asks once more). Nothing is
 written back unseen.
 
 `ecatsetup-load.hal` and `ecatsetup.hal` are the program's own: a change
@@ -4591,7 +4597,7 @@ Optional: `rtla` (package `rtla`) for *As root*, and sudo without a password
 for *Try it* (otherwise the window shows the commands for a terminal).
 
 **Choose the machine's INI file**, even when LinuxCNC is not running (File >
-Machine INI file..., or `--ini`). The check learns the threads, the servo
+Open the INI file..., or `--ini`). The check learns the threads, the servo
 period, the I/O (Mesa Ethernet, EtherCAT, a parallel port) and the I/O's
 network card from it and its HAL files. Without it the rules about that card
 (its interrupt, coalescing, EEE, the LAN on the same card) cannot look at it,

@@ -31,7 +31,7 @@ TASKS = [
      "copy of its configuration folder: the original is the way back.",
      [("Read the bus: the slaves get ecat's proposal, the drives the cia402 profile.", "scan",
        "Read the bus"),
-      ("Choose the machine's INI file (in the copy).", "ini", "Machine INI file..."),
+      ("Choose the machine's INI file (in the copy).", "ini", "Open the INI file..."),
       ("On the From lcec card, choose an ecat pin for every old pin (Use the suggestions), and "
        "add the lcec settings the configuration lacks.", "hal", "LinuxCNC"),
       ("Write: lcec's lines and the cia402 component are commented out, the new pins added.",
@@ -39,7 +39,7 @@ TASKS = [
       ("Try the I/O and the drives on the workbench before LinuxCNC.", "test", "Run")]),
     ("Changing a configuration that runs",
      "HAL files edited, or the bus changed (a slave added, moved or replaced).",
-     [("Open the machine's INI file.", "open", "Open..."),
+     [("Open the machine's INI file.", "open", "Open the INI file..."),
       ("See what changed on the bus and what depends on it.", "update", "Update the file from the bus"),
       ("Check the machine's HAL files against the configuration.", "hal", "LinuxCNC"),
       ("Write the files again; edits by hand are noticed first.", "hal", "LinuxCNC")]),
@@ -74,7 +74,7 @@ TASKS = [
     ("Tuning a servo drive",
      "A CSP drive lags or overshoots, or FERROR is to be set right: measure what its following "
      "error is made of and change one thing at a time, with no LinuxCNC.",
-     [("Open the machine's INI file.", "open", "Open..."),
+     [("Open the machine's INI file.", "open", "Open the INI file..."),
       ("Have the drive's own following error (0x60F4) and torque (0x6077) in its process data "
        "(the Response card can add them).", "bus", "Bus"),
       ("Start the workbench, choose the drive on the Move card and write its limits; the machine "
@@ -83,12 +83,12 @@ TASKS = [
        "and keep what helps.", "test", "Run"),
       ("For a drive with 0x60B1 / 0x60B2: try LinuxCNC's feedforward on the same card and "
        "keep it in the configuration.", "test", "Run"),
-      ("Save, write into LinuxCNC, and set FERROR from the card's last line.", "hal",
+      ("Write into LinuxCNC, and set FERROR from the card's last line.", "hal",
        "LinuxCNC")]),
     ("Checking the computer's timing",
      "Before trusting a computer with a machine, or when cycles come late: measure how late the "
      "real-time threads start, see what comes with the late ones, and change one thing at a time.",
-     [("Choose the machine's INI file (its threads and I/O).", "ini", "Machine INI file..."),
+     [("Choose the machine's INI file (its threads and I/O).", "ini", "Open the INI file..."),
       ("Read the computer and measure twice the same way: beside LinuxCNC while the machine is "
        "used, or the threads alone with load.", "timing", "Computer"),
       ("Read the findings; in Improve mode try one run-time change, measure again, keep or undo "

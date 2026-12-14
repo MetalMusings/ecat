@@ -5070,6 +5070,13 @@ slaves in OP, a drive renamed and a net added from the window; no motion).
   `ecatsetup-ini.txt`). Opening a machine's INI file in the window chooses
   the machine. Reading an old ethercat.yaml stays during the transition:
   `config.load`, the component's YAML branch (`ecat_config.c`), the move.
+- Ways that were two and are one now (the user, same night): with a
+  machine chosen, Save is Write (the header button, Ctrl+S, the question
+  before another file is opened; `MainWindow.machine_ini`), so there is no
+  Save into the INI file beside Write; Save as is for an INI file of the
+  bus alone. *Open the INI file...* is the one way to an INI file
+  (`choose_ini` is `open_file`): a machine's INI file with a configuration
+  opens it, one without keeps the configuration shown for it.
 - Left for the end of the transition (the user's word): the component and
   `config.load` stop reading YAML files, the move goes, and the tests'
   fixtures are written as INI. The component still turns the INI lines
