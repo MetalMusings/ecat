@@ -3233,6 +3233,7 @@ Pins are `<slave name>.<pin>`.
 | `torque-ff` | real | out | With `0x60B2`: the torque fed forward, % of rated torque (written in per mille). |
 | `stat-switchon-ready`, `stat-switched-on`, `stat-op-enabled`, `stat-fault`, `stat-voltage-enabled`, `stat-quick-stop`, `stat-switchon-disabled`, `stat-warning`, `stat-remote`, `stat-target-reached` | bool | out | Status word bits. |
 | `opmode-no-mode`, `opmode-homing`, `opmode-cyclic-position`, `opmode-cyclic-velocity` | bool | out | From `opmode-display`. |
+| `waiting-for-cmd` | bool | out | Enabled, but holding its position until `pos-cmd` is within 10 counts of it (CSP; also after a mode change: CSV until `velocity-cmd` is 0). |
 
 Parameters:
 
@@ -3277,7 +3278,14 @@ following error |`pos-cmd` − `pos-fb`| was above `ferror-max`.
   mode, when `0x6061` is mapped.
 - Until the drive is in "Operation enabled", the target position is its
   actual position and the target velocity is 0, so it does not move when
-  it is enabled. After that it follows `pos-cmd` or `velocity-cmd`.
+  it is enabled. After that it follows `velocity-cmd`, or in CSP
+  `pos-cmd` once `pos-cmd` is within 10 counts of the drive's position:
+  every enable waits for it (`waiting-for-cmd` is true meanwhile), so that
+  enabling never makes the drive jump. A LinuxCNC joint has `pos-cmd`
+  there already (motion keeps it at `pos-fb` while the joint is off); a
+  drive that is not a joint, with nothing on `pos-cmd` (0), is enabled and
+  stands still. To move it, bring `pos-cmd` to `pos-fb` first, or use the
+  workbench's *Move* card.
 - If, while `enable` is true, the drive faults, leaves "Operation enabled"
   by itself, does not get there within `enable-timeout-ms`, the process
   data stops being valid, `watchdog` stops changing, or the command is NaN

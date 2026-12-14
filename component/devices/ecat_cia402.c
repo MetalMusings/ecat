@@ -263,6 +263,7 @@ typedef struct {
   hal_bool_t index_enable;
   hal_bool_t home;
   hal_bool_t stat_homing;
+  hal_bool_t waiting_for_cmd;  // enabled, holding until pos-cmd is at the drive (CSP) or velocity-cmd 0 (CSV)
   hal_bool_t stat_homed;
   hal_bool_t home_error;
   hal_real_t pos_actual;     // the drive's position, also while pos-fb follows pos-cmd
@@ -402,6 +403,7 @@ static const lcec_pindesc_t pins[] = {
     {HAL_BOOL, HAL_OUT, offsetof(cia402_t, opmode_homing), "%s.opmode-homing"},
     {HAL_BOOL, HAL_OUT, offsetof(cia402_t, opmode_cyclic_position), "%s.opmode-cyclic-position"},
     {HAL_BOOL, HAL_OUT, offsetof(cia402_t, opmode_cyclic_velocity), "%s.opmode-cyclic-velocity"},
+    {HAL_BOOL, HAL_OUT, offsetof(cia402_t, waiting_for_cmd), "%s.waiting-for-cmd"},
     {HAL_TYPE_UNSPECIFIED, HAL_DIR_UNSPECIFIED, -1, NULL},
 };
 
@@ -613,6 +615,7 @@ static int axis_init(lcec_slave_t *slave, cia402_t *d, const char *name, uint16_
   // after the parameters are made, which zeroes them
   hal_set_sint(d->mode, mode);
   d->active = mode;
+  d->sync = (mode == MODE_CSP);  // the first enable waits for pos-cmd too
   // (some of them exist only for the modes that need them)
   if (d->home_timeout_ms) hal_set_uint(d->home_timeout_ms, 60000);
   if (d->home_again_ms) hal_set_uint(d->home_again_ms, 200);
@@ -1289,7 +1292,12 @@ static void axis_write(lcec_slave_t *slave, cia402_t *d, long period) {
   // Targets: follow the commands only in "Operation enabled", for this
   // enable; otherwise hold the actual position or stand still.
   run = run && d->state == ST_OPERATION_ENABLED && d->hs == HS_IDLE && !homing_now && d->mc == MC_RUN;
-  if (!run && !enable) d->sync = 0;
+  // Every enable in CSP starts by waiting for pos-cmd: the drive follows it only
+  // once it is within SYNC_COUNTS of the actual position, so that enabling never
+  // makes the drive jump (a drive that is not a joint has pos-cmd 0). With a
+  // LinuxCNC joint pos-cmd is already there: motion keeps it at pos-fb while the
+  // joint is off. Other modes: nothing to wait for once enable drops.
+  if (!enable) d->sync = (d->active == MODE_CSP);
   if (run && d->sync) {
     // after a mode change: start from the actual values, without a jump
     if (d->active == MODE_CSP) {
@@ -1301,6 +1309,7 @@ static void axis_write(lcec_slave_t *slave, cia402_t *d, long period) {
       d->sync = 0;
     }
   }
+  hal_set_bool(d->waiting_for_cmd, run && d->sync);
   run = run && !d->sync;
   if (d->target_position_o.mapped) {
     // A drive in "Operation enabled" and in CSP that is not to follow

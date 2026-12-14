@@ -155,14 +155,71 @@ static void test_target_holds_actual_until_enabled(void) {
   CHECK_EQ((int32_t)fake_get(S, 0x607A, 0), 1234);
   cycle(SW_SWITCHED_ON);
   CHECK_EQ((int32_t)fake_get(S, 0x607A, 0), 1234);
+  // enabled with pos-cmd 500 counts away: no jump, it waits for pos-cmd
+  cycle(SW_ENABLED);
+  CHECK_EQ((int32_t)fake_get(S, 0x607A, 0), 1234);
+  CHECK_EQ(PIN_BIT("x.waiting-for-cmd"), 1);
+  CHECK_EQ(PIN_BIT("x.drv-fault"), 0);
+  // pos-cmd within SYNC_COUNTS of the drive: it follows
+  PIN_FLOAT("x.pos-cmd") = 12.25;
+  cycle(SW_ENABLED);
+  CHECK_EQ((int32_t)fake_get(S, 0x607A, 0), 1225);
+  CHECK_EQ(PIN_S32("x.drv-target-position"), 1225);
+  CHECK_EQ(PIN_BIT("x.waiting-for-cmd"), 0);
+  PIN_FLOAT("x.pos-cmd") = 5.0;
   cycle(SW_ENABLED);
   CHECK_EQ((int32_t)fake_get(S, 0x607A, 0), 500);
-  CHECK_EQ(PIN_S32("x.drv-target-position"), 500);
   // after disable, the drive is held where it is
   PIN_BIT("x.enable") = 0;
   fake_set(S, 0x6064, 0, (uint32_t)-77);
   cycle(SW_ENABLED);
   CHECK_EQ((int32_t)fake_get(S, 0x607A, 0), -77);
+}
+
+static void test_every_enable_waits_for_pos_cmd(void) {
+  int i;
+  csp_drive();
+  PIN_FLOAT("x.pos-scale") = 100;
+  // a drive that is not a joint: nothing on pos-cmd (0), the motor at 3000 counts
+  fake_set(S, 0x6064, 0, 3000);
+  PIN_BIT("x.enable") = 1;
+  start(SW_READY);
+  for (i = 0; i < 50; i++) {
+    run(1);
+    CHECK_EQ((int32_t)fake_get(S, 0x607A, 0), 3000);   // no jump to 0
+  }
+  CHECK_EQ(sw_now, SW_ENABLED);
+  CHECK_EQ(PIN_BIT("x.waiting-for-cmd"), 1);
+  CHECK_EQ(PIN_BIT("x.drv-fault"), 0);
+  // 11 counts away: still waiting; 10: follows
+  PIN_FLOAT("x.pos-cmd") = 29.89;
+  run(1);
+  CHECK_EQ((int32_t)fake_get(S, 0x607A, 0), 3000);
+  PIN_FLOAT("x.pos-cmd") = 29.90;
+  run(1);
+  CHECK_EQ((int32_t)fake_get(S, 0x607A, 0), 2990);
+  CHECK_EQ(PIN_BIT("x.waiting-for-cmd"), 0);
+  // disabled, moved by hand, enabled again with the old pos-cmd: waits again
+  PIN_BIT("x.enable") = 0;
+  run(3);
+  CHECK_EQ(PIN_BIT("x.waiting-for-cmd"), 0);
+  fake_set(S, 0x6064, 0, 8000);
+  PIN_BIT("x.enable") = 1;
+  start(SW_READY);
+  run(10);
+  CHECK_EQ(sw_now, SW_ENABLED);
+  CHECK_EQ((int32_t)fake_get(S, 0x607A, 0), 8000);
+  CHECK_EQ(PIN_BIT("x.waiting-for-cmd"), 1);
+  // as a LinuxCNC joint: pos-cmd at pos-fb before enable, followed from the first cycle
+  PIN_BIT("x.enable") = 0;
+  run(3);
+  PIN_FLOAT("x.pos-cmd") = 80.02;
+  PIN_BIT("x.enable") = 1;
+  start(SW_READY);
+  for (i = 0; i < 10 && !PIN_BIT("x.stat-op-enabled"); i++) run(1);
+  CHECK_EQ(PIN_BIT("x.stat-op-enabled"), 1);
+  CHECK_EQ((int32_t)fake_get(S, 0x607A, 0), 8002);
+  CHECK_EQ(PIN_BIT("x.waiting-for-cmd"), 0);
 }
 
 static void test_position_is_clamped(void) {
@@ -2491,6 +2548,7 @@ static void test_ff_never_kicks(void) {
   PIN_FLOAT("x.pos-scale") = 100;
   PIN_FLOAT("x.velo-scale") = 100;
   PIN_FLOAT("x.pos-cmd") = 50.0;
+  fake_set(S, 0x6064, 0, 5000);   // the drive stands at pos-cmd: it follows at once
   PIN_BIT("x.enable") = 1;
   start(SW_READY);
   for (i = 0; i < 6; i++) {
@@ -2512,6 +2570,7 @@ static void test_ff_never_kicks(void) {
   CHECK_EQ(vel_offset(), 0);
   CHECK_EQ(torque_offset(), 0);
   PIN_FLOAT("x.pos-cmd") = 60.0;
+  fake_set(S, 0x6064, 0, 6000);
   PIN_BIT("x.enable") = 1;
   start(SW_READY);
   for (i = 0; i < 5; i++) {
@@ -2567,8 +2626,11 @@ static void test_ff_starts_from_rest_while_the_command_moves(void) {
   // and the first two of following give no acceleration, the second the velocity
   for (i = 1; i <= 8; i++) {
     PIN_FLOAT("x.pos-cmd") = 0.1 * i;
+    fake_set(S, 0x6064, 0, 10 * i);   // the drive is where the command is
     run(1);
-    if (following < 0 && sw_now == SW_ENABLED && (int32_t)fake_get(S, 0x607A, 0) == 10 * i) following = 0;
+    // following once the profile itself has seen "Operation enabled" (the actual
+    // position is where the command is, so the target alone does not tell)
+    if (following < 0 && PIN_BIT("x.stat-op-enabled") && !PIN_BIT("x.waiting-for-cmd")) following = 0;
     CHECK_EQ(torque_offset(), 0);
     if (following >= 0) {
       CHECK_EQ(vel_offset(), following == 0 ? 0 : 10000);
@@ -2798,7 +2860,7 @@ static void test_two_axes(void) {
 
 RUN_TESTS("cia402", test_ff_pins_only_with_the_objects, test_ff_velocity, test_ff_torque, test_ff_never_kicks,
     test_ff_only_in_csp, test_ff_starts_from_rest_while_the_command_moves, test_defaults, test_needs_the_control_and_status_words, test_held_ready_without_enable,
-    test_enables_step_by_step, test_target_holds_actual_until_enabled, test_position_is_clamped,
+    test_enables_step_by_step, test_target_holds_actual_until_enabled, test_every_enable_waits_for_pos_cmd, test_position_is_clamped,
     test_feedback_and_status_pins, test_states, test_wrong_mode_is_not_enabled, test_enable_timeout, test_no_timeout_when_zero,
     test_fault_while_enabled_shuts_down_until_enable_drops, test_fault_reset_on_enable,
     test_no_fault_reset_on_enable_without_auto, test_fault_reset_is_held_at_most_100_ms,

@@ -687,6 +687,16 @@ described.
   drivers ([Decision: profiles with quirks, no product
   drivers](#decision-profiles-with-quirks-no-product-drivers)).
 
+- **Every enable in CSP waits for `pos-cmd`** (2026-12-14, the user, from a forum
+  user's report): the cia402 profile used to follow `pos-cmd` as soon as the drive
+  was in "Operation enabled". A drive that is not a joint has `pos-cmd` 0, so
+  enabling it gave a target jump to position 0 in one cycle: the drive ran there
+  or tripped on its following error, and then stayed shut down until `enable`
+  dropped ("enable works one time and not the next"). Now every enable in CSP
+  holds the drive's position until `pos-cmd` is within `SYNC_COUNTS` (10 counts)
+  of it, the rule a mode change and a homing already had; `waiting-for-cmd` shows
+  it. A LinuxCNC joint is not affected: motion keeps `pos_cmd = pos_fb` while
+  disabled. Not yet tried on the bus.
 - **The window's wording** (2026-12-10, 2026-12-14, the user): the window is used by
   technicians. Headings, buttons, labels and texts are as exact as possible (the
   right technical term, µs for microseconds) and still short and concise: no

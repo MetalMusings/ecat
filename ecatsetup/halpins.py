@@ -47,7 +47,7 @@ CIA402 = [
     ("stat-warning", "bool", "out"), ("stat-remote", "bool", "out"),
     ("stat-target-reached", "bool", "out"), ("opmode-no-mode", "bool", "out"),
     ("opmode-homing", "bool", "out"), ("opmode-cyclic-position", "bool", "out"),
-    ("opmode-cyclic-velocity", "bool", "out"),
+    ("opmode-cyclic-velocity", "bool", "out"), ("waiting-for-cmd", "bool", "out"),
     ("pos-scale", "real", "rw"), ("velo-scale", "real", "rw"),
     ("auto-fault-reset", "bool", "rw"), ("enable-timeout-ms", "uint", "rw"),
     ("watchdog-ms", "uint", "rw"), ("mode", "sint", "ro"),
