@@ -525,6 +525,21 @@ class TestRun:
         except (OSError, TypeError):
             return ""
 
+    def set_inverts(self, wanted):
+        """{invert parameter: on}: set those that differ in the running HAL (a bit pin
+        inverted while running, as the file now says). The parameters a HAL does not
+        have (an older component, a name too long) are left. Returns the ones set."""
+        if not wanted or not self.running:
+            return []
+        have = parse_pins(halcmd("-s", "show", "param", check=False))
+        out = {}
+        for name, on in wanted.items():
+            p = have.get(name)
+            if p is not None and (p.value == "TRUE") != bool(on):
+                out[name] = "TRUE" if on else "FALSE"
+        TestRun.setp_many(self, out)        # not refused while watching: no move
+        return sorted(out)
+
     # -- pins
 
     def pins(self, prefix=""):

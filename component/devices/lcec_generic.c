@@ -86,6 +86,11 @@ void lcec_generic_shift(struct lcec_slave *slave) {
   }
 }
 
+/// Whether a bit pin is inverted now: its parameter, or the file's value without one.
+static inline int lcec_generic_inverted(const lcec_generic_pin_t *hal_data) {
+  return hal_data->invert_param != NULL ? hal_get_bool(hal_data->invert_param) : hal_data->invert;
+}
+
 /// @brief Initialize a generic device.
 ///
 /// Not static because it's called directly from `lcec_main`, unlike
@@ -125,6 +130,16 @@ int lcec_generic_init(int comp_id, lcec_slave_t *slave) {
               return err;
             }
           }
+        }
+        // invert, as a parameter: changed while LinuxCNC runs (a switch tried at once);
+        // a name too long keeps the file's value
+        hal_data->invert_param = NULL;
+        if (strlen(slave->name) + 1 + strlen(hal_data->name) + strlen("-invert") <= ECAT_INVERT_NAME_MAX) {
+          err = lcec_param_newf(HAL_BOOL, HAL_RW, &hal_data->invert_param, "%s.%s-invert", slave->name, hal_data->name);
+          if (err != 0) {
+            return err;
+          }
+          hal_set_bool(hal_data->invert_param, hal_data->invert != 0);
         }
         break;
 
@@ -186,7 +201,7 @@ void lcec_generic_read(lcec_slave_t *slave, long period) {
       case HAL_BOOL:
         offset = ((hal_data->pdo_os << 3) | (hal_data->pdo_bp & 0x07)) + hal_data->bitOffset;
         for (j = 0; j < LCEC_CONF_GENERIC_MAX_SUBPINS && hal_data->pin[j] != NULL; j++, offset++) {
-          hal_set_bool((hal_bool_t)hal_data->pin[j], lcec_generic_read_bit(pd, offset, hal_data->invert));
+          hal_set_bool((hal_bool_t)hal_data->pin[j], lcec_generic_read_bit(pd, offset, lcec_generic_inverted(hal_data)));
         }
         break;
 
@@ -251,7 +266,7 @@ void lcec_generic_write(lcec_slave_t *slave, long period) {
       case HAL_BOOL:
         offset = ((hal_data->pdo_os << 3) | (hal_data->pdo_bp & 0x07)) + hal_data->bitOffset;
         for (j = 0; j < LCEC_CONF_GENERIC_MAX_SUBPINS && hal_data->pin[j] != NULL; j++, offset++) {
-          lcec_generic_write_bit(pd, offset, hal_data->invert, hal_get_bool((hal_bool_t)hal_data->pin[j]));
+          lcec_generic_write_bit(pd, offset, lcec_generic_inverted(hal_data), hal_get_bool((hal_bool_t)hal_data->pin[j]));
         }
         break;
 

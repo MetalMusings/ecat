@@ -375,5 +375,51 @@ static void test_word_and_bits_of_one_input(void) {
   CHECK(PIN_BIT("g.DI2"));
 }
 
-RUN_TESTS("generic", test_repeated_entries, test_repeated_output_entries, test_word_and_bits_of_one_input, test_read_signed, test_read_unsigned, test_raw_bit_pattern_is_cut, test_write_is_held_within_the_entry,
+// invert is a parameter, <pin>-invert: it starts as the file says and is
+// changed while running (a switch tried without restarting LinuxCNC), for
+// inputs and outputs; a name too long for 2.9's HAL keeps the file's value.
+static void test_invert_parameter(void) {
+  const uint8_t subs[] = {1, 1}, bits[] = {1, 1};
+  lcec_slave_t *s = generic_slave(0, subs, bits, HAL_BOOL, HAL_OUT);
+  uint8_t *pd = s->master->process_data;
+  memset(gp, 0, sizeof(gp));
+  snprintf(gp[0].name, sizeof(gp[0].name), "in");
+  gp[0].dir = HAL_OUT;
+  gp[0].invert = 1;
+  snprintf(gp[1].name, sizeof(gp[1].name), "out");
+  gp[1].dir = HAL_IN;
+  gp[1].bitOffset = 1;
+  // 39 characters: "g." + 39 + "-invert" is 48, one more than 2.9's 47
+  snprintf(gp[2].name, sizeof(gp[2].name), "a-name-that-is-thirty-nine-characters-x");
+  gp[2].dir = HAL_OUT;
+  gp[2].invert = 1;
+  gp[2].bitOffset = 2;
+  for (int i = 0; i < 3; i++) {
+    gp[i].type = HAL_BOOL;
+    gp[i].bitLength = 1;
+    gp[i].pdo_idx = 0x6000;
+    gp[i].pdo_sidx = 1;
+  }
+  s->hal_data = gp;
+  s->generic_pdo_entry_count = 3;
+  CHECK_EQ(lcec_generic_init(0, s), 0);
+  CHECK(PIN_BIT("g.in-invert"));          // the file's value
+  CHECK(!PIN_BIT("g.out-invert"));
+  CHECK(fake_find("g.a-name-that-is-thirty-nine-characters-x-invert") == NULL);
+  EC_WRITE_U8(pd_of(s, 0), 0x01);
+  lcec_generic_read(s, 1000000);
+  CHECK(!PIN_BIT("g.in"));
+  CHECK(PIN_BIT("g.a-name-that-is-thirty-nine-characters-x"));   // inverted, bit 2 is 0
+  PIN_BIT("g.in-invert") = 0;             // setp while running
+  lcec_generic_read(s, 1000000);
+  CHECK(PIN_BIT("g.in"));
+  PIN_BIT("g.out") = 1;
+  lcec_generic_write(s, 1000000);
+  CHECK_EQ(EC_READ_U8(pd) & 0x02, 0x02);
+  PIN_BIT("g.out-invert") = 1;
+  lcec_generic_write(s, 1000000);
+  CHECK_EQ(EC_READ_U8(pd) & 0x02, 0);
+}
+
+RUN_TESTS("generic", test_repeated_entries, test_invert_parameter, test_repeated_output_entries, test_word_and_bits_of_one_input, test_read_signed, test_read_unsigned, test_raw_bit_pattern_is_cut, test_write_is_held_within_the_entry,
     test_unsigned_write_is_held_within_the_entry, test_odd_width_signed, test_odd_width_write, test_misaligned_32_bits, test_extended_counter, test_counter_without_extend_wraps, test_64_bit_entries)

@@ -1229,6 +1229,30 @@ class TestWindow(WindowBase):
         finally:
             w.test = None
 
+    def test_an_invert_changed_is_set_in_the_running_hal(self):
+        """Inverting a bit pin in the window inverts it in the HAL that runs at once
+        (workbench or LinuxCNC watched), and says that Save keeps it."""
+        w = self.window()
+        run = mock.Mock(running=True, watching=True)
+        run.set_inverts.return_value = ["io-1.in-1-invert"]
+        w.test = run
+        try:
+            w.session.saved = None          # changed since saved
+            w.changed()
+            wanted = run.set_inverts.call_args[0][0]
+            self.assertEqual(wanted, gui.halpins.invert_values(w.session.cfg))
+            self.assertTrue(wanted)
+            self.assertIn("io-1.in-1-invert now in the running HAL; Save keeps it",
+                          w.statusBar().currentMessage())
+            run.set_inverts.side_effect = gui.testmode.TestError("halcmd failed")
+            w.changed()
+            self.assertIn("Invert not changed", w.statusBar().currentMessage())
+        finally:
+            w.test = None
+        run.set_inverts.reset_mock()
+        w.changed()                 # nothing runs: nothing set
+        run.set_inverts.assert_not_called()
+
     def test_live_overview_of_the_slaves(self):
         w = self.window()
         s0, s1 = w.session.slave(0), w.session.slave(1)

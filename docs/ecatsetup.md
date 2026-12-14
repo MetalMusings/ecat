@@ -367,7 +367,10 @@ Choosing a slave shows:
   samples. The *Invert* column makes a bit pin the opposite of the bit (`yes`
   for a bit pin; for a bit field the names of the inverted bit pins, set
   in the dialog), for normally closed switches such as an E-stop: no
-  `not` is needed in HAL.
+  `not` is needed in HAL. While the workbench runs or LinuxCNC is watched, a
+  change of *Invert* is made in the running HAL at once (each bit pin has a
+  parameter `<pin>-invert` for it), so a switch can be tried without stopping
+  LinuxCNC; *Save* keeps it for the next start.
   The order is: the profile, then its choices (for a drive the mode and the
   modes it may switch to; for a modular device what its channels are used
   for), then the PDOs these need. The mode choices say it themselves: a mode

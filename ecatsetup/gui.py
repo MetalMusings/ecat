@@ -11527,6 +11527,24 @@ class MainWindow(QMainWindow):
         self.refresh(keep_page=True)
         if isinstance(self.current, int) and self.current != MASTER_ITEM:
             self.slave_page.show_problems()
+        self.sync_inverts()
+
+    def sync_inverts(self):
+        """A bit pin inverted or no longer inverted in the file is inverted the same way
+        in the HAL that runs (the workbench or LinuxCNC, watched): a switch is tried at
+        once, without a restart (the user, 2026-12-14). The file keeps it once saved."""
+        run, cfg = self.test, self.session.cfg
+        if run is None or not run.running or cfg is None:
+            return
+        try:
+            done = run.set_inverts(halpins.invert_values(cfg))
+        except (testmode.TestError, OSError) as e:
+            self.status("Invert not changed in the running HAL: %s" % e)
+            return
+        if done:
+            self.status("%s now in the running HAL%s" % (
+                ", ".join(done), "; Save keeps it for the next start" if self.session.dirty
+                else ""))
 
     def refresh(self, keep_page=False):
         s = self.session

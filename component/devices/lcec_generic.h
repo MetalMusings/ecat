@@ -33,7 +33,8 @@ typedef struct {
   rtapi_real floatOffset;
   uint8_t bitOffset;
   uint8_t bitLength;
-  uint8_t invert;  // bit pins: the pin is the opposite of the bit
+  uint8_t invert;  // bit pins: the pin is the opposite of the bit (the file's; the start value of invert_param)
+  hal_bool_t invert_param;  // bit pins: <pin>-invert, changed while LinuxCNC runs; NULL when the name is too long
   uint8_t extend;  // input counters: the pin counts on past the wrap, in 64 bits
   uint8_t raw;     // a bit pattern: masked to the entry's width when written, not held at its top
   uint8_t extend_have;     // extend_value is valid
@@ -46,6 +47,11 @@ typedef struct {
   unsigned int pdo_bp;
   unsigned int pdo_delta;  // a repeated entry (oversampling): bits after the entry's first occurrence
 } lcec_generic_pin_t;
+
+/// The longest <slave>.<pin>-invert parameter name made: LinuxCNC 2.9's
+/// HAL_NAME_LEN on both series, so that a configuration has the same
+/// parameters on both (ecatsetup/halpins.py: INVERT_NAME_MAX).
+#define ECAT_INVERT_NAME_MAX 47
 
 int lcec_generic_init(int comp_id, struct lcec_slave *slave);
 void lcec_generic_shift(struct lcec_slave *slave);

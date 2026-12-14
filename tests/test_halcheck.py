@@ -84,6 +84,28 @@ class TestPinList(unittest.TestCase):
         self.assertIn("x.opmode-cmd", halpins.pins(c))
         self.assertIn("x.at-speed", halpins.pins(c))
 
+    def test_bit_pins_have_an_invert_parameter(self):
+        """As lcec_generic.c: <slave>.<pin>-invert for each bit pin (a split's
+        too) whose name fits in 2.9's 47 characters; not a Parameters row."""
+        c = cfg()
+        p = halpins.pins(c)
+        self.assertEqual(p["io.out-1-invert"], ("bool", "rw"))
+        self.assertEqual(halpins.invert_params(c)["io.out-1"], "io.out-1-invert")
+        self.assertNotIn("io.out-1-invert", halpins.parameters(c))
+        self.assertFalse([n for n in p if n.startswith("x.") and n.endswith("-invert")])
+        self.assertFalse(halpins.invert_values(c)["io.out-1-invert"])
+        io = next(s for s in c["slaves"] if s["name"] == "io")
+        e = next(e for pdo in io["process-data"]["outputs"] for e in pdo["entries"]
+                 if e.get("pin") == "out-1")
+        e["invert"] = True
+        self.assertTrue(halpins.invert_values(c)["io.out-1-invert"])
+        self.assertEqual(halpins.INVERT_NAME_MAX, 47)
+        self.assertEqual(halpins.invert_param("s", "p" * 38), "s.%s-invert" % ("p" * 38))
+        self.assertIsNone(halpins.invert_param("s", "p" * 39))
+        with open(os.path.join(os.path.dirname(__file__), "..", "component", "devices",
+                               "lcec_generic.h")) as f:
+            self.assertIn("#define ECAT_INVERT_NAME_MAX %d" % halpins.INVERT_NAME_MAX, f.read())
+
     def test_unused_slave_has_no_pins(self):
         c = cfg()
         self.assertIn("io.out-1", halpins.pins(c))

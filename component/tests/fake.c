@@ -304,6 +304,18 @@ int lcec_pin_newf(hal_type_t type, hal_pdir_t dir, void **data_ptr_addr, const c
   return 0;
 }
 
+int lcec_param_newf(hal_type_t type, hal_pdir_t dir, void *data_addr, const char *fmt, ...) {
+  // a param is a reference too in 2.10, to storage that starts at zero
+  void *storage = zalloc(sizeof(double));
+  va_list ap;
+  (void)type, (void)dir;
+  *(void **)data_addr = storage;
+  va_start(ap, fmt);
+  add_name(storage, fmt, ap);
+  va_end(ap);
+  return 0;
+}
+
 int lcec_param_newf_list(void *base, const lcec_paramdesc_t *list, ...) {
   const lcec_paramdesc_t *p;
   va_list ap;

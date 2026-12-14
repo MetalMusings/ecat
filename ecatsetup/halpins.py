@@ -100,6 +100,18 @@ DEFAULTS = {
 }
 
 
+# The longest <slave>.<pin>-invert parameter the component makes: 2.9's HAL_NAME_LEN on both
+# series (component/devices/lcec_generic.h: ECAT_INVERT_NAME_MAX); a longer one is not made.
+INVERT_NAME_MAX = 47
+
+
+def invert_param(slave_name, pin):
+    """The parameter that inverts a bit pin while LinuxCNC runs ("<slave>.<pin>-invert",
+    as lcec_generic.c makes it), or None when its name is too long to be made."""
+    name = "%s.%s-invert" % (slave_name, pin)
+    return name if len(name) <= INVERT_NAME_MAX else None
+
+
 def _mapped(slave):
     out = set()
     for kind in ("outputs", "inputs"):
@@ -131,11 +143,17 @@ def pins(cfg, settings=True):
             way = "in" if kind == "outputs" else "out"
             for pdo in (s.get("process-data") or {}).get(kind) or []:
                 for e in pdo.get("entries") or []:
+                    bits = [e["pin"]] if "pin" in e and e.get("hal-type") in ("bool", "bit") else []
                     if "pin" in e:
                         out["%s.%s" % (name, e["pin"])] = (e.get("hal-type"), way)
                     for p in e.get("split") or []:
                         if p:
                             out["%s.%s" % (name, p)] = ("bool", way)
+                            bits.append(p)
+                    for p in bits:
+                        inv = invert_param(name, p)
+                        if inv:
+                            out[inv] = ("bool", "rw")
         if s.get("profile") == "cia402":
             c = s.get("cia402") or {}
             mode, modes = c.get("mode"), list(c.get("modes") or [])
@@ -260,9 +278,41 @@ def parameters(cfg):
     scaled = {"%s.pos-scale" % j.get("slave") for j in integrate.joints(cfg)}
     out = {}
     # not the settings' parameters: those are set by their hal-value (or the user's HAL files)
+    # nor a bit pin's invert: the file's invert (and the window, live) sets it
+    inverts = set(invert_params(cfg).values())
     for pin, (htype, d) in pins(cfg, settings=False).items():
-        if d == "rw" and not pin.startswith("ecat.") and pin not in scaled:
+        if d == "rw" and not pin.startswith("ecat.") and pin not in scaled and pin not in inverts:
             out[pin] = (htype, DEFAULTS.get(pin.rsplit(".", 1)[1]))
+    return out
+
+
+def invert_params(cfg):
+    """{bit pin: its invert parameter} of every bit pin that has one."""
+    return {pin: param for pin, (param, _) in _inverts(cfg).items()}
+
+
+def invert_values(cfg):
+    """{invert parameter: whether the file inverts its pin}."""
+    return dict(_inverts(cfg).values())
+
+
+def _inverts(cfg):
+    out = {}
+    for s in (cfg or {}).get("slaves") or []:
+        name = s.get("name")
+        if not name or s.get("unused") is True:
+            continue
+        for kind in ("outputs", "inputs"):
+            for pdo in (s.get("process-data") or {}).get(kind) or []:
+                for e in pdo.get("entries") or []:
+                    bits = [e["pin"]] if "pin" in e and e.get("hal-type") in ("bool", "bit") else []
+                    bits += [p for p in e.get("split") or [] if p]
+                    inv_ = e.get("invert")
+                    for p in bits:
+                        inv = invert_param(name, p)
+                        if inv:
+                            on = p in inv_ if isinstance(inv_, list) else inv_ is True and "split" not in e
+                            out["%s.%s" % (name, p)] = (inv, on)
     return out
 
 

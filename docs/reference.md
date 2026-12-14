@@ -261,7 +261,7 @@ entry has:
 | `raw` | `true` on an entry of up to 32 bits with `hal-type: uint`: the value is a bit pattern (digital outputs), and a value wider than the entry is cut to its width instead of held at the top, which would switch every bit on. |
 | `scale`, `offset` | For a `float` pin of an integer entry: pin = value × scale + offset. |
 | `split` | One `bool` pin per bit, from bit 0; `null` for a bit without a pin. Instead of `pin`; an input entry may have both, a `uint` or `sint` pin for the whole entry and its bit pins (a drive's digital inputs `0x60FD`: the word and `DI0`, `DI1` ...), since both only read it. An output has one or the other: both would write the same bits. |
-| `invert` | For a `bool` pin: `true` makes the pin the opposite of the bit (read and write), as for a normally closed switch, so that no `not` is needed in HAL. For a `split`: a list of the names of its pins to invert (also beside the entry's own pin, which is never inverted). |
+| `invert` | For a `bool` pin: `true` makes the pin the opposite of the bit (read and write), as for a normally closed switch, so that no `not` is needed in HAL. For a `split`: a list of the names of its pins to invert (also beside the entry's own pin, which is never inverted). The component gives each bit pin a parameter `<slave>.<pin>-invert` that starts as this says and can be changed while running (`setp`; EtherCAT Setup does it when *Invert* changes); one whose name would be longer than 47 characters is not made, and its pin keeps the file's value. |
 
 An entry with neither `pin` nor `split` is mapped but has no pin.
 

@@ -73,9 +73,13 @@ if a[:3] == ["-s", "show", "comp"]:
     print("    2  User  halcmd%d   %d ready" % (os.getpid(), os.getpid()))
     if pins:
         print("    4  RT    ecat   ready")
+elif a[:3] == ["-s", "show", "param"]:
+    for n in sorted(pins):
+        if pins[n][1] == "RW" and (len(a) < 4 or n.startswith(a[3])):
+            print("ecat %s RW %s %s" % (pins[n][0], pins[n][2], n))
 elif a[:3] == ["-s", "show", "pin"]:
     for n in sorted(pins):
-        if len(a) < 4 or n.startswith(a[3]):
+        if pins[n][1] != "RW" and (len(a) < 4 or n.startswith(a[3])):
             t, d, v = pins[n][:3]
             sig = pins[n][3:]       # the signal it is linked to, if any
             print("ecat %s %s %s %s%s" % (t, d, v, n, " <== " + sig[0] if sig else ""))
@@ -224,6 +228,24 @@ class TestTestMode(unittest.TestCase):
         with self.assertRaisesRegex(testmode.TestError, "has stopped"):
             run.pins("ecat.0.")
         self.assertFalse(run.running)
+
+    def test_inverts_set_where_they_differ(self):
+        """A bit pin inverted in the file is inverted in the running HAL at once,
+        also while LinuxCNC is watched; parameters it does not have are left."""
+        pins = dict(PINS)
+        pins["io.out-1-invert"] = ["bool", "RW", "FALSE"]
+        pins["io.in-1-invert"] = ["bool", "RW", "TRUE"]
+        with open(self.state, "w") as f:
+            json.dump(pins, f)
+        run = testmode.WatchRun(cfg(), 1000000)
+        run.start()
+        done = run.set_inverts({"io.out-1-invert": True, "io.in-1-invert": True,
+                                "io.gone-invert": True})
+        self.assertEqual(done, ["io.out-1-invert"])
+        with open(self.state + ".setp") as f:
+            self.assertEqual(f.read().splitlines(), ["io.out-1-invert TRUE"])
+        self.assertEqual(run.set_inverts({"io.out-1-invert": True}), [])     # nothing differs
+        self.assertEqual(run.set_inverts({"io.out-1-invert": False}), ["io.out-1-invert"])
 
     def test_watch_needs_linuxcnc_with_ecat(self):
         with self.assertRaisesRegex(testmode.TestError, "does not run"):
