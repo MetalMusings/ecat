@@ -291,8 +291,7 @@ class TestCheckSlave(unittest.TestCase):
         self.assertEqual(len(notes), 1)
         self.assertIn("the mode is written at every start (0x6060:00 = 8)", notes[0])
         self.assertEqual(len(warnings), 1)
-        self.assertIn("0x6061 Modes of operation display is not mapped: the mode is not read back, so a "
-                      "drive that is not in CSP is not noticed", warnings[0])
+        self.assertEqual("0x6061 not mapped: mode not read back, a wrong mode not detected", warnings[0])
 
     def test_generic_on_a_drive_that_would_do_for_cia402(self):
         s = fslave([(0x1600, 2, [(0x6040, 16), (0x607A, 32)])], TX, profile="generic")
@@ -359,7 +358,7 @@ class TestProposal(unittest.TestCase):
         self.assertEqual([s.level for s in p.status], ["info", "warn"])   # the mode as a setting, not seen
         # the assignment is kept; an own mapping with 0x6061 is recommended, for that reason
         self.assertEqual(p.recommendation["way"], "own mapping in the open PDOs")
-        self.assertIn("does not read the mode back (0x6061)", p.recommendation["why"])
+        self.assertEqual("mode not read back (0x6061 not mapped)", p.recommendation["why"])
         self.assertEqual(p.init_cmds, [{"at": "PS", "object": "0x6060:00", "from": "profile"}])
         self.assertEqual(config.check(config.from_proposals([p])), [])
 

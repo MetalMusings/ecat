@@ -190,8 +190,7 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
             if "0x607D" in settings[0] else ""), "settings"))
     outputs, inputs = _objects(slave, "outputs"), _objects(slave, "inputs")
     mode = (slave.get("cia402") or {}).get("mode", "csp")
-    unseen = ("; not read back (0x6061 not mapped): a drive that is not in %s is not noticed"
-              % mode.upper()) if (0x6061, 0) not in inputs else ""
+    unseen = "; not read back (0x6061 not mapped)" if (0x6061, 0) not in inputs else ""
     if (0x6060, 0) in outputs:
         out.append(Row("mode", MISSING if unseen else OK, "Mode",
                        "%s, set every cycle (0x6060 mapped)%s" % (mode.upper(), unseen), "operation"))

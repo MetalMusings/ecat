@@ -353,10 +353,8 @@ def cia402_status(mode, modes, axes, have, data=None, mode_settings=None, esi_mo
                                   "0x%04X:00 = %d, or map 0x%04X or 0x%04X" % (mo, MODE_NUMBERS[mode], mo, md),
                                   [(mo, "setting")]))
             if (md, 0) not in have:
-                out.append(Status("warn", ("%s is not mapped: the mode is not read back, so a drive "
-                                  "that is not in %s is not noticed; map it where the drive can"
-                                  % (object_name(md), mode.upper())) if a == 0 else
-                                  "0x%04X is not mapped: the mode is not read back" % md, [(md, "tx")]))
+                out.append(Status("warn", "0x%04X not mapped: mode not read back, a wrong mode not "
+                                  "detected" % md, [(md, "tx")]))
     if not out:
         out.append(Status("ok", "enough for CiA 402 in %s" % ", ".join(m.upper() for m in chosen)))
     return out
