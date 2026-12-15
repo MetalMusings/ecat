@@ -462,31 +462,28 @@ class Flow:
     def step(self):
         """(index into STEPS, the text saying what to do now)."""
         if self.inventory is None:
-            return 0, "Read what the computer is."
+            return 0, "Next: read the inventory."
         if len(self.baseline) < 2 and not self.pending:
-            return 1, ("Measure %s, the way the machine is used: the first run is the baseline, "
-                       "the second shows how much the numbers move by chance." %
-                       ("once more, the same way" if self.baseline else "twice"))
+            return 1, ("Next: one more run, same way and load: run-to-run spread." if self.baseline else
+                       "Next: two runs under the machine's normal load. Run 1: baseline; run 2: "
+                       "run-to-run spread.")
         if self.pending:
             ch = self.log.find(self.pending)
             if ch.run_after:
-                return 4, "Measured after \"%s\": %s. Keep it or undo it." % (ch.title, ch.verdict)
-            return 4, "Measure again the same way, to see what \"%s\" did." % ch.title
+                return 4, "After \"%s\": %s. Next: Keep or Undo." % (ch.title, ch.verdict)
+            return 4, "Next: measure again, same way and load: effect of \"%s\"." % ch.title
         found, ctx = self.findings()
         b = [x for x in (self.run(self.reference).budgets() if self.reference else [])]
         ample = bool(b) and all(x.share_left >= 0.5 for x in b)
         high = [f for f in found if f.gain == "high" and f.kind in ("runtime", "permanent")]
         tryable = [f for f in found if self.tryable(f)]
         if ample and not high:
-            return 5, ("%s left of the period, and nothing of high gain left to try: no more changes "
-                       "are needed (the rest is optional). Measure beside LinuxCNC while the machine "
-                       "is used to confirm." %
+            return 5, ("Done: %s of the period left, no high-gain finding open; the rest optional. "
+                       "Confirm with a run beside LinuxCNC in use." %
                        ", ".join("%.0f %% (%s)" % (100 * x.share_left, x.thread) for x in b))
         if not tryable:
-            return 5, ("Nothing is left that the check can change at run time; the findings below "
-                       "say what is left (kernel parameters, BIOS, advice) and why.")
-        return 2, ("Choose one change from the findings (most to gain first), try it, then measure "
-                   "again the same way.")
+            return 5, "Done: no run-time change left. Kernel parameters, BIOS, advice: in the findings."
+        return 2, "Next: one finding's change, largest gain first: Try, then measure again the same way."
 
 
 # --------------------------------------------------------------------------

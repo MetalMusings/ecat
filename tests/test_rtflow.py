@@ -157,7 +157,7 @@ class TestFlow(Base):
         d = self.tmp.name
         # baseline: two runs the same way give the noise (late 600 us of 1 ms: not ample)
         flow.add_run(*run_file(inv, 600, os.path.join(d, "b1.json")))
-        self.assertIn("once more", flow.step()[1])
+        self.assertIn("one more run", flow.step()[1])
         rows, word = flow.add_run(*run_file(inv, 610, os.path.join(d, "b2.json")))
         self.assertEqual(len(flow.baseline), 2)
         self.assertAlmostEqual(flow.noise["servo-thread"]["late_max_us"], 10.0)
@@ -175,7 +175,7 @@ class TestFlow(Base):
         rows, word = flow.add_run(*run_file(inv, 300, os.path.join(d, "a1.json")))
         self.assertEqual(word, "better")
         self.assertEqual(flow.log.find(ch.id).verdict, "better")
-        self.assertIn("Keep it or undo it", flow.step()[1])
+        self.assertIn("Next: Keep or Undo", flow.step()[1])
         flow.keep()
         self.assertEqual(flow.log.find(ch.id).state, "kept")
         self.assertEqual(flow.reference, os.path.join(d, "a1.json"))
@@ -233,7 +233,7 @@ class TestFlow(Base):
         flow.add_run(*run_file(inv, 8, os.path.join(d, "b1.json")))
         flow.add_run(*run_file(inv, 9, os.path.join(d, "b2.json")))
         self.assertEqual(flow.step()[0], 5)
-        self.assertIn("no more changes are needed", flow.step()[1])
+        self.assertIn("no high-gain finding open", flow.step()[1])
 
 
 

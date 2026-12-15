@@ -9877,9 +9877,9 @@ class FindingView(QFrame):
                 lab = label("<b>%s</b> %s" % (name, html.escape(" ".join(str(text).split()))), wrap=True)
                 lab.setTextFormat(Qt.RichText)
                 lay.addWidget(lab)
-        line("Seen:", f.evidence)
-        line("Why:", getattr(f, "cause", None))
-        line("What to do:", getattr(f, "action", None))
+        line("Evidence:", f.evidence)
+        line("Cause:", getattr(f, "cause", None))
+        line("Action:", getattr(f, "action", None))
         cmds = list(getattr(f, "commands", []) or [])
         kp = getattr(f, "kernel_param", None)
         if cmds or kp:
@@ -9895,7 +9895,7 @@ class FindingView(QFrame):
             lay.addWidget(code)
         line("Risk:", getattr(f, "risk", None))
         line("Cost:", getattr(f, "cost", None))
-        line("Check:", getattr(f, "check", None))
+        line("Verify:", getattr(f, "check", None))
         undo = getattr(f, "undo", None) or "; ".join(getattr(f, "undo_commands", []) or [])
         line("Undo:", undo)
         if rule is not None:
@@ -10472,9 +10472,9 @@ class TimingPage(QWidget):
             keep.clicked.connect(self.keep)
             head.addWidget(keep)
             vl.addLayout(head)
-            what = ("Done as root: %s. Now measure again (Measure, above), the same way, to see what it "
-                    "did; then keep it or undo it." % "; ".join(pending.commands) if pending.run_after is None
-                    else "Measured after it: %s. Keep it or undo it." % pending.verdict)
+            what = ("Done as root: %s. Next: measure again (Measure, above), same way and load; then "
+                    "Keep or Undo." % "; ".join(pending.commands) if pending.run_after is None
+                    else "Measured after it: %s. Next: Keep or Undo." % pending.verdict)
             vl.addWidget(label(what, wrap=True))
             v.undo_button, v.keep_button = undo, keep
             self.find_box.addWidget(v)

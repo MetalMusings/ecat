@@ -615,10 +615,10 @@ class Finding:
     def text(self):
         out = ["%s  [%s, gain %s]" % (self.title, self.kind, self.gain)]
         if self.evidence:
-            out.append("  Seen: " + self.evidence)
-        out.append("  Why: " + " ".join(self.cause.split()))
+            out.append("  Evidence: " + self.evidence)
+        out.append("  Cause: " + " ".join(self.cause.split()))
         if self.action:
-            out.append("  What to do: " + " ".join(self.action.split()))
+            out.append("  Action: " + " ".join(self.action.split()))
         for c in self.commands:
             out.append("    $ " + c)
         if self.kernel_param:
@@ -629,7 +629,7 @@ class Finding:
         if self.cost:
             out.append("  Cost: " + " ".join(self.cost.split()))
         if self.check:
-            out.append("  Check: " + " ".join(self.check.split()))
+            out.append("  Verify: " + " ".join(self.check.split()))
         if self.undo or self.undo_commands:
             out.append("  Undo: " + " ".join((self.undo or "").split()))
             for c in self.undo_commands:
@@ -667,7 +667,7 @@ class Unexplained:
                 "gain": self.gain, "keys": self.keys}
 
     def text(self):
-        return "%s  [advice]\n  Seen: %s\n  What to do: %s" % (self.title, self.evidence, self.what())
+        return "%s  [advice]\n  Evidence: %s\n  Action: %s" % (self.title, self.evidence, self.what())
 
 
 def merge_same(found):

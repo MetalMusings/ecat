@@ -4672,7 +4672,7 @@ shows which.
 5. **Verification**: measure again, the same way. *Latest run* says better, worse or
    no change against the run before, with the noise taken into account.
    Then *Keep change* or *Undo change*.
-6. Back to the findings, until the check says no more changes are needed (at
+6. Back to the findings, until the status line says *Done* (at
    least half the period left and nothing of high gain), or nothing is left
    that it can change at run time.
 7. **Manual changes.** A kept change lasts until the next restart: EtherCAT Setup changes nothing that lasts. *Manual changes (GRUB, sysctl, BIOS)...* (top of *Findings*) shows a list to save or copy, made from
