@@ -4609,7 +4609,7 @@ it up: per thread how much of the period is left and how late it started,
 better or worse than the run before, and how many findings there are, which
 can be tried at once and which has the most to gain; *Findings* and *Full result* lead to the rest.
 
-![The Real-time tab: the servo period test on top, after two baseline runs, in Improve mode](images/gui-timing.png)
+![The Real-time tab: the servo period test on top, after two baseline runs, with Measure and change on](images/gui-timing.png)
 
 **What it needs.** A PREEMPT_RT kernel and LinuxCNC (2.9 or 2.10); ecat's
 EtherCAT component is not needed. The package recommends two programs that
