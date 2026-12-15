@@ -5083,6 +5083,12 @@ How it is built, so that nothing is checked twice:
   the same (was 100 ms polls, twice), and `integrate.ini_texts` writes
   `COMM_TIMEOUT` at least `MIN_COMM_TIMEOUT` (3 s). The window's own halcmd calls
   were not the cause (traced: idle during the start).
+  Of ecat's 0.70 s `loadrt` (halrun, measured per call): 0.30 s the master's start
+  and bus scan, 0.34 s the settings' blocking `ecrt_master_sdo_download()` calls
+  (21 on QtPlasma's bus, 16.2 ms each: the userspace master's idle thread paused
+  its 4 ms send interval between the four steps of each transfer). Fixed in the
+  master (ethercat-uspace branch `idle-mailbox-pace`, 1d86a0b6, not yet released or
+  tried on the bus): 0.94 ms a download against its simulated bus.
 - Not checked by the component: the plan refuses an INI name other than
   the INI file's own. The component never reads the wiring: it is HAL's.
 
