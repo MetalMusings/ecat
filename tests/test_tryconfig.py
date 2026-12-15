@@ -442,6 +442,27 @@ class TestStart(Dir):
 
 
 @unittest.skipIf(gui is None, "PyQt5 is not installed")
+class TestWatchWhen(unittest.TestCase):
+    """The window watches only once ecat.read-all has run: while LinuxCNC still
+    reads its HAL files, halcmd calls from the window delay the threads' start."""
+
+    def loaded(self, getp, running=True):
+        from ecatsetup import lcncstart
+        with mock.patch.object(lcncstart.testmode, "hal_running", return_value=running), \
+                mock.patch.object(lcncstart.testmode, "halcmd", return_value=getp) as h:
+            return lcncstart.ecat_loaded(), h
+
+    def test_not_before_the_thread_runs(self):
+        self.assertFalse(self.loaded("0\n")[0])          # loaded, the thread not started
+        self.assertFalse(self.loaded("")[0])             # not loaded: no such pin
+        self.assertFalse(self.loaded("2.9e-05\n", running=False)[0])
+
+    def test_once_read_all_has_run(self):
+        ok, h = self.loaded("2.9872e-05\n")
+        self.assertTrue(ok)
+        self.assertEqual(h.call_args[0], ("-s", "getp", "ecat.read-all.tmax"))
+
+
 class TestWindowBackAndForth(Dir):
     @classmethod
     def setUpClass(cls):

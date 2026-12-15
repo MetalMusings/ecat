@@ -1,7 +1,7 @@
 """Starting LinuxCNC from the window with the machine's INI file (a
 configuration to try the bus in, or the machine's own): the window hands the bus over (the workbench stopped
 first), starts `linuxcnc <ini>` with LinuxCNC's environment, and watches it
-read only once ecat is loaded. LinuxCNC is stopped the usual way, by closing
+read only once ecat runs in the servo thread. LinuxCNC is stopped the usual way, by closing
 its GUI; the window notices and the workbench can start again. No Qt here.
 
 Nothing moves by starting it: the drives are enabled only when the machine
@@ -181,11 +181,19 @@ def texts(lines, first_index=0):
 
 
 def ecat_loaded():
-    """Whether a running HAL has the ecat component (LinuxCNC far enough to watch)."""
+    """Whether LinuxCNC is far enough to watch: ecat.read-all has run in the
+    servo thread. ecat is loaded first of all, and the rest of the HAL files are
+    read after it; halcmd calls from the window meanwhile delay HAL's start, and
+    task's first command to motion then times out ("USRMOT: ERROR: command 33
+    timeout", [EMCMOT]COMM_TIMEOUT). The threads run only after the last file."""
     if not testmode.hal_running():
         return False
     try:
-        out = testmode.halcmd("-s", "show", "pin", "ecat.0.all-op", check=False)
+        # a pin in 2.10, a parameter in 2.9: getp reads both; 0 until the function ran
+        out = testmode.halcmd("-s", "getp", "ecat.read-all.tmax", check=False)
     except OSError:
         return False
-    return "ecat.0.all-op" in out
+    try:
+        return float(out.split()[0]) > 0
+    except (IndexError, ValueError):
+        return False

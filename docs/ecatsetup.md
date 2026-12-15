@@ -2316,8 +2316,9 @@ workbench, then the machine in LinuxCNC, then the workbench again.
   starts `linuxcnc` with the INI file. It is there for any machine, not
   only a configuration to try; it is blue once everything is written. The workbench is
   stopped first, when it runs, after you confirm (the drives' own limits are
-  written back). When ecat is loaded, the window watches LinuxCNC
-  ([Watching LinuxCNC](#watching-linuxcnc)). Nothing moves by starting it: the drives are enabled only when
+  written back). Once ecat runs in the servo thread, the window watches LinuxCNC
+  ([Watching LinuxCNC](#watching-linuxcnc)); not earlier, while LinuxCNC still reads its
+  HAL files, which would delay its start. Nothing moves by starting it: the drives are enabled only when
   the machine is switched on in AXIS. Changes that are not written yet
   must be written first (*Write*).
 - **What LinuxCNC says** is caught. Started without a terminal, its start
