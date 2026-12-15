@@ -422,6 +422,14 @@ static void lcec_start_check_report(int level, const char *text, void *arg) {
 /// the master configures what it can, as before.
 #define LCEC_START_CHECK_LINK_MS 10000
 #define LCEC_START_CHECK_SCAN_MS 5000
+/// Polled every 10 ms, the scan taken as done once it has been for 50 ms (was
+/// 100 ms polls, the same twice: up to 0.2 s more). LinuxCNC's task sends its
+/// first command to motion before the HAL files are read and waits only
+/// [EMCMOT]COMM_TIMEOUT (1 s by default) for the servo thread, which runs once
+/// all are: the load's time counts ("USRMOT: ERROR: command 33 timeout",
+/// 2026-12-15, QtPlasma).
+#define LCEC_START_CHECK_POLL_MS 10
+#define LCEC_START_CHECK_SETTLE_MS 50
 /// configure-pdos: false: the file's PDOs against the slave's own mapping, as the master read
 /// it at its scan (ecrt_master_get_sync_manager / _pdo / _pdo_entry). Returns the errors.
 #define LCEC_OWN_PDOS_MAX 64
@@ -530,7 +538,9 @@ static int lcec_start_check(lcec_master_t *master) {
     }
     if (info.link_up && link_at < 0) link_at = waited;
     if (info.link_up && !info.scan_busy && info.slave_count >= (unsigned)need) {
-      if (++settled >= 2) break;  // the same twice: the scan is done
+      // the same for LCEC_START_CHECK_SETTLE_MS: the scan is done (not the moment
+      // before the master's rescan begins, when the slaves already answer)
+      if ((settled += LCEC_START_CHECK_POLL_MS) > LCEC_START_CHECK_SETTLE_MS) break;
     } else {
       settled = 0;
     }
@@ -541,8 +551,8 @@ static int lcec_start_check(lcec_master_t *master) {
       return stop ? -1 : 0;
     }
     if (link_at >= 0 && waited - link_at >= LCEC_START_CHECK_SCAN_MS && !info.scan_busy) break;
-    usleep(100000);
-    waited += 100;
+    usleep(LCEC_START_CHECK_POLL_MS * 1000);
+    waited += LCEC_START_CHECK_POLL_MS;
   }
   n_found = info.slave_count < LCEC_START_CHECK_MAX ? (int)info.slave_count : LCEC_START_CHECK_MAX;
   for (i = 0; i < n_found; i++) {
