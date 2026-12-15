@@ -3209,7 +3209,9 @@ Without `0x6061` the profile cannot see the drive's mode: a drive that did not
 take the start value, or is in another mode for another reason, is not
 noticed. EtherCAT Setup therefore recommends a way that maps `0x6061` where the
 drive has one (an own mapping, or a ready set that holds it; *Use* applies
-it), and the bring-up's *Mode* row has a ! where it is not mapped.
+it), and the bring-up's *Mode* row has a ! where it is not mapped. With one
+mode the profile does not need `0x6061`, so a vendor's predefined set without
+it is kept, with the warning only.
 
 Other entries of the drive, such as torque or digital inputs, get ordinary
 pins.

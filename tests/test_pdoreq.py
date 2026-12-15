@@ -832,6 +832,19 @@ class TestModeSeen(unittest.TestCase):
         self.assertEqual(plan.way.kind, pdoreq.READY)
         self.assertIn((0x6061, 0), pdoreq._have(plan.pdos))
 
+    def test_a_vendor_set_without_it_is_kept(self):
+        # Beckhoff EJ7211's case: the default assignment lacks the CSP target, the
+        # vendor's CSP set has what the mode needs but not 0x6061, and another fixed
+        # combination would have it; the profile does not need 0x6061 with one mode
+        lacks = [pdo("RxPdo", 0x1600, [(0x6040, 16)], fixed=True, sm=2),
+                 pdo("TxPdo", 0x1A00, [(0x6041, 16), (0x6064, 32)], fixed=True, sm=3)]
+        dev = make(MAPPABLE, lacks + [pdo("RxPdo", 0x1601, [(0x607A, 32)], fixed=True),
+                                      pdo("TxPdo", 0x1A01, [(0x6061, 8)], fixed=True)], pdo_config=False)
+        dev.pdo_sets.append(esi.EsiPdoSet("CSP", False, {2: [0x1600, 0x1601], 3: [0x1A00]}))
+        plan = pdoreq.fit_cia402(dev, self.chosen(dev), "csp")
+        self.assertEqual(plan.way.set_name, "CSP")
+        self.assertEqual(sorted(p.index for p in plan.pdos), [0x1600, 0x1601, 0x1A00])
+
     def test_a_way_chosen_by_hand_is_taken_as_it_is(self):
         dev = make(MAPPABLE, self.ENOUGH)
         plan = pdoreq.fit_cia402(dev, self.chosen(dev), "csp", choose=pdoreq.DEFAULT_WAY)

@@ -373,12 +373,15 @@ def fit_cia402(esi_dev, chosen, mode, modes=(), axes=1, supported=None, data=Non
     open PDO of each direction that lacks something, else `chosen` as it is.
     `choose`: the title of the way to take instead of the best one.
 
-    With one mode, 0x6061 (the mode the drive shows) is needed too where the drive
+    With one mode, 0x6061 (the mode the drive shows) is wanted too where the drive
     can map it: without it the profile cannot see a drive that is not in the mode.
-    Where no way has it, the PDOs are those without it."""
+    The profile does not need it with one mode, so a vendor's predefined set without
+    it is kept (only the warning), and where no way has it, the PDOs are those
+    without it."""
     data = data or load("cia402")
     chosen_modes = [mode] + [m for m in modes if m != mode]
-    if len(chosen_modes) == 1 and choose is None:
+    plain = _fit(esi_dev, chosen, cia402(mode, modes, axes, data), chosen_modes, axes, supported, data, choose)
+    if len(chosen_modes) == 1 and choose is None and not (plain.way and plain.way.set_name):
         shift = data["axis-offset"]
         see = {(0x6061 + a * shift, 0) for a in range(axes)} - _have(chosen)
         if see:
@@ -389,7 +392,7 @@ def fit_cia402(esi_dev, chosen, mode, modes=(), axes=1, supported=None, data=Non
             plan = _fit(esi_dev, chosen, req, chosen_modes, axes, supported, data, None)
             if see <= _have(plan.pdos):
                 return plan
-    return _fit(esi_dev, chosen, cia402(mode, modes, axes, data), chosen_modes, axes, supported, data, choose)
+    return plain
 
 
 def _fit(esi_dev, chosen, req, chosen_modes, axes, supported, data, choose):

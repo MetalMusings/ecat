@@ -695,6 +695,10 @@ described.
   chosen, as before), and the bring-up's Mode row and the process data card warn.
   Of 238 CSP drives in the ESI files here only the StepperOnline A6 changes (its
   default assignment has neither 0x6060 nor 0x6061); 94 have no way with 0x6061.
+  A vendor's predefined set is kept even without 0x6061 (the user, same day: the
+  profile does not need it with one mode; the vendor's set is the one tried in the
+  mode): only the warning. Over 1242 CSP drives in the larger ESI collection, 242
+  get a recommendation (from the default assignment), 24 Beckhoff CSP sets stay.
 - **`drv-controlword` and `drv-opmode`** (2026-12-14, the user): the cia402 profile's
   copies of 0x6040 and 0x6060 were `controlword` and `opmode`, names that read like
   pins to drive the drive with (a forum user tried `setp` on it). The `drv-` prefix
