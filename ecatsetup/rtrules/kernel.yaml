@@ -2,7 +2,7 @@
 # the Improve mode's step 5 writes them into /etc/default/grub (kernel-param).
 
 - id: not-preempt-rt
-  title: The kernel is not a PREEMPT_RT kernel
+  title: "No PREEMPT_RT kernel"
   when: "rt is not None and not rt"
   evidence: "kernel {cmdline}"
   gain: high
@@ -33,7 +33,7 @@
     absent: {rt: true}
 
 - id: virtual-machine
-  title: LinuxCNC runs in a virtual machine
+  title: "Virtual machine"
   when: "vm"
   gain: high
   cause: >
@@ -51,7 +51,7 @@
     absent: {vm: false}
 
 - id: no-isolated-cpu
-  title: No CPU is kept for LinuxCNC (isolcpus)
+  title: "No isolated CPU (isolcpus)"
   when: "rt and not isolated and ncpus > 1"
   evidence: "/sys/devices/system/cpu/isolated is empty; {ncpus} CPUs"
   gain: high
@@ -85,7 +85,7 @@
     absent: {isolated: [3], ncpus: 4}
 
 - id: isolated-cpu-unused
-  title: "CPU {spare_isolated_text} is isolated but runs no real-time thread"
+  title: "CPU {spare_isolated_text} isolated, no real-time thread"
   when: "rt_isolated and spare_isolated and not rt_cpus_guessed"
   evidence: "isolated: {isolated}; real-time threads on CPU {rt_cpus_text}; sharing its core: {rt_siblings_text}"
   gain: low
@@ -132,7 +132,7 @@
       rt_cpus_guessed: false
 
 - id: isolcpus-without-managed-irq
-  title: Managed interrupts may still land on the isolated CPU
+  title: "Managed IRQs allowed on the isolated CPU (no managed_irq)"
   each: irqs
   when: "rt_isolated and 'managed_irq' not in isolcpus_flags and item.on_rt and item.managed and item.rate_rt >= 1 and not item.io_nic"
   evidence: "IRQ {item.irq} ({item.name}) {item.rate_rt:.0f}/s on CPU {rt_cpus_text}; isolcpus flags: {isolcpus_flags}"
@@ -168,7 +168,7 @@
       irqs: [{irq: "134", name: "eno1-TxRx-0", on_rt: true, managed: true, rate_rt: 240, io_nic: false, nic: eno1}]
 
 - id: no-irqaffinity
-  title: Interrupts may be started on the isolated CPU (no irqaffinity)
+  title: "IRQs may start on the isolated CPU (no irqaffinity)"
   when: "rt_isolated and not irqaffinity and not cmd.irqaffinity"
   evidence: "the kernel command line has no irqaffinity="
   gain: medium
@@ -194,7 +194,7 @@
     absent: {irqaffinity: [0, 1, 2]}
 
 - id: irqbalance-running
-  title: irqbalance moves interrupts, possibly onto the real-time CPU
+  title: "irqbalance may move IRQs onto the real-time CPU"
   when: "irqbalance and rt_isolated"
   evidence: "irqbalance runs"
   gain: medium
@@ -227,7 +227,7 @@
     absent: {irqbalance: false}
 
 - id: nohz-full-missing
-  title: The scheduler tick runs on the real-time CPU (no nohz_full)
+  title: "Scheduler tick on the real-time CPU (no nohz_full)"
   when: "rt_isolated and not (set(rt_cpus) & set(nohz_full)) and measured and loc_rate > 100"
   evidence: "local timer interrupts {loc_rate:.0f}/s on CPU {rt_cpus_text}"
   keys: ["irq:LOC", "softirq:TIMER", "softirq:SCHED"]
@@ -254,7 +254,7 @@
     absent: {nohz_full: [3], loc_rate: 1000}
 
 - id: rcu-nocbs-missing
-  title: RCU callbacks run on the real-time CPU (no rcu_nocbs)
+  title: "RCU callbacks on the real-time CPU (no rcu_nocbs)"
   when: "rt_isolated and not (set(rt_cpus) & (set(rcu_nocbs) | set(nohz_full))) and (not measured or rcu_rate > 1)"
   evidence: "rcu_nocbs does not hold CPU {rt_cpus_text}"
   keys: ["softirq:RCU"]
@@ -285,7 +285,7 @@
     absent: {rcu_nocbs: [], nohz_full: [3], measured: true, rcu_rate: 50}
 
 - id: vm-stat-interval
-  title: Memory statistics are gathered every second on every CPU
+  title: "vm.stat_interval 1 s on every CPU"
   when: "rt_isolated and stat_interval == 1 and measured and late_max_us > 20"
   evidence: "vm.stat_interval = 1"
   gain: low
@@ -312,7 +312,7 @@
     absent: {stat_interval: 10, late_max_us: 40}
 
 - id: timer-migration
-  title: Timers may be moved onto the real-time CPU
+  title: "Timer migration on"
   when: "rt_isolated and timer_migration == 1 and measured and late_max_us > 20"
   evidence: "kernel.timer_migration = 1"
   gain: low
@@ -339,7 +339,7 @@
     absent: {timer_migration: 0, late_max_us: 40}
 
 - id: transparent-hugepages
-  title: Transparent huge pages are always on
+  title: "Transparent huge pages: always"
   when: "thp == 'always' and measured and late_max_us > 20"
   evidence: "transparent_hugepage/enabled = always"
   gain: low
@@ -366,7 +366,7 @@
     absent: {thp: madvise, late_max_us: 40}
 
 - id: ipi-with-spikes
-  title: "Late cycles came with {item.label}: another CPU interrupts the real-time CPU"
+  title: "Late cycles together with {item.label} (IRQs from another CPU)"
   each: suspect_items
   when: "re(item.key, '^irq:(RES|CAL|TLB|IWI)$')"
   keys: ["{item.key}"]

@@ -1,7 +1,7 @@
 # The network card of the I/O (EtherCAT, Mesa Ethernet).
 
 - id: ethercat-nic-irq-cpu
-  title: "EtherCAT's network card interrupts are not handled on the real-time CPU"
+  title: "EtherCAT network card IRQs not on the real-time CPU"
   each: irqs
   when: "ethercat and item.io_nic and not item.on_rt and rt_isolated and (item.nic_unthreaded or period_us is None or period_us <= 500 or (measured and late_max_us > 20))"
   evidence: "IRQ {item.irq} ({item.name}) on CPU {item.affinity_text}; servo thread on CPU {rt_cpus_text}"
@@ -40,7 +40,7 @@
       irqs: [{irq: "133", name: "enp2s0", on_rt: true, io_nic: true, affinity_text: "3", rate_rt: 500}]
 
 - id: ethercat-nic-softirq
-  title: "{item.name}'s received frames are handled at normal priority ({item.driver})"
+  title: "{item.name}: receive handling at normal priority ({item.driver})"
   each: nics
   when: "ethercat and rt and item.io and item.irq_threaded == False and not item.napi_threaded and not rt_isolated"
   evidence: >
@@ -110,7 +110,7 @@
       nics: [{name: eno1, io: true, driver: igc, irq_threaded: true, napi_threaded: false, irqs_text: "133"}]
 
 - id: mesa-nic-irq-cpu
-  title: "The Mesa board's network card interrupt (IRQ {item.irq}) is not handled on the real-time CPU"
+  title: "Mesa network card IRQ {item.irq} not on the real-time CPU"
   each: irqs
   when: "mesa_eth and item.io_nic and not item.on_rt and not item.managed and rt_isolated and (not measured or late_max_us > 20 or item.suspect)"
   evidence: "IRQ {item.irq} ({item.name}) on CPU {item.affinity_text}; servo thread on CPU {rt_cpus_text}"
@@ -163,7 +163,7 @@
       irqs: [{irq: "125", name: "enp3s0", on_rt: true, managed: false, io_nic: true, nic: enp3s0, affinity_text: "3", rate_rt: 1000, suspect: false}]
 
 - id: mesa-nic-coalescing
-  title: "{item.name} waits before it reports a received packet (rx-usecs {item.rx_usecs})"
+  title: "{item.name}: interrupt coalescing (rx-usecs {item.rx_usecs})"
   each: nics
   when: "mesa_eth and item.io and item.rx_usecs is not None and item.rx_usecs > 0"
   evidence: "ethtool -c {item.name}: rx-usecs {item.rx_usecs}"
@@ -204,7 +204,7 @@
       nics: [{name: eno1, io: true, rx_usecs: 0}]
 
 - id: ethtool-missing
-  title: "The I/O's network card settings could not be read (ethtool is not installed)"
+  title: "I/O network card settings not read (no ethtool)"
   when: "io_nics and not ethtool"
   evidence: "ethtool not found; I/O card {io_nics_text}"
   gain: low
@@ -228,7 +228,7 @@
     absent: {io_nics: [enp3s0], ethtool: true}
 
 - id: io-nic-eee
-  title: "{item.name} saves power between packets (Energy Efficient Ethernet)"
+  title: "{item.name}: Energy Efficient Ethernet on"
   each: nics
   when: "item.io and item.eee_on"
   evidence: "ethtool --show-eee {item.name}: enabled"
@@ -263,7 +263,7 @@
       nics: [{name: eno1, io: true, eee_on: false}]
 
 - id: io-nic-carries-lan
-  title: "{item.name} carries both the I/O and the network (the default route)"
+  title: "{item.name}: I/O and network on one card (default route)"
   each: nics
   when: "item.io and item.default_route"
   evidence: "the default route goes through {item.name}"
@@ -285,7 +285,7 @@
       nics: [{name: eno1, io: true, default_route: false}]
 
 - id: io-nic-networkmanager
-  title: "NetworkManager may manage {item.name}, the I/O's card"
+  title: "{item.name} possibly managed by NetworkManager"
   each: nics
   when: "networkmanager and item.io and mesa_eth"
   evidence: "NetworkManager runs; {item.name} is the I/O's card"
@@ -323,7 +323,7 @@
       nics: [{name: eno1, io: true}]
 
 - id: mesa-realtek
-  title: "{item.name} uses the Realtek driver r8169 for Mesa Ethernet"
+  title: "{item.name}: Realtek r8169 driver for Mesa Ethernet"
   each: nics
   when: "mesa_eth and item.io and item.driver == 'r8169'"
   evidence: "driver r8169"
@@ -346,7 +346,7 @@
       nics: [{name: enp1s0, io: true, driver: igb}]
 
 - id: ethercat-frames-late-computer
-  title: "{rtt_late} EtherCAT frames came back later than a cycle: the computer held them"
+  title: "{rtt_late} EtherCAT frames later than a cycle (held in the computer)"
   when: "ethercat and rtt and rtt_period_us and rtt_late > 0 and (not rtt_wire or rtt_wire_max_us < rtt_period_us / 2)"
   evidence: >
     frames' round trip: {rtt_late} of {rtt_frames} later than the {rtt_period_us} µs cycle,
@@ -403,7 +403,7 @@
       rtt_wire_text: ""
 
 - id: ethercat-bus-long
-  title: "The EtherCAT bus itself takes {rtt_wire_median_us} µs of the {rtt_period_us} µs cycle"
+  title: "EtherCAT bus time: {rtt_wire_median_us} µs of the {rtt_period_us} µs cycle"
   when: "ethercat and rtt and rtt_wire and rtt_period_us and rtt_wire_median_us > rtt_period_us * 0.4"
   evidence: >
     frames' round trip on the wire (the card's own clock): median {rtt_wire_median_us} µs,
@@ -448,7 +448,7 @@
       rtt_wire_max_us: 8
 
 - id: io-link-lost
-  title: "The I/O's network card lost its link during the run ({io_link_lost_text})"
+  title: "I/O network card link lost during the run ({io_link_lost_text})"
   when: "measured and io_link_lost"
   evidence: "the kernel's count of link losses (carrier_down_count) grew during the run: {io_link_lost_text}"
   keys: ["link:io"]

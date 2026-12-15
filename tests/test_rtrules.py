@@ -437,7 +437,7 @@ class TestEndToEnd(unittest.TestCase):
                     self.assertNotIn("isolated-cpu-unused", found)
                 else:
                     self.assertEqual(found["isolated-cpu-unused"].kernel_param, want)
-                    self.assertIn("CPU 2 is isolated", found["isolated-cpu-unused"].title)
+                    self.assertIn("CPU 2 isolated", found["isolated-cpu-unused"].title)
         # before a run the threads' CPU is only a guess: nothing said yet
         inv = rtcheck.inventory(fake_tree(os.path.join(self.root, "guess"), isolated="1-3", smt=True))
         inv.data.pop("rt_cpu", None)            # no HAL running, no run

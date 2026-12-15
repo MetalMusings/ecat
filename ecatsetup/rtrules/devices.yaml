@@ -1,7 +1,7 @@
 # Devices whose interrupts or power saving delay the real-time CPU.
 
 - id: irq-on-rt-cpu
-  title: "IRQ {item.irq} ({item.name}) is handled on the real-time CPU"
+  title: "IRQ {item.irq} ({item.name}) on the real-time CPU"
   each: irqs
   fallback: true
   when: "item.on_rt and item.rate_rt >= 1 and not item.managed and not item.io_nic"
@@ -39,7 +39,7 @@
       irqs: [{irq: "40", name: "xyz", on_rt: false, managed: false, rate_rt: 40, affinity_text: "0-2", io_nic: false}]
 
 - id: usb-irq-on-rt-cpu
-  title: "The USB controller's interrupt (IRQ {item.irq}) is handled on the real-time CPU"
+  title: "USB controller IRQ {item.irq} on the real-time CPU"
   each: irqs
   when: "item.on_rt and re(item.name, 'xhci|ehci|ohci|uhci') and item.rate_rt >= 1 and not item.managed"
   evidence: "{item.name}: {item.rate_rt:.0f} per second on CPU {rt_cpus_text}"
@@ -75,7 +75,7 @@
       irqs: [{irq: "125", name: "xhci_hcd", on_rt: false, managed: false, rate_rt: 120, affinity_text: "0-2"}]
 
 - id: wireless-irq-on-rt-cpu
-  title: "A wireless card's interrupt (IRQ {item.irq}, {item.name}) is handled on the real-time CPU"
+  title: "Wireless card IRQ {item.irq} ({item.name}) on the real-time CPU"
   each: irqs
   when: "item.on_rt and re(item.name, 'iwlwifi|ath[0-9]|ath1|rtw|mt7|brcm|btusb|wlan|wlp|wlx') and item.rate_rt >= 1 and not item.managed"
   evidence: "{item.name}: {item.rate_rt:.0f} per second on CPU {rt_cpus_text}"
@@ -111,7 +111,7 @@
       irqs: [{irq: "150", name: "iwlwifi", on_rt: true, managed: false, rate_rt: 0, affinity_text: "3"}]
 
 - id: acpi-gpe-storm
-  title: "ACPI GPE {top_gpe.name} fires {top_gpe.rate:.0f} times a second"
+  title: "ACPI GPE {top_gpe.name}: {top_gpe.rate:.0f} per second"
   when: "top_gpe and top_gpe.rate >= 5 and (gpe_suspect or not measured or late_max_us > 50)"
   evidence: "{top_gpe.name}: {top_gpe.count} since boot, {top_gpe.rate:.1f} per second"
   keys: ["gpe:", "irq:9"]
@@ -149,7 +149,7 @@
       top_gpe: {name: gpe6D, number: "6D", count: 36, rate: 0.0}
 
 - id: i915-display-power
-  title: The Intel graphics' display power states may stop the CPU
+  title: "Intel graphics display power states (DC states)"
   when: "'i915' in graphics and cmd['i915.enable_dc'] != '0' and (not measured or late_max_us > 50)"
   evidence: "graphics driver i915, i915.enable_dc not set to 0"
   keys: ["irq:i915"]
@@ -179,7 +179,7 @@
     absent: {graphics: [i915], cmd: {i915.enable_dc: "0"}, measured: true, late_max_us: 200}
 
 - id: sound-power-save
-  title: The sound card saves power (snd_hda_intel power_save = {snd_power_save} s)
+  title: "Sound card power saving (power_save = {snd_power_save} s)"
   when: "snd_power_save is not None and snd_power_save > 0 and measured and late_max_us > 20"
   evidence: "/sys/module/snd_hda_intel/parameters/power_save = {snd_power_save}"
   gain: low
@@ -206,7 +206,7 @@
     absent: {snd_power_save: 0, measured: true, late_max_us: 40}
 
 - id: nvme-apst
-  title: The NVMe disk saves power on its own (APST)
+  title: "NVMe power saving (APST)"
   when: "nvme and nvme.apst != 0 and measured and late_max_us > 50"
   evidence: "NVMe {nvme.disks}, default_ps_max_latency_us = {nvme.apst}"
   gain: low
@@ -232,7 +232,7 @@
     absent: {nvme: null, measured: true, late_max_us: 80}
 
 - id: pcie-aspm
-  title: PCIe links save power (ASPM policy {aspm_policy})
+  title: "PCIe ASPM on (policy {aspm_policy})"
   when: "aspm_policy in ['default', 'powersave', 'powersupersave'] and cmd['pcie_aspm'] != 'off' and (io_nics or (measured and late_max_us > 50))"
   evidence: "/sys/module/pcie_aspm/parameters/policy = {aspm_policy}"
   gain: low

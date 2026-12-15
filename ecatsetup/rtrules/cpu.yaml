@@ -1,7 +1,7 @@
 # The processor: SMT, idle states, frequency, heat, power, SMIs.
 
 - id: smt-sibling
-  title: The real-time CPU shares its core with another (SMT, hyperthreading)
+  title: "SMT sibling of the real-time CPU not isolated"
   when: "rt_siblings and not (set(rt_siblings) <= set(isolated))"
   evidence: "CPU {rt_cpus_text} shares a core with CPU {rt_siblings_text}, which is not isolated"
   gain: medium
@@ -33,7 +33,7 @@
     absent: {rt_siblings: []}
 
 - id: deep-idle-states
-  title: The real-time CPU may sleep in deep idle states
+  title: "Deep C-states on the real-time CPU"
   when: "deep_states and (idle_suspect or (measured and late_max_us > 10 + deepest_idle_us / 2) or not measured)"
   evidence: "enabled on CPU {rt_cpus_text}: {deep_states_text}"
   keys: ["idle:"]
@@ -73,7 +73,7 @@
       late_max_us: 120
 
 - id: governor-not-performance
-  title: The real-time CPU's frequency follows the load (governor {governor_rt})
+  title: "Frequency scaling on the real-time CPU (governor {governor_rt})"
   when: "governor_rt is not None and governor_rt != 'performance'"
   evidence: "scaling_governor of CPU {rt_cpus_text} is {governor_rt}"
   keys: ["freq:"]
@@ -103,7 +103,7 @@
     absent: {governor_rt: performance}
 
 - id: turbo-on
-  title: Turbo (boost) is on
+  title: "Turbo boost on"
   when: "turbo and (freq_suspect or (measured and late_max_us > 30) or not measured)"
   evidence: "turbo/boost is on"
   keys: ["freq:"]
@@ -130,7 +130,7 @@
     absent: {turbo: false, measured: true, late_max_us: 50}
 
 - id: thermal-throttling
-  title: The processor throttled itself because of heat during the run
+  title: "Thermal throttling during the run"
   when: "throttle_run > 0"
   evidence: "{throttle_run} throttle event(s) on the real-time CPU during the run"
   keys: ["throttle:"]
@@ -151,7 +151,7 @@
     absent: {throttle_run: 0}
 
 - id: on-battery
-  title: The computer runs on battery
+  title: "Battery power"
   when: "battery"
   gain: medium
   cause: On battery, laptops lower clocks and use deeper power saving.
@@ -167,7 +167,7 @@
     absent: {battery: false}
 
 - id: smi-seen
-  title: System management interrupts (SMIs) came during the run
+  title: "SMIs during the run"
   when: "smi_measured and smi_count > 0 and (smi_suspect or late_max_us > 30)"
   evidence: "{smi_count} SMI(s) during the run"
   keys: ["smi"]
@@ -193,7 +193,7 @@
     absent: {smi_measured: true, smi_count: 0, late_max_us: 80}
 
 - id: smi-not-measured
-  title: SMIs were not counted (the run was not made as root)
+  title: "SMIs not counted (run without root)"
   when: "measured and not smi_measured and cpu_vendor == 'intel' and spikes > 0 and late_max_us > 30"
   evidence: "{spikes} spike(s) over the threshold; the SMI count needs root"
   gain: medium
@@ -212,7 +212,7 @@
     absent: {smi_measured: true, cpu_vendor: intel, spikes: 4, late_max_us: 60}
 
 - id: shared-cache
-  title: The real-time CPU shares caches and memory with CPUs that run other programs
+  title: "Cache and memory shared with non-real-time CPUs"
   when: "rt_shared_caches and ((period_us is not None and period_us <= 250) or (left_share is not None and left_share < 0.5))"
   evidence: "CPU {rt_cpus_text} shares {rt_shared_caches_text}; {rdt_text}"
   gain: low

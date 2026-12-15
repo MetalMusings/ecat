@@ -1,7 +1,7 @@
 # LinuxCNC itself: the period's budget and the threads' work.
 
 - id: budget-too-short
-  title: "The servo period ({period_us:.0f} µs) leaves too little room"
+  title: "Servo period {period_us:.0f} µs: too little margin"
   when: "measured and left_share is not None and left_share < 0.2"
   evidence: "{left_us:.0f} µs left of {period_us:.0f} µs after lateness ({late_max_us:.0f} µs) and the thread's run ({thread_us:.0f} µs)"
   gain: high
@@ -21,7 +21,7 @@
     absent: {measured: true, left_share: 0.6, period_us: 1000}
 
 - id: long-function
-  title: "{item.name} takes {item.tmax_us:.0f} µs of the {period_us:.0f} µs period"
+  title: "{item.name}: {item.tmax_us:.0f} µs of the {period_us:.0f} µs period"
   each: funcs
   when: "item.share > 0.3"
   evidence: "longest run {item.tmax_us:.1f} µs"
@@ -47,7 +47,7 @@
       funcs: [{name: hm2_7i96s.0.read, tmax_us: 40, share: 0.04}]
 
 - id: base-thread-tight
-  title: "The base thread ({base_period_us:.0f} µs) has little room"
+  title: "Base thread {base_period_us:.0f} µs: little margin"
   when: "base_left_share is not None and base_left_share < 0.3"
   evidence: "late at most {base_late_max_us:.1f} µs in a {base_period_us:.0f} µs period"
   gain: high
