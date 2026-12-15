@@ -2216,7 +2216,7 @@ In the folder of the INI file:
 |---|---|
 | `ecatsetup-load.hal` | New. Loads the component: `loadrt ecat config=$(INI_FILE_NAME)` (the INI file, which LinuxCNC names), then sets the values of the configuration: the joints' scales from the INI file, the *Parameters* card's values and the settings' *HAL value* ([Settings set in HAL](#settings-set-in-hal)). They come before your HAL files, so that a line of yours that sets one comes later and applies. |
 | `ecatsetup.hal` | New. Adds `ecat.read-all` first and `ecat.write-all` last to the servo thread, and connects the joints to the drives and the inputs and outputs. |
-| `<machine>.ini` (or the file it `#INCLUDE`s that holds `[HAL]`) | The bus in `[ETHERCAT]` ([the lines](reference.md#the-lines)); `HALFILE = ecatsetup-load.hal` before the other HAL files, `HALFILE = ecatsetup.hal` after them; each connected joint's `SCALE` in its `[JOINT_n]` section ([Joints](#joints)). |
+| `<machine>.ini` (or the file it `#INCLUDE`s that holds `[HAL]`) | The bus in `[ETHERCAT]`, last in the file ([the lines](reference.md#the-lines)); `HALFILE = ecatsetup-load.hal` before the other HAL files, `HALFILE = ecatsetup.hal` after them; each connected joint's `SCALE` in its `[JOINT_n]` section ([Joints](#joints)). |
 | your HAL files | Only what stands in for hardware is commented out: the simulation's lines and lcec's ([Your HAL files](#your-hal-files)). Everything else stays as you wrote it and applies. |
 
 Every file that existed is kept as `.bak` first. `ecatsetup-load.hal` and
@@ -2228,7 +2228,8 @@ LinuxCNC reads it: the included file in place of the line (only in the
 main file, relative to its folder, `~` and `$VARIABLES` expanded), and
 only the first section of each name. The HALFILE lines go into the file
 that holds the first `[HAL]` section, so often the included `.inc` file,
-and a new `[ETHERCAT]` goes just before it. Do not choose the
+and `[ETHERCAT]` goes at the end of that file (moved there if it was
+elsewhere: it is long and seldom changed by hand). Do not choose the
 `<name>.ini.expanded` file: LinuxCNC writes it from the INI file at every
 start, so it is out of date until then and loses what is written into it.
 The program offers the INI file it comes from, and refuses to write into

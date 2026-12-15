@@ -147,12 +147,6 @@ def ini_text(cfg, letters, guessed, simulated, period_ns=PERIOD_NS, yaml_name="e
         "CYCLE_TIME = 0.100",
         "TOOL_TABLE = %s" % TOOL_TABLE,
         "",
-        "[ETHERCAT]"] + (
-        # the configuration itself (branch ini-config), or the file it is in
-        iniconfig.lines(halwiring.without_wiring(integrate.without_scales(cfg)))
-        if iniconfig.is_ini(yaml_name)
-        else ["CONFIG = %s" % yaml_name]) + [
-        "",
         "[HAL]",
         "HALFILE = %s" % integrate.LOAD_FILE,
         "HALFILE = %s" % MACHINE_HAL,
@@ -221,6 +215,12 @@ def ini_text(cfg, letters, guessed, simulated, period_ns=PERIOD_NS, yaml_name="e
                 n, by_joint.get(n), "guessed" if in_bus_order else "kept",
                 integrate.scale_text(scales[n]), "guessed" if n in guessed else "kept",
                 "-" if pos is None else pos))
+    # last, as Write puts it (iniconfig.section_text): long, and seldom changed by hand
+    out += ["", "[ETHERCAT]"] + (
+        # the configuration itself, or the file it is in
+        iniconfig.lines(halwiring.without_wiring(integrate.without_scales(cfg)))
+        if iniconfig.is_ini(yaml_name)
+        else ["CONFIG = %s" % yaml_name])
     out.append("")
     return "\n".join(out)
 

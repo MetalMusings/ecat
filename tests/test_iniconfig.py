@@ -250,15 +250,16 @@ class SameRecordsInTheComponent(unittest.TestCase):
 
 class Writing(unittest.TestCase):
 
-    def test_section_replaced_in_place(self):
+    def test_section_moved_to_the_end(self):
+        # the user, 2026-12-15: long and seldom changed by hand, so last in the file
         cfg = fixtures()["ecat-try-3.yaml"]
         text = ("[EMC]\nVERSION = 1.1\n\n[ETHERCAT]\n# old comment\nCONFIG = ethercat.yaml\n"
-                "\n[HAL]\nHALFILE = a.hal\n")
+                "\n[HAL]\nHALFILE = a.hal \\\n  more\n")
         new = iniconfig.section_text(text, cfg)
-        self.assertTrue(new.startswith("[EMC]\nVERSION = 1.1\n\n[ETHERCAT]\n"))
+        self.assertTrue(new.startswith("[EMC]\nVERSION = 1.1\n\n[HAL]\nHALFILE = a.hal \\\n  more\n\n[ETHERCAT]\n"))
+        self.assertEqual(new.count("[ETHERCAT]"), 1)
         self.assertNotIn("CONFIG", new)
         self.assertNotIn("old comment", new)
-        self.assertIn("\n\n[HAL]\nHALFILE = a.hal\n", new)
         self.assertEqual(norm(iniconfig.parse(new)), norm(cfg))
         # written again: the same text
         self.assertEqual(iniconfig.section_text(new, cfg), new)
@@ -279,10 +280,15 @@ class Writing(unittest.TestCase):
         with self.assertRaises(iniconfig.IniConfigError):
             iniconfig.parse(new)
 
-    def test_new_section_before_hal(self):
+    def test_a_key_of_its_own_moves_with_the_section(self):
+        cfg = {"ecat": 1, "slaves": [{"position": 0, "name": "a", "profile": "generic"}]}
+        new = iniconfig.section_text("[ETHERCAT]\nMY_OWN = 1 \\\n  2\n\n[HAL]\nX = 1\n", cfg)
+        self.assertTrue(new.startswith("[HAL]\nX = 1\n\n[ETHERCAT]\nMY_OWN = 1 \\\n  2\n"))
+
+    def test_new_section_at_the_end(self):
         cfg = {"ecat": 1, "slaves": [{"position": 0, "name": "a", "profile": "generic"}]}
         new = iniconfig.section_text("[EMC]\nX = 1\n\n[HAL]\nHALFILE = a.hal\n", cfg)
-        self.assertLess(new.index("[ETHERCAT]"), new.index("[HAL]"))
+        self.assertGreater(new.index("[ETHERCAT]"), new.index("[HAL]"))
         self.assertEqual(new.count("[ETHERCAT]"), 1)
         new = iniconfig.section_text("[EMC]\nX = 1", cfg)
         self.assertTrue(new.startswith("[EMC]\nX = 1\n\n[ETHERCAT]\n"))
@@ -496,7 +502,7 @@ class HalIsTheWiring(unittest.TestCase):
         # not written into LinuxCNC yet (or by hand): JOINT and NET lines of [ETHERCAT] are read
         for name in (integrate.LOAD_FILE, integrate.MAIN_FILE):
             os.remove(self.path(name))
-        text = self.read("ecat-try.ini").replace("\n[HAL]", "JOINT = 0 d1\nNET = s io.out-1 x.y\n\n[HAL]", 1)
+        text = self.read("ecat-try.ini") + "JOINT = 0 d1\nNET = s io.out-1 x.y\n"   # [ETHERCAT] is last
         with open(self.ini, "w") as f:
             f.write(text)
         back = config.load(self.ini)

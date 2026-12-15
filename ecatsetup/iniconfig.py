@@ -381,7 +381,7 @@ def _rest(d, skip):
 
 def lines(cfg):
     """The section's lines (no [ETHERCAT] header) for a configuration."""
-    out = ["# The EtherCAT bus: read by the ecat component (loadrt ecat config=$(INI_FILE_NAME)).",
+    out = ["# The EtherCAT bus: read by the ecat component when ecatsetup-load.hal loads it.",
            "# Written by EtherCAT Setup; a line changed by hand applies.",
            "FORMAT = %s" % cfg.get("ecat", FORMAT)]
     if cfg.get("master"):
@@ -445,51 +445,45 @@ def _config_line(key):
 def section_text(text, cfg):
     """The INI text with its [ETHERCAT] section's configuration replaced by
     cfg's lines; other keys of the section (and every other section) stay.
-    A new [ETHERCAT] goes before [HAL], or at the end."""
-    src = text.splitlines(keepends=True)
+    The section goes at the end of the file (the user, 2026-12-15: it is seldom
+    changed by hand, and long), moved there from where it was; only the first
+    [ETHERCAT] is the configuration (as LinuxCNC reads a name), others stay."""
     new = [x + "\n" for x in lines(cfg)]
-    out, section, done, skip_cont, i = [], None, False, False, 0
-    for raw in src:
+    out, kept = [], []
+    section, in_first, seen = None, False, False
+    cont = None            # where a line's continuation lines go: out, kept or None (dropped)
+    for raw in text.splitlines(keepends=True):
         s = raw.strip()
-        if skip_cont:
-            skip_cont = s.endswith("\\")
+        if cont != "none" and cont is not None:
+            (out if cont == "out" else kept).append(raw)
+            cont = cont if s.endswith("\\") else None
+            continue
+        if cont == "none":
+            cont = "none" if s.endswith("\\") else None
             continue
         if s.startswith("[") and "]" in s:
-            name = s[1:s.index("]")].strip()
-            if section == SECTION and not done:
-                while out and out[-1].strip() == "":
-                    out.pop()
-                out += new + ["\n"]
-                done = True
-            elif name == "HAL" and not done and not _has_section(src):
-                out += ["[%s]\n" % SECTION] + new + ["\n"]
-                done = True
-            section = name
-            out.append(raw)
+            section = s[1:s.index("]")].strip()
+            in_first = section == SECTION and not seen
+            seen = seen or in_first
+            if not in_first:
+                out.append(raw)
             continue
-        if section == SECTION:
-            if s.startswith(("#", ";")) and not done:
-                continue        # the section's comments are the program's
+        more = s.endswith("\\")
+        if in_first:
             key = s.split("=", 1)[0].strip() if "=" in s else None
-            if key and _config_line(key) or not s:
-                skip_cont = s.endswith("\\")
+            if not s or s.startswith(("#", ";")) or key and _config_line(key):
+                cont = "none" if more else None     # the program's lines and comments
                 continue
+            kept.append(raw)
+            cont = "kept" if more else None
+            continue
         out.append(raw)
-    if not done:
-        if section == SECTION:
-            while out and out[-1].strip() == "":
-                out.pop()
-            out += new
-        else:
-            if out and not out[-1].endswith("\n"):
-                out[-1] += "\n"
-            out += ["\n", "[%s]\n" % SECTION] + new
-    return "".join(out)
-
-
-def _has_section(src):
-    return any(x.strip().startswith("[") and x.strip()[1:].split("]")[0].strip() == SECTION
-               for x in src)
+        cont = "out" if more else None
+    while out and out[-1].strip() == "":
+        out.pop()
+    if out and not out[-1].endswith("\n"):
+        out[-1] += "\n"
+    return "".join(out + (["\n"] if out else []) + ["[%s]\n" % SECTION] + kept + new)
 
 
 def write(cfg, path, without_check=False):

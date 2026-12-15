@@ -8,6 +8,7 @@ import contextlib
 import copy
 import io
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -550,7 +551,8 @@ class TestWindowBackAndForth(Dir):
         # (the user, 2026-12-14); blue on the LinuxCNC page once nothing is left to write
         w, ini, lcncstart = self.window()
         text = open(ini).read()
-        own = text[:text.index("[ECATSETUP]")] if "[ECATSETUP]" in text else text
+        # without its [ECATSETUP] section ([ETHERCAT] comes after it)
+        own = re.sub(r"\[ECATSETUP\]\n(?:[^\[\n].*\n|\n)*", "", text)
         with open(ini, "w") as f:
             f.write(own)
         w.set_ini(ini)

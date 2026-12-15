@@ -5067,7 +5067,9 @@ How it is built, so that nothing is checked twice:
   find the configuration through `integrate.ini_config()`, which is the INI
   file itself when its `[ETHERCAT]` holds one. Writing goes through the
   plan: `ini_texts()` puts the section in place (`iniconfig.section_text`:
-  the section replaced, the rest of the file as it was), and
+  the section replaced and put last in the file, where it was moved to
+  from any place, 2026-12-15, the user: long and seldom changed by hand; the
+  rest of the file as it was), and
   `ecatsetup-load.hal` gets `config=$(INI_FILE_NAME)`, or the INI file's own
   name with `[HAL]TWOPASS` (twopass turns the HAL files into Tcl, where
   `$(...)` is an array without a name: "can't read "(INI_FILE_NAME)"", found
