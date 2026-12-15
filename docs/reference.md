@@ -32,7 +32,10 @@ addf ecat.write-all servo-thread
 ```
 
 `$(INI_FILE_NAME)` is the machine's INI file (LinuxCNC sets it, halcmd puts
-it in place). Without a machine, in `halrun`, give an INI file that has only
+it in place). With `[HAL]TWOPASS` LinuxCNC reads the HAL files with twopass, as
+Tcl, where `$(INI_FILE_NAME)` is no variable: EtherCAT Setup then writes the
+INI file's own name (`loadrt ecat config=QtPlasma.ini`), which is read from the
+configuration's folder like any relative name. Without a machine, in `halrun`, give an INI file that has only
 the section `[ETHERCAT]` (EtherCAT Setup's *Save as* writes one, as do
 `--write` and `--import`): `loadrt ecat config=ethercat.ini`.
 

@@ -344,6 +344,21 @@ class IntoLinuxCNC(unittest.TestCase):
                 cli.main()
         return e.exception.code, out.getvalue()
 
+    def test_twopass_gets_the_ini_files_name(self):
+        # twopass reads the HAL files as Tcl: $(INI_FILE_NAME) is no variable there
+        with open(self.ini) as f:
+            text = f.read()
+        with open(self.ini, "w") as f:
+            f.write(text.replace("[HAL]\n", "[HAL]\nTWOPASS = true\n", 1))
+        code, out = self.run_cli("--apply", self.yaml, "--ini", self.ini, "--into-ini", "--yes")
+        self.assertEqual(code, 0, out)
+        load = self.read(integrate.LOAD_FILE)
+        self.assertIn("loadrt ecat config=ecat-try.ini\n", load)
+        self.assertNotIn("$(", load)
+        code, out = self.run_cli("--apply", self.ini, "--ini", self.ini, "--yes")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Nothing to change", out)
+
     def test_moved_into_the_ini_file(self):
         self.assertIn("\nCONFIG = ethercat.yaml", self.read("ecat-try.ini"))
         cfg = config.load(self.yaml)

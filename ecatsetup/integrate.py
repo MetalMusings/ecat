@@ -213,6 +213,15 @@ def ini_all(entries, section, key):
     return [v for s, k, v in entries if s == section and k == key]
 
 
+def ini_twopass(ini_path):
+    """Whether LinuxCNC reads the configuration's HAL files with twopass ([HAL]TWOPASS
+    set to anything but empty, as linuxcnc's script tests it)."""
+    try:
+        return bool((ini_get(read_ini(ini_path), "HAL", "TWOPASS", "") or "").strip())
+    except OSError:
+        return False
+
+
 def ini_joints(ini_path):
     """[(joint number, axis letter or "", joint type)] from the INI file."""
     e = read_ini(ini_path)
@@ -1906,6 +1915,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
                 before[pin] = name
     ctx = Context()
     ctx.in_ini = in_ini(ini_path, yaml_name)
+    ctx.ini_name = os.path.basename(ini_path) if ini_twopass(ini_path) else None
     ctx.letters = {j: letter for j, letter, _ in ini_joints(ini_path)}
     ctx.before = before
     ctx.used = set(old_sig)
@@ -2071,6 +2081,7 @@ class Context:
     empty it is a configuration with nothing of its own (export_hal)."""
 
     def __init__(self):
+        self.ini_name = None     # the INI file's name, for config= when twopass reads the HAL files
         self.letters = {}        # joint -> its axis letter ([KINS]/[TRAJ]COORDINATES)
         self.before = {}         # pin -> its signal in ecatsetup.hal as it is now
         self.used = set()        # signal names the user's files use
@@ -2312,8 +2323,11 @@ def ecat_hal(cfg, ctx, p):
         load += "\n# linuxcnc.check-hal-at-start: the HAL files against the configuration, before\n" \
             "# anything is loaded (ecatsetup --check-hal reads INI_FILE_NAME)\n" \
             "loadusr -w ecatsetup --check-hal\n"
+    # twopass ([HAL]TWOPASS) reads the HAL files as Tcl, where $(INI_FILE_NAME) is no
+    # variable: the INI file's own name then, relative like [ETHERCAT]CONFIG
     load += "loadrt ecat config=%s\n" % (
-        "$(INI_FILE_NAME)" if getattr(ctx, "in_ini", False) else "[ETHERCAT]CONFIG")
+        (getattr(ctx, "ini_name", None) or "$(INI_FILE_NAME)") if getattr(ctx, "in_ini", False)
+        else "[ETHERCAT]CONFIG")
     if first:
         load += "\n# Values from the configuration, set here before the machine's HAL files: a\n" \
             "# line there that sets one of them comes later and applies.\n" + "\n".join(first).rstrip() + "\n"
