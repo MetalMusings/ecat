@@ -111,6 +111,30 @@ static void test_no_sdo_without_0x6060(void) {
   CHECK_EQ(fake_sdo_writes, 0);
 }
 
+// One mode and no 0x6061 (a vendor's PDO set without the mode display): the
+// profile cannot check the mode, so it enables and follows without it.
+static const fake_entry_t no_display_entries[] = {
+    {0x6040, 0, 16}, {0x6060, 0, 8}, {0x607A, 0, 32}, {0x603F, 0, 16}, {0x6041, 0, 16}, {0x6064, 0, 32}, FAKE_END,
+};
+
+static void test_enables_and_follows_without_0x6061(void) {
+  S = fake_slave("x", no_display_entries, NULL);
+  CHECK_EQ(ecat_cia402_init(0, S), 0);
+  PIN_FLOAT("x.pos-scale") = 100;
+  fake_set(S, 0x6064, 0, 1234);
+  PIN_FLOAT("x.pos-cmd") = 12.34;
+  PIN_BIT("x.enable") = 1;
+  start(SW_SWITCH_ON_DISABLED);
+  run(10);
+  CHECK_EQ(sw_now, SW_ENABLED);
+  CHECK_EQ(PIN_BIT("x.drv-fault"), 0);
+  CHECK_EQ(fake_get(S, 0x6060, 0), 8);
+  PIN_FLOAT("x.pos-cmd") = 20.0;
+  run(1);
+  CHECK_EQ((int32_t)fake_get(S, 0x607A, 0), 2000);
+  CHECK_EQ(PIN_BIT("x.waiting-for-cmd"), 0);
+}
+
 static void test_no_sdo_with_0x6060_mapped(void) {
   csp_drive();
   CHECK_EQ(fake_sdo_writes, 0);
@@ -2886,4 +2910,5 @@ RUN_TESTS("cia402", test_ff_pins_only_with_the_objects, test_ff_velocity, test_f
     test_homing_pp_drive_does_not_stop, test_homing_abandoned_while_halting, test_zero_pin_only_with_the_option,
     test_zero_at_start, test_zero_at_start_wraps_as_the_drive, test_zero_at_start_cleared_by_homing, test_zero_at_start_pp,
     test_zero_at_start_mode_change_into_csp, test_two_axes, test_events_of_the_drive,
-    test_no_sdo_without_0x6060, test_no_sdo_with_0x6060_mapped)
+    test_no_sdo_without_0x6060, test_no_sdo_with_0x6060_mapped,
+    test_enables_and_follows_without_0x6061)
