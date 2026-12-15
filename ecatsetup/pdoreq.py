@@ -67,6 +67,7 @@ class Requirement:
     good_rx: set = field(default_factory=set)  # good to have, never blocking
     good_tx: set = field(default_factory=set)
     notes: list = field(default_factory=list)
+    late: set = field(default_factory=set)     # needed, but placed after the other needed ones
 
 
 def cia402(mode, modes=(), axes=1, data=None):
@@ -254,7 +255,7 @@ def cia402_verdicts(esi_dev, mode, modes=(), axes=1, supported=None, data=None):
 
 @dataclass
 class Status:
-    level: str               # "ok", "info" or "error"
+    level: str               # "ok", "info", "warn" or "error"
     text: str
     add: list = field(default_factory=list)   # [(index, "rx" or "tx")] that would fix it
 
@@ -352,8 +353,10 @@ def cia402_status(mode, modes, axes, have, data=None, mode_settings=None, esi_mo
                                   "0x%04X:00 = %d, or map 0x%04X or 0x%04X" % (mo, MODE_NUMBERS[mode], mo, md),
                                   [(mo, "setting")]))
             if (md, 0) not in have:
-                out.append(Status("info", "%s is not mapped: the mode is not read back"
-                                  % object_name(md) if a == 0 else "0x%04X is not mapped" % md))
+                out.append(Status("warn", ("%s is not mapped: the mode is not read back, so a drive "
+                                  "that is not in %s is not noticed; map it where the drive can"
+                                  % (object_name(md), mode.upper())) if a == 0 else
+                                  "0x%04X is not mapped: the mode is not read back" % md, [(md, "tx")]))
     if not out:
         out.append(Status("ok", "enough for CiA 402 in %s" % ", ".join(m.upper() for m in chosen)))
     return out
@@ -370,13 +373,31 @@ def fit_cia402(esi_dev, chosen, mode, modes=(), axes=1, supported=None, data=Non
     """The PDOs for a CiA 402 drive: `chosen` (the default assignment) when it holds
     what the mode set needs, else the best ready way, else an own mapping in the
     open PDO of each direction that lacks something, else `chosen` as it is.
-    `choose`: the title of the way to take instead of the best one."""
+    `choose`: the title of the way to take instead of the best one.
+
+    With one mode, 0x6061 (the mode the drive shows) is needed too where the drive
+    can map it: without it the profile cannot see a drive that is not in the mode.
+    Where no way has it, the PDOs are those without it."""
     data = data or load("cia402")
-    req = cia402(mode, modes, axes, data)
+    chosen_modes = [mode] + [m for m in modes if m != mode]
+    if len(chosen_modes) == 1 and choose is None:
+        shift = data["axis-offset"]
+        see = {(0x6061 + a * shift, 0) for a in range(axes)} - _have(chosen)
+        if see:
+            req = cia402(mode, modes, axes, data)
+            req.tx |= see
+            req.good_tx -= see
+            req.late = see
+            plan = _fit(esi_dev, chosen, req, chosen_modes, axes, supported, data, None)
+            if see <= _have(plan.pdos):
+                return plan
+    return _fit(esi_dev, chosen, cia402(mode, modes, axes, data), chosen_modes, axes, supported, data, choose)
+
+
+def _fit(esi_dev, chosen, req, chosen_modes, axes, supported, data, choose):
     have = _have(chosen)
     if (req.rx | req.tx) <= have:
         return Plan(chosen)
-    chosen_modes = [mode] + [m for m in modes if m != mode]
     v = judge(req, esi_dev, supported,
               [(data["modes"][m]["bit"], m.upper()) for m in chosen_modes if m in data["modes"]])
     by_index = {p.index: p for p in esi_dev.pdos}
@@ -401,7 +422,7 @@ def fit_cia402(esi_dev, chosen, mode, modes=(), axes=1, supported=None, data=Non
     partial = Requirement(
         rx=req.rx if not req.rx <= _have([p for p in chosen if p.direction == "rx"]) else set(),
         tx=req.tx if not req.tx <= _have([p for p in chosen if p.direction == "tx"]) else set(),
-        good_rx=req.good_rx, good_tx=req.good_tx)
+        good_rx=req.good_rx, good_tx=req.good_tx, late=req.late)
     vp = judge(partial, esi_dev, supported, [])
     build = [w for w in vp.ways if w.kind == BUILD and choose in (None, w.title)]
     if not build:
@@ -415,11 +436,11 @@ def fit_cia402(esi_dev, chosen, mode, modes=(), axes=1, supported=None, data=Non
         base = next((p for p in chosen if p.index == target.index), target)
         pdos = [p for p in pdos if p.direction != direction]
         pdos.append(dataclasses.replace(target, sm=sm_of(direction),
-                                        entries=_filled(esi_dev, base, need, good, axes, data)))
+                                        entries=_filled(esi_dev, base, need, good, axes, data, req.late)))
     return Plan(pdos, build[0], v)
 
 
-def _filled(esi_dev, base, need, good, axes=1, data=None):
+def _filled(esi_dev, base, need, good, axes=1, data=None, late=()):
     """The entries of an open PDO filled for a requirement: what it holds by default
     stays if it is needed, then what is missing, then what is only good to have; the
     PDO's limit cuts the last (the needed ones come first, so it never cuts them)."""
@@ -437,7 +458,7 @@ def _filled(esi_dev, base, need, good, axes=1, data=None):
         if esi_dev.mapping and flag not in esi_dev.mapping.get(index, ""):
             continue
         entries.append(_new_entry(index, sub, spec))
-    entries.sort(key=lambda e: (e.index, e.subindex) not in need)
+    entries.sort(key=lambda e: ((e.index, e.subindex) not in need, (e.index, e.subindex) in late))
     limit = esi_dev.max_entries.get(base.index)
     return entries[:limit] if limit is not None else entries
 
@@ -749,8 +770,8 @@ def check_slave(slave, esi_dev, exact=True):
         have = {(i, s) for _d, _p, _s, es in mine for i, s, _b in es}
         for st in cia402_status(c.get("mode"), [m for m in c.get("modes") or [] if m != c.get("mode")],
                                 len(c.get("axes") or [1]), have, mode_settings=mode_settings(slave)):
-            if st.level == "info":
-                out.append(("note", st.text))
+            if st.level in ("info", "warn"):
+                out.append(("warning" if st.level == "warn" else "note", st.text))
     elif slave.get("profile") == "generic" and esi_dev.profile == 402 and mine:
         have = {(i, s) for _d, _p, _s, es in mine for i, s, _b in es}
         req = cia402("csp")

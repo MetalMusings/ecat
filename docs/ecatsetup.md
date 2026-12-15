@@ -3205,6 +3205,12 @@ example), also for a drive that reports one mode only: such a drive may
 still start in mode 0 (no mode). Changing modes while running needs both
 mode objects (`0x6060`, `0x6061`) in the process data.
 
+Without `0x6061` the profile cannot see the drive's mode: a drive that did not
+take the start value, or is in another mode for another reason, is not
+noticed. EtherCAT Setup therefore recommends a way that maps `0x6061` where the
+drive has one (an own mapping, or a ready set that holds it; *Use* applies
+it), and the bring-up's *Mode* row has a ! where it is not mapped.
+
 Other entries of the drive, such as torque or digital inputs, get ordinary
 pins.
 

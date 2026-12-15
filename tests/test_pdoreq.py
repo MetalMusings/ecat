@@ -203,14 +203,16 @@ class TestCheckSlave(unittest.TestCase):
 
     def test_a_file_like_the_esi_has_no_problems(self):
         s = fslave([(0x1600, 2, [(0x6040, 16), (0x607A, 32)])], TX)
-        self.assertEqual([x for x in self.texts(s) if x[0] != "note"], [])
+        # only that the mode is not read back (no 0x6061 in TX)
+        self.assertEqual([x[0] for x in self.texts(s) if x[0] != "note"], ["warning"])
+        self.assertIn("not read back", [x for x in self.texts(s) if x[0] != "note"][0][1])
 
     def test_no_esi_no_check(self):
         self.assertEqual(pdoreq.check_slave(fslave([(0x1600, 2, [(0x6040, 16)])]), None), [])
 
     def test_slave_that_is_not_written_is_not_checked(self):
         s = fslave([(0x1701, 2, [(0x6040, 16)])], TX, configure=False)
-        self.assertEqual([x for x in self.texts(s) if x[0] != "note"], [])
+        self.assertEqual([x for x in self.texts(s) if x[0] != "note" and "not read back" not in x[1]], [])
 
     def test_changed_fixed_pdo(self):
         s = fslave([(0x1701, 2, [(0x6040, 16), (0x607A, 32), (0x60FF, 32)])], TX)
@@ -285,9 +287,12 @@ class TestCheckSlave(unittest.TestCase):
         s = fslave([(0x1600, 2, [(0x6040, 16), (0x607A, 32)])], TX)
         s["settings"] = [{"object": "0x6060:00", "type": "SINT", "value": 8}]
         notes = [t for l, t in self.texts(s) if l == "note"]
-        self.assertEqual(len(notes), 2)
+        warnings = [t for l, t in self.texts(s) if l == "warning"]
+        self.assertEqual(len(notes), 1)
         self.assertIn("the mode is written at every start (0x6060:00 = 8)", notes[0])
-        self.assertIn("0x6061", notes[1])
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("0x6061 Modes of operation display is not mapped: the mode is not read back, so a "
+                      "drive that is not in CSP is not noticed", warnings[0])
 
     def test_generic_on_a_drive_that_would_do_for_cia402(self):
         s = fslave([(0x1600, 2, [(0x6040, 16), (0x607A, 32)])], TX, profile="generic")
@@ -312,12 +317,16 @@ class TestStatus(unittest.TestCase):
         base = {(0x6040, 0), (0x607A, 0), (0x6041, 0), (0x6064, 0)}
         # neither set nor seen: an error, fixed by the setting
         st = pdoreq.cia402_status("csp", [], 1, base)
-        self.assertEqual([x.level for x in st], ["error", "info"])
+        self.assertEqual([x.level for x in st], ["error", "warn"])
         self.assertIn("neither set nor seen: add the setting 0x6060:00 = 8", st[0].text)
         self.assertEqual(st[0].add, [(0x6060, "setting")])
         # the mode as a setting: information
         st = pdoreq.cia402_status("csp", [], 1, base, mode_settings={0: 8})
-        self.assertEqual([x.level for x in st], ["info", "info"])
+        self.assertEqual([x.level for x in st], ["info", "warn"])
+        self.assertEqual(st[1].add, [(0x6061, "tx")])
+        # seen: no warning
+        st = pdoreq.cia402_status("csp", [], 1, base | {(0x6061, 0)}, mode_settings={0: 8})
+        self.assertEqual([x.level for x in st], ["info"])
         self.assertIn("the mode is written at every start (0x6060:00 = 8)", st[0].text)
         # seen but not set: the drive must already be in the mode
         st = pdoreq.cia402_status("pv", [], 1, {(0x6040, 0), (0x60FF, 0), (0x6041, 0), (0x606C, 0), (0x6061, 0)})
@@ -347,7 +356,10 @@ class TestProposal(unittest.TestCase):
         p = proposal(dev)
         self.assertEqual(p.pdo_way, "")
         self.assertEqual([c.index for c in p.pdos], [0x1600, 0x1A00])
-        self.assertEqual([s.level for s in p.status], ["info", "info"])   # the mode as a setting
+        self.assertEqual([s.level for s in p.status], ["info", "warn"])   # the mode as a setting, not seen
+        # the assignment is kept; an own mapping with 0x6061 is recommended, for that reason
+        self.assertEqual(p.recommendation["way"], "own mapping in the open PDOs")
+        self.assertIn("does not read the mode back (0x6061)", p.recommendation["why"])
         self.assertEqual(p.init_cmds, [{"at": "PS", "object": "0x6060:00", "from": "profile"}])
         self.assertEqual(config.check(config.from_proposals([p])), [])
 
@@ -781,6 +793,50 @@ class TestA6(unittest.TestCase):
         self.assertIsNone(p.recommendation)
         self.assertEqual(p.status[0].level, "error")
 
+
+
+class TestModeSeen(unittest.TestCase):
+    """With one mode, 0x6061 is taken where the drive can map it."""
+    ENOUGH = [pdo("RxPdo", 0x1600, [(0x6040, 16), (0x607A, 32)], sm=2),
+              pdo("TxPdo", 0x1A00, [(0x6041, 16), (0x6064, 32)], sm=3)]
+
+    def chosen(self, dev):
+        return [p for p in dev.pdos if p.sm is not None]
+
+    def test_an_own_mapping_adds_0x6061_after_the_needed_entries(self):
+        dev = make(MAPPABLE, self.ENOUGH)
+        plan = pdoreq.fit_cia402(dev, self.chosen(dev), "csp")
+        self.assertEqual(plan.way.kind, pdoreq.BUILD)
+        tx = next(p for p in plan.pdos if p.direction == "tx")
+        self.assertEqual([e.index for e in tx.entries], [0x6041, 0x6064, 0x6061])
+        rx = next(p for p in plan.pdos if p.direction == "rx")
+        self.assertEqual([e.index for e in rx.entries], [0x6040, 0x607A])   # untouched
+
+    def test_kept_where_0x6061_cannot_be_mapped(self):
+        objs = [o for o in MAPPABLE if "#x6061" not in o]
+        dev = make(objs, self.ENOUGH)
+        plan = pdoreq.fit_cia402(dev, self.chosen(dev), "csp")
+        self.assertIsNone(plan.way)
+        self.assertEqual([p.index for p in plan.pdos], [0x1600, 0x1A00])
+        dev = make(MAPPABLE, self.ENOUGH, pdo_config=False)
+        self.assertIsNone(pdoreq.fit_cia402(dev, self.chosen(dev), "csp").way)
+
+    def test_kept_where_the_assignment_has_it(self):
+        dev = make(MAPPABLE, [self.ENOUGH[0], pdo("TxPdo", 0x1A00, [(0x6041, 16), (0x6064, 32), (0x6061, 8)], sm=3)])
+        self.assertIsNone(pdoreq.fit_cia402(dev, self.chosen(dev), "csp").way)
+
+    def test_a_ready_way_with_it_is_taken(self):
+        dev = make(MAPPABLE, self.ENOUGH + [pdo("RxPdo", 0x1701, [(0x6040, 16), (0x607A, 32)], fixed=True),
+                                            pdo("TxPdo", 0x1B00, [(0x6041, 16), (0x6064, 32), (0x6061, 8)],
+                                                fixed=True)], pdo_config=False)
+        plan = pdoreq.fit_cia402(dev, self.chosen(dev), "csp")
+        self.assertEqual(plan.way.kind, pdoreq.READY)
+        self.assertIn((0x6061, 0), pdoreq._have(plan.pdos))
+
+    def test_a_way_chosen_by_hand_is_taken_as_it_is(self):
+        dev = make(MAPPABLE, self.ENOUGH)
+        plan = pdoreq.fit_cia402(dev, self.chosen(dev), "csp", choose=pdoreq.DEFAULT_WAY)
+        self.assertNotIn((0x6061, 0), pdoreq._have(plan.pdos))
 
 if __name__ == "__main__":
     unittest.main()

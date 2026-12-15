@@ -87,6 +87,13 @@ class TestRows(Base):
         self.assertIn("once at start", self.row(bringup.rows(s, proposal()), "mode").text)
         s = drive(outputs=((0x6040, 0),), inputs=((0x6061, 0),))
         self.assertIn("seen in 0x6061", self.row(bringup.rows(s, proposal()), "mode").text)
+        # set but not seen: !, with why
+        s = drive(outputs=((0x6040, 0), (0x6060, 0)), inputs=())
+        r = self.row(bringup.rows(s, proposal()), "mode")
+        self.assertEqual(r.state, bringup.MISSING)
+        self.assertIn("set every cycle (0x6060 mapped); not read back (0x6061 not mapped)", r.text)
+        s = drive(outputs=((0x6040, 0), (0x6060, 0)), inputs=((0x6061, 0),))
+        self.assertEqual(self.row(bringup.rows(s, proposal()), "mode").state, bringup.OK)
 
     def test_a_missing_setting_is_not_the_process_datas(self):
         # PP's 0x607D: the PDOs are fine, the settings lack it (the user's try, 2026-11-27)

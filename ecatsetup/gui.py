@@ -3604,7 +3604,7 @@ class SlaveView(QWidget):
                                            mode_settings=pdoreq.mode_settings(s),
                                            esi_mode=pdoreq.initcmd_mode(
                                                self.win.session.esi_device(self.position))):
-                (errors if st.level == "error" else notes).append(st.text)
+                (errors if st.level == "error" else warns if st.level == "warn" else notes).append(st.text)
                 self.pd_adds += st.add if st.level == "error" or any(d == "setting" for _i, d in st.add) else []
         for level, text in self.win.session.pdo_problems(self.position):
             text = text.split("): ", 1)[-1]     # without "slave N (name): "

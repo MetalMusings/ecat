@@ -190,12 +190,14 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
             if "0x607D" in settings[0] else ""), "settings"))
     outputs, inputs = _objects(slave, "outputs"), _objects(slave, "inputs")
     mode = (slave.get("cia402") or {}).get("mode", "csp")
+    unseen = ("; not read back (0x6061 not mapped): a drive that is not in %s is not noticed"
+              % mode.upper()) if (0x6061, 0) not in inputs else ""
     if (0x6060, 0) in outputs:
-        out.append(Row("mode", OK, "Mode", "%s, set every cycle (0x6060 mapped)" % mode.upper(),
-                       "operation"))
+        out.append(Row("mode", MISSING if unseen else OK, "Mode",
+                       "%s, set every cycle (0x6060 mapped)%s" % (mode.upper(), unseen), "operation"))
     elif config.mode_setting(slave) is not None:
-        out.append(Row("mode", OK, "Mode", "%s, set once at start (0x6060:00)" % mode.upper(),
-                       "operation"))
+        out.append(Row("mode", MISSING if unseen else OK, "Mode",
+                       "%s, set once at start (0x6060:00)%s" % (mode.upper(), unseen), "operation"))
     elif (0x6061, 0) in inputs:
         out.append(Row("mode", OK, "Mode", "%s, seen in 0x6061: the drive must be in it already" % mode.upper(),
                        "operation", plain="%s, seen in the drive's status: the drive must be in it "

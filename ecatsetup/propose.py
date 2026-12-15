@@ -466,8 +466,12 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
                                         else "built for %s" % modes_text)
             p.notes.append("PDO mapping: %s, as chosen" % p.pdo_source)
         elif plan.way is not None:
+            need = pdoreq.cia402(mode, extra_modes, axes)
+            enough = (need.rx | need.tx) <= {(e.index, e.subindex) for c in chosen for e in c.entries}
             p.recommendation = {"way": plan.way.title, "pdo-set": plan.way.set_name,
-                                "why": "the assignment lacks what %s needs" % modes_text}
+                                "why": "the assignment does not read the mode back (0x6061): a drive that "
+                                       "is not in %s would not be noticed" % modes_text if enough else
+                                       "the assignment lacks what %s needs" % modes_text}
             p.notes.append("recommended PDO mapping: %s (%s); not applied until it is chosen"
                            % (plan.way.title, p.recommendation["why"]))
         elif plan.verdict is not None:

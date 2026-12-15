@@ -687,6 +687,14 @@ described.
   drivers ([Decision: profiles with quirks, no product
   drivers](#decision-profiles-with-quirks-no-product-drivers)).
 
+- **0x6061 wanted with one mode** (2026-12-15, the user): without the mode display
+  the profile cannot see a drive that is not in the mode (start value ignored, a
+  mode of its own). `pdoreq.fit_cia402` first looks for a way that also has 0x6061
+  (placed after the needed entries in an own mapping) and keeps the old choice
+  where none has it; the proposal recommends it with that reason (applied only when
+  chosen, as before), and the bring-up's Mode row and the process data card warn.
+  Of 238 CSP drives in the ESI files here only the StepperOnline A6 changes (its
+  default assignment has neither 0x6060 nor 0x6061); 94 have no way with 0x6061.
 - **`drv-controlword` and `drv-opmode`** (2026-12-14, the user): the cia402 profile's
   copies of 0x6040 and 0x6060 were `controlword` and `opmode`, names that read like
   pins to drive the drive with (a forum user tried `setp` on it). The `drv-` prefix
