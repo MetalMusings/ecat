@@ -2697,15 +2697,18 @@ void lcec_read_all(void *arg, long period) {
   global_ms.al_states = 0;
   global_ms.link_up = (first_master != NULL);
 
-  // process slaves
+  // process slaves; ecat.all-op: every master's all-op (none: false)
+  int all_op = (first_master != NULL);
   for (master = first_master; master != NULL; master = master->next) {
     lcec_read_master(master, period);
     dc_sync_failed = dc_sync_failed || master->dc_sync_failed;
+    all_op = all_op && master->all_op;
   }
 
   // update global state pins
   lcec_update_master_hal(global_hal_data, &global_ms);
   hal_set_bool(global_hal_data->dc_sync_failed, dc_sync_failed);
+  hal_set_bool(global_hal_data->all_op, all_op);
 }
 
 /// @brief Update all output pins across all masters and slaves.

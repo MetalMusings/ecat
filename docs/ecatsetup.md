@@ -3016,7 +3016,8 @@ the servo thread. What that means:
   alone: no configuration, no pins, it stays in PREOP (its state is not
   touched). `ecat.0.all-op` means that every slave of the configuration is in OP (the
   `state-*` pins still tell the states of the whole bus), so a slave that
-  only sits on the bus does not keep it false, nor stop a drive.
+  only sits on the bus does not keep it false, nor stop a drive. `ecat.all-op` is
+  true when every master's `all-op` is.
 - At load the component compares the bus with the configuration: vendor
   and product of each slave, and, for a slave that uses its own PDO
   mapping (*Not advised: the slave's own* in the PDO boxes), that mapping. When they differ
