@@ -139,7 +139,7 @@ def ini_text(cfg, letters, guessed, simulated, period_ns=PERIOD_NS, yaml_name="e
         "",
         "[EMCMOT]",
         "EMCMOT = motmod",
-        "COMM_TIMEOUT = 1.0",
+        "COMM_TIMEOUT = %g" % integrate.MIN_COMM_TIMEOUT,
         "SERVO_PERIOD = %d" % period_ns,
         "",
         "[EMCIO]",

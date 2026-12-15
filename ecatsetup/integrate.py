@@ -386,6 +386,30 @@ def basic_sim_file(ini_path):
     return path if os.path.exists(path) else None
 
 
+# [EMCMOT]COMM_TIMEOUT (s) written at least: LinuxCNC starts task before it reads the
+# HAL files, and task's first command to motion waits only this long (1 s when not
+# set) for the servo thread, which runs once every HAL file is read; ecat's load
+# scans the bus (0.75 s with 4 slaves here, more with a larger bus or when the free
+# master is stopped first). Too short: "USRMOT: ERROR: command 33 timeout",
+# "emcTrajInit failed", and LinuxCNC runs without its trajectory settings
+# (2026-12-15, QtPlasma).
+MIN_COMM_TIMEOUT = 3.0
+
+
+def comm_timeout(ini_path):
+    """[EMCMOT]COMM_TIMEOUT as LinuxCNC takes it (1.0 when not set), or None
+    when it is no number."""
+    v = ini_get(read_ini(ini_path), "EMCMOT", "COMM_TIMEOUT")
+    return 1.0 if v is None else _number(v)
+
+
+def _number(text):
+    try:
+        return float(str(text).strip())
+    except ValueError:
+        return None
+
+
 def ini_texts(ini_path, yaml_name, replace=None, homemod=None, names=None, scales=None, cfg=None):
     """{file: new text} of the INI file and the files it includes, with
     [ETHERCAT]CONFIG and the two HALFILEs; replace: {HALFILE value: new
@@ -454,6 +478,22 @@ def ini_texts(ini_path, yaml_name, replace=None, homemod=None, names=None, scale
         else:
             at = in_first("HAL")[0]
             tagged[at:at] = [[hal_file, "[EMCMOT]" + nl], [hal_file, line], [hal_file, nl]]
+
+    # [EMCMOT]COMM_TIMEOUT: at least MIN_COMM_TIMEOUT (see there); a longer one stays
+    emc = in_first("EMCMOT")
+    if emc:
+        keys = [i for i in emc if key_of(tagged[i][1]) == "COMM_TIMEOUT"]
+        if not keys:
+            # after the section's last line that is not empty
+            at = max(i for i in emc if tagged[i][1].strip() or i == emc[0])
+            if not tagged[at][1].endswith(nl):
+                tagged[at][1] += nl
+            tagged.insert(at + 1, [tagged[emc[0]][0], "COMM_TIMEOUT = %s%s" % (MIN_COMM_TIMEOUT, nl)])
+        elif _number(tagged[keys[0]][1].split("=", 1)[1].split("#")[0]) is not None and \
+                _number(tagged[keys[0]][1].split("=", 1)[1].split("#")[0]) < MIN_COMM_TIMEOUT:
+            # only the number: the line's spacing and comment stay
+            tagged[keys[0]][1] = re.sub(r"(=\s*)[^\s#;]+", lambda m: m.group(1) + str(MIN_COMM_TIMEOUT),
+                                        tagged[keys[0]][1], count=1)
 
     # [ETHERCAT]CONFIG, in the first [ETHERCAT], or a new one before [HAL]
     eth = in_first("ETHERCAT")
@@ -2011,6 +2051,12 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
                            "file names it)" % ({"load": LOAD_FILE, "main": MAIN_FILE}[role],
                                                names[role]))
     homemod = HOMECOMP if uses_homecomp(cfg) else None
+    ct = comm_timeout(ini_path)
+    if ct is not None and ct < MIN_COMM_TIMEOUT and any(
+            s == "EMCMOT" for s, _ in _sections([x[1] for x in ini_lines(ini_path)])):
+        p.notes.append("[EMCMOT]COMM_TIMEOUT: %g s becomes %g s: task's first command to motion "
+                       "waits that long while the HAL files load, ecat's with a bus scan; shorter "
+                       "gives \"USRMOT: ERROR: command 33 timeout\" at the start" % (ct, MIN_COMM_TIMEOUT))
     scales = scales_of(cfg)
     had = ini_scales(ini_path)
     for n, v in sorted(scales.items()):

@@ -2216,12 +2216,25 @@ In the folder of the INI file:
 |---|---|
 | `ecatsetup-load.hal` | New. Loads the component: `loadrt ecat config=$(INI_FILE_NAME)` (the INI file, which LinuxCNC names), then sets the values of the configuration: the joints' scales from the INI file, the *Parameters* card's values and the settings' *HAL value* ([Settings set in HAL](#settings-set-in-hal)). They come before your HAL files, so that a line of yours that sets one comes later and applies. |
 | `ecatsetup.hal` | New. Adds `ecat.read-all` first and `ecat.write-all` last to the servo thread, and connects the joints to the drives and the inputs and outputs. |
-| `<machine>.ini` (or the file it `#INCLUDE`s that holds `[HAL]`) | The bus in `[ETHERCAT]`, last in the file ([the lines](reference.md#the-lines)); `HALFILE = ecatsetup-load.hal` before the other HAL files, `HALFILE = ecatsetup.hal` after them; each connected joint's `SCALE` in its `[JOINT_n]` section ([Joints](#joints)). |
+| `<machine>.ini` (or the file it `#INCLUDE`s that holds `[HAL]`) | The bus in `[ETHERCAT]`, last in the file ([the lines](reference.md#the-lines)); `HALFILE = ecatsetup-load.hal` before the other HAL files, `HALFILE = ecatsetup.hal` after them; each connected joint's `SCALE` in its `[JOINT_n]` section ([Joints](#joints)); `[EMCMOT]COMM_TIMEOUT` at least 3 s ([LinuxCNC's start and COMM_TIMEOUT](#linuxcncs-start-and-comm_timeout)). |
 | your HAL files | Only what stands in for hardware is commented out: the simulation's lines and lcec's ([Your HAL files](#your-hal-files)). Everything else stays as you wrote it and applies. |
 
 Every file that existed is kept as `.bak` first. `ecatsetup-load.hal` and
 `ecatsetup.hal` are rewritten each time; change the joints in the program,
 not in these files.
+
+#### LinuxCNC's start and COMM_TIMEOUT
+
+LinuxCNC starts its task before it reads the HAL files, and task's first
+command to motion waits only `[EMCMOT]COMM_TIMEOUT` (1 s when not set) for
+an answer; motion answers once the servo thread runs, after the last HAL
+file. ecat's load scans the bus first (about 0.75 s with four slaves, more
+with a larger bus, or when the free master has to be stopped first), so 1 s
+leaves almost nothing. Too short, LinuxCNC prints `USRMOT: ERROR: command 33
+timeout` and `emcTrajInit failed` at the start and runs without its
+trajectory settings: close it and start it again. Write therefore sets
+`COMM_TIMEOUT` to 3 s when it is shorter or not set (a longer one stays),
+and says so in the plan.
 
 An INI file that `#INCLUDE`s the rest, as QtPlasmaC's do, is read the way
 LinuxCNC reads it: the included file in place of the line (only in the

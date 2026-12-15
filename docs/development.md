@@ -5074,6 +5074,15 @@ How it is built, so that nothing is checked twice:
   name with `[HAL]TWOPASS` (twopass turns the HAL files into Tcl, where
   `$(...)` is an array without a name: "can't read "(INI_FILE_NAME)"", found
   on QtPlasma 2026-12-15).
+- LinuxCNC's start (2026-12-15, QtPlasma, measured with timestamps on its output and
+  `TWOPASS = verbose`): `linuxcnc` starts task before the HAL files, and task's first
+  motion command (`EMCMOT_SET_NUM_JOINTS`, 33) waits `[EMCMOT]COMM_TIMEOUT` (1 s
+  default) from about 0.39 s in. ecat's `loadrt` took 0.75 s (0.85 s when it stopped
+  the free master first): 0.04 s margin, and none with the free master. Two
+  changes: the start check polls every 10 ms and takes the scan as done after 50 ms
+  the same (was 100 ms polls, twice), and `integrate.ini_texts` writes
+  `COMM_TIMEOUT` at least `MIN_COMM_TIMEOUT` (3 s). The window's own halcmd calls
+  were not the cause (traced: idle during the start).
 - Not checked by the component: the plan refuses an INI name other than
   the INI file's own. The component never reads the wiring: it is HAL's.
 

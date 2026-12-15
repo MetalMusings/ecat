@@ -1310,6 +1310,46 @@ class TestHomecomp(Folder):
         self.assertIn("set it to NO", integrate.joint_checks(self.ini, c)[0])
 
 
+class TestCommTimeout(Folder):
+    """[EMCMOT]COMM_TIMEOUT at least MIN_COMM_TIMEOUT: task waits only that long for
+    motion while the HAL files load, ecat's with a bus scan (QtPlasma, 2026-12-15)."""
+
+    def emcmot(self):
+        text = self.read("machine.ini")
+        return text.split("[EMCMOT]\n", 1)[1].split("\n[", 1)[0]
+
+    def applied(self):
+        p = integrate.plan(self.ini, cfg())
+        integrate.apply(p)
+        return p
+
+    def test_added_when_missing(self):
+        p = self.applied()
+        self.assertEqual(self.emcmot(), "SERVO_PERIOD = 1000000\nCOMM_TIMEOUT = 3.0\n")
+        self.assertTrue(any("COMM_TIMEOUT: 1 s becomes 3 s" in n for n in p.notes), p.notes)
+        # written again: nothing to change, nothing said
+        p = integrate.plan(self.ini, cfg())
+        self.assertFalse(any("COMM_TIMEOUT" in n for n in p.notes))
+        self.assertNotIn("machine.ini", [c.name for c in p.changes])
+
+    def test_a_short_one_raised_in_its_place(self):
+        self.write("machine.ini", INI.replace("[EMCMOT]\n", "[EMCMOT]\nCOMM_TIMEOUT =     1.0\n", 1))
+        self.applied()
+        self.assertEqual(self.emcmot(), "COMM_TIMEOUT =     3.0\nSERVO_PERIOD = 1000000\n")
+
+    def test_a_longer_one_stays(self):
+        self.write("machine.ini", INI.replace("[EMCMOT]\n", "[EMCMOT]\nCOMM_TIMEOUT = 5\n", 1))
+        p = self.applied()
+        self.assertEqual(self.emcmot(), "COMM_TIMEOUT = 5\nSERVO_PERIOD = 1000000\n")
+        self.assertFalse(any("COMM_TIMEOUT" in n for n in p.notes))
+
+    def test_no_emcmot_section_no_line(self):
+        self.write("machine.ini", INI.replace("[EMCMOT]\nSERVO_PERIOD = 1000000\n\n", "", 1))
+        p = self.applied()
+        self.assertNotIn("COMM_TIMEOUT", self.read("machine.ini"))
+        self.assertFalse(any("COMM_TIMEOUT" in n for n in p.notes))
+
+
 class TestKnownPins(unittest.TestCase):
     def test_orient_fault_is_a_sint_input(self):
         self.assertEqual(integrate.known_pin("spindle.0.orient-fault"), ("sint", "in"))
