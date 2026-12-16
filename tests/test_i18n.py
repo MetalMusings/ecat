@@ -109,6 +109,7 @@ class TestStartPage(WindowBase):
 
     def test_the_language_changes_at_once(self):
         w = self.window()
+        w.tabs.setCurrentWidget(w.start_page)
         self.assertIn("Read the bus", self.texts(w))
         box = w.header.language
         self.assertEqual(box.text(), "EN ▾")
@@ -121,6 +122,9 @@ class TestStartPage(WindowBase):
         self.assertNotIn("Read the bus", texts)
         self.assertIs(w.tabs.widget(w.tabs.indexOf(w.start_page)), w.start_page)
         self.assertEqual(w.guide.back.text(), "◂ Zurück")
+        # the Start page is still the one shown (it was made again)
+        self.assertIs(gui.QStackedWidget.currentWidget(w.tabs), w.start_page)
+        self.assertEqual(w.tabs.bar.currentIndex(), w.tabs.indexOf(w.start_page))
         w.set_language("en", save=False)
         self.assertIn("Read the bus", self.texts(w))
         self.assertEqual(w.guide.back.text(), "◂ Back")

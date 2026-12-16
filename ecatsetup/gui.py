@@ -11451,8 +11451,13 @@ class NavTabs(QStackedWidget):
     def replace(self, old, new):
         """Put page new where old was (its tab stays)."""
         i = self.indexOf(old)
+        shown = self.currentIndex() == i
         self.removeWidget(old)
         self.insertWidget(i, new)
+        if shown:
+            # removing the shown page made the stack show its neighbour; the tab
+            # bar still has this tab, so its currentChanged does not come
+            QStackedWidget.setCurrentIndex(self, i)
 
     def addGap(self):
         """A thin line between groups of tabs: a disabled tab with no text over an
