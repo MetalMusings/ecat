@@ -4679,8 +4679,8 @@ shows which.
    fact: the kernel, isolated CPUs, frequency, idle states, where every
    interrupt goes, the network cards, the graphics, the BIOS, the INI's
    threads and the I/O. Hover over a value to see where it was read. *Re-read* after a change made elsewhere.
-2. **Baseline: measure twice the same way.** What runs meanwhile is the
-   *Measuring state* card at the top ([The measuring state](#the-measuring-state)): beside a
+2. **Baseline: measure twice the same way.** What runs meanwhile is shown
+   beside the page title ([The measuring state](#the-measuring-state)): beside a
    running HAL (LinuxCNC or the workbench: run the machine as usual meanwhile; nothing that
    talks to your I/O card is loaded), or the INI's threads alone in halrun when no HAL runs.
    *Load*: *Current use*, *Idle*, *stress-ng* (`stress-ng` keeping
@@ -4750,31 +4750,27 @@ done in order: what to send when asking for help with timing.
 
 ### The measuring state
 
-The card at the top of the *Real-time* tab says what runs while the computer is
-measured, as three states, each adding one thing to the one above, so that
-two runs in neighbouring states show where a cause is:
+Beside the page title, three columns say what runs while the computer is
+measured, each adding one thing to the one before, so that two runs in
+neighbouring states show where a cause is:
 
-- **No master**: the computer alone; the INI's threads are measured in halrun.
-- **Master + NIC**: a master holds the network card (the free master, or the
-  kernel's) and no HAL with ecat runs: its threads and the card's interrupts
-  come in, but only idle frames (the free master sends one every few
-  milliseconds, not every cycle). The threads are measured in halrun.
-- **Master, slaves in OP, servo cycle**: ecat runs in a HAL (LinuxCNC or the
-  workbench) and sends a frame every cycle: measured beside it, with the
-  EtherCAT frames and their round trip.
+- **Computer + LinuxCNC**: always there; with nothing else, the INI's threads are
+  measured alone in halrun.
+- **+ NIC**: a master holds the network card. *✓ OK* when a suitable master runs
+  (the free master, or the one in the workbench or LinuxCNC), else the blue *Start
+  the master...*. Only idle frames go out (the free master sends one every few
+  milliseconds, not every cycle). The kernel master is named instead: ecat needs
+  the free master (stop `ethercat.service` first).
+- **+ EtherCAT**: ecat runs in a HAL and sends a frame every cycle; measured beside
+  it, with the EtherCAT frames and their round trip. *✓ Workbench master runs* or
+  *✓ LinuxCNC master runs* (amber when not all slaves are in OP: the working
+  counter and the sync are then not judged), else the blue *Start the workbench*.
+  LinuxCNC is never started from here: start it with this configuration yourself.
+  A LinuxCNC without ecat is named; close it for the workbench.
 
-The state that holds has a ✓ and what runs (the free master or the kernel
-master; LinuxCNC's name or the workbench, and how many slaves are in OP; not
-all in OP is a warning, since the working counter and the sync are then not
-judged). Choosing a higher state shows what it lacks: *Start the master...*
-or *Start the workbench* when the window can start it, otherwise a line to
-do it by hand (start LinuxCNC with this configuration; a LinuxCNC without
-ecat closed first; the kernel master's `ethercat.service` stopped). The window
-never starts LinuxCNC and never stops anything: a lower state cannot be chosen
-while a higher one runs. *Measure* runs only when the chosen state holds.
-
-Every run records its state (shown in its first line), and a baseline keeps
-it: later runs are measured in the same state, or *New baseline*.
+Nothing is stopped. Every run records its state (shown in its first line), and
+a baseline keeps it: *Measure* waits until the same state holds again, or
+*New baseline*.
 
 ### What the check looks at
 

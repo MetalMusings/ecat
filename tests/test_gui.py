@@ -4001,40 +4001,33 @@ class TestTimingPage(WindowBase):
             m.start()
             self.addCleanup(m.stop)
 
-    def test_measuring_state_rows(self):
+    def test_measuring_state_cells(self):
         from ecatsetup import rtcheck, rtstate
         w = self.window()
         tp = self.page(w)
         tp.refresh()
-        rb, mark, detail, act = tp.state_rows[rtstate.NONE]
-        self.assertTrue(rb.isChecked())
-        self.assertEqual(mark.text(), "\u2713")
+        (one, _), (two, start_master), (three, start_wb) = tp.state_cells
+        self.assertEqual(one.text(), "Always")
+        # no master: the blue buttons
+        self.assertTrue(start_master.isVisibleTo(tp))
+        self.assertFalse(two.isVisibleTo(tp))
+        self.assertEqual(start_master.text(), "Start the master...")
+        self.assertTrue(start_wb.isVisibleTo(tp))
+        self.assertEqual(start_wb.text(), "Start the workbench")
         self.assertTrue(tp.measure_button.isEnabled())
-        # the master asked for: its row offers to start it, Measure waits
-        nic = tp.state_rows[rtstate.NIC]
-        nic[0].click()
-        self.assertTrue(nic[0].isChecked())
-        self.assertTrue(nic[3].isVisibleTo(tp))
-        self.assertEqual(nic[3].text(), "Start the master...")
-        self.assertFalse(tp.measure_button.isEnabled())
-        self.assertIn("does not hold", tp.measure_button.toolTip())
         with mock.patch.object(w, "offer_master_start") as start:
-            nic[3].click()
+            start_master.click()
         start.assert_called_once_with(force=True)
-        # it runs: measured as Master + NIC, the run says so
+        with mock.patch.object(w, "start_test") as start:
+            start_wb.click()
+        start.assert_called_once_with()
+        # the free master: OK, the workbench still a button; the run records the state
         with mock.patch.object(tp, "detect_state", return_value=rtstate.State(free_master=True)):
             tp.refresh()
-            self.assertFalse(nic[3].isVisibleTo(tp))
-            self.assertTrue(tp.measure_button.isEnabled())
-            self.assertFalse(tp.state_rows[rtstate.NONE][0].isEnabled())
-            # the servo cycle: the workbench, never LinuxCNC
-            cyc = tp.state_rows[rtstate.CYCLE]
-            cyc[0].click()
-            self.assertEqual(cyc[3].text(), "Start the workbench")
-            with mock.patch.object(w, "start_test") as start:
-                cyc[3].click()
-            start.assert_called_once_with()
-            tp.state_rows[rtstate.NIC][0].click()
+            self.assertTrue(two.isVisibleTo(tp))
+            self.assertIn("OK", two.text())
+            self.assertFalse(start_master.isVisibleTo(tp))
+            self.assertTrue(start_wb.isVisibleTo(tp))
             with mock.patch.object(rtcheck, "measure_threads",
                                    side_effect=lambda *a: rtcheck.Run("threads", "rest", 1)), \
                     mock.patch.object(gui, "Worker", FakeWorker):
@@ -4042,14 +4035,18 @@ class TestTimingPage(WindowBase):
             run = tp.worker.result
             tp.worker = None
         self.assertEqual(run.state, rtstate.NIC)
-        # ecat in a running LinuxCNC: beside it, the lower states not chosen
+        # ecat in a running LinuxCNC: both green, measured beside it
         ecat = rtstate.State(hal=True, ecat=True, linuxcnc="Turner", all_op=True, slaves=6)
         with mock.patch.object(tp, "detect_state", return_value=ecat):
             tp.refresh()
-            self.assertTrue(tp.state_rows[rtstate.CYCLE][0].isChecked())
+            self.assertIn("OK", two.text())
+            self.assertIn("LinuxCNC master runs", three.text())
+            self.assertFalse(start_wb.isVisibleTo(tp))
             self.assertEqual(tp.way.currentData(), "attach")
-            self.assertIn("ecat in Turner, 6 slaves in OP", tp.state_rows[rtstate.CYCLE][2].text())
-            self.assertFalse(tp.state_rows[rtstate.NIC][0].isEnabled())
+        wb = rtstate.State(hal=True, ecat=True, workbench=True, free_master=True, all_op=True)
+        with mock.patch.object(tp, "detect_state", return_value=wb):
+            tp.refresh()
+            self.assertIn("Workbench master runs", three.text())
 
     def test_a_baseline_locks_the_state(self):
         from ecatsetup import rtstate
@@ -4060,9 +4057,8 @@ class TestTimingPage(WindowBase):
         base.state = rtstate.NIC
         tp.flow.baseline = [tp.flow.latest]
         tp.refresh()
-        self.assertTrue(tp.state_rows[rtstate.NIC][0].isChecked())
-        self.assertFalse(tp.state_rows[rtstate.CYCLE][0].isEnabled())
         self.assertFalse(tp.measure_button.isEnabled())
+        self.assertIn("baseline measured as Master + NIC", tp.measure_button.toolTip())
         self.assertIn("New baseline", tp.measure_button.toolTip())
         with mock.patch.object(tp, "detect_state", return_value=rtstate.State(free_master=True)):
             tp.refresh()

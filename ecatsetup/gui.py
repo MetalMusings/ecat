@@ -203,7 +203,6 @@ QHeaderView::section {{ background: {surface}; border: none; border-bottom: 1px 
 QPlainTextEdit#code {{ background: {head}; color: {headtext}; border-radius: 8px; padding: 6px; }}
 QFrame#rule {{ color: {rule}; }}
 QLabel#warnText {{ color: {ambertext}; }}
-QLabel#okText {{ color: {greentext}; font-weight: 600; }}
 """
 
 
@@ -10026,6 +10025,25 @@ class TimingPage(QWidget):
         self.improve_button.clicked.connect(lambda: self.improve.setChecked(True))
         row.addSpacing(12)
         row.addLayout(switch)
+        # what runs for a measurement (rtstate): a column per state, each adding one thing, with its
+        # status or the button that starts it (the master, the workbench; never LinuxCNC, nothing stopped)
+        from . import rtstate
+        self.state = rtstate.State()
+        sgrid = QGridLayout()
+        sgrid.setHorizontalSpacing(16)
+        sgrid.setVerticalSpacing(2)
+        self.state_cells = []
+        for c, (lv, head) in enumerate(rtstate.COLUMNS):
+            sgrid.addWidget(label(tr(head), "fieldName"), 0, c)
+            pill = label("")
+            act = QPushButton("")
+            act.setObjectName("primary")
+            act.clicked.connect(lambda _=False, c=c: self.state_action(c))
+            sgrid.addWidget(pill, 1, c, Qt.AlignLeft | Qt.AlignVCenter)
+            sgrid.addWidget(act, 1, c)
+            self.state_cells.append((pill, act))
+        row.addSpacing(24)
+        row.addLayout(sgrid)
         row.addStretch(1)
         self.save_report = QPushButton(tr("Save report..."))
         self.save_report.setToolTip(tr("One file with the computer, every run, the changes and what is "
@@ -10034,36 +10052,6 @@ class TimingPage(QWidget):
         row.addWidget(self.save_report)
         lay.addLayout(row)
 
-        # what runs for a measurement: three states, each adding one thing (rtstate); the window
-        # starts only what a chosen state lacks and it may start (the master, the workbench)
-        from . import rtstate
-        self.state_card = Card(N_("Measuring state"),
-                               tr("What runs during a measurement; each state adds one thing. Only what is "
-                                  "missing is started; nothing is stopped."))
-        self.state = rtstate.State()
-        self.state_chosen = None        # the level asked for; None: what runs
-        self.state_group = QButtonGroup(self)
-        self.state_rows = {}
-        sgrid = QGridLayout()
-        sgrid.setHorizontalSpacing(12)
-        for i, lv in enumerate(rtstate.LEVELS):
-            rb = QRadioButton(tr(rtstate.TITLES[lv]))
-            rb.setToolTip(tr(rtstate.WHAT[lv]))
-            self.state_group.addButton(rb, i)
-            mark = label("", "okText")
-            detail = label("", "hint", wrap=True)
-            act = QPushButton("")
-            act.clicked.connect(lambda _=False, lv=lv: self.state_action(lv))
-            act.hide()
-            sgrid.addWidget(rb, i, 0)
-            sgrid.addWidget(mark, i, 1)
-            sgrid.addWidget(detail, i, 2)
-            sgrid.addWidget(act, i, 3)
-            self.state_rows[lv] = (rb, mark, detail, act)
-        sgrid.setColumnStretch(2, 1)
-        self.state_group.buttonClicked.connect(self.state_clicked)
-        self.state_card.add(sgrid)
-        lay.addWidget(self.state_card)
 
         # the answer first: does the servo period suit this computer. "Fast enough" is always for a
         # period, and a longer period is the plain cure for most of what makes a computer too slow, so
@@ -10372,6 +10360,7 @@ class TimingPage(QWidget):
             w.setEnabled(not running and not lock)
         ref = f.run(f.baseline[0]) if lock else None
         chosen = self.chosen_state(ref)
+        self.show_state(st, running)
         # the method follows what runs: beside a running HAL, else the threads in halrun
         if not running:
             self.way.setCurrentIndex(max(0, self.way.findData(st.way)))
@@ -10386,7 +10375,6 @@ class TimingPage(QWidget):
             self.measure_card.hint.setText(
                 tr(NO_HAL_BASELINE) if blocked and ref.way == "attach" and not st.hal else
                 tr("Settings locked to the baseline (New baseline to change)."))
-        self.show_state(st, chosen, running, lock)
         if self.sudo_ok is None:
             self.sudo_ok = rtflow.can_sudo()
         self.root.setEnabled(bool(self.sudo_ok) and not running and not lock)
@@ -10664,8 +10652,7 @@ class TimingPage(QWidget):
             free_master=(log.pid if log else None) or pid or 0, linuxcnc=lc[0] if lc else "")
 
     def chosen_state(self, ref=None):
-        """The level to measure: the baseline's (ref), else the one asked for, never below
-        what runs (nothing is stopped)."""
+        """The level to measure: the baseline's (ref), else what runs."""
         from . import rtstate
         have = self.state.level
         if ref is not None:
@@ -10675,10 +10662,7 @@ class TimingPage(QWidget):
                     return have
                 return rtstate.CYCLE if ref.way == "attach" else rtstate.NIC
             return locked
-        c = self.state_chosen
-        if c is None or rtstate.LEVELS.index(c) < rtstate.LEVELS.index(have):
-            return have
-        return c
+        return have
 
     def workbench_block(self):
         """None when the workbench can start from here, else why not."""
@@ -10688,31 +10672,25 @@ class TimingPage(QWidget):
             return tr("a test runs")
         return busowner.why_not("workbench", self.win.owner)
 
-    def show_state(self, st, chosen, running, lock):
+    def show_state(self, st, running):
         from . import rtstate
-        for r in rtstate.rows(st, chosen, self.workbench_block()):
-            rb, mark, detail, act = self.state_rows[r.level]
-            rb.setChecked(r.level == chosen)
-            rb.setEnabled(not running and not lock and r.selectable)
-            mark.setText("\u2713" if r.holds else "")
-            detail.setText(r.detail + ("; " + r.warn if r.warn else ""))
-            detail.setObjectName("warnText" if r.warn or (r.level == chosen and not r.holds) else "hint")
-            restyle(detail)
-            act.setText(r.action_text)
-            act.setVisible(bool(r.action) and r.level == chosen and not r.holds)
-            act.setEnabled(not running)
-            act.setProperty("action", r.action)
-            act.setObjectName("primary" if act.isVisible() else "")
-            restyle(act)
+        for (pill, act), cell in zip(self.state_cells, rtstate.cells(st, self.workbench_block())):
+            button = cell.kind == "button"
+            pill.setVisible(not button)
+            act.setVisible(button)
+            if button:
+                act.setText(cell.text)
+                act.setToolTip(cell.tip)
+                act.setEnabled(cell.enabled and not running)
+                act.setProperty("action", cell.action)
+            else:
+                set_pill(pill, ("\u2713 " if cell.kind == "ok" else "") + cell.text,
+                         {"ok": "green", "warn": "amber"}.get(cell.kind, "grey"))
+                pill.setToolTip(cell.tip)
 
-    def state_clicked(self, button):
-        from . import rtstate
-        self.state_chosen = rtstate.LEVELS[self.state_group.id(button)]
-        self.refresh()
-
-    def state_action(self, level):
-        """The chosen row's button: start what the state lacks (never LinuxCNC)."""
-        act = self.state_rows[level][3].property("action")
+    def state_action(self, column):
+        """A column's button: start what the state lacks (never LinuxCNC)."""
+        act = self.state_cells[column][1].property("action")
         if act == "start-master":
             self.win.offer_master_start(force=True)
         elif act == "start-workbench":

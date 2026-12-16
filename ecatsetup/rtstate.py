@@ -116,61 +116,58 @@ def held_text(s):
     return ", ".join(parts) if parts else tr("nothing runs")
 
 
+# the Real-time tab's title row: a column per state, each with its status or the button that starts it
+COLUMNS = ((NONE, N_("Computer + LinuxCNC")), (NIC, N_("+ NIC")), (CYCLE, N_("+ EtherCAT")))
+
+
 @dataclass
-class Row:
-    level: str
-    title: str
-    holds: bool             # this state holds now
-    selectable: bool        # it can be chosen (not lower than what runs)
-    detail: str             # what runs (holds), or what it needs
-    action: str = None      # "start-master" or "start-workbench": a button for it
-    action_text: str = ""
-    warn: str = ""          # holds, but with a caveat
+class Cell:
+    kind: str               # "ok" (green), "always" (grey), "warn" (amber) or "button" (blue)
+    text: str
+    action: str = None      # "start-master" or "start-workbench"
+    tip: str = ""
+    enabled: bool = True
 
 
-def rows(s, chosen, can_workbench=None):
-    """The three rows for State s with `chosen` the level asked for.
-    can_workbench: None when the workbench can start, else why not."""
-    have = LEVELS.index(s.level)
-    out = []
-    for i, lv in enumerate(LEVELS):
-        r = Row(lv, tr(TITLES[lv]), lv == s.level, i >= have, "")
-        if r.holds:
-            r.detail = held_text(s)
-            if lv == CYCLE and s.all_op is False:
-                r.warn = tr("not all slaves in OP: the working counter and the sync are not judged")
-        elif i < have:
-            r.detail = tr("included in what runs")
-        elif lv == NIC:
-            r.detail = tr("needs a master (no HAL)")
-            r.action, r.action_text = "start-master", tr("Start the master...")
-        else:
-            if s.kernel_master and not s.free_master:
-                r.detail = tr("the kernel master holds the card; ecat needs the free master (stop "
-                              "ethercat.service, then Start the master)")
-            elif not s.free_master and not s.hal:
-                r.detail = tr("needs a master, then ecat in a running HAL (the workbench, or LinuxCNC "
-                              "with this configuration)")
-                r.action, r.action_text = "start-master", tr("Start the master...")
-            elif s.hal and not s.ecat:
-                r.detail = tr("%s runs without ecat: close it, then Start the workbench") % (
-                    s.linuxcnc or tr("a HAL (halrun)"))
-            elif can_workbench is None:
-                r.detail = tr("needs ecat in a running HAL: the workbench, or start LinuxCNC with this "
-                              "configuration")
-                r.action, r.action_text = "start-workbench", tr("Start the workbench")
-            else:
-                r.detail = tr("needs ecat in a running HAL: start LinuxCNC with this configuration "
-                              "(workbench: %s)") % can_workbench
-        out.append(r)
-    return out
+def cells(s, can_workbench=None):
+    """The title row's three cells for State s, in COLUMNS' order.
+    can_workbench: None when the workbench can start, else why not. Only
+    the master and the workbench are started from here; LinuxCNC never."""
+    one = Cell("always", tr("Always"), tip=tr(WHAT[NONE]))
+    if s.free_master or s.level == CYCLE:
+        two = Cell("ok", tr("OK"), tip=held_text(s) if s.level != CYCLE else tr("free master") if
+                   s.free_master else tr("ecat's master"))
+    elif s.kernel_master:
+        two = Cell("warn", tr("Kernel master"), tip=tr(
+            "the kernel master holds the card; ecat needs the free master (stop ethercat.service, then "
+            "Start the master)"))
+    else:
+        two = Cell("button", tr("Start the master..."), "start-master", tr(WHAT[NIC]),
+                   enabled=not s.linuxcnc)
+        if s.linuxcnc:
+            two.tip = tr("not while LinuxCNC runs")
+    if s.level == CYCLE:
+        three = Cell("ok", tr("Workbench master runs") if s.workbench else
+                     tr("LinuxCNC master runs") if s.linuxcnc else tr("ecat runs in halrun"),
+                     tip=held_text(s))
+        if s.all_op is False:
+            three.kind = "warn"
+            three.tip = tr("not all slaves in OP: the working counter and the sync are not judged")
+    elif s.hal:
+        three = Cell("warn", tr("%s without ecat") % (s.linuxcnc or "halrun"),
+                     tip=tr("%s runs without ecat: close it, then Start the workbench") % (
+                         s.linuxcnc or tr("a HAL (halrun)")))
+    else:
+        three = Cell("button", tr("Start the workbench"), "start-workbench",
+                     tr(WHAT[CYCLE]) + "; " + tr("or start LinuxCNC with this configuration"),
+                     enabled=can_workbench is None)
+        if can_workbench is not None:
+            three.tip = "%s (%s)" % (tr("start LinuxCNC with this configuration"), can_workbench)
+    return [one, two, three]
 
 
 def blocked(s, chosen):
-    """Why Measure cannot run for the chosen level now, or None."""
+    """Why Measure cannot run now for a baseline measured in state `chosen`, or None."""
     if chosen == s.level:
         return None
-    if LEVELS.index(chosen) < LEVELS.index(s.level):
-        return tr("%s runs: measured as %s") % (held_text(s), tr(TITLES[s.level]))
-    return tr("%s does not hold: %s") % (tr(TITLES[chosen]), next(
-        r.detail for r in rows(s, chosen) if r.level == chosen))
+    return tr("baseline measured as %s; now %s") % (tr(TITLES[chosen]), tr(TITLES[s.level]))

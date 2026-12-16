@@ -1507,8 +1507,6 @@ Reads and measures; changes nothing on this computer.: Reads and measures; chang
 ? Also allows Try on a finding's run-time change (asks first, with the command). No restart needed; Undo takes it back, and a restart does too.
 : Also lets you try a finding's change now (it asks first and shows the command). No restart is needed; Undo takes it back, and so does a restart.
 'One file with the computer, every run, the changes and what is left: what was seen, done and got. Only reads.': 'One file with the computer, every run, the changes and what is left: what was seen, done and achieved. Only reads.'
-Measuring state: What runs while measuring
-What runs during a measurement; each state adds one thing. Only what is missing is started; nothing is stopped.: What is running while the computer is measured. Each step down the list adds one more thing, so comparing two steps shows where a problem comes from. Only what is missing gets started; nothing is stopped.
 ? Lost cycles at the configured servo period, beside the running LinuxCNC with ecat, per load; estimated minimum period. Read-only.
 : Lost cycles at the set cycle time, alongside the running LinuxCNC, under different loads; and the shortest cycle time that would work. Only reads.
 Target: Target
@@ -3815,24 +3813,32 @@ the computer alone: the computer on its own
 adds the master's threads and the network card's interrupts (idle frames only): adds the EtherCAT master's work and the network card's interrupts (only an occasional message, not every cycle)
 adds ecat's work in the servo thread and a frame every cycle: adds ecat's work in the machine's main task and a message to the devices every cycle
 nothing runs: nothing is running
-'%s does not hold: %s': '%s is not there yet: %s'
+Computer + LinuxCNC: Computer + LinuxCNC
++ NIC: + network card
++ EtherCAT: + EtherCAT devices
+Always: Always
+baseline measured as %s; now %s: the first measurement was made as %s; now it is %s
 ecat in %s, %s: ecat in %s, %s
-'%s runs: measured as %s': '%s is running: measured as %s'
+OK: OK
+'not all slaves in OP: the working counter and the sync are not judged': 'not all devices running: their answers and their timing are not judged'
 a HAL (halrun): a HAL (halrun)
 slaves in OP: devices running
 not all slaves in OP: not all devices running
 kernel master (%s): kernel's EtherCAT master (%s)
 'beside %s, no ecat: with its load': 'beside %s, without ecat: with the work it does'
-'not all slaves in OP: the working counter and the sync are not judged': 'not all devices running: their answers and their timing are not judged'
-included in what runs: already part of what is running
+Kernel master: Kernel's EtherCAT master
+not while LinuxCNC runs: not while LinuxCNC is running
+Workbench master runs: Workbench's master is running
 '%d slaves in OP': '%d devices running'
 '%d slaves, not all in OP': '%d devices, not all running'
-needs a master (no HAL): needs the EtherCAT master (without a machine running)
 the kernel master holds the card; ecat needs the free master (stop ethercat.service, then Start the master): the kernel's EtherCAT master has the network card; ecat needs the other master (stop ethercat.service, then Start the EtherCAT master)
-needs a master, then ecat in a running HAL (the workbench, or LinuxCNC with this configuration): needs the EtherCAT master first, then ecat running (the Workbench, or LinuxCNC with these settings)
+LinuxCNC master runs: LinuxCNC's master is running
+ecat runs in halrun: ecat is running in halrun
+'%s without ecat': '%s without ecat'
+or start LinuxCNC with this configuration: or start LinuxCNC with these settings
+ecat's master: ecat's EtherCAT master
 '%s runs without ecat: close it, then Start the workbench': '%s is running without ecat: close it, then Start the Workbench'
-'needs ecat in a running HAL: the workbench, or start LinuxCNC with this configuration': 'needs ecat running: the Workbench, or start LinuxCNC with these settings'
-'needs ecat in a running HAL: start LinuxCNC with this configuration (workbench: %s)': 'needs ecat running: start LinuxCNC with these settings (Workbench: %s)'
+start LinuxCNC with this configuration: start LinuxCNC with these settings
 found: found
 '# Real-time settings to make by hand': '# Real-time settings to make by hand'
 ? EtherCAT Setup changes nothing that lasts after a restart. These are the real-time check's changes in the forms that do last, to make by hand. Make one group at a time and measure again afterwards, the same way as before (the Computer tab, or ecatsetup --rt-check). Lines that start with sudo need an administrator. Each group says how to take it back.

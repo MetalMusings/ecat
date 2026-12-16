@@ -190,7 +190,6 @@ TOPICS = {
     "When something goes wrong in a running machine": ("ecatsetup.md", "diagnose"),
     "Faults in a running machine": ("ecatsetup.md", "diagnose"),     # the task
     "Servo period check": ("ecatsetup.md", "servo-period-check"),
-    "Measuring state": ("ecatsetup.md", "the-measuring-state"),
     "Procedure": ("ecatsetup.md", "real-time-timing"),
     "Latest run": ("ecatsetup.md", "real-time-timing"),
     # what the selected slave is

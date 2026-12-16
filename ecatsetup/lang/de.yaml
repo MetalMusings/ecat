@@ -1511,8 +1511,6 @@ Reads and measures; changes nothing on this computer.: Liest und misst; ändert 
 ? Also allows Try on a finding's run-time change (asks first, with the command). No restart needed; Undo takes it back, and a restart does too.
 : Erlaubt auch Try für die Laufzeitänderung eines Befunds (fragt vorher, mit dem Befehl). Kein Neustart nötig; Undo nimmt sie zurück, ein Neustart auch.
 'One file with the computer, every run, the changes and what is left: what was seen, done and got. Only reads.': 'Eine Datei mit dem Rechner, jedem Lauf, den Änderungen und dem, was bleibt: was gesehen, getan und erreicht wurde. Liest nur.'
-Measuring state: Messzustand
-What runs during a measurement; each state adds one thing. Only what is missing is started; nothing is stopped.: Was während einer Messung läuft; jeder Zustand fügt eine Sache hinzu. Nur Fehlendes wird gestartet; nichts wird gestoppt.
 ? Lost cycles at the configured servo period, beside the running LinuxCNC with ecat, per load; estimated minimum period. Read-only.
 : Verlorene Zyklen bei der eingestellten Servoperiode, neben dem laufenden LinuxCNC mit ecat, je Last; geschätzte kleinste Periode. Nur lesend.
 Target: Ziel
@@ -3819,24 +3817,32 @@ the computer alone: der Rechner allein
 adds the master's threads and the network card's interrupts (idle frames only): fügt die Threads des Masters und die Interrupts der Netzwerkkarte hinzu (nur Leerlauf-Frames)
 adds ecat's work in the servo thread and a frame every cycle: fügt die Arbeit von ecat im Servo-Thread und einen Frame je Zyklus hinzu
 nothing runs: nichts läuft
-'%s does not hold: %s': '%s liegt nicht vor: %s'
+Computer + LinuxCNC: Rechner + LinuxCNC
++ NIC: + Netzwerkkarte
++ EtherCAT: + EtherCAT
+Always: Immer
+baseline measured as %s; now %s: Baseline gemessen als %s; jetzt %s
 ecat in %s, %s: ecat in %s, %s
-'%s runs: measured as %s': '%s läuft: gemessen als %s'
+OK: OK
+'not all slaves in OP: the working counter and the sync are not judged': 'nicht alle Slaves in OP: Working Counter und Sync werden nicht bewertet'
 a HAL (halrun): ein HAL (halrun)
 slaves in OP: Slaves in OP
 not all slaves in OP: nicht alle Slaves in OP
 kernel master (%s): Kernel-Master (%s)
 'beside %s, no ecat: with its load': 'neben %s, ohne ecat: mit dessen Last'
-'not all slaves in OP: the working counter and the sync are not judged': 'nicht alle Slaves in OP: Working Counter und Sync werden nicht bewertet'
-included in what runs: im Laufenden enthalten
+Kernel master: Kernel-Master
+not while LinuxCNC runs: nicht während LinuxCNC läuft
+Workbench master runs: Workbench-Master läuft
 '%d slaves in OP': '%d Slaves in OP'
 '%d slaves, not all in OP': '%d Slaves, nicht alle in OP'
-needs a master (no HAL): benötigt einen Master (kein HAL)
 the kernel master holds the card; ecat needs the free master (stop ethercat.service, then Start the master): der Kernel-Master belegt die Karte; ecat benötigt den freien Master (ethercat.service stoppen, dann Master starten)
-needs a master, then ecat in a running HAL (the workbench, or LinuxCNC with this configuration): benötigt einen Master, dann ecat in einem laufenden HAL (die Workbench oder LinuxCNC mit dieser Konfiguration)
+LinuxCNC master runs: LinuxCNC-Master läuft
+ecat runs in halrun: ecat läuft in halrun
+'%s without ecat': '%s ohne ecat'
+or start LinuxCNC with this configuration: oder LinuxCNC mit dieser Konfiguration starten
+ecat's master: Master von ecat
 '%s runs without ecat: close it, then Start the workbench': '%s läuft ohne ecat: beenden, dann Workbench starten'
-'needs ecat in a running HAL: the workbench, or start LinuxCNC with this configuration': 'benötigt ecat in einem laufenden HAL: die Workbench, oder LinuxCNC mit dieser Konfiguration starten'
-'needs ecat in a running HAL: start LinuxCNC with this configuration (workbench: %s)': 'benötigt ecat in einem laufenden HAL: LinuxCNC mit dieser Konfiguration starten (Workbench: %s)'
+start LinuxCNC with this configuration: LinuxCNC mit dieser Konfiguration starten
 found: gefunden
 '# Real-time settings to make by hand': '# Echtzeit-Einstellungen von Hand'
 ? EtherCAT Setup changes nothing that lasts after a restart. These are the real-time check's changes in the forms that do last, to make by hand. Make one group at a time and measure again afterwards, the same way as before (the Computer tab, or ecatsetup --rt-check). Lines that start with sudo need an administrator. Each group says how to take it back.

@@ -63,62 +63,57 @@ class TestDetect(unittest.TestCase):
         self.assertFalse(s.hal)
 
 
-def by_level(rows):
-    return {r.level: r for r in rows}
+class TestCells(unittest.TestCase):
+    def kinds(self, s, wb=None):
+        return [(c.kind, c.text, c.action) for c in rtstate.cells(s, wb)]
 
+    def test_nothing_runs(self):
+        self.assertEqual(self.kinds(rtstate.State()), [
+            ("always", "Always", None), ("button", "Start the master...", "start-master"),
+            ("button", "Start the workbench", "start-workbench")])
 
-class TestRows(unittest.TestCase):
-    def test_no_master_offers_the_master(self):
-        r = by_level(rtstate.rows(rtstate.State(), rtstate.NIC))
-        self.assertTrue(r[rtstate.NONE].holds)
-        self.assertEqual(r[rtstate.NIC].action, "start-master")
-        # the servo cycle: the master first
-        self.assertEqual(r[rtstate.CYCLE].action, "start-master")
-        self.assertTrue(all(x.selectable for x in r.values()))
+    def test_free_master(self):
+        k = self.kinds(rtstate.State(free_master=True))
+        self.assertEqual(k[1], ("ok", "OK", None))
+        self.assertEqual(k[2][2], "start-workbench")
 
-    def test_master_offers_the_workbench(self):
-        r = by_level(rtstate.rows(rtstate.State(free_master=True), rtstate.CYCLE))
-        self.assertEqual(r[rtstate.CYCLE].action, "start-workbench")
-        self.assertIn("LinuxCNC", r[rtstate.CYCLE].detail)
-        self.assertFalse(r[rtstate.NONE].selectable)
+    def test_workbench_and_linuxcnc(self):
+        wb = rtstate.State(hal=True, ecat=True, workbench=True, all_op=True)
+        self.assertEqual(self.kinds(wb)[1:], [("ok", "OK", None), ("ok", "Workbench master runs", None)])
+        lc = rtstate.State(hal=True, ecat=True, linuxcnc="Turner", all_op=True)
+        self.assertEqual(self.kinds(lc)[2], ("ok", "LinuxCNC master runs", None))
+        lc.all_op = False
+        self.assertEqual(rtstate.cells(lc)[2].kind, "warn")
 
     def test_linuxcnc_is_never_started(self):
-        for s, wb in ((rtstate.State(free_master=True), "not while LinuxCNC runs"),
-                      (rtstate.State(hal=True, linuxcnc="Mill"), None)):
-            row = by_level(rtstate.rows(s, rtstate.CYCLE, wb))[rtstate.CYCLE]
-            self.assertNotEqual(row.action, "start-linuxcnc")
-            self.assertIn(row.action, (None, "start-workbench", "start-master"))
-        row = by_level(rtstate.rows(rtstate.State(free_master=True), rtstate.CYCLE, "x"))[rtstate.CYCLE]
-        self.assertIsNone(row.action)
-        self.assertIn("start LinuxCNC", row.detail)
+        for s in (rtstate.State(), rtstate.State(free_master=True), rtstate.State(hal=True, linuxcnc="Mill"),
+                  rtstate.State(kernel_master=True)):
+            for c in rtstate.cells(s, "not while LinuxCNC runs"):
+                self.assertIn(c.action, (None, "start-master", "start-workbench"))
 
     def test_a_hal_without_ecat_is_named_not_stopped(self):
-        row = by_level(rtstate.rows(rtstate.State(hal=True, linuxcnc="Mill", free_master=True),
-                                    rtstate.CYCLE))[rtstate.CYCLE]
-        self.assertIsNone(row.action)
-        self.assertIn("Mill runs without ecat", row.detail)
+        c = rtstate.cells(rtstate.State(hal=True, linuxcnc="Mill", free_master=True))[2]
+        self.assertEqual((c.kind, c.text, c.action), ("warn", "Mill without ecat", None))
+        # the master is not started beside LinuxCNC
+        c = rtstate.cells(rtstate.State(hal=True, linuxcnc="Mill"))[1]
+        self.assertFalse(c.enabled)
 
     def test_kernel_master_is_named(self):
-        row = by_level(rtstate.rows(rtstate.State(kernel_master=True), rtstate.CYCLE))[rtstate.CYCLE]
-        self.assertIsNone(row.action)
-        self.assertIn("ethercat.service", row.detail)
+        c = rtstate.cells(rtstate.State(kernel_master=True))[1]
+        self.assertEqual((c.kind, c.action), ("warn", None))
+        self.assertIn("ethercat.service", c.tip)
 
-    def test_cycle_holds_lower_rows_say_so(self):
-        s = rtstate.State(hal=True, ecat=True, linuxcnc="Turner", all_op=False, slaves=6)
-        r = by_level(rtstate.rows(s, rtstate.CYCLE))
-        self.assertTrue(r[rtstate.CYCLE].holds)
-        self.assertIn("not all slaves in OP", r[rtstate.CYCLE].warn)
-        for lv in (rtstate.NONE, rtstate.NIC):
-            self.assertFalse(r[lv].selectable)
-            self.assertEqual(r[lv].detail, "included in what runs")
+    def test_workbench_not_possible(self):
+        c = rtstate.cells(rtstate.State(free_master=True), "no configuration")[2]
+        self.assertFalse(c.enabled)
+        self.assertIn("start LinuxCNC", c.tip)
 
 
 class TestBlocked(unittest.TestCase):
     def test_blocked(self):
         nic = rtstate.State(free_master=True)
         self.assertIsNone(rtstate.blocked(nic, rtstate.NIC))
-        self.assertIn("does not hold", rtstate.blocked(nic, rtstate.CYCLE))
-        self.assertIn("measured as Master + NIC", rtstate.blocked(nic, rtstate.NONE))
+        self.assertIn("baseline measured as Master, slaves in OP", rtstate.blocked(nic, rtstate.CYCLE))
 
 
 class TestRunState(unittest.TestCase):
