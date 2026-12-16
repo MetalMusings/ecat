@@ -81,6 +81,12 @@ class TestRows(Base):
         self.assertEqual(self.row(found, "mode").state, bringup.BAD)
         self.assertEqual(self.row(found, "sync").state, bringup.MISSING)
         self.assertEqual(bringup.rows(drive(), proposal(exact=False))[0].state, bringup.MISSING)
+        # in another language: sorted by the English text, shown as given
+        found = bringup.rows(drive(), proposal(),
+                             problems=[("error", "slav 1 (x): 0x1600 saknar 0x607A",
+                                        "slave 1 (x): PDO 0x1600 lacks 0x607A")])
+        self.assertEqual(self.row(found, "pdo").state, bringup.BAD)
+        self.assertIn("saknar 0x607A", self.row(found, "pdo").text)
         # the mode once at start, or only seen
         s = drive(outputs=((0x6040, 0),))
         s["settings"] = [{"object": "0x6060:00", "type": "SINT", "value": 8}]

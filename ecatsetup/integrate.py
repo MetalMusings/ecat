@@ -1395,6 +1395,7 @@ class Plan:
     warnings: list = field(default_factory=list)    # written anyway, after the user confirms
     notes: list = field(default_factory=list)
     edited: list = field(default_factory=list)      # ecatsetup's files changed by hand
+    lost: list = field(default_factory=list)        # the notes on lines Write cannot make again
 
 
 def feedforward_velo(cfg, name):
@@ -2048,11 +2049,12 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
             gone = (unknown.get(role) if moved is False else halwiring.lost_lines(old, text)) or []
             if gone:
                 p.edited.append(names[role])
-                p.notes.append(ntr("%s has a line EtherCAT Setup cannot make again, which Write "
-                                   "takes out: %s (move it into a HAL file of the machine's own)",
-                                   "%s has lines EtherCAT Setup cannot make again, which Write "
-                                   "takes out: %s (move them into a HAL file of the machine's own)",
-                                   len(gone)) % (names[role], "; ".join(gone)))
+                p.lost.append(ntr("%s has a line EtherCAT Setup cannot make again, which Write "
+                                  "takes out: %s (move it into a HAL file of the machine's own)",
+                                  "%s has lines EtherCAT Setup cannot make again, which Write "
+                                  "takes out: %s (move them into a HAL file of the machine's own)",
+                                  len(gone)) % (names[role], "; ".join(gone)))
+                p.notes.append(p.lost[-1])
         elif old and halcheck.edited(old):
             p.edited.append(names[role])
         if old != text:

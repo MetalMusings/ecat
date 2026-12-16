@@ -634,7 +634,7 @@ class Session:
                              % ", ".join(other))
         if p.edited:
             raise ValueError(tr("not saved: %s\nUse Write, which shows the lines first")
-                             % "\n".join(n for n in p.notes if "cannot make again" in n))
+                             % "\n".join(p.lost))
         integrate.apply(p, overwrite_edited=True)
         self.written_by_plan(path)
 

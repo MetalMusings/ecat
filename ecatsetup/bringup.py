@@ -149,7 +149,8 @@ def _start_position(slave, seen):
 
 def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionary=None):
     """The rows for the goal, for a CiA 402 drive ([] for another slave).
-    problems: [(level, text)] the configuration check and the PDO check give for this
+    problems: [(level, text)] or [(level, text, English text)] (sorted by the English
+    words when the window shows another language) the configuration check and the PDO check give for this
     slave; seen: Seen or None; period_us: the servo period; dictionary: the slave's
     object dictionary (coe.Dictionary) or None."""
     if not isinstance(slave, dict) or slave.get("profile") != "cia402" or slave.get("unused"):
@@ -170,17 +171,19 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
         out.append(Row("esi", OK, tr("ESI file"), os.path.basename(p.esi_path)))
 
     # process data and the mode
-    errors = [t for level, t in problems if level == "error"]
-    warnings = [t for level, t in problems if level == "warning"]
+    # (level, text[, the text in English]): sorted by the English words, shown as given
+    problems = [(x[0], x[1], x[2] if len(x) > 2 else x[1]) for x in problems]
+    errors = [(t, en) for level, t, en in problems if level == "error"]
+    warnings = [(t, en) for level, t, en in problems if level == "warning"]
     # an error about a setting the file lacks (such as PP's 0x607D) is the settings', not
     # the process data's
-    settings = [t for t in errors if "needs the setting" in t]
-    pd = [t for t in errors if ("PDO" in t or "process" in t or "mode" in t) and t not in settings]
+    settings = [t for t, en in errors if "needs the setting" in en]
+    pd = [t for t, en in errors if ("PDO" in en or "process" in en or "mode" in en) and t not in settings]
+    pd_warn = [t for t, en in warnings if "PDO" in en]
     if pd:
         out.append(Row("pdo", BAD, tr("Process data"), pd[0], "process-data"))
-    elif warnings and any("PDO" in t for t in warnings):
-        out.append(Row("pdo", MISSING, tr("Process data"), next(t for t in warnings if "PDO" in t),
-                       "process-data"))
+    elif pd_warn:
+        out.append(Row("pdo", MISSING, tr("Process data"), pd_warn[0], "process-data"))
     else:
         out.append(Row("pdo", OK, tr("Process data"),
                        tr("what the profile needs is mapped") if p is not None and getattr(p, "esi_path", None)
