@@ -107,9 +107,13 @@ install -m 644 "$WORK/ecat/component/ecat.so" "$WORK/ecat/component/ecat_rtprobe
     "$ROOT/usr/lib/linuxcnc/modules/"
 strip --strip-unneeded "$ROOT/usr/lib/linuxcnc/modules/ecat.so" "$ROOT/usr/lib/linuxcnc/modules/ecat_rtprobe.so"
 install -m 644 "$WORK/ecat"/ecatsetup/*.py "$PY/ecatsetup/"
-for d in devices explain lcec measured pdoreq rtrules; do
+# every data folder (devices, explain, lang, lcec, measured, pdoreq, rtrules, ...): each
+# one with YAML files, so that a new one is not left out (lang was, in 0.35's debs)
+for dir in "$WORK/ecat"/ecatsetup/*/; do
+    d=$(basename "$dir")
+    ls "$dir"*.yaml >/dev/null 2>&1 || continue
     install -d "$PY/ecatsetup/$d"
-    install -m 644 "$WORK/ecat"/ecatsetup/$d/*.yaml "$PY/ecatsetup/$d/"
+    install -m 644 "$dir"*.yaml "$PY/ecatsetup/$d/"
 done
 cat >"$ROOT/usr/bin/ecatsetup" <<'EOF'
 #!/usr/bin/python3
