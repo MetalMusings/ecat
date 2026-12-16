@@ -4043,6 +4043,27 @@ class TestTimingPage(WindowBase):
         run.bus = {"wc_bad": 3, "wc_bad_per_s": 0.1}
         self.assertIn("Not reliable", gui.timing_answer(run))
 
+    def test_an_attach_baseline_needs_a_running_hal(self):
+        # locked to a baseline measured beside LinuxCNC: with no HAL running, Measure would only fail
+        from ecatsetup import rtcheck
+        from test_rtrules import good_run
+        w = self.window()
+        tp = self.page(w)
+        r = good_run(tp.flow.inventory, late_us=30)
+        r.way = "attach"
+        path = os.path.join(self.tmp.name, "attach.json")
+        r.save(path)
+        tp.measured(rtcheck.Run.load_file(path))
+        tp.refresh()
+        self.assertTrue(tp.flow.baseline)
+        self.assertFalse(tp.measure_button.isEnabled())
+        self.assertIn("attached to running HAL", tp.measure_card.hint.text())
+        self.assertIn("New baseline", tp.measure_button.toolTip())
+        with mock.patch("ecatsetup.rtcheck.hal_running", return_value=True):
+            tp.refresh()
+        self.assertTrue(tp.measure_button.isEnabled())
+        self.assertNotIn("attached to running HAL", tp.measure_card.hint.text())
+
     def test_start_again_where_the_hint_names_it(self):
         from ecatsetup import rtcheck
         w = self.window()

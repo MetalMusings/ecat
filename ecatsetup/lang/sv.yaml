@@ -207,3 +207,4 @@ Real-time: Real-time
 Watch the pins live without touching anything.: Bevaka pinnarna live utan att röra något.
 Read the slaves' states and error counters, the event log and the symptom guide.: Läs slavarnas tillstånd och felräknare, händelseloggen och symptomguiden.
 Save a report to attach when asking for help.: Spara en rapport att bifoga till en fråga om hjälp.
+'Baseline measured attached to running HAL: start LinuxCNC, or New baseline for threads only.': 'Baslinjen mättes ansluten till en körande HAL: starta LinuxCNC, eller New baseline för enbart trådarna.'

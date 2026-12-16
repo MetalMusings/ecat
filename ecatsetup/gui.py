@@ -9862,6 +9862,8 @@ MEASURE_CARD = "Thread latency"
 RT_WAYS = [("attach", "Attached to running HAL"), ("threads", "Threads only (halrun, no I/O)")]
 RT_LOADS = [("as-used", "Current use"), ("rest", "Idle"), ("stress", "stress-ng"),
             ("heavy", "stress-ng incl. cache")]
+NO_HAL_BASELINE = N_("Baseline measured attached to running HAL: start LinuxCNC, or New baseline for "
+                     "threads only.")
 ROOT_TEXT = "Root (sudo): SMI count; rtla timerlat (threads only)"
 RT_LENGTHS = [(60, "1 min"), (300, "5 min"), (900, "15 min"), (3600, "1 h")]
 
@@ -10312,13 +10314,16 @@ class TimingPage(QWidget):
         lock = bool(f.baseline) and not running
         for w in (self.way, self.load, self.length):
             w.setEnabled(not running and not lock)
+        blocked = False         # locked to a baseline beside a HAL that does not run
         if lock:
             ref = f.run(f.baseline[0])
+            blocked = ref.way == "attach" and not hal
             self.way.setCurrentIndex(max(0, self.way.findData(ref.way)))
             self.load.setCurrentIndex(max(0, self.load.findData(ref.load)))
             i = min(range(len(RT_LENGTHS)), key=lambda k: abs(RT_LENGTHS[k][0] - ref.seconds))
             self.length.setCurrentIndex(i)
-            self.measure_card.hint.setText("Settings locked to the baseline (New baseline to change).")
+            self.measure_card.hint.setText(tr(NO_HAL_BASELINE) if blocked else
+                                           "Settings locked to the baseline (New baseline to change).")
         if self.sudo_ok is None:
             self.sudo_ok = rtflow.can_sudo()
         self.root.setEnabled(bool(self.sudo_ok) and not running and not lock)
@@ -10329,7 +10334,8 @@ class TimingPage(QWidget):
             self.root.setChecked(False)
             self.root.setToolTip("sudo would ask for a password, which the window cannot give: "
                                  "use ecatsetup --rt-check --rt-root in a terminal")
-        self.measure_button.setEnabled(not running and f.inventory is not None)
+        self.measure_button.setEnabled(not running and f.inventory is not None and not blocked)
+        self.measure_button.setToolTip(tr(NO_HAL_BASELINE) if blocked else "")
         self.stop_button.setEnabled(running)
         lcnc = rtcheck_running_linuxcnc()
         self.lcnc_seen = self.lcnc_state()
