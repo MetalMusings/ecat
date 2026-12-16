@@ -4763,9 +4763,10 @@ neighbouring states show where a cause is:
   master (stop `ethercat.service` first).
 - **+ EtherCAT**: ecat runs in a HAL and exchanges cyclic process data, a frame
   every servo cycle; measured beside it, with the EtherCAT frames and their round
-  trip. *✓ Master (cyclic) · Workbench* or *· LinuxCNC* (amber when not all slaves
+  trip. *✓ Master (cyclic) · configuration* or *· LinuxCNC* (amber when not all slaves
   are in OP: the working counter and the sync are then not judged), else the blue
-  *Start Workbench (cyclic)*. LinuxCNC is never started from here: start it with
+  *Start master (cyclic)*: the master with this configuration in halrun (the
+  workbench), without LinuxCNC. LinuxCNC is never started from here: start it with
   this configuration yourself. A LinuxCNC without ecat is named; close it for the
   workbench.
 

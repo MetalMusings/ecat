@@ -70,7 +70,7 @@ class TestCells(unittest.TestCase):
     def test_nothing_runs(self):
         self.assertEqual(self.kinds(rtstate.State()), [
             ("always", "Always", None), ("button", "Start master\n(idle)", "start-master"),
-            ("button", "Start Workbench\n(cyclic)", "start-workbench")])
+            ("button", "Start master\n(cyclic)", "start-workbench")])
 
     def test_free_master(self):
         k = self.kinds(rtstate.State(free_master=True))
@@ -79,7 +79,7 @@ class TestCells(unittest.TestCase):
 
     def test_workbench_and_linuxcnc(self):
         wb = rtstate.State(hal=True, ecat=True, workbench=True, all_op=True)
-        self.assertEqual(self.kinds(wb)[1:], [("ok", "OK", None), ("ok", "Master (cyclic) · Workbench", None)])
+        self.assertEqual(self.kinds(wb)[1:], [("ok", "OK", None), ("ok", "Master (cyclic) · configuration", None)])
         lc = rtstate.State(hal=True, ecat=True, linuxcnc="Turner", all_op=True)
         self.assertEqual(self.kinds(lc)[2], ("ok", "Master (cyclic) · LinuxCNC", None))
         lc.all_op = False

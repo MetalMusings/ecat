@@ -4013,7 +4013,7 @@ class TestTimingPage(WindowBase):
         self.assertFalse(two.isVisibleTo(tp))
         self.assertEqual(start_master.text(), "Start master\n(idle)")
         self.assertTrue(start_wb.isVisibleTo(tp))
-        self.assertEqual(start_wb.text(), "Start Workbench\n(cyclic)")
+        self.assertEqual(start_wb.text(), "Start master\n(cyclic)")
         self.assertTrue(tp.measure_button.isEnabled())
         with mock.patch.object(w, "offer_master_start") as start:
             start_master.click()
@@ -4046,7 +4046,7 @@ class TestTimingPage(WindowBase):
         wb = rtstate.State(hal=True, ecat=True, workbench=True, free_master=True, all_op=True)
         with mock.patch.object(tp, "detect_state", return_value=wb):
             tp.refresh()
-            self.assertIn("Master (cyclic) · Workbench", three.text())
+            self.assertIn("Master (cyclic) · configuration", three.text())
 
     def test_the_workbench_started_here_keeps_the_tab(self):
         from ecatsetup import testmode

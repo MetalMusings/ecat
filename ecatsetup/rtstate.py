@@ -149,7 +149,7 @@ def cells(s, can_workbench=None):
             two.tip = tr("not while LinuxCNC runs")
     if s.level == CYCLE:
         three = Cell("ok", tr("Master (cyclic) · %s") % (
-            tr("Workbench") if s.workbench else "LinuxCNC" if s.linuxcnc else "halrun"), tip=held_text(s))
+            tr("configuration") if s.workbench else "LinuxCNC" if s.linuxcnc else "halrun"), tip=held_text(s))
         if s.all_op is False:
             three.kind = "warn"
             three.tip = tr("not all slaves in OP: the working counter and the sync are not judged")
@@ -158,8 +158,9 @@ def cells(s, can_workbench=None):
                      tip=tr("%s runs without ecat: close it, then Start the workbench") % (
                          s.linuxcnc or tr("a HAL (halrun)")))
     else:
-        three = Cell("button", tr("Start Workbench\n(cyclic)"), "start-workbench",
-                     tr(WHAT[CYCLE]) + "; " + tr("or start LinuxCNC with this configuration"),
+        three = Cell("button", tr("Start master\n(cyclic)"), "start-workbench",
+                     tr("the master with this configuration in halrun, without LinuxCNC; or start LinuxCNC "
+                        "with this configuration"),
                      enabled=can_workbench is None)
         if can_workbench is not None:
             three.tip = "%s (%s)" % (tr("start LinuxCNC with this configuration"), can_workbench)

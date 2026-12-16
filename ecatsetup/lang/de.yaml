@@ -3831,12 +3831,13 @@ kernel master (%s): Kernel-Master (%s)
 'beside %s, no ecat: with its load': 'neben %s, ohne ecat: mit dessen Last'
 the master runs cyclic: der Master läuft zyklisch
 Master (cyclic) · %s: Master (zyklisch) · %s
-? 'Start Workbench
+? 'Start master
 
   (cyclic)'
-: 'Workbench starten
+: 'Master starten
 
   (zyklisch)'
+the master with this configuration in halrun, without LinuxCNC; or start LinuxCNC with this configuration: der Master mit dieser Konfiguration in halrun, ohne LinuxCNC; oder LinuxCNC mit dieser Konfiguration starten
 '%d slaves in OP': '%d Slaves in OP'
 '%d slaves, not all in OP': '%d Slaves, nicht alle in OP'
 Kernel master: Kernel-Master
@@ -3847,8 +3848,8 @@ Kernel master: Kernel-Master
 
   (idle)'
 not while LinuxCNC runs: nicht während LinuxCNC läuft
+configuration: Konfiguration
 '%s without ecat': '%s ohne ecat'
-or start LinuxCNC with this configuration: oder LinuxCNC mit dieser Konfiguration starten
 the kernel master holds the card; ecat needs the idle master (stop ethercat.service, then Start the master): der Kernel-Master belegt die Karte; ecat benötigt den Idle-Master (ethercat.service stoppen, dann Master starten)
 '%s runs without ecat: close it, then Start the workbench': '%s läuft ohne ecat: beenden, dann Workbench starten'
 start LinuxCNC with this configuration: LinuxCNC mit dieser Konfiguration starten
