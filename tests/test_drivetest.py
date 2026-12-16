@@ -546,16 +546,36 @@ class TestMoveCard(unittest.TestCase):
         card.home_state("", "Home (hold)")
         self.assertEqual(card.home_button.text(), "Home (hold)")
         del card.test
-        self.assertFalse(shown(card.mode))          # one mode: no choice
+        self.assertFalse(shown(card.mode_row))      # one mode: no choice
         # a CSP drive that can also switch to PP and PV: the mode to move it in
         card.show_drive(dict(OTHER, cia402={"mode": "csp", "modes": ["pp", "pv", "hm"]}))
-        self.assertTrue(shown(card.mode))
+        self.assertTrue(shown(card.mode_row))
         self.assertEqual([card.mode.itemData(i) for i in range(card.mode.count())], ["csp", "pp", "pv"])
         card.mode.setCurrentIndex(2)
         self.assertEqual((shown(card.jog_row), shown(card.run_row)), (False, True))
         card.mode.setCurrentIndex(1)
         self.assertEqual((shown(card.jog_row), shown(card.run_row)), (True, False))
         self.assertIn("plans the step itself", card.jog_plus.toolTip())
+        # with the limits written: still shown, and another mode writes them again for it
+        drive = dict(OTHER, cia402={"mode": "csp", "modes": ["pp", "pv"]})
+        card.mode.setCurrentIndex(0)
+        old = mock.Mock(prepared=True, mode="csp", homes=False, settings={"scale": 100.0}, axis=0,
+                        home_hold=False, slave=drive, coe=None, run=w.test, limits=[], notes=[])
+        old.name = "x"
+        old.restore.return_value = []
+        w.drive_tests["x"] = old
+        card.show_drive(drive)
+        self.assertTrue(shown(card.mode_row))
+        self.assertFalse(shown(card.setup))
+        new = mock.Mock(prepared=True, mode="pp", homes=False, limits=[], notes=[])
+        new.name = "x"
+        with mock.patch.object(drivetest, "DriveTest", return_value=new) as made:
+            card.mode.setCurrentIndex(1)
+        old.restore.assert_called_once()
+        self.assertEqual(made.call_args.kwargs["mode"], "pp")
+        new.prepare.assert_called_once()
+        self.assertIs(w.drive_tests["x"], new)
+        del w.drive_tests["x"]
         card.show_drive(dict(OTHER, cia402={"mode": "pv"}))
         self.assertEqual((shown(card.jog_row), shown(card.run_row), shown(card.home_button)),
                          (False, True, False))

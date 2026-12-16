@@ -6156,12 +6156,6 @@ class MoveCard(Card):
         self.axis.currentIndexChanged.connect(lambda _i: self.slave and self.show_drive(self.slave))
         form.addRow(tr("Axis"), self.axis)
         self.axis_row = form
-        self.mode = QuietCombo()
-        self.mode.setToolTip(tr("The mode to move the drive in: its Mode of operation, or one it can also "
-                             "switch to (opmode-cmd; the process data stay as they are). Switched "
-                             "while the drive is disabled, and back at Done."))
-        self.mode.currentIndexChanged.connect(lambda _i: self.slave and self.show_drive(self.slave))
-        form.addRow(tr("Mode"), self.mode)
         for key, text, lo, hi, dec in self.SETTINGS:
             text = tr(text)
             box = QDoubleSpinBox()
@@ -6183,6 +6177,20 @@ class MoveCard(Card):
                                 "disabled; its values are written back at the end."))
         self.prepare.clicked.connect(self.do_prepare)
         form.addRow(self.prepare)
+        # the mode to move in: above both parts, so that it can be changed with the limits
+        # written too (they are then written again for that mode)
+        self.mode_row = QWidget()
+        mr = QHBoxLayout(self.mode_row)
+        mr.setContentsMargins(0, 0, 0, 0)
+        mr.addWidget(label(tr("Mode")))
+        self.mode = QuietCombo()
+        self.mode.setToolTip(tr("The mode to move the drive in: its Mode of operation, or one it can also "
+                             "switch to (opmode-cmd; the process data stay as they are). Switched "
+                             "while the drive is disabled, and back at Done."))
+        self.mode.currentIndexChanged.connect(self.mode_changed)
+        mr.addWidget(self.mode)
+        mr.addStretch(1)
+        self.add(self.mode_row)
         self.add(self.setup)
         self.unsupported = self.add(label("", "hint", wrap=True))
 
@@ -6291,8 +6299,11 @@ class MoveCard(Card):
             for i, m in enumerate(modes):
                 self.mode.addItem(m.upper() if i else tr("%s (Mode of operation)") % m.upper(), m)
             self.mode.blockSignals(False)
-        self.mode.setVisible(len(modes) > 1)
-        self.axis_row.labelForField(self.mode).setVisible(len(modes) > 1)
+        if dt is not None and dt.prepared and self.mode.currentData() != dt.mode:
+            self.mode.blockSignals(True)
+            self.mode.setCurrentIndex(max(self.mode.findData(dt.mode), 0))
+            self.mode.blockSignals(False)
+        self.mode_row.setVisible(ok and len(modes) > 1)
         mode = dt.mode if dt is not None and dt.prepared else self.mode.currentData()
         self.setup.setVisible(ok and (dt is None or not dt.prepared))
         self.moving.setVisible(dt is not None and dt.prepared)
@@ -6345,6 +6356,30 @@ class MoveCard(Card):
 
     def settings(self):
         return {k: box.value() for k, box in self.fields.items()}
+
+    def mode_changed(self, _i):
+        """Another mode chosen. With the limits written: the drive's own values back, then
+        the limits written again for that mode (the drive is disabled: every button here
+        enables it only while held)."""
+        if not self.slave:
+            return
+        dt = self.test()
+        mode = self.mode.currentData()
+        if dt is not None and dt.prepared and mode and mode != dt.mode:
+            failed = dt.restore()
+            del self.win.drive_tests[dt.name]
+            if failed:
+                QMessageBox.warning(self, TITLE, tr("Not all of the drive's values could be written back; "
+                                    "they are kept in %s:\n%s") % (drivetest.RESTORE_FILE, "\n".join(failed)))
+            else:
+                again = drivetest.DriveTest(dt.run, dt.slave, dt.coe, dt.settings, axis=dt.axis,
+                                            home_hold=dt.home_hold, mode=mode)
+                try:
+                    again.prepare()
+                    self.win.drive_tests[again.name] = again
+                except (testmode.TestError, tool.ToolError) as e:
+                    QMessageBox.warning(self, TITLE, tr("The drive was not prepared:\n%s") % e)
+        self.show_drive(self.slave)
 
     def do_prepare(self):
         run, s = self.win.test, self.slave
