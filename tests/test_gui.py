@@ -4020,7 +4020,7 @@ class TestTimingPage(WindowBase):
         start.assert_called_once_with(force=True)
         with mock.patch.object(w, "start_test") as start:
             start_wb.click()
-        start.assert_called_once_with()
+        start.assert_called_once_with(stay=True)
         # the free master: OK, the workbench still a button; the run records the state
         with mock.patch.object(tp, "detect_state", return_value=rtstate.State(free_master=True)):
             tp.refresh()
@@ -4047,6 +4047,32 @@ class TestTimingPage(WindowBase):
         with mock.patch.object(tp, "detect_state", return_value=wb):
             tp.refresh()
             self.assertIn("Workbench master runs", three.text())
+
+    def test_the_workbench_started_here_keeps_the_tab(self):
+        from ecatsetup import testmode
+        w = self.window()
+        tp = self.page(w)
+
+        class Run:
+            log_path = "/dev/null"
+            running = False
+
+            def __init__(self, cfg, period):
+                pass
+
+            def start(self, progress):
+                return None
+        for stay in (True, False):
+            w.tabs.setCurrentWidget(tp)
+            with mock.patch.object(testmode, "TestRun", Run), \
+                    mock.patch.object(gui.QMessageBox, "question", lambda *a, **k: gui.QMessageBox.Yes), \
+                    mock.patch.object(w, "run", lambda text, fn, done: done(fn(None))):
+                w.start_test(stay=stay)
+            for t in (w.test_timer, w.heartbeat, w.pending_timer):
+                t.stop()
+            w.test = None
+            # stay: the Real-time tab; else the workbench's own page (Bus, Run)
+            self.assertEqual(gui.QStackedWidget.currentWidget(w.tabs) is tp, stay)
 
     def test_a_baseline_locks_the_state(self):
         from ecatsetup import rtstate

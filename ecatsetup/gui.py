@@ -10703,7 +10703,7 @@ class TimingPage(QWidget):
         if act == "start-master":
             self.win.offer_master_start(force=True)
         elif act == "start-workbench":
-            self.win.start_test()
+            self.win.start_test(stay=True)
         self.refresh()
 
     def measure(self):
@@ -12763,7 +12763,9 @@ class MainWindow(QMainWindow):
 
     # -- the I/O test
 
-    def start_test(self):
+    def start_test(self, stay=False):
+        """Start the workbench; stay: keep the tab shown (the Real-time tab starts it only
+        to measure beside it), else show the workbench's page."""
         if self.session.cfg is None or self.test is not None:
             return
         if self.external is not None and not self.end_external():
@@ -12796,7 +12798,10 @@ class MainWindow(QMainWindow):
             self.heartbeat.start()
             self.pending_timer.start()
             self.set_messages([(GREEN, "", [tr("The workbench runs; log: %s") % run.log_path])])
-            if self.tabs.currentWidget() is not self.test_page:
+            if stay:
+                self.update_owner()
+                self.timing_page.refresh()
+            elif self.tabs.currentWidget() is not self.test_page:
                 self.tabs.setCurrentWidget(self.test_page)
         self.test_page.starting_text.setText(tr("Starting the workbench..."))
         self.test_page.starting.show()
