@@ -1105,7 +1105,7 @@ class Header(QFrame):
         group = QActionGroup(self.language)
         self.language_actions = {}
         for key, short, name in i18n.LANGUAGES:
-            a = QAction("%s   %s" % (short, name), self.language, checkable=True)
+            a = QAction(("%s   %s" % (short, name)) if name else short, self.language, checkable=True)
             a.triggered.connect(lambda _=False, k=key: win.set_language(k))
             group.addAction(a)
             menu.addAction(a)

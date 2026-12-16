@@ -35,9 +35,9 @@ from . import settings
 
 # (code, the language list's short text, its tooltip): ISO 639-1 codes; the plain
 # English has none of its own (BCP 47 would be a private use tag such as en-x-plain)
-LANGUAGES = [("en", "EN", "English"), ("en-plain", "EN casual", "English, for someone new to EtherCAT"),
+LANGUAGES = [("en", "EN", "English"), ("en-plain", "EN casual", ""),
              ("sv", "SV", "Svenska"), ("de", "DE", "Deutsch (ungeprüft)")]
-NAMES = {k: name for k, _, name in LANGUAGES}
+NAMES = {k: name or short for k, short, name in LANGUAGES}
 DIR = os.path.join(os.path.dirname(__file__), "lang")
 
 # English until the window takes its language with use()
