@@ -88,7 +88,8 @@ or stopped from here (the master, the workbench, watching), each with the
 reason when it cannot be now, and *Start the free master again after the
 workbench*. A button elsewhere that cannot work in this state says why.
 To the right: the **File** menu, **Expert** ([the simple and the expert
-view](#the-simple-and-the-expert-view)) and **Save**. With a machine's INI
+view](#the-simple-and-the-expert-view)), the language (*EN ▾*, [the window's
+language](#the-windows-language)) and **Save**. With a machine's INI
 file chosen, the configuration is in that file and the button is *Write*:
 amber and reading *Write to <folder> ●* while something is not written into
 the machine's configuration, grey and reading *Written* when everything is;
@@ -167,6 +168,26 @@ choose on the right in three modes, the row of words above it:
 Run of a slave needs the workbench (LinuxCNC must not run) or a watched
 LinuxCNC; when neither runs it offers to start the workbench.
 
+
+### The window's language
+
+The list beside *Expert* chooses the window's language:
+
+- **EN**: English, technical (the program's own words);
+- **EN casual**: English for someone new to EtherCAT: the same, said in plain
+  words with few technical terms, the exact values (object numbers, codes)
+  kept;
+- **SV**: Swedish, technical; English abbreviations and names stay (PDO, SDO,
+  DC, CSP) and so do the names of the tabs, pages, cards and buttons;
+- **DE**: German, technical, with the terms of Beckhoff's German documentation
+  and CiA 402 (*Deutsch (ungeprüft)*: not yet reviewed by a native speaker).
+
+The window changes at once and stays on the page shown; while the workbench,
+watching or a measurement runs, it changes when that ends. The choice is
+kept in `~/.config/ecatsetup/settings.yaml` (`language:`). Everything that
+leaves the window stays English: the files written into LinuxCNC, the saved
+report, the real-time report and list, the command line and this
+documentation. A text with no translation yet is shown in English.
 ### Start
 
 ![Start](images/gui-start.png)

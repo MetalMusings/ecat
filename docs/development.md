@@ -5147,28 +5147,43 @@ slaves in OP, a drive renamed and a net added from the window; no motion).
 The user's wish: the window in technical English (the source), technical
 Swedish, technical German, and an English for someone new to EtherCAT that
 explains instead of naming. Development, the documentation, the report, the
-event log and the command line stay English.
+files written and the command line stay English.
 
 - `ecatsetup/i18n.py`: `tr(text)` gives the English text in the chosen
   language or as it is; `ntr(one, many, n)` for plurals (whole sentences, no
-  `"slave%s"`); `N_()` marks module data (the Start page's tasks, PATH,
-  STAGES) that is translated where it is shown. A language is
-  `ecatsetup/lang/<code>.yaml`, English text to translation. The language is
-  chosen in the header's list (EN, EN casual, SV, DE: ISO 639-1 codes; the
-  plain English has none of its own) and applies at once: the Start page is
-  made again, the guide bar and the header's step take their texts. It is kept
-  as `language:` in settings.yaml; ECATSETUP_LANG overrides it.
+  `"slave%s"`); `N_()` marks module data that is translated where it is
+  shown. A language is `ecatsetup/lang/<code>.yaml`, English text to
+  translation. `tr()` is English until the window calls `use()`: the command
+  line never does, so the modules' texts are English there. `english()` makes
+  a thread English for a while (the saved report, the real-time report, the
+  period run's text file).
+- Chosen in the header's list (EN, EN casual, SV, DE: ISO 639-1 codes; the
+  plain English has none of its own), kept as `language:` in settings.yaml;
+  ECATSETUP_LANG overrides it. A change makes the whole window again
+  (`MainWindow._build_ui`), keeping the tab, the Bus tab's mode, the chosen
+  slave, the help section and the guide's step; while the workbench, watching,
+  a drive test or a measurement runs it waits for its end.
 - Languages: `en`; `en-plain` (basic terms listed at the top of its file,
-  exact values kept, a text without an entry stays technical); `sv` (the
-  English abbreviations and the window's tab, page, mode and card names stay);
-  `de` (Beckhoff's German terms, InfoSys, and CiA 402's: Antrieb, Prozessdaten,
-  Referenzfahrt, Schleppfehler, Not-Halt, Inbetriebnahme; not yet reviewed by a
-  native speaker, "Deutsch (ungeprüft)" in the list).
-- So far the Start page, the guide bar and the header's step (gui.py's StartPage, GuideBar,
-  next_step, stage_texts, stage_button, guide_step; tasks.py). Card titles and
-  hints go through `tr()` everywhere; a card's help topic stays its English
-  name. Not yet: the tabs, every other page, the
-  texts from modules outside Qt (f-strings to be made templates first).
-- `tests/test_i18n.py`: Swedish and German have every marked text, no entry without its
-  text, the placeholders the same, the Start page in Swedish, a change of
-  language at once.
+  plain words otherwise, exact values kept); `sv` (the English abbreviations
+  and the window's tab, page, mode and card names stay); `de` (Beckhoff's
+  German terms, InfoSys, and CiA 402's; not yet reviewed by a native speaker,
+  "Deutsch (ungeprüft)" in the list).
+- Translated: every window text of gui.py, the texts the window shows from
+  the modules (every file that imports `tr()`), and the real-time rules' and
+  the bus symptoms' prose in their YAML (`rtrules.prose()`: translated before
+  its `{fields}` are filled; commands, kernel parameters and keys stay).
+  Not translated: the Help tab (the documentation), LinuxCNC's pin texts
+  (pindocs), device and quirk files' notes, object names from ESI/SII/CoE.
+- The rules for marking: never a text that is written to a file, sent to
+  halcmd/sudo/a tool, saved in JSON/YAML, used as a key or compared. Saved
+  data stays English and is translated where it is shown (`rtcheck.Note`,
+  `Fact.label_text()`, `rtflow.verdict_text()`, `response.ended_text()`,
+  drivetest's `text_en`). A decision that matched English words counts kinds
+  instead (`pdoreq.judge`, `integrate.Plan.lost`; bring-up sorts by the
+  English text it is given beside the shown one).
+- Tests: `tests/test_i18n.py` (every language has every text, no entry
+  without its text, the `%`-placeholders and `{fields}` the same, English
+  outside the window, the switch at once); `tests/test_i18n_files.py`
+  (integrate, the configuration to try and the YAML come out byte for byte
+  the same in a made-up language that changes every text). The other tests
+  run in English.
