@@ -41,6 +41,7 @@ import tempfile
 import time
 
 from . import config, kernelmaster, lcnc_env, netif
+from .i18n import tr
 
 HALRUN = os.environ.get("ECAT_HALRUN") or lcnc_env.program("halrun")
 HALCMD = os.environ.get("ECAT_HALCMD") or lcnc_env.program("halcmd")
@@ -98,8 +99,10 @@ def lock_test():
         f.seek(0)
         pid = f.read().strip()
         f.close()
-        raise TestError("Another EtherCAT Setup%s is running a test or moving a drive: stop it "
-                        "there first" % (" (process %s)" % pid if pid else ""))
+        raise TestError(tr("Another EtherCAT Setup (process %s) is running a test or moving a drive: "
+                           "stop it there first") % pid if pid else
+                        tr("Another EtherCAT Setup is running a test or moving a drive: stop it "
+                           "there first"))
     f.seek(0)
     f.truncate()
     f.write("%d\n" % os.getpid())
@@ -220,12 +223,12 @@ def sdo_write_refused(slave, index, subindex):
             for e in pdo.get("entries") or []:
                 try:
                     if config.parse_obj(e.get("object")) == (index, subindex):
-                        return "0x%04X:%02X is process data: set its pin instead" % (index, subindex)
+                        return tr("0x%04X:%02X is process data: set its pin instead") % (index, subindex)
                 except ValueError:
                     pass
     if slave.get("profile") == "cia402" and any(
             0x6040 <= index - n * config.AXIS_OFFSET <= 0x67FF for n in range(len(config.axes(slave)))):
-        return "CiA 402 objects of a drive are written only by the workbench's Move card"
+        return tr("CiA 402 objects of a drive are written only by the workbench's Move card")
     return None
 
 
@@ -250,7 +253,7 @@ def halcmd(*args, check=True):
     proc = subprocess.run([HALCMD] + [str(a) for a in args], capture_output=True, text=True,
                           env=lcnc_env.env())
     if check and proc.returncode != 0:
-        raise TestError((proc.stderr or proc.stdout).strip() or "halcmd %s failed" % args[0])
+        raise TestError((proc.stderr or proc.stdout).strip() or tr("halcmd %s failed") % args[0])
     return proc.stdout
 
 
@@ -312,14 +315,16 @@ def interface_problem(cfg):
     master = cfg.get("master") or {}
     iface = master.get("interface")
     if not iface:
-        return ("The master has no network interface. Give the one the bus is on, on the "
-                "Master page (Network interface).")
+        return tr("The master has no network interface. Give the one the bus is on, on the "
+                  "Master page (Network interface).")
     if iface not in netif.interfaces():
-        return "The network interface %s does not exist on this computer." % iface
+        return tr("The network interface %s does not exist on this computer.") % iface
     if master.get("transport", "raw") == "xdp-native" and netif.xdp_native(iface) is False:
         drv = netif.driver(iface)
-        return ("%s%s cannot do xdp-native: choose the transport raw or xdp-skb on the Master "
-                "page." % (iface, " (%s)" % drv if drv else ""))
+        return (tr("%s (%s) cannot do xdp-native: choose the transport raw or xdp-skb on the Master "
+                   "page.") % (iface, drv) if drv else
+                tr("%s cannot do xdp-native: choose the transport raw or xdp-skb on the Master "
+                   "page.") % iface)
     return None
 
 
@@ -329,7 +334,7 @@ class TestRun:
     def __init__(self, cfg, period=None):
         errors = config.check(cfg)
         if errors:
-            raise TestError("the configuration has errors:\n  " + "\n  ".join(errors))
+            raise TestError(tr("the configuration has errors:") + "\n  " + "\n  ".join(errors))
         self.cfg = cfg
         self.period = period or 1000000
         self.read_only = read_only_prefixes(cfg)
@@ -347,7 +352,7 @@ class TestRun:
     # -- start and stop
 
     def start(self, progress=lambda text: None, timeout=40.0):
-        progress("1/5 Checking that nothing else uses the network card")
+        progress(tr("1/5 Checking that nothing else uses the network card"))
         self.lock = lock_test()
         try:
             self._start(progress, timeout)
@@ -361,13 +366,13 @@ class TestRun:
         in_way = kernelmaster.conflict(((self.cfg or {}).get("master") or {}).get("interface"),
                                        device=KERNEL_MASTER, confs=KERNEL_CONFS)
         if in_way:
-            raise TestError(in_way + "\n" + kernelmaster.FIX)
+            raise TestError(in_way + "\n" + tr(kernelmaster.FIX))
         if hal_running():
-            raise TestError("HAL runs already (LinuxCNC or halrun): stop it first")
+            raise TestError(tr("HAL runs already (LinuxCNC or halrun): stop it first"))
         problem = interface_problem(self.cfg)
         if problem:
             raise TestError(problem)
-        progress("2/5 Writing the test configuration")
+        progress(tr("2/5 Writing the test configuration"))
         remove_old_runs()
         self.dir = tempfile.mkdtemp(prefix=RUN_PREFIX)
         cfg_path = os.path.join(self.dir, "ethercat.ini")      # the bus alone: [ETHERCAT]
@@ -376,7 +381,7 @@ class TestRun:
         with open(hal_path, "w") as f:
             f.write(hal_file(self.cfg, cfg_path, self.period))
         self.log_path = os.path.join(self.dir, "halrun.log")
-        progress("3/5 Starting halrun and loading the ecat component (log: %s)" % self.log_path)
+        progress(tr("3/5 Starting halrun and loading the ecat component (log: %s)") % self.log_path)
         self.log = open(self.log_path, "w")
         self.proc = subprocess.Popen([HALRUN, "-I", "-f", hal_path], cwd=self.dir,
                                      stdin=subprocess.PIPE, stdout=self.log,
@@ -389,10 +394,10 @@ class TestRun:
             waited = int(time.monotonic() - begin)
             if waited > told:
                 told = waited
-                progress("4/5 Bringing the bus up: waiting for the slaves to reach OP (%d s)" % waited)
+                progress(tr("4/5 Bringing the bus up: waiting for the slaves to reach OP (%d s)") % waited)
             if self.proc.poll() is not None:
                 self._closed()
-                raise TestError("halrun stopped:\n" + self.log_tail())
+                raise TestError(tr("halrun stopped:") + "\n" + self.log_tail())
             if self._hal_file_failed(hal_path):
                 # halrun -I goes on after an error in the file: end it
                 tail = self.log_tail()
@@ -404,13 +409,13 @@ class TestRun:
                     self.proc.wait(5)
                 self._closed()
                 why = self.ecat_errors()
-                raise TestError("ecat could not be started:\n" + ("\n".join(why) if why else tail))
+                raise TestError(tr("ecat could not be started:") + "\n" + ("\n".join(why) if why else tail))
             pins = self._try_pins("ecat.0.")
             if pins.get("ecat.0.all-op") and pins["ecat.0.all-op"].value == "TRUE":
-                progress("5/5 All slaves in OP")
+                progress(tr("5/5 All slaves in OP"))
                 return
             time.sleep(0.25)
-        progress("Not all slaves reached OP in %g s; the test runs anyway" % timeout)
+        progress(tr("Not all slaves reached OP in %g s; the test runs anyway") % timeout)
 
     def _hal_file_failed(self, hal_path):
         """True when halrun has reported an error in the test's HAL file,
@@ -560,9 +565,9 @@ class TestRun:
     def set_pin(self, pin, value):
         """Set an input pin of the component (an output to a slave)."""
         if not self.running:
-            raise TestError("the test does not run")
+            raise TestError(tr("the test does not run"))
         if not self.writable(pin):
-            raise TestError("%s cannot be set on the workbench" % pin.name)
+            raise TestError(tr("%s cannot be set on the workbench") % pin.name)
         if pin.type == "bool":
             text = "TRUE" if value in (True, 1, "1", "TRUE", "true") else "FALSE"
         elif pin.type == "real":
@@ -601,20 +606,20 @@ class WatchRun(TestRun):
 
     def start(self, progress=lambda text: None, timeout=40.0):
         if not hal_running():
-            raise TestError("LinuxCNC does not run: there is no HAL session to watch")
+            raise TestError(tr("LinuxCNC does not run: there is no HAL session to watch"))
         pins = self._try_pins("ecat.0.")
         if "ecat.0.all-op" not in pins:
-            raise TestError("LinuxCNC runs, but the ecat component is not loaded in it")
+            raise TestError(tr("LinuxCNC runs, but the ecat component is not loaded in it"))
         # the slaves are found by their names: another configuration shows nothing
         names = [x["name"] for x in used_slaves(self.cfg) if x.get("name")]
         prefixes = {n.split(".", 1)[0] for n in self._try_pins("")}
         self.missing = [n for n in names if n not in prefixes]
         if names and len(self.missing) == len(names):
             raise TestError(
-                "LinuxCNC runs another configuration: none of this one's slaves (%s) has pins "
-                "in its HAL. Open the configuration LinuxCNC runs with: the file its INI file "
-                "names ([ETHERCAT]CONFIG)." % ", ".join(names))
-        progress("Watching LinuxCNC")
+                tr("LinuxCNC runs another configuration: none of this one's slaves (%s) has pins "
+                   "in its HAL. Open the configuration LinuxCNC runs with: the file its INI file "
+                   "names ([ETHERCAT]CONFIG).") % ", ".join(names))
+        progress(tr("Watching LinuxCNC"))
 
     @property
     def running(self):
@@ -627,7 +632,7 @@ class WatchRun(TestRun):
             out = {}
         if not out and not hal_running():
             self.gone = True
-            raise TestError("LinuxCNC's HAL cannot be read: it has stopped")
+            raise TestError(tr("LinuxCNC's HAL cannot be read: it has stopped"))
         return out
 
     def writable(self, pin):
@@ -635,7 +640,7 @@ class WatchRun(TestRun):
 
     def setp_many(self, values):
         if values:
-            raise TestError("LinuxCNC is watched: its drives are not set from here")
+            raise TestError(tr("LinuxCNC is watched: its drives are not set from here"))
 
     def stop(self, timeout=20.0):
         """Put the pins set here back to 0; LinuxCNC goes on."""

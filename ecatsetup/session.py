@@ -13,6 +13,7 @@ import yaml
 
 from . import coe as coe_mod, config, dcinfo, esi, guidance, importxml, iniconfig, integrate, lcecxml, measured, netif, pdoreq, propose, \
     quirks, sii as sii_mod, tool, update
+from .i18n import tr
 
 
 def ini_value(ini_path, section, key):
@@ -114,11 +115,12 @@ def read_slave(pos, esi_devices, mode, pdo_set=None, progress=None, extra_modes=
             v = tool.upload(pos, index, sub, "int32" if dtype == "DINT" else "uint32")
             if v is not None:
                 p.pp_limits[(index, sub)] = v
-        p.notes.append("%s the drive's present values (%s); check them" % (
-                           "PP: software limits 0x607D and max profile velocity 0x607F are" if mode == "pp"
-                           else "PV: max profile velocity 0x607F is", ", ".join(
-                           "0x%04X:%02X=%d" % (i, s_, v) for (i, s_), v in sorted(p.pp_limits.items()))
-                           or "none could be read"))
+        values = ", ".join("0x%04X:%02X=%d" % (i, s_, v) for (i, s_), v in sorted(p.pp_limits.items())) \
+            or tr("none could be read")
+        p.notes.append((tr("PP: software limits 0x607D and max profile velocity 0x607F are the drive's "
+                           "present values (%s); check them") if mode == "pp" else
+                        tr("PV: max profile velocity 0x607F is the drive's present values (%s); check them"))
+                       % values)
     return info, coe, p
 
 
@@ -154,19 +156,19 @@ def compare_bus(cfg, positions, slave_info=None):
     for s in cfg.get("slaves") or []:
         pos, ident = s["position"], s.get("identity") or {}
         if pos not in positions:
-            problems.append("slave %d (%s) is missing" % (pos, s.get("name")))
+            problems.append(tr("slave %d (%s) is missing") % (pos, s.get("name")))
             continue
         info = slave_info(pos)
         want = (int(str(ident.get("vendor")), 16), int(str(ident.get("product")), 16))
         if (info["vendor_id"], info["product_code"]) != want:
-            problems.append("slave %d is 0x%08X/0x%08X, the file expects %s/%s (%s)"
+            problems.append(tr("slave %d is 0x%08X/0x%08X, the file expects %s/%s (%s)")
                             % (pos, info["vendor_id"], info["product_code"], ident.get("vendor"),
                                ident.get("product"), s.get("device", "")))
         elif "revision" in ident and info["revision"] != int(str(ident["revision"]), 16):
-            notes.append("slave %d has revision 0x%08X, the file expects %s"
+            notes.append(tr("slave %d has revision 0x%08X, the file expects %s")
                          % (pos, info["revision"], ident["revision"]))
     for pos in sorted(positions - {s["position"] for s in cfg.get("slaves") or []}):
-        notes.append("slave %d is not in the file" % pos)
+        notes.append(tr("slave %d is not in the file") % pos)
     return problems, notes
 
 
@@ -228,7 +230,7 @@ class Session:
     def load(self, path):
         cfg = config.load(path)
         if not isinstance(cfg, dict):
-            raise ValueError("%s is not an ecat configuration" % path)
+            raise ValueError(tr("%s is not an ecat configuration") % path)
         if integrate.belongs(self.ini_path, path):
             # the joints' scales are the INI file's [JOINT_n]SCALE
             integrate.fill_scales(self.ini_path, cfg)
@@ -336,20 +338,20 @@ class Session:
                                       interface, transport, self.period)
         if self.cfg is None:
             self.cfg = fresh
-            return ["proposed from the bus"] + netif.fill_master(self.cfg, self.bus_interface)
+            return [tr("proposed from the bus")] + netif.fill_master(self.cfg, self.bus_interface)
         self.cfg, notes = update.merge(self.cfg, fresh)
         # what the device needs written at start (ESI InitCmds, the drive's mode): only
         # recommended for an existing file, never added on its own
         for s in self.cfg.get("slaves") or []:
             timeouts = self.missing_state_timeouts(s.get("position"))
             if timeouts:
-                notes.append("slave %s (%s): recommended timeouts, from its ESI file: %s; add "
-                             "them with \"Add what the device needs\" on its page"
+                notes.append(tr("slave %s (%s): recommended timeouts, from its ESI file: %s; add "
+                             "them with \"Add what the device needs\" on its page")
                              % (s["position"], s.get("name"), ", ".join("%s %d ms" % kv for kv in sorted(timeouts.items()))))
             missing = self.missing_init_cmds(s.get("position"))
             if missing:
-                notes.append("slave %s (%s): its ESI file writes at start what the file does not have yet: %s; "
-                             "add them with \"Add what the device needs\" on its page"
+                notes.append(tr("slave %s (%s): its ESI file writes at start what the file does not have yet: %s; "
+                             "add them with \"Add what the device needs\" on its page")
                              % (s["position"], s.get("name"), ", ".join(_row_text(r) for r in missing)))
         return notes + netif.fill_master(self.cfg, self.bus_interface)
 
@@ -451,11 +453,11 @@ class Session:
             if s.get("profile") != "cia402" or not 0x6060 <= o[0] <= 0x6060 + 3 * config.AXIS_OFFSET:
                 return None
             if o in mapped:
-                return "%s is in the PDOs: the profile sets the mode every cycle" % obj_text[:6]
+                return tr("%s is in the PDOs: the profile sets the mode every cycle") % obj_text[:6]
             if c.get("modes"):
-                return "the drive switches modes: 0x6060 must be in the PDOs"
+                return tr("the drive switches modes: 0x6060 must be in the PDOs")
             if config.mode_setting(dict(s, **{"init-cmds": []}), (o[0] - 0x6060) // config.AXIS_OFFSET) is not None:
-                return "a setting writes 0x6060"
+                return tr("a setting writes 0x6060")
             return None
 
         out = []
@@ -466,11 +468,11 @@ class Session:
             listed.add(str(r.get("object")).upper())
             if r.get("disabled"):
                 out.append({"row": r, "state": "off", "file_index": i,
-                            "text": "turned off: kept in the file, so that Update does not bring it back"})
+                            "text": tr("turned off: kept in the file, so that Update does not bring it back")})
                 continue
             why = mode_reason(str(r.get("object"))) if r.get("from") == "profile" else None
             out.append({"row": r, "state": "in-file", "file_index": i,
-                        "text": "written at start" + ("; not needed now: " + why if why else "")})
+                        "text": tr("written at start; not needed now: %s") % why if why else tr("written at start")})
         missing = self.missing_init_cmds(position)
         for r in missing:
             listed.add(str(r.get("object")).upper())
@@ -482,12 +484,12 @@ class Session:
                 except ValueError:
                     pass
             if r.get("from") != "profile":
-                state, text = "offered", "the device's ESI file writes this; not in the file yet"
+                state, text = "offered", tr("the device's ESI file writes this; not in the file yet")
             elif seen:
-                state, text = "offered", ("recommended: the mode is only seen (the mode display is mapped), "
-                                          "so the drive is enabled only once it shows it; this sets it at start")
+                state, text = "offered", (tr("recommended: the mode is only seen (the mode display is mapped), "
+                                          "so the drive is enabled only once it shows it; this sets it at start"))
             else:
-                state, text = "needed", "needed: the drive's mode is neither set nor seen"
+                state, text = "needed", tr("needed: the drive's mode is neither set nor seen")
             out.append({"row": r, "state": state, "file_index": None, "text": text})
         for r in (found.cmds if found else []):
             if str(r.get("object")).upper() in listed:
@@ -495,13 +497,13 @@ class Session:
             listed.add(str(r.get("object")).upper())
             why = mode_reason(str(r.get("object"))) if r.get("from") == "profile" else None
             if why:
-                out.append({"row": r, "state": "not-needed", "file_index": None, "text": "not needed: " + why})
+                out.append({"row": r, "state": "not-needed", "file_index": None, "text": tr("not needed: %s") % why})
             elif self.bus.get(position) is None:
                 out.append({"row": r, "state": "offered", "file_index": None,
-                            "text": "the device's ESI file writes this; not in the file yet"})
+                            "text": tr("the device's ESI file writes this; not in the file yet")})
         for text, why in (found.skipped if found else []):
             out.append({"row": {"object": text}, "state": "skipped", "file_index": None,
-                        "text": "not written by ecat: " + why})
+                        "text": tr("not written by ecat: %s") % why})
         return out
 
     def add_device_needs(self, position):
@@ -539,9 +541,9 @@ class Session:
             b = self.bus.get(s.get("position"))
             have = getattr(b.proposal, "modules", None) if b is not None else None
             if b is not None and not modules_match(s.get("modules"), have):
-                problems.append("slave %d (%s): its modules differ from the file (%s on the bus, "
+                problems.append(tr("slave %d (%s): its modules differ from the file (%s on the bus, "
                                 "%s in the file): propose it again, since its process data "
-                                "depends on them" % (s["position"], s.get("name"),
+                                "depends on them") % (s["position"], s.get("name"),
                                                      _mods(have), _mods(s.get("modules"))))
             # way A: the slave's own mapping is what the file must have (the component's start
             # check says the same)
@@ -549,7 +551,7 @@ class Session:
             if s.get("configure-pdos") is False and own is not None and same_kind(s, b.info):
                 text = pdoreq.own_differs(s, own)
                 if text:
-                    problems.append("slave %d (%s): %s" % (s["position"], s.get("name"), text))
+                    problems.append(tr("slave %d (%s): %s") % (s["position"], s.get("name"), text))
         return errors, problems, notes
 
     def save(self, path=None, write_ini=True, beside=None):
@@ -561,10 +563,10 @@ class Session:
         file (default: as it does now; Apply makes it so)."""
         path = path or self.path
         if not path:
-            raise ValueError("no file name")
+            raise ValueError(tr("no file name"))
         errors = config.check(self.cfg)
         if errors:
-            raise ValueError("not saved, the configuration has errors:\n  " + "\n  ".join(errors))
+            raise ValueError(tr("not saved, the configuration has errors:\n  ") + "\n  ".join(errors))
         if beside is None:
             beside = integrate.belongs(self.ini_path, path)
         if iniconfig.is_ini(path):
@@ -620,18 +622,18 @@ class Session:
         files, the INI file's HALFILEs) is Write's: then nothing is saved."""
         p = integrate.plan(path, self.cfg, os.path.basename(path), self.drive_max_counts())
         if p.errors:
-            raise ValueError("not saved:\n  " + "\n  ".join(p.errors))
+            raise ValueError(tr("not saved:\n  ") + "\n  ".join(p.errors))
         own = {os.path.abspath(x) for x in integrate.own_files(path).values() if x}
         d = os.path.dirname(os.path.abspath(path))
         own |= {os.path.join(d, n) for n in integrate.target_names(path).values()}
         other = [c.name for c in p.changes
                  if os.path.abspath(c.path) not in own | {os.path.abspath(path)}]
         if other:
-            raise ValueError("not saved: writing into this configuration changes %s too; use "
-                             "Write (HAL & LinuxCNC page), which shows the changes first"
+            raise ValueError(tr("not saved: writing into this configuration changes %s too; use "
+                             "Write (HAL & LinuxCNC page), which shows the changes first")
                              % ", ".join(other))
         if p.edited:
-            raise ValueError("not saved: %s\nUse Write, which shows the lines first"
+            raise ValueError(tr("not saved: %s\nUse Write, which shows the lines first")
                              % "\n".join(n for n in p.notes if "cannot make again" in n))
         integrate.apply(p, overwrite_edited=True)
         self.written_by_plan(path)
@@ -662,7 +664,7 @@ class Session:
         positions = positions if positions is not None else tool.slave_positions()
         bus = {}
         for pos in positions:
-            progress("Reading slave %d" % pos)
+            progress(tr("Reading slave %d") % pos)
             mode = self._slave_mode(pos)
             bus[pos] = BusSlave(*read_slave(pos, self.esi_devices, mode, progress=progress,
                                             extra_modes=self._slave_modes(pos, mode)))
@@ -694,7 +696,7 @@ class Session:
         if old is not None:
             kept = config.keep_pins(old, new)
             if kept:
-                notes.append("pin names kept for %s" % ", ".join(kept))
+                notes.append(tr("pin names kept for %s") % ", ".join(kept))
             modes = (old.get("cia402") or {}).get("modes")
             if modes and "cia402" in new:
                 new["cia402"]["modes"] = [m for m in modes if m != new["cia402"]["mode"]]
@@ -718,7 +720,7 @@ class Session:
         Returns the proposal's notes."""
         old = self.slave(position)
         if old is None:
-            raise ValueError("slave %d is not in the configuration" % position)
+            raise ValueError(tr("slave %d is not in the configuration") % position)
         mode = self._slave_mode(position)
         b = self.bus.get(position)
         reads = getattr(b.proposal, "reads", None) if b is not None else None
@@ -769,7 +771,7 @@ class Session:
         b = self.bus.get(position)
         reads = getattr(b.proposal, "reads", None) if b is not None else None
         if old is None or reads is None or reads.get("own") is None:
-            raise ValueError("slave %d: its own PDO mapping was not read (read the bus)" % position)
+            raise ValueError(tr("slave %d: its own PDO mapping was not read (read the bus)") % position)
         mode = self._slave_mode(position)
         own = pdoreq.own_pdos(reads["own"], reads["dev"], self.dictionary(position))
         p = propose.propose(b.info, reads["sii"], b.coe, reads["device_type"], reads["drive_modes"],
@@ -791,7 +793,7 @@ class Session:
         that stay keep the names they had. Returns the proposal's notes."""
         old = self.slave(position)
         if old is None:
-            raise ValueError("slave %d is not in the configuration" % position)
+            raise ValueError(tr("slave %d is not in the configuration") % position)
         mode = self._slave_mode(position)
         info, coe, p = read_slave(position, self.esi_devices, mode, pdo_set,
                                   extra_modes=self._slave_modes(position, mode), way=way,
@@ -807,7 +809,7 @@ class Session:
         name, settings, DC and the rest stay. Returns the proposal's notes."""
         old = self.slave(position)
         if old is None:
-            raise ValueError("slave %d is not in the configuration" % position)
+            raise ValueError(tr("slave %d is not in the configuration") % position)
         mode = ((old.get("cia402") or {}).get("mode")) or "csp"
         info, coe, p = read_slave(position, self.esi_devices, mode, None, profile=profile,
                                   extra_modes=self._slave_modes(position, mode) if profile == "cia402" else ())
@@ -869,10 +871,10 @@ class Session:
             for row, found in guidance.check_slave(s, self.dictionary(s["position"])).items():
                 st = s["settings"][row]
                 for level, text in found:
-                    out.append((level, "slave %s (%s): setting %s: %s"
+                    out.append((level, tr("slave %s (%s): setting %s: %s")
                                 % (s["position"], s.get("name"), st.get("object"), text)))
             for text in velocity_problems(s, self.dictionary(s["position"])):
-                out.append(("error", "slave %s (%s): %s" % (s["position"], s.get("name"), text)))
+                out.append(("error", tr("slave %s (%s): %s") % (s["position"], s.get("name"), text)))
         return out
 
     def pdo_problems(self, position=None):
@@ -888,7 +890,7 @@ class Session:
             except ValueError:
                 exact = False
             for level, text in pdoreq.check_slave(s, dev, exact):
-                out.append((level, "slave %s (%s): %s" % (s.get("position"), s.get("name"), text)))
+                out.append((level, tr("slave %s (%s): %s") % (s.get("position"), s.get("name"), text)))
         return out
 
     def dc_info(self, position):
@@ -909,13 +911,13 @@ class Session:
         for s in (self.cfg or {}).get("slaves") or []:
             b = self.bus.get(s.get("position"))
             if s.get("eoe") and b is not None and same_kind(s, b.info) and not getattr(b.proposal, "has_eoe", True):
-                out.append(("warning", "slave %s (%s): has an eoe: block, but its SII does not list the EoE "
-                            "mailbox protocol: the master cannot set its IP address" % (s["position"], s.get("name"))))
+                out.append(("warning", tr("slave %s (%s): has an eoe: block, but its SII does not list the EoE "
+                            "mailbox protocol: the master cannot set its IP address") % (s["position"], s.get("name"))))
         ref = config.ref_clock(self.cfg)
         for s in (self.cfg or {}).get("slaves") or []:
             for level, text in (dcinfo.problems(s, self.dc_info(s.get("position")), self.period, ref_clock=ref is s)
                                 + (measured.problems(s, self.period) if s.get("dc") else [])):
-                out.append((level, "slave %s (%s): %s" % (s["position"], s.get("name"), text)))
+                out.append((level, tr("slave %s (%s): %s") % (s["position"], s.get("name"), text)))
         return out
 
     def object_name(self, position, index, subindex):
@@ -925,9 +927,10 @@ class Session:
 
 def _row_text(r):
     """"0x8000:06 = 1", "0x1C32:02 = the cycle time", "0x6060:00 = the mode" of an init-cmds row."""
-    what = {"profile": "the mode", "cycle-time": "the cycle time"}.get(r.get("from"))
-    return "%s = %s%s" % (r.get("object"), what or r.get("value", r.get("data")),
-                          " (complete access)" if r.get("complete") else "")
+    what = {"profile": tr("the mode"), "cycle-time": tr("the cycle time")}.get(r.get("from"))
+    if r.get("complete"):
+        return tr("%s = %s (complete access)") % (r.get("object"), what or r.get("value", r.get("data")))
+    return "%s = %s" % (r.get("object"), what or r.get("value", r.get("data")))
 
 
 def _take_pdos(old, new):
@@ -961,9 +964,9 @@ def velocity_problems(slave, dictionary):
     so it is not in config.check."""
     if dictionary is None or not dictionary.objects:
         return []
-    return ["cia402 mode %s: the drive has 0x%04X:%02X (max profile velocity) and the settings "
-            "do not set it: add it (Add what the device needs), so that the drive's speed is "
-            "limited by the configuration and not by whatever value it has now"
+    return [tr("cia402 mode %s: the drive has 0x%04X:%02X (max profile velocity) and the settings "
+               "do not set it: add it (Add what the device needs), so that the drive's speed is "
+               "limited by the configuration and not by whatever value it has now")
             % ("/".join(m.upper() for m in _pp_pv(slave)), i, sub)
             for _, i, sub, _ in config.velocity_limits_missing(slave, lambda i, sub: i in dictionary.objects)]
 
@@ -977,7 +980,7 @@ def load_yaml_text(text):
     """A configuration from YAML text, for editing the file as text."""
     cfg = yaml.safe_load(text)
     if not isinstance(cfg, dict):
-        raise ValueError("not a YAML mapping")
+        raise ValueError(tr("not a YAML mapping"))
     return cfg
 
 

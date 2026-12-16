@@ -40,6 +40,7 @@ import re
 import yaml
 
 from . import rtcheck
+from .i18n import tr
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rtrules")
 USER = os.path.expanduser("~/.config/ecatsetup/rtrules")
@@ -646,8 +647,8 @@ class Unexplained:
 
     def __init__(self, c, ctx):
         self.c = c
-        self.title = "Spikes came with %s, and no rule knows it" % c["label"]
-        self.evidence = "%d of %d spikes, by chance about %.0f %%" % (c["with"], c["of"], 100 * c["expected"])
+        self.title = tr("Spikes came with %s, and no rule knows it") % c["label"]
+        self.evidence = tr("%d of %d spikes, by chance about %.0f %%") % (c["with"], c["of"], 100 * c["expected"])
         self.keys = [c["key"]]
         self.commands, self.undo_commands = [], []
         # the same fields as a Finding, for whatever lists findings
@@ -656,8 +657,8 @@ class Unexplained:
 
     def what(self):
         if self.c["key"].startswith("irq:"):
-            return "move that interrupt off the real-time CPU (the general action), and look up its driver"
-        return "find out what drives this counter; tell the developers, with the report"
+            return tr("move that interrupt off the real-time CPU (the general action), and look up its driver")
+        return tr("find out what drives this counter; tell the developers, with the report")
 
     def rank(self):
         return (1, 1, KINDS.index("advice"))
@@ -730,9 +731,9 @@ def report(findings, ctx):
     out = []
     if not findings:
         if ctx.get("measured"):
-            out.append("No rule applies: nothing the check knows of stands in the way at this period.")
+            out.append(tr("No rule applies: nothing the check knows of stands in the way at this period."))
         else:
-            out.append("No rule applies to the inventory alone; measure to see more.")
+            out.append(tr("No rule applies to the inventory alone; measure to see more."))
     for i, f in enumerate(findings, 1):
         out.append("%d. %s" % (i, f.text()))
     return "\n".join(out)

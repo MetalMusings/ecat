@@ -11,6 +11,7 @@ import time
 from dataclasses import dataclass
 
 from . import tool
+from .i18n import tr
 
 MAX = 16                    # rows; each is one SDO read per round
 CHANGED_S = 2.0             # a value that changed is marked this long
@@ -94,7 +95,7 @@ class Watch:
                 out.append((e.key, read(e.position, e.index, e.sub, e.dtype), ""))
             except tool.ToolError as x:
                 lines = str(x).strip().splitlines()
-                out.append((e.key, None, lines[-1] if lines else "no answer"))
+                out.append((e.key, None, lines[-1] if lines else tr("no answer")))
         return out
 
     def take(self, results, now=None):

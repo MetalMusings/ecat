@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass, field
 
 from . import dcinfo, pdoreq, quirks
+from .i18n import tr, ntr, N_
 
 # CiA 402 objects that the drive profile handles itself (no HAL pin); the
 # profile gives them its own pins (component/devices/ecat_cia402.c).
@@ -38,7 +39,7 @@ CIA402_MODE_NUMBERS = pdoreq.MODE_NUMBERS
 # 0x6502 "supported drive modes", bit -> name.
 CIA402_MODE_BITS = {0: "PP", 1: "VL", 2: "PV", 3: "TQ", 5: "HM", 6: "IP",
                     7: "CSP", 8: "CSV", 9: "CST"}
-PROFILE_NAMES = {402: "CiA 402 drive", 5001: "Modular device (ETG.5001)"}
+PROFILE_NAMES = {402: N_("CiA 402 drive"), 5001: N_("Modular device (ETG.5001)")}
 
 HAL_TYPES = {"BOOL": "bool", "SINT": "sint", "INT": "sint", "DINT": "sint",
              "USINT": "uint", "UINT": "uint", "UDINT": "uint", "REAL": "real",
@@ -233,12 +234,13 @@ def add_modules(p, detected, configured):
         return
     p.modules = list(detected)
     ids = ", ".join("0x%08X" % m for m in detected) or "none"
-    p.notes.append("modular device: %d module%s detected (0xF050: %s); the process data is "
-                   "taken as the slave maps it now" % (len(detected), "" if len(detected) == 1
-                                                       else "s", ids))
+    p.notes.append(ntr("modular device: %d module detected (0xF050: %s); the process data is "
+                       "taken as the slave maps it now",
+                       "modular device: %d modules detected (0xF050: %s); the process data is "
+                       "taken as the slave maps it now", len(detected)) % (len(detected), ids))
     if configured is not None and configured and configured != detected:
-        p.notes.append("modules configured in 0xF030 (%s) differ from those detected: the slave "
-                       "may refuse OP until 0xF030 matches (Help: Modular devices)"
+        p.notes.append(tr("modules configured in 0xF030 (%s) differ from those detected: the slave "
+                       "may refuse OP until 0xF030 matches (Help: Modular devices)")
                        % (", ".join("0x%08X" % m for m in configured)))
 
 
@@ -296,13 +298,13 @@ def _fix_subindexes(pdo_entries, coe, notes, pdo_index):
             continue
         subs = coe.subentries(index) if coe else []
         if len(subs) < len(entries):
-            notes.append("PDO 0x%04X: entries of 0x%04X all have subindex 0 in the SII "
-                         "and the CoE dictionary cannot correct it" % (pdo_index, index))
+            notes.append(tr("PDO 0x%04X: entries of 0x%04X all have subindex 0 in the SII "
+                         "and the CoE dictionary cannot correct it") % (pdo_index, index))
             continue
         for e, s in zip(entries, subs):
             e.subindex = s.subindex
-        notes.append("PDO 0x%04X: the SII gives subindex 0 for all entries of 0x%04X; "
-                     "subindexes taken from the CoE dictionary" % (pdo_index, index))
+        notes.append(tr("PDO 0x%04X: the SII gives subindex 0 for all entries of 0x%04X; "
+                     "subindexes taken from the CoE dictionary") % (pdo_index, index))
 
 
 def _channels(sub, pdos):
@@ -366,10 +368,11 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
     odd = getattr(sii, "mailbox_pdos", None) or []
     for sm in sorted({x for _, x in odd}):
         on = ["0x%04X" % i for i, x in odd if x == sm]
-        p.notes.append("the SII assigns PDO%s %s to SM%d, the mailbox (not standard: 0xFF means not "
-                       "assigned); %s taken as not assigned, and ecat leaves SM%d without PDOs" % (
-                           "" if len(on) == 1 else "s", ", ".join(on), sm,
-                           "it is" if len(on) == 1 else "they are", sm))
+        p.notes.append(ntr("the SII assigns PDO %s to SM%d, the mailbox (not standard: 0xFF means not "
+                           "assigned); it is taken as not assigned, and ecat leaves SM%d without PDOs",
+                           "the SII assigns PDOs %s to SM%d, the mailbox (not standard: 0xFF means not "
+                           "assigned); they are taken as not assigned, and ecat leaves SM%d without PDOs",
+                           len(on)) % (", ".join(on), sm, sm))
     if profile is not None:
         wanted = {"cia402": 402, "mdp": 5001, "generic": None}[profile]
         if wanted != p.profile:
@@ -379,13 +382,13 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
         if drive_modes is not None:
             p.drive_modes = [n for b, n in sorted(CIA402_MODE_BITS.items()) if drive_modes & (1 << b)]
             if mode.upper() not in p.drive_modes:
-                p.notes.append("the drive does not report %s in 0x6502" % mode.upper())
+                p.notes.append(tr("the drive does not report %s in 0x6502") % mode.upper())
 
     if esi_dev:
         p.esi_path = esi_dev.path
         p.esi_revision, p.esi_exact = esi_dev.revision, bool(esi_exact)
         if not esi_exact:
-            p.notes.append("ESI file is for revision 0x%08X, the slave is 0x%08X"
+            p.notes.append(tr("ESI file is for revision 0x%08X, the slave is 0x%08X")
                            % (esi_dev.revision, sii.revision))
 
     # Process data: a predefined assignment from the ESI file (the one asked
@@ -398,24 +401,24 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
         if pdo_set:
             chosen_set = next((s for s in esi_dev.pdo_sets if s.name.lower() == pdo_set.lower()), None)
             if chosen_set is None:
-                p.notes.append("no predefined PDO assignment \"%s\"; the ESI has: %s"
+                p.notes.append(tr("no predefined PDO assignment \"%s\"; the ESI has: %s")
                                % (pdo_set, ", ".join(p.pdo_sets)))
         if chosen_set is None:
             chosen_set = next((s for s in esi_dev.pdo_sets if s.default), None)
     elif pdo_set:
-        p.notes.append("no ESI file with predefined PDO assignments; \"%s\" ignored" % pdo_set)
+        p.notes.append(tr("no ESI file with predefined PDO assignments; \"%s\" ignored") % pdo_set)
     if chosen_set is not None:
         by_index = {d.index: d for d in esi_dev.pdos}
-        source = "ESI predefined assignment \"%s\"" % chosen_set.name
+        source = tr("ESI predefined assignment \"%s\"") % chosen_set.name
         candidates = [dataclasses.replace(by_index[i], sm=sm)
                       for sm, pdos in sorted(chosen_set.sms.items()) for i in pdos if i in by_index]
     elif esi_dev and any(d.sm is not None for d in esi_dev.pdos):
-        source, candidates = "ESI default assignment", esi_dev.pdos
+        source, candidates = tr("ESI default assignment"), esi_dev.pdos
     elif sii.pdos or not read_pdos:
-        source, candidates = "slave's SII default assignment", sii.pdos
+        source, candidates = tr("slave's SII default assignment"), sii.pdos
     else:
-        source, candidates = ("slave's PDO assignment as the master read it (the SII and ESI "
-                              "describe none)"), list(read_pdos)
+        source, candidates = (tr("slave's PDO assignment as the master read it (the SII and ESI "
+                              "describe none)")), list(read_pdos)
     p.pdo_source = source
     chosen = [c for c in candidates if c.sm is not None]
     layout = None
@@ -424,30 +427,31 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
         sms = {c.direction: c.sm for c in esi_dev.pdos if c.sm is not None}
         layout = slots_mod.layout(esi_dev.slots, list(modules), sms.get("rx", 2), sms.get("tx", 3))
         chosen = chosen + layout.pdos
-        p.pdo_source = "%s and the modules' PDOs (ESI Slots, %d module%s from 0xF050)" % (
-            source, len(modules), "" if len(modules) == 1 else "s")
+        p.pdo_source = ntr("%s and the modules' PDOs (ESI Slots, %d module from 0xF050)",
+                           "%s and the modules' PDOs (ESI Slots, %d modules from 0xF050)",
+                           len(modules)) % (source, len(modules))
         p.notes += layout.notes + layout.problems
     elif esi_dev is not None and getattr(esi_dev, "slots", None) is not None:
-        p.notes.append("a modular device (Slots in its ESI file), but its module list (0xF050) was not "
-                       "read: its modules' PDOs are not in the proposal")
+        p.notes.append(tr("a modular device (Slots in its ESI file), but its module list (0xF050) was not "
+                       "read: its modules' PDOs are not in the proposal"))
     if not chosen and not candidates:
-        p.notes.append("no process data (such as a coupler)")
+        p.notes.append(tr("no process data (such as a coupler)"))
     elif not chosen:
-        p.notes.append("no PDOs assigned by default; the mapping must be chosen")
+        p.notes.append(tr("no PDOs assigned by default; the mapping must be chosen"))
 
     modes_text = ", ".join(m.upper() for m in [mode, *extra_modes])
     if own is not None:
         chosen = list(own)
         p.pdo_way = "own"
-        p.pdo_source = "the slave's own mapping (as the master read it; ecat writes none)"
-        p.notes.append("PDO mapping: %s: %s" % (p.pdo_source, ", ".join("0x%04X" % c.index for c in chosen)))
+        p.pdo_source = tr("the slave's own mapping (as the master read it; ecat writes none)")
+        p.notes.append(tr("PDO mapping: %s: %s") % (p.pdo_source, ", ".join("0x%04X" % c.index for c in chosen)))
     elif assignment is not None and esi_dev:
         wants = {"profile": "cia402", "cia402": {"mode": mode, "modes": list(extra_modes)}} \
             if p.profile == 402 else None
         chosen = pdoreq.assigned(esi_dev, set(assignment), wants) + (layout.pdos if layout else [])
         p.pdo_way = "chosen"
-        p.pdo_source = "PDOs chosen: %s" % ", ".join("0x%04X" % c.index for c in chosen)
-        p.notes.append("PDO mapping: %s" % p.pdo_source)
+        p.pdo_source = tr("PDOs chosen: %s") % ", ".join("0x%04X" % c.index for c in chosen)
+        p.notes.append(tr("PDO mapping: %s") % p.pdo_source)
     if p.profile == 402 and esi_dev and not pdo_set and assignment is None and own is None:
         # (an assignment the user asked for is kept as it is)
         # the mode set needs objects the assignment may lack: another ready way, else an own
@@ -462,19 +466,19 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
         if plan.way is not None and way is not None:
             chosen = plan.pdos
             p.pdo_way = plan.way.kind
-            p.pdo_source = "%s (%s)" % (plan.way.title, "ready" if plan.way.kind == "ready"
-                                        else "built for %s" % modes_text)
-            p.notes.append("PDO mapping: %s, as chosen" % p.pdo_source)
+            p.pdo_source = (tr("%s (ready)") % plan.way.title if plan.way.kind == "ready"
+                            else tr("%s (built for %s)") % (plan.way.title, modes_text))
+            p.notes.append(tr("PDO mapping: %s, as chosen") % p.pdo_source)
         elif plan.way is not None:
             need = pdoreq.cia402(mode, extra_modes, axes)
             enough = (need.rx | need.tx) <= {(e.index, e.subindex) for c in chosen for e in c.entries}
             p.recommendation = {"way": plan.way.title, "pdo-set": plan.way.set_name,
-                                "why": "mode not read back (0x6061 not mapped)" if enough else
-                                       "the assignment lacks what %s needs" % modes_text}
-            p.notes.append("recommended PDO mapping: %s (%s); not applied until it is chosen"
+                                "why": tr("mode not read back (0x6061 not mapped)") if enough else
+                                       tr("the assignment lacks what %s needs") % modes_text}
+            p.notes.append(tr("recommended PDO mapping: %s (%s); not applied until it is chosen")
                            % (plan.way.title, p.recommendation["why"]))
         elif plan.verdict is not None:
-            p.notes += ["the PDOs cannot give %s: %s" % (mode.upper(), t) for t in plan.verdict.problems[:3]]
+            p.notes += [tr("the PDOs cannot give %s: %s") % (mode.upper(), t) for t in plan.verdict.problems[:3]]
 
     if p.profile == 5001 and esi_dev and not pdo_set and assignment is None and own is None:
         # a terminal whose default assignment lacks the channel its sub-profile is for (an
@@ -488,13 +492,13 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
             if way is not None:
                 chosen = members
                 p.pdo_way = "ready"
-                p.pdo_source = "ESI predefined assignment \"%s\"" % set_.name
-                p.notes.append("PDO mapping: %s, as chosen" % p.pdo_source)
+                p.pdo_source = tr("ESI predefined assignment \"%s\"") % set_.name
+                p.notes.append(tr("PDO mapping: %s, as chosen") % p.pdo_source)
             else:
-                p.recommendation = {"way": "predefined set \"%s\"" % set_.name, "pdo-set": set_.name,
-                                    "why": "the assignment has no %s channel (sub-profile %d)" % (kind, sub)}
-                p.notes.append("recommended PDO assignment: \"%s\" (%s); not applied until it "
-                               "is chosen" % (set_.name, p.recommendation["why"]))
+                p.recommendation = {"way": tr("predefined set \"%s\"") % set_.name, "pdo-set": set_.name,
+                                    "why": tr("the assignment has no %s channel (sub-profile %d)") % (kind, sub)}
+                p.notes.append(tr("recommended PDO assignment: \"%s\" (%s); not applied until it "
+                               "is chosen") % (set_.name, p.recommendation["why"]))
             break
 
     pdos = []
@@ -510,7 +514,7 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
         while p.axes < 4 and 0x6041 + p.axes * AXIS_OFFSET in have:
             p.axes += 1
         if p.axes > 1:
-            p.notes.append("%d axes: each gets its own pins (cia402.axes)" % p.axes)
+            p.notes.append(tr("%d axes: each gets its own pins (cia402.axes)") % p.axes)
 
     # Encoder channels: the encoder function handles their counter and latches.
     mapped = [e for pd in pdos for e in pd.entries]
@@ -521,8 +525,8 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
         p.encoders.append((name, index))
         enc_owned |= encoder_owned(index, mapped)
         bits = next(e.bitlen for e in mapped if (e.index, e.subindex) == (index, 0x11))
-        p.notes.append("encoder %s: channel 0x%04X, %d-bit counter; position, velocity, index "
-                       "and latch pins from the encoder function" % (name, index, bits))
+        p.notes.append(tr("encoder %s: channel 0x%04X, %d-bit counter; position, velocity, index "
+                       "and latch pins from the encoder function") % (name, index, bits))
 
     # Serial channels: the serial function handles their PDOs.
     serial_pdos = set()
@@ -531,10 +535,10 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
         name = "port" if len(channels) == 1 else "port-%d" % n
         p.serial_channels.append((name, o.index, i.index))
         serial_pdos |= {o.index, i.index}
-        p.notes.append("serial %s: PDOs 0x%04X/0x%04X, %d data bytes; a serial port on the "
+        p.notes.append(tr("serial %s: PDOs 0x%04X/0x%04X, %d data bytes; a serial port on the "
                        "computer from the serial function (set its baud rate and frame to the "
                        "device's; RS485 needs half duplex, 0x%04X:06; Modbus RTU above 38400 baud "
-                       "needs send-continuous: true, so that a frame goes out without a pause)"
+                       "needs send-continuous: true, so that a frame goes out without a pause)")
                        % (name, o.index, i.index, sum(e.bitlen for e in o.entries) // 8 - 2,
                           0x8000 + 0x10 * (n - 1)))
 
@@ -544,12 +548,12 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
     # assignments ("Standard 32 Bit (MDP 511)") give
     if (p.profile == 5001 and esi_dev is None and not p.encoders
             and any(re.search(r"latch|counter", e.name or "", re.I) for pd in pdos for e in pd.entries)):
-        p.notes.append("this terminal has a counter or latch, but no ESI file matches it: its "
+        p.notes.append(tr("this terminal has a counter or latch, but no ESI file matches it: its "
                        "process data is the terminal's own default, which may be a legacy layout "
                        "without an encoder channel (position, velocity, index). Add the ESI "
                        "files (Beckhoff's XML) and read the bus again: the ESI file's predefined "
                        "assignments, such as \"Standard 32 Bit (MDP 511)\", give the encoder "
-                       "function")
+                       "function"))
 
     # Names that occur in more than one PDO get the PDO's name as a prefix.
     counts = {}
@@ -564,14 +568,14 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
                 continue
             coe_t = _coe_type(coe, e.index, e.subindex)
             if coe_t and coe_t != e.data_type:
-                p.notes.append("0x%04X:%02X: %s says %s, the CoE dictionary %s; using %s"
+                p.notes.append(tr("0x%04X:%02X: %s says %s, the CoE dictionary %s; using %s")
                                % (e.index, e.subindex, "ESI" if esi_dev else "SII",
                                   e.data_type, coe_t, coe_t))
                 e.data_type = coe_t
             plain = _plain_type(e.data_type, e.bitlen)
             if plain:
-                p.notes.append("0x%04X:%02X: %s taken as %s (%d bits)"
-                               % (e.index, e.subindex, e.data_type or "no type", plain, e.bitlen))
+                p.notes.append(tr("0x%04X:%02X: %s taken as %s (%d bits)")
+                               % (e.index, e.subindex, e.data_type or tr("no type"), plain, e.bitlen))
                 e.data_type = plain
             if p.profile == 402 and any(e.index - a * AXIS_OFFSET in CIA402_PROFILE
                                         for a in range(p.axes)):
@@ -607,20 +611,23 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
                     # LinuxCNC 2.9's pins have 32 bits: a 16-bit counter is taken on to
                     # 32 bits there, a 32-bit one wraps as the pin does.
                     e.hal_type, e.extend = "sint", True
-                    p.notes.append("%s: a %d-bit counter, extended to %d bits (extend)"
+                    p.notes.append(tr("%s: a %d-bit counter, extended to %d bits (extend)")
                                    % (e.pin, e.bitlen, 64 if wide else 32))
                 elif p.profile == 5001 and analog_value(e, pd.direction):
                     rng = analog_range(p.name) or analog_range(getattr(esi_dev, "name", ""))
                     if rng:
                         e.hal_type = "real"
                         e.scale, e.offset = analog_scaling(rng, pd.direction == "rx")
-                        p.notes.append("%s: analog %s, %g..%g %s from the device's name; the pin "
-                                       "is in %s" % (e.pin, "output" if pd.direction == "rx"
-                                                     else "input", rng[0], rng[1], rng[2], rng[2]))
+                        p.notes.append((tr("%s: analog output, %g..%g %s from the device's name; the pin "
+                                           "is in %s") if pd.direction == "rx" else
+                                        tr("%s: analog input, %g..%g %s from the device's name; the pin "
+                                           "is in %s")) % (e.pin, rng[0], rng[1], rng[2], rng[2]))
                     else:
-                        p.notes.append("%s: analog %s in raw counts (0x7FFF is the top of the "
-                                       "range); no range found in the device's name"
-                                       % (e.pin, "output" if pd.direction == "rx" else "input"))
+                        p.notes.append((tr("%s: analog output in raw counts (0x7FFF is the top of the "
+                                           "range); no range found in the device's name")
+                                        if pd.direction == "rx" else
+                                        tr("%s: analog input in raw counts (0x7FFF is the top of the "
+                                           "range); no range found in the device's name")) % e.pin)
     # A device file's pins for this device win over the names above.
     qpins = quirks.pins((p.vendor_id, p.product_code))
     used = []
@@ -646,11 +653,11 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
                 nth[e.pin] = nth.get(e.pin, 0) + 1
                 e.pin = "%s-%d" % (e.pin, nth[e.pin] - 1)
     if used:
-        p.notes.append("pins %s from the device file %s" % (
+        p.notes.append(tr("pins %s from the device file %s") % (
             ", ".join(used), os.path.basename(quirks.of((p.vendor_id, p.product_code))["path"])))
     qset = quirks.settings((p.vendor_id, p.product_code))
     if qset:
-        p.notes.append("settings %s from the device file %s" % (
+        p.notes.append(tr("settings %s from the device file %s") % (
             ", ".join(st["object"] for st in qset),
             os.path.basename(quirks.of((p.vendor_id, p.product_code))["path"])))
     p.pdos = pdos
@@ -660,12 +667,12 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
         from . import config as config_mod
         p.state_timeouts = config_mod.longer_timeouts(esi_dev.state_timeouts)
         if p.state_timeouts:
-            p.notes.append("state change timeouts from the ESI file, longer than the master's: %s"
+            p.notes.append(tr("state change timeouts from the ESI file, longer than the master's: %s")
                            % ", ".join("%s %d ms" % kv for kv in sorted(p.state_timeouts.items())))
     if esi_dev is not None and (getattr(esi_dev, "sdo_timeout", None) or 0) > 1000:
         p.sdo_timeout = esi_dev.sdo_timeout
-        p.notes.append("SDO answers may take %d ms (the ESI file's ResponseTimeout; the master's own is "
-                       "1000 ms)" % p.sdo_timeout)
+        p.notes.append(tr("SDO answers may take %d ms (the ESI file's ResponseTimeout; the master's own is "
+                       "1000 ms)") % p.sdo_timeout)
 
     # Settings the device needs written at start: its ESI file's InitCmds, and for a
     # drive whose 0x6060 is not in the process data, the mode (unless it has only one)
@@ -678,7 +685,7 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
         p.init_cmds += found.cmds
         p.notes += found.notes
         if found.cmds:
-            p.notes.append("init-cmds %s from the ESI file's InitCmds" % ", ".join(r["object"] for r in found.cmds))
+            p.notes.append(tr("init-cmds %s from the ESI file's InitCmds") % ", ".join(r["object"] for r in found.cmds))
     if layout is not None:
         # the configured module list, written at the transition the ESI file names (IP)
         p.init_cmds += [dict(st, at="IP") for st in layout.settings]
@@ -695,8 +702,8 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
                 continue
             if not any(r["object"] == obj_text for r in p.init_cmds):
                 p.init_cmds.append({"at": "PS", "object": obj_text, "from": "profile"})
-            p.notes.append("0x%04X is not in the process data: the mode (%d, %s) is written at every start "
-                           "(init-cmds, from: profile)" % (index, CIA402_MODE_NUMBERS[mode], mode.upper()))
+            p.notes.append(tr("0x%04X is not in the process data: the mode (%d, %s) is written at every start "
+                           "(init-cmds, from: profile)") % (index, CIA402_MODE_NUMBERS[mode], mode.upper()))
         from . import config
         mine = {"cia402": {"mode": mode, "axes": [None] * p.axes}, "init-cmds": p.init_cmds}
         p.status = pdoreq.cia402_status(mode, extra_modes, p.axes,
@@ -710,8 +717,8 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
     # else the SII's, else an ESI file's of another revision (dcinfo.py).
     p.has_eoe = sii.has_eoe
     if sii.has_eoe:
-        p.notes.append("This slave supports EoE (Ethernet over EtherCAT): the Network (EoE) card gives it an "
-                       "IP address (docs/ecatsetup.md, A device's web page over EoE)")
+        p.notes.append(tr("This slave supports EoE (Ethernet over EtherCAT): the Network (EoE) card gives it an "
+                       "IP address (docs/ecatsetup.md, A device's web page over EoE)"))
     p.dc_info = d = dcinfo.build(info, sii, esi_dev, esi_exact)
     modes = d.modes()
     # The first mode is the slave's default: a drive lists DC first, an I/O
@@ -722,17 +729,21 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
         if m.assign & 0x0400:      # SYNC1 is on (ESI files give a factor for every mode)
             p.dc_sync1_cycles, p.dc_sync1_shift = m.sync1_cycles, m.sync1_shift
         if m.assign & 0x0400 and not m.sync1_cycles:
-            p.notes.append("the DC mode \"%s\" uses SYNC1 but gives no SYNC1 cycle%s: set sync1-cycles"
-                           % (m.name, " (only a fixed %d ns)" % m.sync1_ns if m.sync1_ns else ""))
-        p.dc_source = "%s mode \"%s\"" % (m.source, m.name)
+            if m.sync1_ns:
+                p.notes.append(tr("the DC mode \"%s\" uses SYNC1 but gives no SYNC1 cycle (only a fixed "
+                                  "%d ns): set sync1-cycles") % (m.name, m.sync1_ns))
+            else:
+                p.notes.append(tr("the DC mode \"%s\" uses SYNC1 but gives no SYNC1 cycle: set sync1-cycles")
+                               % m.name)
+        p.dc_source = tr("%s mode \"%s\"") % (m.source, m.name)
     elif modes and modes[0].dc:
-        p.notes.append("the slave lists DC modes, but its EtherCAT chip has no DC clock; DC "
-                       "not used")
+        p.notes.append(tr("the slave lists DC modes, but its EtherCAT chip has no DC clock; DC "
+                       "not used"))
     elif d.dc_modes():
-        p.notes.append("DC is optional (%s modes: %s); not used by default"
+        p.notes.append(tr("DC is optional (%s modes: %s); not used by default")
                        % (modes[0].source, ", ".join(m.name for m in modes)))
     elif d.can_sync and p.profile == 402:
-        p.notes.append("the drive supports DC but describes no DC mode; it may need one")
+        p.notes.append(tr("the drive supports DC but describes no DC mode; it may need one"))
 
     # Settings: writable vendor objects, for the user to choose.
     if coe:

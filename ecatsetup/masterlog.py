@@ -22,10 +22,11 @@ import subprocess
 import threading
 
 from .events import Text
+from .i18n import N_, tr
 
 PROCESS = "ec_master"
 JOURNAL_GROUPS = ("systemd-journal", "adm", "wheel")
-SOURCE = "free master"
+SOURCE = N_("free master")
 KEEP = 2000     # messages kept per window session
 
 
@@ -95,9 +96,9 @@ def journal_access(euid=None, groups=None, sudo_works=None):
         return [], None
     if (_sudo_works() if sudo_works is None else sudo_works()):
         return ["sudo", "-n"], None
-    return None, ("the free master's messages are in the system journal, which this user "
+    return None, (tr("the free master's messages are in the system journal, which this user "
                   "cannot read: add the user to the group systemd-journal "
-                  "(sudo usermod -aG systemd-journal $USER, then log in again)")
+                  "(sudo usermod -aG systemd-journal $USER, then log in again)"))
 
 
 def journal_command(pid, prefix=()):
@@ -195,7 +196,7 @@ class MasterLog:
             self.follower = Follower(pid, self.prefix, self.popen,
                                      first_index=self.kept[-1].index + 1 if self.kept else 0)
         except OSError as e:
-            self.note = "the system journal cannot be read: %s" % e
+            self.note = tr("the system journal cannot be read: %s") % e
 
     def _stop(self):
         if self.follower is not None:
@@ -212,9 +213,9 @@ class MasterLog:
         if self.pid is None:
             return ""
         if self.follower is None:
-            return "the free master (ec_master) runs; " + self.note if self.note else ""
-        return "the free master (ec_master, pid %d) runs; its messages come from the system " \
-               "journal" % self.pid
+            return tr("the free master (ec_master) runs; %s") % self.note if self.note else ""
+        return tr("the free master (ec_master, pid %d) runs; its messages come from the system " \
+               "journal") % self.pid
 
     def close(self):
         self._stop()

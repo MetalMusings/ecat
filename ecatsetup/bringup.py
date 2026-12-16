@@ -13,9 +13,10 @@ import time
 from dataclasses import dataclass, field
 
 from . import config, diagnose, measured
+from .i18n import N_, tr
 
-GOAL = "To OP and moving"
-HOMING = "Homing and switches"
+GOAL = N_("To OP and moving")
+HOMING = N_("Homing and switches")
 GOALS = (GOAL, HOMING)
 OK, MISSING, TRY, BAD = "ok", "missing", "try", "bad"
 MARKS = {OK: "✓", MISSING: "!", TRY: "?", BAD: "✗"}
@@ -79,7 +80,7 @@ class Seen:
         if op:
             self.not_op = None
         if self._lasted(("op", run), not op, self.WAIT, clock) and self.op is None:
-            self.not_op = "not in OP after %d s on the workbench" % self.WAIT
+            self.not_op = tr("not in OP after %d s on the workbench") % self.WAIT
         if state == 4 and self.enabled is None:
             self.enabled = self.now()
             self.stuck = None
@@ -128,21 +129,21 @@ def _start_position(slave, seen):
         elif abs(after) <= SAME_COUNTS and abs(before) > SAME_COUNTS:
             kept = False
     if ticked:
-        return Row("start", OK, "Start position", "counts from 0 at start (ticked)", "operation")
+        return Row("start", OK, tr("Start position"), tr("counts from 0 at start (ticked)"), "operation")
     if kept is True:
-        return Row("start", OK, "Start position",
-                   "the drive keeps its position over a restart of the bus (%d counts at the end "
+        return Row("start", OK, tr("Start position"),
+                   tr("the drive keeps its position over a restart of the bus (%d counts at the end "
                    "of one run, %d at the start of the next). Nothing is needed: LinuxCNC takes "
                    "the position as it is, and the profile holds it while the drive enables. Start "
                    "position: Position counts from 0 at start is only for a machine that should "
-                   "read 0 at start" % (before, after), "operation")
+                   "read 0 at start") % (before, after), "operation")
     if kept is False:
-        return Row("start", OK, "Start position",
-                   "the drive starts from 0 by itself (it ended a run at %d counts and started "
-                   "the next at %d)" % (before, after))
-    return Row("start", OK, "Start position",
-               "not known yet whether the drive keeps its position when it is restarted; "
-               "either way works. Seen after two workbench runs, if the drive moved in the first",
+        return Row("start", OK, tr("Start position"),
+                   tr("the drive starts from 0 by itself (it ended a run at %d counts and started "
+                   "the next at %d)") % (before, after))
+    return Row("start", OK, tr("Start position"),
+               tr("not known yet whether the drive keeps its position when it is restarted; "
+               "either way works. Seen after two workbench runs, if the drive moved in the first"),
                "workbench")
 
 
@@ -157,16 +158,16 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
     p = proposal
     # the ESI file: PDO sets, DC modes, names
     if p is None:
-        out.append(Row("esi", TRY, "ESI file", "the slave has not been read from the bus (Read the bus)"))
+        out.append(Row("esi", TRY, tr("ESI file"), tr("the slave has not been read from the bus (Read the bus)")))
     elif not getattr(p, "esi_path", None):
-        out.append(Row("esi", MISSING, "ESI file",
-                       "none: the PDO choice and DC modes come from one (Choose ESI files...)", "source"))
+        out.append(Row("esi", MISSING, tr("ESI file"),
+                       tr("none: the PDO choice and DC modes come from one (Choose ESI files...)"), "source"))
     elif not getattr(p, "esi_exact", True):
-        out.append(Row("esi", MISSING, "ESI file",
-                       "for revision 0x%08X, the slave is 0x%08X: what it gave is worth a check"
+        out.append(Row("esi", MISSING, tr("ESI file"),
+                       tr("for revision 0x%08X, the slave is 0x%08X: what it gave is worth a check")
                        % (p.esi_revision or 0, p.revision or 0), "source"))
     else:
-        out.append(Row("esi", OK, "ESI file", os.path.basename(p.esi_path)))
+        out.append(Row("esi", OK, tr("ESI file"), os.path.basename(p.esi_path)))
 
     # process data and the mode
     errors = [t for level, t in problems if level == "error"]
@@ -176,35 +177,37 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
     settings = [t for t in errors if "needs the setting" in t]
     pd = [t for t in errors if ("PDO" in t or "process" in t or "mode" in t) and t not in settings]
     if pd:
-        out.append(Row("pdo", BAD, "Process data", pd[0], "process-data"))
+        out.append(Row("pdo", BAD, tr("Process data"), pd[0], "process-data"))
     elif warnings and any("PDO" in t for t in warnings):
-        out.append(Row("pdo", MISSING, "Process data", next(t for t in warnings if "PDO" in t),
+        out.append(Row("pdo", MISSING, tr("Process data"), next(t for t in warnings if "PDO" in t),
                        "process-data"))
     else:
-        out.append(Row("pdo", OK, "Process data",
-                       "what the profile needs is mapped" if p is not None and getattr(p, "esi_path", None)
-                       else "as proposed (not checked against an ESI file)", "process-data"))
+        out.append(Row("pdo", OK, tr("Process data"),
+                       tr("what the profile needs is mapped") if p is not None and getattr(p, "esi_path", None)
+                       else tr("as proposed (not checked against an ESI file)"), "process-data"))
     if settings:
-        out.append(Row("settings", BAD, "Settings", settings[0].split(": ", 1)[-1] + (
-            "; Add what the device needs on the Settings card takes the drive's present values"
+        out.append(Row("settings", BAD, tr("Settings"), settings[0].split(": ", 1)[-1] + (
+            tr("; Add what the device needs on the Settings card takes the drive's present values")
             if "0x607D" in settings[0] else ""), "settings"))
     outputs, inputs = _objects(slave, "outputs"), _objects(slave, "inputs")
     mode = (slave.get("cia402") or {}).get("mode", "csp")
-    unseen = "; not read back (0x6061 not mapped)" if (0x6061, 0) not in inputs else ""
+    unseen = (0x6061, 0) not in inputs
     if (0x6060, 0) in outputs:
-        out.append(Row("mode", MISSING if unseen else OK, "Mode",
-                       "%s, set every cycle (0x6060 mapped)%s" % (mode.upper(), unseen), "operation"))
+        out.append(Row("mode", MISSING if unseen else OK, tr("Mode"),
+                       (tr("%s, set every cycle (0x6060 mapped); not read back (0x6061 not mapped)") if unseen
+                        else tr("%s, set every cycle (0x6060 mapped)")) % mode.upper(), "operation"))
     elif config.mode_setting(slave) is not None:
-        out.append(Row("mode", MISSING if unseen else OK, "Mode",
-                       "%s, set once at start (0x6060:00)%s" % (mode.upper(), unseen), "operation"))
+        out.append(Row("mode", MISSING if unseen else OK, tr("Mode"),
+                       (tr("%s, set once at start (0x6060:00); not read back (0x6061 not mapped)") if unseen
+                        else tr("%s, set once at start (0x6060:00)")) % mode.upper(), "operation"))
     elif (0x6061, 0) in inputs:
-        out.append(Row("mode", OK, "Mode", "%s, seen in 0x6061: the drive must be in it already" % mode.upper(),
-                       "operation", plain="%s, seen in the drive's status: the drive must be in it "
-                       "already" % mode.upper()))
+        out.append(Row("mode", OK, tr("Mode"), tr("%s, seen in 0x6061: the drive must be in it already") % mode.upper(),
+                       "operation", plain=tr("%s, seen in the drive's status: the drive must be in it "
+                       "already") % mode.upper()))
     else:
-        out.append(Row("mode", BAD, "Mode", "neither set nor seen: 0x6060 or 0x6061 mapped, or 0x6060:00 "
-                       "set, is needed", "process-data",
-                       plain="neither set nor seen: put right in the expert view (Process data)"))
+        out.append(Row("mode", BAD, tr("Mode"), tr("neither set nor seen: 0x6060 or 0x6061 mapped, or 0x6060:00 "
+                       "set, is needed"), "process-data",
+                       plain=tr("neither set nor seen: put right in the expert view (Process data)")))
 
     # sync
     dc = slave.get("dc") or {}
@@ -213,79 +216,80 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
         ok = [r for r in res if r.get("result") == "ok"]
         refused = sorted(r["period-us"] for r in res if r.get("result") == "refused")
         if period_us and any(period_us <= x for x in refused):
-            out.append(Row("sync", BAD, "Sync", "DC; the device refused SYNC0 at %g us, and the "
-                           "servo period is %g us: a longer one is needed" % (max(refused), period_us),
+            out.append(Row("sync", BAD, tr("Sync"), tr("DC; the device refused SYNC0 at %g us, and the "
+                           "servo period is %g us: a longer one is needed") % (max(refused), period_us),
                            "sync"))
         elif ok:
             shortest = min(r["period-us"] for r in ok)
-            text = "measured: runs at %g us%s" % (shortest, " (refused %s us)" % ", ".join(
-                "%g" % x for x in refused) if refused else "")
+            text = (tr("measured: runs at %g us (refused %s us)") % (shortest, ", ".join("%g" % x for x in refused))
+                    if refused else tr("measured: runs at %g us") % shortest)
             if period_us and period_us < shortest:
-                out.append(Row("sync", MISSING, "Sync", "DC; the period %g us is shorter than any "
-                               "measured on this device (%s)" % (period_us, text), "sync"))
+                out.append(Row("sync", MISSING, tr("Sync"), tr("DC; the period %g us is shorter than any "
+                               "measured on this device (%s)") % (period_us, text), "sync"))
             else:
-                out.append(Row("sync", OK, "Sync", "DC, SYNC0; " + text, "operation"))
+                out.append(Row("sync", OK, tr("Sync"), "DC, SYNC0; " + text, "operation"))
         else:
-            out.append(Row("sync", TRY, "Sync", "DC, SYNC0; the shortest period the device takes is not "
-                           "known: shows when the workbench runs (Remember this period)", "sync"))
+            out.append(Row("sync", TRY, tr("Sync"), tr("DC, SYNC0; the shortest period the device takes is not "
+                           "known: shows when the workbench runs (Remember this period)"), "sync"))
     else:
-        out.append(Row("sync", MISSING, "Sync", "free run: a CSP drive usually needs DC (SYNC0); "
-                       "no DC mode is chosen", "operation"))
+        out.append(Row("sync", MISSING, tr("Sync"), tr("free run: a CSP drive usually needs DC (SYNC0); "
+                       "no DC mode is chosen"), "operation"))
 
     # PP and PV: the drive plans its own moves, so its velocity limit belongs in the settings
     c = slave.get("cia402") or {}
     if {"pp", "pv"} & set([mode] + list(c.get("modes") or [])):
         if dictionary is None or not dictionary.objects:
-            out.append(Row("velocity", TRY, "Velocity limit", "whether the drive has a velocity limit "
-                           "(0x607F) shows with its dictionary", "settings"))
+            out.append(Row("velocity", TRY, tr("Velocity limit"), tr("whether the drive has a velocity limit "
+                           "(0x607F) shows with its dictionary"), "settings"))
         else:
             lacking = config.velocity_limits_missing(slave, lambda i, sub: i in dictionary.objects)
             if lacking:
-                out.append(Row("velocity", MISSING, "Velocity limit",
-                               "%s is not in the settings: in PP and PV the drive plans its own moves "
-                               "with it; Add what the device needs takes its present value"
+                out.append(Row("velocity", MISSING, tr("Velocity limit"),
+                               tr("%s is not in the settings: in PP and PV the drive plans its own moves "
+                               "with it; Add what the device needs takes its present value")
                                % ", ".join("0x%04X:%02X" % (i, sub) for _, i, sub, _ in lacking),
                                "settings"))
             else:
-                out.append(Row("velocity", OK, "Velocity limit", "in the settings, or the drive has "
-                               "no such object", "settings"))
+                out.append(Row("velocity", OK, tr("Velocity limit"), tr("in the settings, or the drive has "
+                               "no such object"), "settings"))
 
     # what the workbench saw
     s = seen or Seen()
     if s.op:
-        out.append(Row("op", OK, "Reaches OP", "seen at %s" % s.op, "workbench"))
+        out.append(Row("op", OK, tr("Reaches OP"), tr("seen at %s") % s.op, "workbench"))
     elif s.not_op:
-        out.append(Row("op", BAD, "Reaches OP", s.not_op + ": Diagnose shows its AL status code "
-                       "and what it means%s" % (
-                           "; when it is 0x0036 (SYNC0 cycle time), the device refused this servo "
-                           "period: worth remembering on the Synchronisation card (Bus, the master, Run), "
-                           "so that it is known for the device" if dc.get("assign-activate") else ""),
-                       "diagnose"))
+        out.append(Row("op", BAD, tr("Reaches OP"), (
+            tr("%s: Diagnose shows its AL status code and what it means; when it is 0x0036 (SYNC0 cycle "
+               "time), the device refused this servo period: worth remembering on the Synchronisation "
+               "card (Bus, the master, Run), so that it is known for the device")
+            if dc.get("assign-activate") else
+            tr("%s: Diagnose shows its AL status code and what it means")) % s.not_op, "diagnose"))
     else:
-        out.append(Row("op", TRY, "Reaches OP", "shows when the workbench runs", "workbench"))
+        out.append(Row("op", TRY, tr("Reaches OP"), tr("shows when the workbench runs"), "workbench"))
     def fault():
         """The fault seen, in words (the standard's, and the device's notes')."""
-        return "fault %s" % diagnose.error_text(s.fault, slave)
+        return tr("fault %s") % diagnose.error_text(s.fault, slave)
     # a fault before "Operation enabled" was seen is the enable's; one after it, the move's
     if s.enabled:
-        out.append(Row("enable", OK, "Enables", "\"Operation enabled\" seen at %s" % s.enabled, "move"))
+        out.append(Row("enable", OK, tr("Enables"), tr("\"Operation enabled\" seen at %s") % s.enabled, "move"))
     elif s.fault:
-        out.append(Row("enable", BAD, "Enables", fault(), "diagnose"))
+        out.append(Row("enable", BAD, tr("Enables"), fault(), "diagnose"))
     elif s.stuck:
-        out.append(Row("enable", BAD, "Enables",
-                       "stays in \"Switch on disabled\" while enable is held: usually the hardware "
-                       "(STO, an enable input, the power stage), not the configuration", "move"))
+        out.append(Row("enable", BAD, tr("Enables"),
+                       tr("stays in \"Switch on disabled\" while enable is held: usually the hardware "
+                       "(STO, an enable input, the power stage), not the configuration"), "move"))
     else:
-        out.append(Row("enable", TRY, "Enables", "shows once the limits are written and Enable "
-                       "is held on the Move card", "move"))
+        out.append(Row("enable", TRY, tr("Enables"), tr("shows once the limits are written and Enable "
+                       "is held on the Move card"), "move"))
     if s.enabled and s.fault:
-        out.append(Row("follows", BAD, "Follows", "%s%s: Reset fault on the Move card clears it for "
-                       "the next jog" % (fault(), " after a move of %.2f mm" % s.moved if s.moved else ""),
-                       "move"))
+        out.append(Row("follows", BAD, tr("Follows"), (
+            tr("%s after a move of %.2f mm: Reset fault on the Move card clears it for the next jog")
+            % (fault(), s.moved) if s.moved else
+            tr("%s: Reset fault on the Move card clears it for the next jog") % fault()), "move"))
     elif s.moved:
-        out.append(Row("follows", OK, "Follows", "followed a move of %.2f mm" % s.moved, "move"))
+        out.append(Row("follows", OK, tr("Follows"), tr("followed a move of %.2f mm") % s.moved, "move"))
     else:
-        out.append(Row("follows", TRY, "Follows", "shows once it is jogged on the Move card", "move"))
+        out.append(Row("follows", TRY, tr("Follows"), tr("shows once it is jogged on the Move card"), "move"))
     out.append(_start_position(slave, s))
     return out
 
@@ -300,67 +304,67 @@ def homing_rows(slave, seen=None, support=(None, None), axis=0):
     out = []
     c = slave.get("cia402") or {}
     if "hm" not in (c.get("modes") or []):
-        return [Row("hm", MISSING, "Homing by the drive",
-                    "not among the drive's modes: Homing (hm) under Operation and sync gives the "
-                    "homing card", "operation")]
-    out.append(Row("hm", OK, "Homing by the drive", "among the drive's modes"))
+        return [Row("hm", MISSING, tr("Homing by the drive"),
+                    tr("not among the drive's modes: Homing (hm) under Operation and sync gives the "
+                    "homing card"), "operation")]
+    out.append(Row("hm", OK, tr("Homing by the drive"), tr("among the drive's modes")))
     nums, where = support or (None, None)
     if nums:
-        out.append(Row("methods", OK, "Methods", "%s (from the %s)" % (_numbers(nums), where), "homing"))
+        out.append(Row("methods", OK, tr("Methods"), tr("%s (from the %s)") % (_numbers(nums), where), "homing"))
     else:
-        out.append(Row("methods", TRY, "Methods",
-                       "not known: every method of the standard may be tried; the drive's manual "
-                       "lists them (the notes on this device may say)", "homing"))
+        out.append(Row("methods", TRY, tr("Methods"),
+                       tr("not known: every method of the standard may be tried; the drive's manual "
+                       "lists them (the notes on this device may say)"), "homing"))
     chosen = homing.choice(slave, axis)
     if not chosen:
-        out.append(Row("method", MISSING, "Method", "none chosen yet (the homing card)", "homing"))
+        out.append(Row("method", MISSING, tr("Method"), tr("none chosen yet (the homing card)"), "homing"))
         return out
     n = chosen["method"]
     m = homing.method(n, slave)
     own = n not in homing.CATALOG or n in (36, 37)
     if own:
-        out.append(Row("method", TRY, "Method",
-                       "%d: the standard leaves its meaning to the drive: what it does is in the "
-                       "drive's manual (the notes on this device may say); shows when it homes" % n,
+        out.append(Row("method", TRY, tr("Method"),
+                       tr("%d: the standard leaves its meaning to the drive: what it does is in the "
+                       "drive's manual (the notes on this device may say); shows when it homes") % n,
                        "homing"))
-        out.append(Row("extras", TRY, "Settings it needs",
-                       "a method of the drive's own may need settings of the drive's own (such as "
+        out.append(Row("extras", TRY, tr("Settings it needs"),
+                       tr("a method of the drive's own may need settings of the drive's own (such as "
                        "torque limits for torque homing): its manual and the notes on this "
-                       "device say which; they go under Settings", "settings"))
+                       "device say which; they go under Settings"), "settings"))
     else:
-        out.append(Row("method", OK, "Method", "%d: %s" % (n, m.text), "homing"))
+        out.append(Row("method", OK, tr("Method"), "%d: %s" % (n, m.text), "homing"))
     need = switches.needed(slave, axis)
     if not need:
-        out.append(Row("switches", OK, "Switches", "the method needs none"))
+        out.append(Row("switches", OK, tr("Switches"), tr("the method needs none")))
     else:
-        what = " and the ".join(switches.TEXT[k] for k in need)
+        what = tr(" and the ").join(tr(switches.TEXT[k]) for k in need)
         if (seen or Seen()).homed == "homed":
-            out.append(Row("switches", OK, "Switches", "the method needs the %s: homing found it" % what))
+            out.append(Row("switches", OK, tr("Switches"), tr("the method needs the %s: homing found it") % what))
         else:
-            out.append(Row("switches", TRY, "Switches",
-                           "the method needs the %s: on the workbench its box on the Switches card "
+            out.append(Row("switches", TRY, tr("Switches"),
+                           tr("the method needs the %s: on the workbench its box on the Switches card "
                            "lights while the drive sees it pressed. Which input it is, and its "
-                           "polarity, the drive's manual says (set under Settings)" % what, "switches"))
+                           "polarity, the drive's manual says (set under Settings)") % what, "switches"))
     if m.uses_index:
-        out.append(Row("index", TRY, "Index pulse", "the method needs the encoder's index pulse: "
-                       "shows when it homes", "move"))
+        out.append(Row("index", TRY, tr("Index pulse"), tr("the method needs the encoder's index pulse: "
+                       "shows when it homes"), "move"))
     s = seen or Seen()
     if s.homed == "homed":
-        out.append(Row("homed", OK, "Homes", "homed on the workbench"))
+        out.append(Row("homed", OK, tr("Homes"), tr("homed on the workbench")))
     elif s.homed:
-        out.append(Row("homed", BAD, "Homes", "homing failed on the workbench: Diagnose shows the "
-                       "drive's error code", "diagnose"))
+        out.append(Row("homed", BAD, tr("Homes"), tr("homing failed on the workbench: Diagnose shows the "
+                       "drive's error code"), "diagnose"))
     else:
-        out.append(Row("homed", TRY, "Homes", "shows with Home (hold) on the Move card, the emergency "
-                       "stop within reach", "move"))
+        out.append(Row("homed", TRY, tr("Homes"), tr("shows with Home (hold) on the Move card, the emergency "
+                       "stop within reach"), "move"))
     if s.follows_after is True:
-        out.append(Row("after", OK, "Follows after homing", "it followed its target after homing"))
+        out.append(Row("after", OK, tr("Follows after homing"), tr("it followed its target after homing")))
     elif s.follows_after is False:
-        out.append(Row("after", BAD, "Follows after homing",
-                       "it did not follow its target after homing: the homing card's Enable the drive "
-                       "again after homing, saved, and a new homing put that right", "homing"))
+        out.append(Row("after", BAD, tr("Follows after homing"),
+                       tr("it did not follow its target after homing: the homing card's Enable the drive "
+                       "again after homing, saved, and a new homing put that right"), "homing"))
     else:
-        out.append(Row("after", TRY, "Follows after homing", "the Move card checks it after a homing",
+        out.append(Row("after", TRY, tr("Follows after homing"), tr("the Move card checks it after a homing"),
                        "move"))
     return out
 
@@ -386,12 +390,12 @@ def summary(found):
     missing = sum(r.state == MISSING for r in found)
     tries = sum(r.state == TRY for r in found)
     if not (bad or missing or tries):
-        return "Ready: everything for this goal is known."
+        return tr("Ready: everything for this goal is known.")
     bits = []
     if bad:
-        bits.append("%d to put right" % bad)
+        bits.append(tr("%d to put right") % bad)
     if missing:
-        bits.append("%d missing" % missing)
+        bits.append(tr("%d missing") % missing)
     if tries:
-        bits.append("%d to try on the workbench" % tries)
+        bits.append(tr("%d to try on the workbench") % tries)
     return ", ".join(bits) + "."

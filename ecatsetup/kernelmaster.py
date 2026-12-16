@@ -11,11 +11,13 @@ ff:ff:ff:ff:ff:ff (any card), or its configuration cannot be read.
 import os
 import re
 
+from .i18n import N_, tr
+
 DEVICE = "/dev/EtherCAT0"
 CONFS = ("/etc/ethercat.conf", "/etc/sysconfig/ethercat")
 SYS_NET = "/sys/class/net"
-FIX = ("Stop it: sudo systemctl stop ethercat, and sudo systemctl disable ethercat so that it "
-       "does not start again with the computer.")
+FIX = (N_("Stop it: sudo systemctl stop ethercat, and sudo systemctl disable ethercat so that it "
+       "does not start again with the computer."))
 
 _KEY = re.compile(r"^MASTER\d+_(DEVICE|BACKUP)$")
 
@@ -63,16 +65,16 @@ def conflict(interface, device=DEVICE, confs=CONFS, sys_net=SYS_NET):
     if not os.path.exists(device):
         return None
     if not interface:
-        return ("The kernel EtherCAT master is loaded (%s), and the network card ecat is to use "
-                "is not known: it may be the same one." % device)
+        return (tr("The kernel EtherCAT master is loaded (%s), and the network card ecat is to use "
+                "is not known: it may be the same one.") % device)
     path, text = _conf(confs)
     if text is None:
-        return ("The kernel EtherCAT master is loaded (%s) and its configuration cannot be read, "
-                "so it may use %s too." % (device, interface))
+        return (tr("The kernel EtherCAT master is loaded (%s) and its configuration cannot be read, "
+                "so it may use %s too.") % (device, interface))
     what = uses(text, interface, _mac(interface, sys_net))
     if what:
-        return ("The kernel EtherCAT master is loaded and uses %s (%s in %s): two masters on one "
-                "card do not work." % (interface, what, path))
+        return (tr("The kernel EtherCAT master is loaded and uses %s (%s in %s): two masters on one "
+                "card do not work.") % (interface, what, path))
     return None
 
 
@@ -85,6 +87,6 @@ def at_boot(interface, enabled, confs=CONFS, sys_net=SYS_NET):
     path, text = _conf(confs)
     what = uses(text, interface, _mac(interface, sys_net)) if text is not None else None
     if what:
-        return ("The kernel EtherCAT master starts with the computer (ethercat.service is "
-                "enabled) and takes %s (%s in %s)." % (interface, what, path))
+        return (tr("The kernel EtherCAT master starts with the computer (ethercat.service is "
+                "enabled) and takes %s (%s in %s).") % (interface, what, path))
     return None

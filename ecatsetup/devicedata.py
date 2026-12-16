@@ -28,6 +28,7 @@ from dataclasses import dataclass
 import yaml
 
 from . import quirks
+from .i18n import N_, tr
 
 FORMAT = 1
 # the prototype's repository; the real one will be MetalMusings/ecat-devices
@@ -82,8 +83,8 @@ def _obj_key(k):
 # with its context; two that differ can both be right. MACHINE is a machine's own choice,
 # never shared.
 PROPERTY, ADVICE, EXPERIENCE, MACHINE = "property", "advice", "experience", "machine"
-SORTS = {PROPERTY: "a property of the device", ADVICE: "advice",
-         EXPERIENCE: "experience from a machine", MACHINE: "a machine's choice"}
+SORTS = {PROPERTY: N_("a property of the device"), ADVICE: N_("advice"),
+         EXPERIENCE: N_("experience from a machine"), MACHINE: N_("a machine's choice")}
 
 
 @dataclass(frozen=True)
@@ -98,15 +99,15 @@ class Kind:
     listing: bool = False   # a list: its source says closed (only these) or open (these worked)
 
 
-SECTIONS = ("Notes", "Settings", "Process data", "HAL")
+SECTIONS = (N_("Notes"), N_("Settings"), N_("Process data"), "HAL")
 KINDS = (
-    Kind(("notes",), "Notes", "Notes on the device", None, value="a text"),
-    Kind(("settings", "*"), "Settings", "Setting {1}", "settings",
-         value="type, value, name: written at every start", sort=EXPERIENCE),
-    Kind(("pins", "*"), "Process data", "Pin for {1}", "process-data", share=False,
-         value="a machine's choice: never shared", sort=MACHINE),
-    Kind(("hal",), "HAL", "HAL lines", None, share=False, sort=ADVICE,
-         value="the program's own: a user's file is read without them"),
+    Kind(("notes",), N_("Notes"), N_("Notes on the device"), None, value=N_("a text")),
+    Kind(("settings", "*"), N_("Settings"), N_("Setting {1}"), "settings",
+         value=N_("type, value, name: written at every start"), sort=EXPERIENCE),
+    Kind(("pins", "*"), N_("Process data"), N_("Pin for {1}"), "process-data", share=False,
+         value=N_("a machine's choice: never shared"), sort=MACHINE),
+    Kind(("hal",), "HAL", N_("HAL lines"), None, share=False, sort=ADVICE,
+         value=N_("the program's own: a user's file is read without them")),
 )
 
 
@@ -212,13 +213,13 @@ def merge(base, top):
 def label(path):
     """A fact in words, for the window."""
     k = kind(path)
-    return k.label.format(*path) if k else key(path)
+    return tr(k.label).format(*path) if k else key(path)
 
 
 def text(value):
     """A fact's value as short text."""
     if value is None:
-        return "(nothing)"
+        return tr("(nothing)")
     if isinstance(value, (str, int, float)):
         return str(value)
     return yaml.safe_dump(value, default_flow_style=True, sort_keys=False, width=1000).strip()
@@ -226,21 +227,21 @@ def text(value):
 
 def source_text(src):
     if not src:
-        return "no source given"
+        return tr("no source given")
     kind = src.get("kind", "other")
-    bits = {"manual": "the manual", "tried": "tried on a machine", "observed": "seen by the program",
-            "shared": "shared", "other": ""}.get(kind, kind)
+    bits = {"manual": tr("the manual"), "tried": tr("tried on a machine"), "observed": tr("seen by the program"),
+            "shared": tr("shared"), "other": ""}.get(kind, kind)
     more = [str(src[k]) for k in ("ref", "date", "revision", "firmware", "by") if src.get(k)]
     if src.get("context"):
-        more.append("on %s" % src["context"])
+        more.append(tr("on %s") % src["context"])
     if src.get("list"):
-        more.append({"closed": "only these", "open": "these worked, there may be more"}.get(
+        more.append({"closed": tr("only these"), "open": tr("these worked, there may be more")}.get(
             src["list"], str(src["list"])))
     if src.get("relation"):
-        more.append({"completes": "the drive and its ESI file say nothing",
-                     "corrects": "the drive or its ESI file says otherwise"}.get(
+        more.append({"completes": tr("the drive and its ESI file say nothing"),
+                     "corrects": tr("the drive or its ESI file says otherwise")}.get(
             src["relation"], str(src["relation"])))
-    return ", ".join([bits] + more if bits else more) or "no source given"
+    return ", ".join([bits] + more if bits else more) or tr("no source given")
 
 
 def sort(path):
@@ -260,14 +261,14 @@ def differs(path, now, shared):
     return "conflict" if sort(path) == PROPERTY else "context"
 
 
-DIFFERS = {"same": "the same as in use", "new": "new: nothing in use",
-           "conflict": "in use: {now}. Both are said to hold for every unit: one is wrong, "
-                       "or the firmware or revision differs",
-           "context": "in use: {now}. From another machine: both can be right, each in its own"}
+DIFFERS = {"same": N_("the same as in use"), "new": N_("new: nothing in use"),
+           "conflict": N_("in use: {now}. Both are said to hold for every unit: one is wrong, "
+                       "or the firmware or revision differs"),
+           "context": N_("in use: {now}. From another machine: both can be right, each in its own")}
 
 
 def differs_text(path, now, shared):
-    return DIFFERS[differs(path, now, shared)].format(now=text(now))
+    return tr(DIFFERS[differs(path, now, shared)]).format(now=text(now))
 
 
 def unknowns(slave, raw, measured_results):
@@ -277,12 +278,12 @@ def unknowns(slave, raw, measured_results):
     out = []
     raw = raw or {}
     if (slave or {}).get("profile") == "cia402" and not raw.get("notes"):
-        out.append(("Notes", "No notes on this device yet: what its manual says that matters here "
+        out.append(("Notes", tr("No notes on this device yet: what its manual says that matters here "
                     "(commands, inputs, homing, tuning objects, error codes) is worth writing down "
-                    "under Notes above.", None))
+                    "under Notes above."), None))
     if (slave or {}).get("dc") and not measured_results:
-        out.append(("Timing", "No SYNC0 period measured for this device: after a run, Remember this period "
-                    "under Bus, Run.", "sync"))
+        out.append(("Timing", tr("No SYNC0 period measured for this device: after a run, Remember this period "
+                    "under Bus, Run."), "sync"))
     return out
 
 
@@ -355,7 +356,7 @@ def remember(ident, name, path, value, source):
     try:
         quirks.parse(copy.deepcopy(raw))
     except (quirks.QuirkError, TypeError, ValueError, AttributeError) as e:
-        raise Error("not kept: %s" % e)
+        raise Error(tr("not kept: %s") % e)
     return write_raw(own_path(ident), raw)
 
 
@@ -388,7 +389,7 @@ def strip(raw):
 def _strings(x, where, out):
     most = MAX_NOTES if where == "file.notes" else MAX_TEXT
     if isinstance(x, str) and len(x) > most:
-        out.append("%s: a text longer than %d characters" % (where, most))
+        out.append(tr("%s: a text longer than %d characters") % (where, most))
     elif isinstance(x, dict):
         for k, v in x.items():
             _strings(k, where, out)
@@ -404,51 +405,51 @@ def check(raw):
     repository's Action. It checks the file against itself; values against the
     device (ESI file, dictionary) are checked in the window when used."""
     if not isinstance(raw, dict):
-        return ["not a YAML mapping"]
+        return [tr("not a YAML mapping")]
     out = []
     fmt = raw.get("format")
     if not isinstance(fmt, int) or fmt < 1:
-        out.append("format: a version number is needed (format: %d)" % FORMAT)
+        out.append(tr("format: a version number is needed (format: %d)") % FORMAT)
     elif fmt > FORMAT:
-        out.append("format %d is newer than this check knows (%d)" % (fmt, FORMAT))
+        out.append(tr("format %d is newer than this check knows (%d)") % (fmt, FORMAT))
     extra = set(raw) - SHARE_KEYS - {k.path[0] for k in KINDS}
     if extra:
-        out.append("unknown keys: %s" % ", ".join(sorted(extra)))
+        out.append(tr("unknown keys: %s") % ", ".join(sorted(extra)))
     # a kind that is never shared is refused even when it is empty
     private = sorted({k.path[0] for k in KINDS if not k.share} & set(raw))
-    why = {"pins": "pin names and scales are a machine's choice and are not shared",
-           "hal": "HAL lines come only with the program and are not shared"}
+    why = {"pins": tr("pin names and scales are a machine's choice and are not shared"),
+           "hal": tr("HAL lines come only with the program and are not shared")}
     for k in private:
         out.append("%s: %s" % (k, why.get(k, "not shared")))
     m = raw.get("match")
     if not isinstance(m, dict) or "vendor" not in m or "product" not in m:
-        out.append("match: vendor and product are needed")
+        out.append(tr("match: vendor and product are needed"))
     try:
         size = len(yaml.safe_dump(raw))
     except yaml.YAMLError as e:
-        return out + ["cannot be written as YAML: %s" % e]
+        return out + [tr("cannot be written as YAML: %s") % e]
     if size > MAX_FILE:
-        out.append("the file is %d bytes, more than %d" % (size, MAX_FILE))
+        out.append(tr("the file is %d bytes, more than %d") % (size, MAX_FILE))
     _strings(raw, "file", out)
     srcs = raw.get("sources")
     if srcs is not None:
         if not isinstance(srcs, dict):
-            out.append("sources: a mapping, fact: {kind, ref, date, ...}")
+            out.append(tr("sources: a mapping, fact: {kind, ref, date, ...}"))
         else:
             have = {key(p) for p in facts(raw)}
             for k, v in srcs.items():
                 if not isinstance(v, dict) or v.get("kind") not in SOURCE_KINDS:
-                    out.append("sources.%s: needs kind (%s)" % (k, ", ".join(SOURCE_KINDS)))
+                    out.append(tr("sources.%s: needs kind (%s)") % (k, ", ".join(SOURCE_KINDS)))
                 elif k not in have:
-                    out.append("sources.%s: no such fact in the file" % k)
+                    out.append(tr("sources.%s: no such fact in the file") % k)
                 else:
                     extra = sorted(set(v) - set(SOURCE_KEYS))
                     if extra:
-                        out.append("sources.%s: unknown keys %s" % (k, ", ".join(extra)))
+                        out.append(tr("sources.%s: unknown keys %s") % (k, ", ".join(extra)))
                     if v.get("list") is not None and v["list"] not in SOURCE_LISTS:
-                        out.append("sources.%s: list is %s" % (k, " or ".join(SOURCE_LISTS)))
+                        out.append(tr("sources.%s: list is %s") % (k, " or ".join(SOURCE_LISTS)))
                     if v.get("relation") is not None and v["relation"] not in SOURCE_RELATIONS:
-                        out.append("sources.%s: relation is %s" % (k, " or ".join(SOURCE_RELATIONS)))
+                        out.append(tr("sources.%s: relation is %s") % (k, " or ".join(SOURCE_RELATIONS)))
     if not out:
         try:
             quirks.parse(copy.deepcopy({k: v for k, v in raw.items() if k not in ("format", "sources")}))
@@ -487,10 +488,10 @@ def describe(entry):
     votes and reports."""
     raw = entry.get("raw") or {}
     names = [label(p) for p in facts(raw)]
-    what = ", ".join(names[:2]) + (" and %d more" % (len(names) - 2) if len(names) > 2 else "") \
-        if names else "no facts"
+    what = (tr("%s and %d more") % (", ".join(names[:2]), len(names) - 2) if len(names) > 2
+            else ", ".join(names)) if names else tr("no facts")
     who = ", ".join(x for x in (entry.get("author"), (entry.get("created") or "")[:10]) if x)
-    return "#%s · %s · %s · %s · %d up, %s" % (
+    return tr("#%s · %s · %s · %s · %d up, %s") % (
         entry.get("discussion"), raw.get("name", "?"), what, who or "?", entry.get("upvotes") or 0,
         summary(entry.get("reports")))
 
@@ -506,9 +507,9 @@ def from_post(body):
             try:
                 data = yaml.safe_load(m.group(2))
             except yaml.YAMLError as e:
-                raise Error("the YAML block cannot be read: %s" % e)
+                raise Error(tr("the YAML block cannot be read: %s") % e)
             return data
-    raise Error("no ```yaml block with the device file in the post")
+    raise Error(tr("no ```yaml block with the device file in the post"))
 
 
 def from_text(text):
@@ -516,15 +517,15 @@ def from_text(text):
     or the first ```yaml block in it. Raises Error."""
     text = text or ""
     if len(text) > 256 * 1024:
-        raise Error("more than 256 KB: not a device file")
+        raise Error(tr("more than 256 KB: not a device file"))
     if "```" in text:
         return from_post(text)
     try:
         data = yaml.safe_load(text)
     except yaml.YAMLError as e:
-        raise Error("not YAML: %s" % e)
+        raise Error(tr("not YAML: %s") % e)
     if not isinstance(data, dict):
-        raise Error("not a device file (a YAML mapping)")
+        raise Error(tr("not a device file (a YAML mapping)"))
     return data
 
 
@@ -537,7 +538,7 @@ def imported(raw, ident, ref):
         try:
             q = quirks.parse({"match": m})
             if ident not in q["matches"]:
-                problems.append("it is for another device (vendor %s, product %s)" % (m.get("vendor"), m.get("product")))
+                problems.append(tr("it is for another device (vendor %s, product %s)") % (m.get("vendor"), m.get("product")))
         except quirks.QuirkError as e:
             problems.append(str(e))
     return {"path": ref, "raw": raw, "problems": problems, "discussion": None, "url": None,
@@ -557,7 +558,7 @@ def report(path, result, used, revision=None, firmware=None, words=""):
     """A report as a Discussion comment: the user's words and a block the index
     reads. The author can edit it later or add another."""
     if result not in RESULTS:
-        raise Error("result is one of %s" % ", ".join(RESULTS))
+        raise Error(tr("result is one of %s") % ", ".join(RESULTS))
     block = {"ecat-report": FORMAT, "file": path, "result": result, "used": list(used or [])}
     if revision:
         block["revision"] = str(revision)
@@ -594,7 +595,7 @@ def summary(reports):
     for r in reports or []:
         if r.get("result") in n:
             n[r["result"]] += 1
-    return ", ".join("%d %s" % (c, r) for r, c in n.items() if c) or "no reports yet"
+    return ", ".join("%d %s" % (c, r) for r, c in n.items() if c) or tr("no reports yet")
 
 
 # -- fetching
@@ -621,9 +622,9 @@ def fetch(url=None, timeout=30):
         with urllib.request.urlopen(url, timeout=timeout) as r:
             data = r.read(20 * 1024 * 1024 + 1)
     except (OSError, ValueError) as e:
-        raise Error("could not fetch %s: %s" % (url, e))
+        raise Error(tr("could not fetch %s: %s") % (url, e))
     if len(data) > 20 * 1024 * 1024:
-        raise Error("the archive is larger than 20 MB")
+        raise Error(tr("the archive is larger than 20 MB"))
     dest = cache_dir()
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     tmp = tempfile.mkdtemp(prefix=".shared-", dir=os.path.dirname(dest))
@@ -643,7 +644,7 @@ def fetch(url=None, timeout=30):
             json.dump({"url": url, "time": datetime.datetime.now().isoformat(timespec="seconds")}, f)
     except (tarfile.TarError, OSError) as e:
         shutil.rmtree(tmp, ignore_errors=True)
-        raise Error("the archive cannot be read: %s" % e)
+        raise Error(tr("the archive cannot be read: %s") % e)
     old = dest + ".old"
     shutil.rmtree(old, ignore_errors=True)
     if os.path.exists(dest):

@@ -25,6 +25,7 @@ import re
 from dataclasses import dataclass
 
 from . import config, quirks
+from .i18n import tr
 
 # the name of a dictionary entry -> its kind (response.KINDS); the first match wins
 KEYWORDS = [
@@ -77,15 +78,16 @@ class Candidate:
         """What to know about it, for the window."""
         parts = []
         if self.edge:
-            parts.append("at the %s of its range" % ("maximum" if self.edge == "max" else "minimum"))
+            parts.append(tr("at the maximum of its range") if self.edge == "max" else
+                         tr("at the minimum of its range"))
         if self.factory is not None and self.value is not None and self.value != self.factory:
-            parts.append("factory %d" % self.factory)
+            parts.append(tr("factory %d") % self.factory)
         if not self.applies:
-            parts.append("not used in the drive's present mode")
+            parts.append(tr("not used in the drive's present mode"))
         if self.note:
             parts.append(self.note)
         if self.tried:
-            parts.append("tried: " + self.tried)
+            parts.append(tr("tried: %s") % self.tried)
         return "; ".join(parts)
 
 
@@ -207,19 +209,19 @@ def try_value(slave, c, value, read, write):
     try:
         value = int(value)
     except (TypeError, ValueError):
-        raise TrialError("give a whole number for %s" % c.obj)
+        raise TrialError(tr("give a whole number for %s") % c.obj)
     if (c.minimum is not None and value < c.minimum) or (c.maximum is not None and value > c.maximum):
-        raise TrialError("%s takes %s..%s" % (c.obj, c.minimum, c.maximum))
+        raise TrialError(tr("%s takes %s..%s") % (c.obj, c.minimum, c.maximum))
     if drive_enabled(slave, read):
-        raise TrialError("%s is enabled: release the buttons first; a setting is changed only "
-                         "while the drive stands disabled" % slave.get("name"))
+        raise TrialError(tr("%s is enabled: release the buttons first; a setting is changed only "
+                            "while the drive stands disabled") % slave.get("name"))
     entries = pending()
     entry = next((e for e in entries if _same(e, pos, c.index, c.subindex)), None)
     before = entry["value"] if entry is not None else None    # an earlier try, still in the drive
     if entry is None:
         original = read(c.index, c.subindex, c.data_type)
         if original is None:
-            raise TrialError("cannot read %s from slave %d" % (c.obj, pos))
+            raise TrialError(tr("cannot read %s from slave %d") % (c.obj, pos))
         entry = {"position": pos, "slave": slave.get("name"), "index": c.index,
                  "subindex": c.subindex, "dtype": c.data_type, "original": int(original),
                  "value": None, "name": c.name}
@@ -235,11 +237,11 @@ def try_value(slave, c, value, read, write):
         if before is not None:
             rest.append(dict(entry, value=before))
         _save(rest)
-        raise TrialError("the drive refused %s = %d: %s" % (c.obj, value, e))
+        raise TrialError(tr("the drive refused %s = %d: %s") % (c.obj, value, e))
     back = read(c.index, c.subindex, c.data_type)
     if back is not None and int(back) != value:
         undo(entry, write)
-        raise TrialError("%s reads %s after writing %d: the drive did not take it; put back"
+        raise TrialError(tr("%s reads %s after writing %d: the drive did not take it; put back")
                          % (c.obj, back, value))
     return entry
 
@@ -275,7 +277,7 @@ def undo_all(write_for):
     (done, failed) as readable strings; failed entries stay in the file."""
     done, failed = [], []
     for e in list(pending()):
-        text = "slave %d %s back to %d" % (e["position"], config.obj(e["index"], e["subindex"]),
+        text = tr("slave %d %s back to %d") % (e["position"], config.obj(e["index"], e["subindex"]),
                                           e["original"])
         try:
             undo(e, write_for(e["position"]))

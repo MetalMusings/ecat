@@ -15,6 +15,7 @@ import shlex
 import time
 
 from . import rtflow
+from .i18n import tr
 
 GRUB = "/etc/default/grub"
 SYSCTL_FILE = "/etc/sysctl.d/90-ecatsetup-rt.conf"
@@ -42,12 +43,13 @@ class Item:
 
     def why(self):
         if self.origin == "kept":
-            return "tried and kept%s" % (" (measured: %s)" % self.verdict if self.verdict else "")
+            return (tr("tried and kept (measured: %s)") % rtflow.verdict_text(self.verdict) if self.verdict
+                    else tr("tried and kept"))
         if self.kind == "runtime":
-            return "found, not tried yet: try it first (Try it in Improve mode), and keep it only if it helps"
+            return tr("found, not tried yet: try it first (Try it in Improve mode), and keep it only if it helps")
         if self.kind == "permanent":
-            return "found: it can only be tried with a restart"
-        return "found"
+            return tr("found: it can only be tried with a restart")
+        return tr("found")
 
 
 def items(flow):
@@ -132,25 +134,24 @@ def text(flow, grub_path=GRUB, now=None):
     day = time.strftime("%Y%m%d", time.localtime(now))
     its = items(flow)
     inv = flow.inventory or (flow.run(flow.latest).inventory if flow.latest else None)
-    head = ["# Real-time settings to make by hand", "",
-            "Written %s by EtherCAT Setup on %s%s." % (
-                time.strftime("%Y-%m-%d %H:%M", time.localtime(now)), os.uname().nodename,
-                " (%s, kernel %s)" % (inv.data.get("cpu_model") or "?", inv.data.get("kernel") or "?")
-                if inv is not None else ""), "",
-            "EtherCAT Setup changes nothing that lasts after a restart. These are the real-time check's "
-            "changes in the forms that do last, to make by hand. Make one group at a time and measure again "
-            "afterwards, the same way as before (the Computer tab, or ecatsetup --rt-check). Lines that start "
-            "with sudo need an administrator. Each group says how to take it back.", ""]
+    stamp = time.strftime("%Y-%m-%d %H:%M", time.localtime(now))
+    head = [tr("# Real-time settings to make by hand"), "",
+            (tr("Written %s by EtherCAT Setup on %s (%s, kernel %s).") % (
+                stamp, os.uname().nodename, inv.data.get("cpu_model") or "?", inv.data.get("kernel") or "?")
+             if inv is not None else tr("Written %s by EtherCAT Setup on %s.") % (stamp, os.uname().nodename)), "",
+            tr("EtherCAT Setup changes nothing that lasts after a restart. These are the real-time check's "
+               "changes in the forms that do last, to make by hand. Make one group at a time and measure again "
+               "afterwards, the same way as before (the Computer tab, or ecatsetup --rt-check). Lines that start "
+               "with sudo need an administrator. Each group says how to take it back."), ""]
     kept = [i for i in its if i.origin == "kept"]
     tried = [c for c in flow.log.changes if c.state == "tried"]
     if tried:
-        head += ["Being tried, not on the list until kept or undone: "
-                 + "; ".join(c.title for c in tried) + ".", ""]
+        head += [tr("Being tried, not on the list until kept or undone: %s.") % "; ".join(c.title for c in tried), ""]
     if kept:
-        head += ["Kept for this boot only (they are gone after a restart unless made lasting below): "
-                 + "; ".join(i.title for i in kept) + ".", ""]
+        head += [tr("Kept for this boot only (they are gone after a restart unless made lasting below): %s.")
+                 % "; ".join(i.title for i in kept), ""]
     if not its:
-        return "\n".join(head + ["Nothing to do: no change was kept and no finding proposes one.", ""])
+        return "\n".join(head + [tr("Nothing to do: no change was kept and no finding proposes one."), ""])
     out = list(head)
     n = [0]
 
@@ -163,7 +164,7 @@ def text(flow, grub_path=GRUB, now=None):
             out.append("- %s%s (%s)" % (what(i), i.title, i.why()))
             note = i.keep.get("note") if i.keep else None
             if note:
-                out.append("  Note: " + " ".join(note.split()))
+                out.append(tr("  Note: %s") % " ".join(note.split()))
         out.append("")
 
     # kernel parameters
@@ -171,7 +172,7 @@ def text(flow, grub_path=GRUB, now=None):
                                                  and (i.kind == "permanent" or i.kind == "runtime"
                                                       and not i.keep))]
     if kp:
-        section("Kernel parameters (need a restart)")
+        section(tr("Kernel parameters (need a restart)"))
         listing(kp, lambda i: "`%s`: " % i.kernel_param)
         params = []
         for i in kp:
@@ -180,21 +181,21 @@ def text(flow, grub_path=GRUB, now=None):
         line, found = grub_cmdline(grub_path)
         if found:
             new = merge_params(line, params)
-            out += ["The line in %s now:" % grub_path, ""] + _block(['GRUB_CMDLINE_LINUX_DEFAULT="%s"' % line])
-            out += ["The line with them (a parameter of the same name is replaced):", ""] + \
+            out += [tr("The line in %s now:") % grub_path, ""] + _block(['GRUB_CMDLINE_LINUX_DEFAULT="%s"' % line])
+            out += [tr("The line with them (a parameter of the same name is replaced):"), ""] + \
                 _block(['GRUB_CMDLINE_LINUX_DEFAULT="%s"' % new])
             backup = "%s.before-rt-%s" % (grub_path, day)
-            out += ["Then:", ""] + _block([
+            out += [tr("Then:"), ""] + _block([
                 "sudo cp %s %s" % (grub_path, backup),
-                "sudoedit %s        # put the line above in place of the old one" % grub_path,
+                "sudoedit %s        # %s" % (grub_path, tr("put the line above in place of the old one")),
                 "sudo update-grub"])
-            out += ["Restart the computer, then measure again. To take them back: `sudo cp %s %s && sudo "
-                    "update-grub`, and restart. If the computer does not start: in the GRUB menu press e, "
-                    "remove the parameter from the line that starts with linux, and press Ctrl-X (this "
-                    "start only; then take it back as above)." % (backup, grub_path), ""]
-            out += ["Files in /etc/default/grub.d/ can set the line too: if one does, change it there.", ""]
+            out += [tr("Restart the computer, then measure again. To take them back: `sudo cp %s %s && sudo "
+                       "update-grub`, and restart. If the computer does not start: in the GRUB menu press e, "
+                       "remove the parameter from the line that starts with linux, and press Ctrl-X (this "
+                       "start only; then take it back as above).") % (backup, grub_path), ""]
+            out += [tr("Files in /etc/default/grub.d/ can set the line too: if one does, change it there."), ""]
         else:
-            out += ["%s was not found: add these to the boot loader's kernel command line:" % grub_path, ""]
+            out += [tr("%s was not found: add these to the boot loader's kernel command line:") % grub_path, ""]
             out += _block([" ".join(params)])
 
     def keep_group(form):
@@ -202,22 +203,22 @@ def text(flow, grub_path=GRUB, now=None):
 
     g = keep_group("sysctl")
     if g:
-        section("Kernel settings (sysctl)")
+        section(tr("Kernel settings (sysctl)"))
         listing(g)
         out += _block(_heredoc(SYSCTL_FILE, "\n".join(i.keep["sysctl"] for i in g)) + ["sudo sysctl --system"])
-        out += ["To take them back: `sudo rm %s`; the old values come back at the next restart, or at once "
-                "with: %s." % (SYSCTL_FILE, "; ".join("`sudo %s`" % c for i in g for c in i.undo_commands)), ""]
+        out += [tr("To take them back: `sudo rm %s`; the old values come back at the next restart, or at once "
+                   "with: %s.") % (SYSCTL_FILE, "; ".join("`sudo %s`" % c for i in g for c in i.undo_commands)), ""]
     g = keep_group("modprobe")
     if g:
-        section("Kernel module options")
+        section(tr("Kernel module options"))
         listing(g)
         out += _block(_heredoc(MODPROBE_FILE, "\n".join(i.keep["modprobe"] for i in g)))
-        out += ["They count from the next restart (the run-time command does it for this boot: %s). To "
-                "take them back: `sudo rm %s` and restart." % (
+        out += [tr("They count from the next restart (the run-time command does it for this boot: %s). To "
+                   "take them back: `sudo rm %s` and restart.") % (
                     "; ".join("`sudo sh -c '%s'`" % c for i in g for c in i.commands), MODPROBE_FILE), ""]
     g = keep_group("boot")
     if g:
-        section("Run at every start (a systemd service)")
+        section(tr("Run at every start (a systemd service)"))
         listing(g)
         unit = ["[Unit]", "Description=Real-time settings for LinuxCNC (EtherCAT Setup's real-time check)",
                 "After=network-online.target", "Wants=network-online.target", "", "[Service]",
@@ -226,40 +227,40 @@ def text(flow, grub_path=GRUB, now=None):
         unit += ["", "[Install]", "WantedBy=multi-user.target"]
         out += _block(_heredoc(SERVICE_FILE, "\n".join(unit)) + [
             "sudo systemctl daemon-reload", "sudo systemctl enable --now %s" % SERVICE])
-        out += ["To take it back: `sudo systemctl disable %s && sudo rm %s`; the settings go back at the next "
-                "restart, or at once with: %s." % (
+        out += [tr("To take it back: `sudo systemctl disable %s && sudo rm %s`; the settings go back at the next "
+                   "restart, or at once with: %s.") % (
                     SERVICE, SERVICE_FILE, "; ".join("`sudo sh -c '%s'`" % c for i in g for c in i.undo_commands)),
                 ""]
     g = keep_group("once")
     if g:
-        section("Commands to run once")
+        section(tr("Commands to run once"))
         listing(g)
         out += _block(["sudo " + c for i in g for c in i.keep["once"]])
-        out += ["To take them back: %s." % "; ".join("`sudo %s`" % c for i in g for c in i.keep.get("once-undo")
+        out += [tr("To take them back: %s.") % "; ".join("`sudo %s`" % c for i in g for c in i.keep.get("once-undo")
                                                       or []), ""]
     g = keep_group("file")
     if g:
-        section("Files")
+        section(tr("Files"))
         listing(g)
         lines = []
         for i in g:
             f = i.keep["file"]
             lines += _heredoc(f["path"], f["text"]) + ["sudo " + c for c in f.get("then") or []]
         out += _block(lines)
-        out += ["To take them back: %s." % "; ".join(
-            "`sudo rm %s`%s" % (i.keep["file"]["path"], "".join(" and `sudo %s`" % c for c in
+        out += [tr("To take them back: %s.") % "; ".join(
+            "`sudo rm %s`%s" % (i.keep["file"]["path"], "".join(tr(" and `sudo %s`") % c for c in
                                                                  i.keep["file"].get("then") or []))
             for i in g), ""]
     g = [i for i in its if i.kind == "permanent" and not i.kernel_param and i.commands]
     if g:
-        section("Other changes")
+        section(tr("Other changes"))
         for i in g:
             out.append("- %s (%s): %s" % (i.title, i.why(), " ".join((i.action or "").split())))
         out.append("")
         out += _block(["sudo " + c for i in g for c in i.commands])
     g = [i for i in its if i.kind in ("bios", "advice")]
     if g:
-        section("In the BIOS, and advice")
+        section(tr("In the BIOS, and advice"))
         for i in g:
             out.append("- **%s**: %s" % (i.title, " ".join((i.action or "").split())))
         out.append("")

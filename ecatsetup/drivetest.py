@@ -41,6 +41,7 @@ import time
 from dataclasses import asdict, dataclass
 
 from . import config, homing, testmode, tool
+from .i18n import N_, tr
 from . import quirks as q
 
 RESTORE_FILE = os.path.join(os.environ.get("XDG_STATE_HOME") or
@@ -86,21 +87,21 @@ FOLLOW_STEP = 0.5
 def homing_text(method):
     """What a homing method (0x6098) does, for the window."""
     if method is None:
-        return "the drive's homing method could not be read"
+        return tr("the drive's homing method could not be read")
     if method in HOMING_STAYS:
-        return "method %d: takes the current position as home; the axis does not move" % method
+        return tr("method %d: takes the current position as home; the axis does not move") % method
     if method in (17, 1, 33):
-        return "method %d: MOVES the axis in the negative direction until a limit switch, " \
-               "index or stop" % method
+        return tr("method %d: MOVES the axis in the negative direction until a limit switch, "
+                  "index or stop") % method
     if method in (18, 2, 34):
-        return "method %d: MOVES the axis in the positive direction until a limit switch, " \
-               "index or stop" % method
+        return tr("method %d: MOVES the axis in the positive direction until a limit switch, "
+                  "index or stop") % method
     if method == 36:
-        return "method 36: on an ECT60 torque homing, MOVES the axis against a stop until the " \
-               "torque limit (0x2030) is reached"
+        return tr("method 36: on an ECT60 torque homing, MOVES the axis against a stop until the "
+                  "torque limit (0x2030) is reached")
     if method < 0:
-        return "method %d (manufacturer specific): may MOVE the axis" % method
-    return "method %d: MOVES the axis to a home switch or an index pulse" % method
+        return tr("method %d (manufacturer specific): may MOVE the axis") % method
+    return tr("method %d: MOVES the axis to a home switch or an index pulse") % method
 
 
 @dataclass
@@ -110,8 +111,16 @@ class Limit:
     subindex: int
     dtype: str          # the ethercat tool's type
     value: int
-    text: str           # what it means, for the window
+    text: str           # what it means, for the window (its language)
     original: int = None
+    text_en: str = None  # the same in English: drive-limits.json's "text"
+
+
+def _limit(name, index, subindex, dtype, value, template, args):
+    """A Limit whose text is the template in the window's language, and in
+    English for the file."""
+    return Limit(name, index, subindex, dtype, value, tr(template) % args,
+                 text_en=template % args)
 
 
 identity = q.identity
@@ -133,45 +142,49 @@ def plan_limits(slave, has_object, scale, start_counts, settings, axis=0):
         for lim in limits:
             if 0x6000 <= lim.index < 0x6800:
                 lim.text = lim.text.replace("0x%04X" % lim.index, "0x%04X" % (lim.index + off))
+                if lim.text_en:
+                    lim.text_en = lim.text_en.replace("0x%04X" % lim.index, "0x%04X" % (lim.index + off))
                 lim.index += off
         return limits, notes
     limits, notes = [], []
     mode = mode_of(slave) or "csp"
     travel = int(round(abs(settings["travel"] * scale)))
     if mode == "pv":
-        notes.append("PV runs while a button is held: there is no travel limit")
+        notes.append(tr("PV runs while a button is held: there is no travel limit"))
     elif has_object(0x607D, 1) and has_object(0x607D, 2):
-        limits += [Limit("travel-min", 0x607D, 1, "int32", start_counts - travel,
-                         "travel %+g mm from start (0x607D:01)" % -settings["travel"]),
-                   Limit("travel-max", 0x607D, 2, "int32", start_counts + travel,
-                         "travel %+g mm from start (0x607D:02)" % settings["travel"])]
+        limits += [_limit("travel-min", 0x607D, 1, "int32", start_counts - travel,
+                          N_("travel %+g mm from start (0x607D:01)"), -settings["travel"]),
+                   _limit("travel-max", 0x607D, 2, "int32", start_counts + travel,
+                          N_("travel %+g mm from start (0x607D:02)"), settings["travel"])]
     else:
-        notes.append("no software position limits (0x607D) in the drive: travel is limited "
-                     "in %s only" % ("HAL" if mode == "csp" else "this program's targets"))
+        notes.append(tr("no software position limits (0x607D) in the drive: travel is limited "
+                        "in HAL only") if mode == "csp" else
+                     tr("no software position limits (0x607D) in the drive: travel is limited "
+                        "in this program's targets only"))
     if mode in ("pp", "pv"):
         where = STANDARD_LIMITS["max-velocity"]
         if has_object(where[0], where[1]):
-            limits.append(Limit("max-velocity", where[0], where[1], where[2],
-                                int(round(abs(settings["max-velocity"] * scale))),
-                                "max profile velocity %g mm/s (0x%04X:%02X)"
-                                % (settings["max-velocity"], where[0], where[1])))
+            limits.append(_limit("max-velocity", where[0], where[1], where[2],
+                                 int(round(abs(settings["max-velocity"] * scale))),
+                                 N_("max profile velocity %g mm/s (0x%04X:%02X)"),
+                                 (settings["max-velocity"], where[0], where[1])))
         else:
-            notes.append("no max profile velocity (0x607F) in the drive: the velocity is "
-                         "limited by this program's commands only")
+            notes.append(tr("no max profile velocity (0x607F) in the drive: the velocity is "
+                            "limited by this program's commands only"))
     if mode == "pp" and has_object(0x6081, 0):
         # the profile velocity of the moves: also here, for a drive whose 0x6081 is not in
         # the process data (no pp-velocity pin)
-        limits.append(Limit("profile-velocity", 0x6081, 0, "uint32",
-                            int(round(abs(settings["max-velocity"] * scale))),
-                            "profile velocity %g mm/s (0x6081)" % settings["max-velocity"]))
+        limits.append(_limit("profile-velocity", 0x6081, 0, "uint32",
+                             int(round(abs(settings["max-velocity"] * scale))),
+                             N_("profile velocity %g mm/s (0x6081)"), settings["max-velocity"]))
     if mode == "csp":
-        notes.append("following error over %g mm stops the drive (the workbench's own check, "
-                     "in the servo thread, as LinuxCNC's FERROR)" % abs(settings["following-error"]))
+        notes.append(tr("following error over %g mm stops the drive (the workbench's own check, "
+                        "in the servo thread, as LinuxCNC's FERROR)") % abs(settings["following-error"]))
     if mode == "csp":
-        notes.append("velocity %g mm/s and acceleration %g mm/s2 are limited in HAL (limit3)"
+        notes.append(tr("velocity %g mm/s and acceleration %g mm/s2 are limited in HAL (limit3)")
                      % (settings["max-velocity"], settings["max-acceleration"]))
     else:
-        notes.append("the drive ramps with its own acceleration (0x6083/0x6084)")
+        notes.append(tr("the drive ramps with its own acceleration (0x6083/0x6084)"))
     return limits, notes
 
 
@@ -197,6 +210,13 @@ def drop_unchanged():
     return left
 
 
+def _entry(lim, position, name):
+    """drive-limits.json's entry of a limit: its text in English."""
+    e = dict(asdict(lim), position=position, slave=name)
+    e["text"] = e.pop("text_en") or e["text"]
+    return e
+
+
 def _save_restores(entries):
     os.makedirs(os.path.dirname(RESTORE_FILE), exist_ok=True)
     tmp = RESTORE_FILE + ".tmp"
@@ -211,17 +231,17 @@ def restore_pending():
     window runs a test the entries are its own: nothing is written."""
     holder = testmode.test_holder()
     if holder:
-        raise testmode.TestError("Another EtherCAT Setup (process %s) is running a test: the drive "
-                                 "values in %s are that test's; it writes them back itself"
+        raise testmode.TestError(tr("Another EtherCAT Setup (process %s) is running a test: the drive "
+                                    "values in %s are that test's; it writes them back itself")
                                  % (holder, RESTORE_FILE))
     done, failed, keep = [], [], []
     for e in pending_restores():
         try:
             tool.download(e["position"], e["index"], e["subindex"], str(e["original"]), e["dtype"])
-            done.append("slave %d 0x%04X:%02X = %d" % (e["position"], e["index"], e["subindex"],
+            done.append(tr("slave %d 0x%04X:%02X = %d") % (e["position"], e["index"], e["subindex"],
                                                        e["original"]))
         except tool.ToolError as x:
-            failed.append("slave %d 0x%04X:%02X: %s" % (e["position"], e["index"], e["subindex"], x))
+            failed.append(tr("slave %d 0x%04X:%02X: %s") % (e["position"], e["index"], e["subindex"], x))
             keep.append(e)
     if keep:
         _save_restores(keep)
@@ -235,13 +255,13 @@ class DriveTest:
 
     def __init__(self, run, slave, coe=None, settings=None, axis=0, home_hold=False):
         if not testable(slave):
-            raise testmode.TestError("%s cannot be moved in the test: only cia402 drives in "
-                                     "CSP, PP or PV, or with hm in their modes" % slave["name"])
+            raise testmode.TestError(tr("%s cannot be moved in the test: only cia402 drives in "
+                                        "CSP, PP or PV, or with hm in their modes") % slave["name"])
         self.run, self.slave, self.coe = run, slave, coe
         self.settings = dict(DEFAULTS, **(settings or {}))
         names = config.axes(slave)
         if not 0 <= axis < len(names):
-            raise testmode.TestError("%s has no axis %d" % (slave["name"], axis))
+            raise testmode.TestError(tr("%s has no axis %d") % (slave["name"], axis))
         self.axis = axis
         self.name = names[axis]         # the axis's pin prefix
         self.position = slave["position"]
@@ -293,25 +313,27 @@ class DriveTest:
             index, sub = config.parse_obj(st["object"])
             dtype = self.HOMING_TYPES.get(str(st["type"]).upper())
             if dtype is None or not self._has(index, sub):
-                self.notes.append("homing: 0x%04X:%02X is not in the drive (or has a type this "
-                                  "program does not write): left as it is" % (index, sub))
+                self.notes.append(tr("homing: 0x%04X:%02X is not in the drive (or has a type this "
+                                     "program does not write): left as it is") % (index, sub))
                 continue
+            name = st.get("name", "")
             out.append(Limit("homing", index, sub, dtype, int(st["value"]),
-                             "homing %s (0x%04X:%02X)" % (st.get("name", ""), index, sub)))
-        self.notes.append("homing by method %d, as chosen for this axis" % chosen["method"])
+                             tr("homing %s (0x%04X:%02X)") % (tr(name), index, sub),
+                             text_en="homing %s (0x%04X:%02X)" % (name, index, sub)))
+        self.notes.append(tr("homing by method %d, as chosen for this axis") % chosen["method"])
         return out
 
     def pin(self, name):
         p = self.run.pins("%s.%s" % (self.name, name)).get("%s.%s" % (self.name, name))
         if p is None:
-            raise testmode.TestError("%s.%s: no such pin" % (self.name, name))
+            raise testmode.TestError(tr("%s.%s: no such pin") % (self.name, name))
         return p.value
 
     def prepare(self):
         """Write the limits to the drive and to HAL. The drive stays disabled."""
         s = self.settings
         if s["scale"] == 0:
-            raise testmode.TestError("the scale (counts per mm) cannot be 0")
+            raise testmode.TestError(tr("the scale (counts per mm) cannot be 0"))
         first = {"%s.enable" % self.name: "FALSE",
                  "%s.pos-scale" % self.name: repr(float(s["scale"]))}
         if self.mode in ("pp", "pv", "csp"):
@@ -337,21 +359,20 @@ class DriveTest:
         for lim in self.limits:
             lim.original = tool.upload(self.position, lim.index, lim.subindex, lim.dtype)
             if lim.original is None:
-                raise testmode.TestError("cannot read 0x%04X:%02X from slave %d"
+                raise testmode.TestError(tr("cannot read 0x%04X:%02X from slave %d")
                                          % (lim.index, lim.subindex, self.position))
         # each original is in the file before its limit is written, so that
         # a crash at any point leaves nothing in the drive without a way back
         tried = []
         try:
             for lim in self.limits:
-                _save_restores(pending_restores() + [
-                    dict(asdict(lim), position=self.position, slave=self.name)])
+                _save_restores(pending_restores() + [_entry(lim, self.position, self.name)])
                 tried.append(lim)
                 tool.download(self.position, lim.index, lim.subindex, str(lim.value), lim.dtype)
         except tool.ToolError as e:
             self.limits = tried
             self.restore()
-            raise testmode.TestError("the drive refused 0x%04X:%02X = %d: %s"
+            raise testmode.TestError(tr("the drive refused 0x%04X:%02X = %d: %s")
                                      % (lim.index, lim.subindex, lim.value, e))
         if self.homes:
             self.homing_method = tool.upload(self.position, 0x6098 + self.axis * config.AXIS_OFFSET,
@@ -380,7 +401,7 @@ class DriveTest:
         where the drive is, so that enabling does not move it. Off also
         drops a pending move, a PV velocity and the start edges."""
         if not self.prepared:
-            raise testmode.TestError("prepare the drive first")
+            raise testmode.TestError(tr("prepare the drive first"))
         values = {}
         if on:
             if self.mode == "csp":
@@ -408,7 +429,7 @@ class DriveTest:
         CSP the limit3 follows at once; in PP the move starts once the
         drive is enabled (tick)."""
         if not self.prepared or self.target is None:
-            raise testmode.TestError("prepare the drive first")
+            raise testmode.TestError(tr("prepare the drive first"))
         if self.mode == "csp":
             self.target = self._clamp(self.target + delta)
             self.run.setp_many({"%s.in1" % self.sel: repr(self.target)})
@@ -417,26 +438,26 @@ class DriveTest:
             self.target = self._clamp(float(self.pin("pos-fb")) + delta)
             self.pending = ("move", self.target)
         else:
-            raise testmode.TestError("%s is in %s: it is run, not jogged" % (self.name, self.mode))
+            raise testmode.TestError(tr("%s is in %s: it is run, not jogged") % (self.name, self.mode))
         return self.target
 
     def run_velocity(self, sign):
         """PV: run at the maximum velocity, sign +1 or -1, while held."""
         if not self.prepared:
-            raise testmode.TestError("prepare the drive first")
+            raise testmode.TestError(tr("prepare the drive first"))
         if self.mode != "pv":
-            raise testmode.TestError("%s is not in PV" % self.name)
+            raise testmode.TestError(tr("%s is not in PV") % self.name)
         self.pending = ("run", sign * abs(self.settings["max-velocity"]))
 
     def home_refused(self):
         """Why a homing cannot start now, or None when it can."""
         if not self.prepared:
-            return "prepare the drive first"
+            return tr("prepare the drive first")
         if not self.homes:
-            return "%s has no hm in its modes" % self.name
+            return tr("%s has no hm in its modes") % self.name
         if self.homing_method not in HOMING_STAYS and not self.home_moves_ok:
-            return ("homing here would move the axis: %s. Tick \"The homing may move the axis\" "
-                    "when it is free to move and the emergency stop is within reach."
+            return (tr("homing here would move the axis: %s. Tick \"The homing may move the axis\" "
+                       "when it is free to move and the emergency stop is within reach.")
                     % homing_text(self.homing_method))
         return None
 
@@ -574,7 +595,7 @@ class DriveTest:
                     e.get("position") == self.position and e.get("index") == lim.index
                     and e.get("subindex") == lim.subindex)]
             except tool.ToolError as e:
-                failed.append("0x%04X:%02X back to %d: %s" % (lim.index, lim.subindex,
+                failed.append(tr("0x%04X:%02X back to %d: %s") % (lim.index, lim.subindex,
                                                              lim.original, e))
         if entries:
             _save_restores(entries)

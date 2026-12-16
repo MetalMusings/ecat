@@ -31,6 +31,7 @@ import threading
 import time
 
 from . import lcnc_env
+from .i18n import tr, ntr, N_
 
 # names of what the check adds to a HAL; the prefix tells them from the user's
 PREFIX = "ecatsetup-rt"
@@ -47,6 +48,27 @@ def state_dir():
 
 class RtError(Exception):
     pass
+
+
+class Note(str):
+    """A note of a run made from a template: the English text (what is
+    saved and looked for), and the template and its arguments, so that the
+    window can show it in its language (note_text)."""
+
+    def __new__(cls, template, *args):
+        n = super().__new__(cls, template % args if args else template)
+        n.template, n.args = template, args
+        return n
+
+
+def note_text(n):
+    """A run's note in the window's language."""
+    if isinstance(n, Note):
+        try:
+            return tr(n.template) % tuple(n.args) if n.args else tr(n.template)
+        except (TypeError, ValueError):
+            return str(n)
+    return tr(n)
 
 
 # --------------------------------------------------------------------------
@@ -279,8 +301,17 @@ def hal_threads(rts):
 
 
 class Fact:
+    """label and value are English (saved with the run, compared by the
+    rules); label_text() and value_text() are them in the window's language."""
+
     def __init__(self, key, label, value, source):
         self.key, self.label, self.value, self.source = key, label, value, source
+
+    def label_text(self):
+        return tr(self.label)
+
+    def value_text(self):
+        return tr(self.value) if isinstance(self.value, str) else self.value
 
     def __repr__(self):
         return "Fact(%s=%r)" % (self.key, self.value)
@@ -389,7 +420,7 @@ def io_kinds(ini):
     loads, any_files = hal_loads(ini)
     mods = {t[1] for t in loads}
     kinds = [label for mod, label in IO_MODULES if label and mod in mods]
-    return kinds or (["none found (a simulated configuration?)"] if any_files else [])
+    return kinds or ([N_("none found (a simulated configuration?)")] if any_files else [])
 
 
 def _ip(text):
@@ -457,12 +488,12 @@ def inventory(roots=None, ini=None):
 
     rel = r.p("sys", "kernel", "osrelease")
     version = r.p("version") or ""
-    inv.add("kernel", "Kernel", rel or "?", "/proc/sys/kernel/osrelease")
+    inv.add("kernel", N_("Kernel"), rel or "?", "/proc/sys/kernel/osrelease")
     rt = r.s("kernel", "realtime") == "1" or "PREEMPT_RT" in version
-    inv.add("preempt_rt", "PREEMPT_RT", "yes" if rt else "no", "/sys/kernel/realtime, /proc/version",
+    inv.add("preempt_rt", "PREEMPT_RT", N_("yes") if rt else N_("no"), "/sys/kernel/realtime, /proc/version",
             data=rt)
     cmd = r.p("cmdline") or ""
-    inv.add("cmdline", "Kernel command line", cmd, "/proc/cmdline")
+    inv.add("cmdline", N_("Kernel command line"), cmd, "/proc/cmdline")
     params = cmdline_params(cmd)
 
     # CPUs
@@ -474,34 +505,34 @@ def inventory(roots=None, ini=None):
             model = v.strip()
         if k.strip() == "flags" and not flags:
             flags = v
-    inv.add("cpu_model", "CPU", model or "?", "/proc/cpuinfo")
+    inv.add("cpu_model", N_("CPU"), model or "?", "/proc/cpuinfo")
     online = cpu_list(r.s("devices", "system", "cpu", "online"))
-    inv.add("cpus", "CPUs online", list_text(online), "/sys/devices/system/cpu/online", data=online)
+    inv.add("cpus", N_("CPUs online"), list_text(online), "/sys/devices/system/cpu/online", data=online)
     cores = {}
     for c in online:
         sib = cpu_list(r.s("devices", "system", "cpu", "cpu%d" % c, "topology", "thread_siblings_list"))
         cores[c] = sib or [c]
     smt = any(len(v) > 1 for v in cores.values())
     groups = sorted({tuple(v) for v in cores.values()})
-    inv.add("smt", "SMT (hyperthreading)",
-            ("on: " + "  ".join("[%s]" % list_text(g) for g in groups if len(g) > 1)) if smt else "off",
+    inv.add("smt", N_("SMT (hyperthreading)"),
+            ("on: " + "  ".join("[%s]" % list_text(g) for g in groups if len(g) > 1)) if smt else N_("off"),
             "/sys/devices/system/cpu/cpu*/topology/thread_siblings_list",
             data={str(k): v for k, v in cores.items()})
 
     isolated = cpu_list(r.s("devices", "system", "cpu", "isolated"))
-    inv.add("isolated", "Isolated CPUs (isolcpus)", list_text(isolated) or "none",
+    inv.add("isolated", N_("Isolated CPUs (isolcpus)"), list_text(isolated) or N_("none"),
             "/sys/devices/system/cpu/isolated", data=isolated)
     iso_flags = (params.get("isolcpus") or "")
-    inv.add("isolcpus_flags", "isolcpus flags",
-            ",".join(x for x in iso_flags.split(",") if x and not x[0].isdigit()) or "none",
+    inv.add("isolcpus_flags", N_("isolcpus flags"),
+            ",".join(x for x in iso_flags.split(",") if x and not x[0].isdigit()) or N_("none"),
             "/proc/cmdline", data=[x for x in iso_flags.split(",") if x and not x[0].isdigit()])
     nohz = cpu_list(r.s("devices", "system", "cpu", "nohz_full"))
-    inv.add("nohz_full", "nohz_full CPUs", list_text(nohz) or "none",
+    inv.add("nohz_full", N_("nohz_full CPUs"), list_text(nohz) or N_("none"),
             "/sys/devices/system/cpu/nohz_full", data=nohz)
     nocbs = cpu_list(params.get("rcu_nocbs"))
-    inv.add("rcu_nocbs", "rcu_nocbs CPUs", list_text(nocbs) or "none", "/proc/cmdline", data=nocbs)
+    inv.add("rcu_nocbs", N_("rcu_nocbs CPUs"), list_text(nocbs) or N_("none"), "/proc/cmdline", data=nocbs)
     irqaff = r.p("irq", "default_smp_affinity")
-    inv.add("irqaffinity", "Default IRQ affinity", params.get("irqaffinity") or "not set",
+    inv.add("irqaffinity", N_("Default IRQ affinity"), params.get("irqaffinity") or N_("not set"),
             "/proc/cmdline", data=cpu_list(params.get("irqaffinity")))
 
     # frequency
@@ -511,25 +542,25 @@ def inventory(roots=None, ini=None):
         if g:
             govs[c] = g
     gv = sorted(set(govs.values()))
-    inv.add("governor", "Frequency governor",
+    inv.add("governor", N_("Frequency governor"),
             ("/".join(gv) if len(gv) <= 1 else ", ".join("cpu%d %s" % kv for kv in sorted(govs.items())))
-            or "no cpufreq", "/sys/devices/system/cpu/cpu*/cpufreq/scaling_governor",
+            or N_("no cpufreq"), "/sys/devices/system/cpu/cpu*/cpufreq/scaling_governor",
             data={str(k): v for k, v in govs.items()})
     nt = r.s("devices", "system", "cpu", "intel_pstate", "no_turbo")
     boost = r.s("devices", "system", "cpu", "cpufreq", "boost")
     if nt is not None:
-        inv.add("turbo", "Turbo", "off" if nt == "1" else "on",
+        inv.add("turbo", N_("Turbo"), N_("off") if nt == "1" else N_("on"),
                 "/sys/devices/system/cpu/intel_pstate/no_turbo", data=nt != "1")
     elif boost is not None:
-        inv.add("turbo", "Boost", "on" if boost == "1" else "off",
+        inv.add("turbo", N_("Boost"), N_("on") if boost == "1" else N_("off"),
                 "/sys/devices/system/cpu/cpufreq/boost", data=boost == "1")
     else:
-        inv.add("turbo", "Turbo/boost", "not known", "no intel_pstate/no_turbo or cpufreq/boost",
+        inv.add("turbo", N_("Turbo/boost"), N_("not known"), "no intel_pstate/no_turbo or cpufreq/boost",
                 data=None)
     pstate = r.s("devices", "system", "cpu", "intel_pstate", "status") or \
         r.s("devices", "system", "cpu", "amd_pstate", "status")
     if pstate:
-        inv.add("pstate", "P-state driver status", pstate, "/sys/devices/system/cpu/*_pstate/status")
+        inv.add("pstate", N_("P-state driver status"), pstate, "/sys/devices/system/cpu/*_pstate/status")
 
     # idle states
     drv = r.s("devices", "system", "cpu", "cpuidle", "current_driver")
@@ -558,7 +589,7 @@ def inventory(roots=None, ini=None):
         txt = ", ".join(sorted({"%s (%d µs)" % (x["name"], x["latency_us"]) for x in deepest.values()}))
     else:
         txt = "none"
-    inv.add("cpuidle", "Idle driver, deepest enabled state", "%s; %s" % (drv or "none", txt),
+    inv.add("cpuidle", N_("Idle driver, deepest enabled state"), "%s; %s" % (drv or "none", txt),
             "/sys/devices/system/cpu/cpu*/cpuidle/state*/{name,latency,disable}",
             data={"driver": drv, "states": idle,
                   "max_cstate": {k: v for k, v in params.items()
@@ -586,14 +617,14 @@ def inventory(roots=None, ini=None):
     if caches:
         shared = sorted({(x["level"], x["size"], list_text(x["shared"])) for v in caches.values() for x in v
                          if len(x["shared"]) > 1})
-        inv.add("caches", "Caches shared between CPUs",
-                ", ".join("L%d %s by CPU %s" % x for x in shared) or "none",
+        inv.add("caches", N_("Caches shared between CPUs"),
+                ", ".join("L%d %s by CPU %s" % x for x in shared) or N_("none"),
                 "/sys/devices/system/cpu/cpu*/cache/index*/{level,type,size,shared_cpu_list}", data=caches)
     fl = set(flags.split())
     rdt = {k: k in fl for k in ("cat_l2", "cat_l3", "cdp_l2", "cdp_l3", "mba")}
     names = {"cat_l2": "L2 CAT", "cat_l3": "L3 CAT", "cdp_l2": "L2 CDP", "cdp_l3": "L3 CDP", "mba": "MBA"}
-    inv.add("rdt", "Cache allocation and memory bandwidth limits (RDT)",
-            ", ".join(names[k] for k in sorted(rdt) if rdt[k]) or "none", "/proc/cpuinfo flags", data=rdt)
+    inv.add("rdt", N_("Cache allocation and memory bandwidth limits (RDT)"),
+            ", ".join(names[k] for k in sorted(rdt) if rdt[k]) or N_("none"), "/proc/cpuinfo flags", data=rdt)
 
     # thermal throttling
     thr = {}
@@ -602,7 +633,7 @@ def inventory(roots=None, ini=None):
         if v is not None and v.isdigit():
             thr[str(c)] = int(v)
     if thr:
-        inv.add("throttle", "Thermal throttle events since boot", str(sum(thr.values())),
+        inv.add("throttle", N_("Thermal throttle events since boot"), str(sum(thr.values())),
                 "/sys/devices/system/cpu/cpu*/thermal_throttle/core_throttle_count", data=thr)
 
     # interrupts
@@ -614,13 +645,13 @@ def inventory(roots=None, ini=None):
                 r.p("irq", row["irq"], "smp_affinity_list")
             row["affinity"] = cpu_list(aff)
         irqs.append(row)
-    inv.add("interrupts", "Interrupt lines", "%d (%d numbered)" % (len(irqs), sum(
+    inv.add("interrupts", N_("Interrupt lines"), "%d (%d numbered)" % (len(irqs), sum(
         1 for x in irqs if x["irq"].isdigit())), "/proc/interrupts, /proc/irq/*/effective_affinity_list",
         data={"cpus": cols, "rows": irqs})
     procs = processes(r, ("irqbalance", "rtapi_app", "linuxcnc", "milltask", "NetworkManager"))
-    inv.add("irqbalance", "irqbalance", "running" if "irqbalance" in procs else "not running",
+    inv.add("irqbalance", "irqbalance", N_("running") if "irqbalance" in procs else N_("not running"),
             "/proc/*/comm", data="irqbalance" in procs)
-    inv.add("networkmanager", "NetworkManager", "running" if "NetworkManager" in procs else "not running",
+    inv.add("networkmanager", "NetworkManager", N_("running") if "NetworkManager" in procs else N_("not running"),
             "/proc/*/comm", data="NetworkManager" in procs)
 
     # network cards
@@ -677,35 +708,35 @@ def inventory(roots=None, ini=None):
             bits.append("ASPM " + ",".join(k[:-5] for k, v in n["aspm"].items() if v))
         return " ".join(bits)
     ethtool = r.has("ethtool")
-    inv.add("nics", "Network cards", "; ".join(nic_text(n) for n in nics) or "none",
+    inv.add("nics", N_("Network cards"), "; ".join(nic_text(n) for n in nics) or N_("none"),
             "/sys/class/net, /proc/interrupts and the irq/ and napi/ kernel threads, ethtool -c / --show-eee",
             data=nics)
-    inv.add("ethtool", "ethtool", "installed" if ethtool else
-            "not installed: the cards' coalescing and EEE are not known (sudo apt install ethtool)",
+    inv.add("ethtool", "ethtool", N_("installed") if ethtool else
+            N_("not installed: the cards' coalescing and EEE are not known (sudo apt install ethtool)"),
             "PATH, /usr/sbin", data=ethtool)
-    inv.add("aspm_policy", "PCIe ASPM policy",
+    inv.add("aspm_policy", N_("PCIe ASPM policy"),
             (re.search(r"\[(\w+)\]", r.s("module", "pcie_aspm", "parameters", "policy") or "") or
-             [None, "not known"])[1], "/sys/module/pcie_aspm/parameters/policy")
+             [None, N_("not known")])[1], "/sys/module/pcie_aspm/parameters/policy")
 
     gpus = []
     for card in r.ls(S, "class", "drm"):
         if re.fullmatch(r"card\d+", card):
             gpus.append(r.link(S, "class", "drm", card, "device", "driver") or "?")
-    inv.add("graphics", "Graphics driver", ", ".join(gpus) or "none", "/sys/class/drm/card*/device/driver",
+    inv.add("graphics", N_("Graphics driver"), ", ".join(gpus) or N_("none"), "/sys/class/drm/card*/device/driver",
             data=gpus)
 
     dmi = {k: r.s("class", "dmi", "id", k) for k in
            ("sys_vendor", "product_name", "board_vendor", "board_name", "bios_vendor", "bios_version",
             "bios_date")}
-    inv.add("board", "Computer", " ".join(x for x in (dmi["sys_vendor"], dmi["product_name"]) if x) or
-            " ".join(x for x in (dmi["board_vendor"], dmi["board_name"]) if x) or "not given by the BIOS",
+    inv.add("board", N_("Computer"), " ".join(x for x in (dmi["sys_vendor"], dmi["product_name"]) if x) or
+            " ".join(x for x in (dmi["board_vendor"], dmi["board_name"]) if x) or N_("not given by the BIOS"),
             "/sys/class/dmi/id")
     inv.add("bios", "BIOS", " ".join(x for x in (dmi["bios_vendor"], dmi["bios_version"], dmi["bios_date"])
                                      if x) or "?", "/sys/class/dmi/id", data=dmi)
     hyp = r.s("hypervisor", "type")
     vm = bool(hyp) or " hypervisor" in " " + flags + " " or \
         any(v in (dmi["sys_vendor"] or "").lower() for v in VM_VENDORS)
-    inv.add("vm", "Virtual machine", ("yes" + (" (%s)" % hyp if hyp else "")) if vm else "no",
+    inv.add("vm", N_("Virtual machine"), ("yes" + (" (%s)" % hyp if hyp else "")) if vm else N_("no"),
             "cpuinfo flags, /sys/hypervisor, /sys/class/dmi/id", data=vm)
 
     battery = None
@@ -713,7 +744,7 @@ def inventory(roots=None, ini=None):
         if r.s("class", "power_supply", ps, "type") == "Mains":
             battery = r.s("class", "power_supply", ps, "online") == "0"
     if battery is not None:
-        inv.add("battery", "On battery", "yes" if battery else "no", "/sys/class/power_supply/*/online",
+        inv.add("battery", N_("On battery"), N_("yes") if battery else N_("no"), "/sys/class/power_supply/*/online",
                 data=battery)
 
     vendor = ""
@@ -728,8 +759,8 @@ def inventory(roots=None, ini=None):
     except ValueError:
         inv.data["uptime"] = 0.0
     gpes = gpe_counts(r)
-    inv.add("gpes", "ACPI GPEs that have fired", ", ".join(
-        "%s %d" % kv for kv in sorted(gpes.items(), key=lambda x: -x[1])[:6]) or "none",
+    inv.add("gpes", N_("ACPI GPEs that have fired"), ", ".join(
+        "%s %d" % kv for kv in sorted(gpes.items(), key=lambda x: -x[1])[:6]) or N_("none"),
         "/sys/firmware/acpi/interrupts/gpe*", data=gpes)
 
     def num(text):
@@ -748,37 +779,37 @@ def inventory(roots=None, ini=None):
     inv.data["modules"] = sorted(line.split()[0] for line in (r.p("modules") or "").splitlines() if line)
     ps = r.s("module", "snd_hda_intel", "parameters", "power_save")
     if ps is not None:
-        inv.add("snd_power_save", "Sound card power saving (snd_hda_intel)", ps + " s" if ps != "0" else "off",
+        inv.add("snd_power_save", N_("Sound card power saving (snd_hda_intel)"), ps + " s" if ps != "0" else N_("off"),
                 "/sys/module/snd_hda_intel/parameters/power_save", data=num(ps))
     nvme = [n for n in r.ls(S, "class", "nvme")]
     if nvme:
         apst = r.s("module", "nvme_core", "parameters", "default_ps_max_latency_us")
-        inv.add("nvme", "NVMe disks", "%s (APST max latency %s µs)" % (", ".join(nvme), apst),
+        inv.add("nvme", N_("NVMe disks"), "%s (APST max latency %s µs)" % (", ".join(nvme), apst),
                 "/sys/class/nvme, /sys/module/nvme_core/parameters", data={"disks": nvme, "apst": num(apst)})
     _, default = routes(r)
-    inv.add("default_route", "Default route (the LAN)", default or "none", "/proc/net/route", data=default)
+    inv.add("default_route", N_("Default route (the LAN)"), default or N_("none"), "/proc/net/route", data=default)
 
     if ini:
         th = ini_threads(ini)
-        inv.add("threads", "LinuxCNC threads (INI)",
-                ", ".join("%s %s" % (n, period_text(p)) for n, p in th) or "no SERVO_PERIOD",
+        inv.add("threads", N_("LinuxCNC threads (INI)"),
+                ", ".join("%s %s" % (n, period_text(p)) for n, p in th) or N_("no SERVO_PERIOD"),
                 "[EMCMOT] of %s" % ini, data=th)
         io = io_kinds(ini)
         inv.add("io", "I/O", ", ".join(io) or "?", "loadrt lines of the INI's HAL files", data=io)
         nics_io = io_nics(ini, r)
-        inv.add("io_nics", "The I/O's network card", ", ".join(nics_io) or "none or not known",
+        inv.add("io_nics", N_("The I/O's network card"), ", ".join(nics_io) or N_("none or not known"),
                 "the configuration's master.interface, hm2_eth board_ip against /proc/net/route", data=nics_io)
     rts = rt_threads(r)
     if rts:
         hal = hal_threads(rts)
         others = [t for t in rts if t not in hal]
-        inv.add("rt_cpu", "Real-time threads run on",
+        inv.add("rt_cpu", N_("Real-time threads run on"),
                 ", ".join("%s on CPU %d (prio %d)" % (n, c, p) for _, n, c, p in hal) +
                 ("; other real-time threads of rtapi_app: " + ", ".join(
                     "%s on CPU %d (prio %d)" % (n, c, p) for _, n, c, p in others) if others else ""),
                 "/proc/<rtapi_app>/task/*/stat", data=sorted({c for _, _, c, _ in hal}))
     else:
-        inv.add("rt_cpu", "Real-time threads run on", "LinuxCNC is not running",
+        inv.add("rt_cpu", N_("Real-time threads run on"), N_("LinuxCNC is not running"),
                 "/proc/*/comm", data=[])
     return inv
 
@@ -792,8 +823,8 @@ def period_text(ns):
 
 
 def inventory_text(inv):
-    w = max([len(f.label) for f in inv.facts] + [10])
-    return "\n".join("%-*s  %s   [%s]" % (w, f.label, f.value, f.source) for f in inv.facts)
+    w = max([len(f.label_text()) for f in inv.facts] + [10])
+    return "\n".join("%-*s  %s   [%s]" % (w, f.label_text(), f.value_text(), f.source) for f in inv.facts)
 
 
 # --------------------------------------------------------------------------
@@ -1026,12 +1057,12 @@ def claim_text(stats, threshold_us):
     k = stats.over.get(threshold_us, 0)
     secs = stats.seconds
     if secs <= 0:
-        return "not measured"
+        return tr("not measured")
     ub = rate_bound(k, secs)
     if k == 0:
-        return ("none over %d µs in %s: fewer than %s per hour (95 %%)"
+        return (tr("none over %d µs in %s: fewer than %s per hour (95 %%)")
                 % (threshold_us, duration_text(secs), number_text(ub)))
-    return ("%d over %d µs in %s: %s per hour, at most %s (95 %%)"
+    return (tr("%d over %d µs in %s: %s per hour, at most %s (95 %%)")
             % (k, threshold_us, duration_text(secs), number_text(k * 3600.0 / secs), number_text(ub)))
 
 
@@ -1111,6 +1142,7 @@ class Budget:
         return self.left_us / self.period_us
 
     def verdict(self):
+        """English, saved with the run (verdict_text() to show it)."""
         s = self.share_left
         if s < 0:
             return "too little: cycles run into the next one"
@@ -1120,18 +1152,26 @@ class Budget:
             return "enough"
         return "plenty"
 
+    VERDICTS = {"too little: cycles run into the next one": N_("too little: cycles run into the next one"),
+                "tight": N_("tight"), "enough": N_("enough"), "plenty": N_("plenty")}
+
+    def verdict_text(self):
+        v = self.verdict()
+        return tr(self.VERDICTS.get(v, v))
+
     def text(self):
-        lines = ["%s, period %s: %.0f µs left (%.0f %%), %s"
+        lines = [tr("%s, period %s: %.0f µs left (%.0f %%), %s")
                  % (self.thread, period_text(self.period), self.left_us, 100 * self.share_left,
-                    self.verdict())]
-        lines.append("  started at most %.1f µs late (against the least late cycle of the 50 ms "
-                     "before it)" % self.late_us)
+                    self.verdict_text())]
+        lines.append(tr("  started at most %.1f µs late (against the least late cycle of the 50 ms "
+                     "before it)") % self.late_us)
         if self.thread_us is None:
-            lines.append("  the thread's run time: not measured")
+            lines.append(tr("  the thread's run time: not measured"))
+        elif not self.io_funcs:
+            lines.append(tr("  the thread's longest run %.1f µs") % self.thread_us)
         else:
-            lines.append("  the thread's longest run %.1f µs%s" % (
-                self.thread_us, "" if not self.io_funcs else
-                "; of it I/O at most %.1f µs (%s)" % (self.io_us, ", ".join(self.io_funcs))))
+            lines.append(tr("  the thread's longest run %.1f µs; of it I/O at most %.1f µs (%s)") % (
+                self.thread_us, self.io_us, ", ".join(self.io_funcs)))
         return "\n".join(lines)
 
     def to_json(self):
@@ -1165,7 +1205,7 @@ def halcmd(*args, check=True, run=None):
         return run(argv)
     p = subprocess.run(argv, capture_output=True, text=True, env=lcnc_env.env())
     if check and p.returncode != 0:
-        raise RtError((p.stderr or p.stdout).strip() or "halcmd %s failed" % args[0])
+        raise RtError((p.stderr or p.stdout).strip() or tr("halcmd %s failed") % args[0])
     return p.stdout
 
 
@@ -1211,12 +1251,17 @@ def bus_summary(before, after, turnarounds, seconds):
 
 
 def bus_text(bus):
+    return tr("EtherCAT frames: %s") % bus_detail(bus)
+
+
+def bus_detail(bus):
+    """bus_text() without its "EtherCAT frames: " (the Computer tab's line)."""
     turn = bus.get("turnaround") or {}
     n = sum(turn.values())
-    tt = ", ".join("%s cycles in %d" % (k, v) for k, v in sorted(turn.items()))
-    return ("EtherCAT frames: %d cycles with a wrong working counter (%s a second), %d frames lost%s"
-            % (bus["wc_bad"], number_text(bus["wc_bad_per_s"]), bus["frames_lost"],
-               "; turn-around %s of %d samples" % (tt, n) if n else ""))
+    tt = ", ".join(tr("%s cycles in %d") % (k, v) for k, v in sorted(turn.items()))
+    text = tr("%d cycles with a wrong working counter (%s a second), %d frames lost") % (
+        bus["wc_bad"], number_text(bus["wc_bad_per_s"]), bus["frames_lost"])
+    return text + (tr("; turn-around %s of %d samples") % (tt, n) if n else "")
 
 
 # --------------------------------------------------------------------------
@@ -1303,9 +1348,9 @@ def links_lost(before, after):
 
 
 def links_text(links, io_nics=()):
-    return "Network link lost during the run: %s" % ", ".join(
-        "%s %d time%s%s" % (k, n, "" if n == 1 else "s",
-                            " (the I/O's card: no frames came back meanwhile)" if k in io_nics else "")
+    return tr("Network link lost during the run: %s") % ", ".join(
+        ntr("%s %d time", "%s %d times", n) % (k, n)
+        + (tr(" (the I/O's card: no frames came back meanwhile)") if k in io_nics else "")
         for k, n in sorted(links.items()))
 
 
@@ -1325,10 +1370,11 @@ def roundtrip_start():
 
 
 def roundtrip_why(err):
+    """English: it is saved with the run (roundtrip_text() translates it)."""
     if "transport cannot" in err:
-        return "the master's transport cannot measure it"
+        return N_("the master's transport cannot measure it")
     if "nknown command" in err or "version 1.8" in err or "No such command" in err:
-        return "the master cannot measure it (linuxcnc-ethercat-uspace 1.8 or newer is needed)"
+        return N_("the master cannot measure it (linuxcnc-ethercat-uspace 1.8 or newer is needed)")
     return err.split(": ", 1)[-1] if ": " in err else err
 
 
@@ -1356,17 +1402,17 @@ def wire_missing(rt, short=False):
     t = (rt or {}).get("transport") or ""
     if short:
         if t.startswith("xdp"):
-            return "not available: XDP gives the computer time only, raw the wire time"
+            return tr("not available: XDP gives the computer time only, raw the wire time")
         if t == "raw":
-            return "not available: the network card does not stamp frames"
-        return "not available with this card and transport"
+            return tr("not available: the network card does not stamp frames")
+        return tr("not available with this card and transport")
     if t.startswith("xdp"):
-        return ("not available with %s: XDP gives the computer time only; the raw transport "
-                "gives the wire time (master restarted without -t %s, LinuxCNC stopped)" % (t, t))
+        return (tr("not available with %s: XDP gives the computer time only; the raw transport "
+                "gives the wire time (master restarted without -t %s, LinuxCNC stopped)") % (t, t))
     if t == "raw":
-        return "not available: the network card does not stamp frames (Intel igc does)"
-    return ("not available with this card and transport (the raw transport and a card that "
-            "stamps frames, e.g. Intel igc, give it)")
+        return tr("not available: the network card does not stamp frames (Intel igc does)")
+    return tr("not available with this card and transport (the raw transport and a card that "
+              "stamps frames, e.g. Intel igc, give it)")
 
 
 def roundtrip_summary(rt):
@@ -1387,22 +1433,24 @@ def roundtrip_summary(rt):
 def roundtrip_text(rt):
     """Lines for the run's text."""
     if rt.get("error"):
-        return ["Frames' round trip: not measured: %s" % rt["error"]]
+        return [tr("Frames' round trip: not measured: %s") % tr(rt["error"])]
     sm = roundtrip_summary(rt)
-    out = ["Frames' round trip (send to answer back), %d frames sent%s:" % (
-        rt.get("sent") or 0, ", cycle %s µs" % number_text(rt["period_us"]) if rt.get("period_us") else "")]
-    for k, name in (("computer", "to the computer (bus and receive path)"),
-                    ("wire", "on the wire (the card's clock: slaves and cables)")):
+    sent = rt.get("sent") or 0
+    out = [(tr("Frames' round trip (send to answer back), %d frames sent, cycle %s µs:")
+            % (sent, number_text(rt["period_us"]))) if rt.get("period_us") else
+           tr("Frames' round trip (send to answer back), %d frames sent:") % sent]
+    for k, name in (("computer", tr("to the computer (bus and receive path)")),
+                    ("wire", tr("on the wire (the card's clock: slaves and cables)"))):
         st = sm.get(k)
         if st is None:
-            out.append("  %s: %s" % (name, wire_missing(rt) if k == "wire" else "not available"))
+            out.append("  %s: %s" % (name, wire_missing(rt) if k == "wire" else tr("not available")))
         elif not st["frames"]:
-            out.append("  %s: no frames" % name)
+            out.append(tr("  %s: no frames") % name)
         else:
-            out.append("  %s: %d frames, median %s µs, 99.99 %% within %s µs, max %s%s" % (
+            out.append(tr("  %s: %d frames, median %s µs, 99.99 %% within %s µs, max %s%s") % (
                 name, st["frames"], st["median_us"], st["p9999_us"] or "> 5000",
-                "%s µs" % st["max_us"] if st["max_us"] else "over 5000 µs",
-                ", %d later than a cycle" % st["late"] if st.get("late") else ""))
+                "%s µs" % st["max_us"] if st["max_us"] else tr("over 5000 µs"),
+                tr(", %d later than a cycle") % st["late"] if st.get("late") else ""))
     return out
 
 
@@ -1491,9 +1539,9 @@ def attach_commands(threads):
 def probe_error(text):
     """What to say when loading ecat_rtprobe failed."""
     if re.search(r"not found|No such file|cannot open shared object|dlopen", text):
-        return ("%s is not installed for this LinuxCNC (it comes with ecat 0.23 or later, beside "
-                "ecat.so): %s" % (PROBE, text))
-    return "%s did not load: %s" % (PROBE, text)
+        return (tr("%s is not installed for this LinuxCNC (it comes with ecat 0.23 or later, beside "
+                "ecat.so): %s") % (PROBE, text))
+    return tr("%s did not load: %s") % (PROBE, text)
 
 
 def detach_commands(threads):
@@ -1716,20 +1764,21 @@ def strong(c, min_spikes=3):
 
 def correlation_text(corr, top=5):
     if corr is None:
-        return ["  spikes not compared with the counters (no poller data)"]
+        return [tr("  spikes not compared with the counters (no poller data)")]
     if not corr["spikes"]:
-        return ["  no spikes over %.0f µs to explain" % corr["threshold_us"]]
-    out = ["  %d spike(s) over %.0f µs compared with the counters (window %.0f ms):" % (
+        return [tr("  no spikes over %.0f µs to explain") % corr["threshold_us"]]
+    out = [ntr("  %d spike over %.0f µs compared with the counters (window %.0f ms):",
+               "  %d spikes over %.0f µs compared with the counters (window %.0f ms):", corr["spikes"]) % (
         corr["spikes"], corr["threshold_us"], corr["window_ms"])]
     shown = 0
     for c in corr["counters"]:
         if shown >= top:
             break
-        out.append("    %d of %d with %s (by chance about %.0f %%)%s" % (
-            c["with"], c["of"], c["label"], 100 * c["expected"], "  <- suspect" if strong(c) else ""))
+        out.append(tr("    %d of %d with %s (by chance about %.0f %%)%s") % (
+            c["with"], c["of"], c["label"], 100 * c["expected"], tr("  <- suspect") if strong(c) else ""))
         shown += 1
     if not corr["counters"]:
-        out.append("    no counter grew with them")
+        out.append(tr("    no counter grew with them"))
     return out
 
 
@@ -1772,13 +1821,13 @@ def rtla_text(r):
     if not r:
         return []
     if r.get("error"):
-        return ["rtla timerlat: %s" % r["error"]]
+        return ["rtla timerlat: %s" % tr(r["error"])]
     out = []
     for c, v in sorted(r["cpus"].items()):
-        out.append("rtla timerlat on CPU %s: wake-up latency at most %d µs (thread), %d µs (IRQ), "
-                   "%d wake-ups" % (c, v["thread_max_us"], v["irq_max_us"], v["count"]))
+        out.append(tr("rtla timerlat on CPU %s: wake-up latency at most %d µs (thread), %d µs (IRQ), "
+                   "%d wake-ups") % (c, v["thread_max_us"], v["irq_max_us"], v["count"]))
     if r["hit"]:
-        out.append("rtla stopped at the first wake-up over %s µs; its analysis:" % r.get("threshold_us"))
+        out.append(tr("rtla stopped at the first wake-up over %s µs; its analysis:") % r.get("threshold_us"))
         out += ["  " + x for x in r["analysis"].splitlines()]
     return out
 
@@ -1816,7 +1865,7 @@ class ProbeReader:
         magic, version, n, slots, size, self.created = self.HEAD.unpack_from(self.map, 0)
         if magic != b"ECATRTP\0" or version != 1 or size != self.INST or slots & (slots - 1):
             self.map.close()
-            raise RtError("%s is not an ecat_rtprobe file of version 1" % path)
+            raise RtError(tr("%s is not an ecat_rtprobe file of version 1") % path)
         self.n, self.slots = n, slots
         self.names = [self.map[64 + i * self.INST:64 + i * self.INST + 64].split(b"\0")[0].decode()
                       for i in range(n)]
@@ -1863,12 +1912,12 @@ class Recorder:
         try:
             self.reader = ProbeReader(probe_file())
         except (OSError, ValueError) as e:
-            raise RtError("cannot read the probe's file %s: %s" % (probe_file(), e))
+            raise RtError(tr("cannot read the probe's file %s: %s") % (probe_file(), e))
         index = {n: i for i, n in enumerate(self.reader.names)}
         self.index = [index.get(probe_name(n)) for n, _ in self.threads]
         for st, i in zip(self.stats, self.index):
             if i is None:
-                self.errors.append("%s: the probe has no function for this thread" % st.thread)
+                self.errors.append(Note(N_("%s: the probe has no function for this thread"), st.thread))
         # runs before now are not part of the measurement
         self.next = [self.reader.count(i) if i is not None else 0 for i in self.index]
         self.last = [None] * len(self.stats)
@@ -1940,8 +1989,9 @@ LOADS = {
 
 
 def load_text(load):
-    return {"stress": "with load (stress-ng)", "heavy": "with heavy load (stress-ng with the cache stressor)",
-            "rest": "at rest"}.get(load, "as the computer is used")
+    return tr({"stress": N_("with load (stress-ng)"),
+               "heavy": N_("with heavy load (stress-ng with the cache stressor)"),
+               "rest": N_("at rest")}.get(load, N_("as the computer is used")))
 
 
 def start_load(seconds, load="stress"):
@@ -2003,20 +2053,20 @@ class Run:
 
     def text(self):
         out = ["%s, %s, %s%s%s" % (
-            {"threads": "Threads only (halrun, no I/O)", "attach": "Beside the running HAL"}[self.way],
+            tr({"threads": N_("Threads only (halrun, no I/O)"), "attach": N_("Beside the running HAL")}[self.way]),
             load_text(self.load), duration_text(self.stats[0].seconds) if self.stats else "-",
             "" if not self.started else ", " + time.strftime("%Y-%m-%d %H:%M", time.localtime(self.started)),
-            ", as root" if self.root else "")]
+            tr(", as root") if self.root else "")]
         for s in self.stats:
             m = s.summary()
             if not m["cycles"]:
-                out.append("%s: no cycles recorded" % s.thread)
+                out.append(tr("%s: no cycles recorded") % s.thread)
                 continue
-            out.append("%s (%s): %d cycles; late at most %.1f µs (99.99 %% within %d µs); moved %.1f .. "
-                       "%+.1f µs from cycle to cycle%s" % (
+            out.append(tr("%s (%s): %d cycles; late at most %.1f µs (99.99 %% within %d µs); moved %.1f .. "
+                       "%+.1f µs from cycle to cycle%s") % (
                            s.thread, period_text(s.period), m["cycles"], m["late_max_us"],
                            m["late_p9999_us"], m["min_us"], m["max_us"],
-                           ", %d samples lost (sampler full)" % m["overruns"] if m["overruns"] else ""))
+                           tr(", %d samples lost (sampler full)") % m["overruns"] if m["overruns"] else ""))
             for t in (20, 50, 100):
                 if t * 1000 < s.period:
                     out.append("  " + claim_text(s, t))
@@ -2029,13 +2079,12 @@ class Run:
             busy = sorted(((v["per_s"], v["label"]) for k, v in self.poll["counters"].items()
                            if k.startswith(("irq:", "softirq:")) and v["per_s"] >= 1), reverse=True)
             if busy:
-                out.append("On the real-time CPU%s %s: %s" % (
-                    "s" if len(self.rt_cpus) > 1 else "", list_text(self.rt_cpus),
-                    ", ".join("%s %s/s" % (l, number_text(r)) for r, l in busy[:8])))
+                out.append(ntr("On the real-time CPU %s: %s", "On the real-time CPUs %s: %s", len(self.rt_cpus)) % (
+                    list_text(self.rt_cpus), ", ".join("%s %s/s" % (l, number_text(r)) for r, l in busy[:8])))
             if self.smi_measured:
-                out.append("SMIs during the run: %d" % ((self.poll["counters"].get("smi") or {}).get("total", 0)))
+                out.append(tr("SMIs during the run: %d") % ((self.poll["counters"].get("smi") or {}).get("total", 0)))
             elif not self.root:
-                out.append("SMIs and rtla: not measured without sudo (--rt-root)")
+                out.append(tr("SMIs and rtla: not measured without sudo (--rt-root)"))
         if self.bus is not None:
             out.append(bus_text(self.bus))
         if self.roundtrip is not None:
@@ -2045,17 +2094,20 @@ class Run:
                                   if self.inventory else []))
         elif self.way == "threads" and self.inventory is not None and \
                 any("EtherCAT" in x for x in self.inventory.data.get("io") or []):
-            out.append("EtherCAT frames: not measured (threads only, no I/O); measure beside the running "
-                       "HAL (LinuxCNC, or the workbench) to count late and lost frames")
+            out.append(tr("EtherCAT frames: not measured (threads only, no I/O); measure beside the running "
+                       "HAL (LinuxCNC, or the workbench) to count late and lost frames"))
         for g, r in sorted(self.gpe_rates.items(), key=lambda x: -x[1]):
-            out.append("ACPI %s fired %s times a second" % (g, number_text(r)))
+            out.append(tr("ACPI %s fired %s times a second") % (g, number_text(r)))
         for n in self.notes:
-            out.append("Note: " + n)
+            out.append(tr("Note: %s") % note_text(n))
         return "\n".join(out)
 
     def to_json(self):
+        # the notes in English; those made from a template also as the template and its arguments
+        forms = [[n.template, list(n.args)] if isinstance(n, Note) else None for n in self.notes]
         return {"version": 2, "host": self.host, "way": self.way, "load": self.load,
-                "seconds": self.seconds, "started": self.started, "notes": self.notes, "root": self.root,
+                "seconds": self.seconds, "started": self.started, "notes": [str(n) for n in self.notes],
+                "note_forms": forms if any(forms) else None, "root": self.root,
                 "inventory": self.inventory.to_json() if self.inventory else None,
                 "stats": [s.to_json() for s in self.stats], "times": self.times,
                 "times_before": self.times_before, "rt_cpus": self.rt_cpus, "poll": self.poll,
@@ -2069,7 +2121,13 @@ class Run:
     def from_json(cls, d):
         r = cls(d["way"], d["load"], d["seconds"],
                 Inventory.from_json(d["inventory"]) if d.get("inventory") else None, d.get("root", False))
-        r.host, r.started, r.notes = d.get("host"), d.get("started"), d.get("notes", [])
+        r.host, r.started, r.notes = d.get("host"), d.get("started"), list(d.get("notes", []))
+        for i, f in enumerate(d.get("note_forms") or []):
+            if f and i < len(r.notes):
+                try:
+                    r.notes[i] = Note(f[0], *f[1])
+                except (TypeError, ValueError, IndexError):
+                    pass
         r.stats = [CycleStats.from_json(s) for s in d["stats"]]
         r.times, r.times_before = d.get("times", {}), d.get("times_before", {})
         r.rt_cpus, r.poll, r.correlations = d.get("rt_cpus", []), d.get("poll"), d.get("correlations", {})
@@ -2106,7 +2164,7 @@ def measure_threads(threads, seconds, load="rest", inventory=None, progress=prin
                     roundtrip=False):
     """Threads only: halrun with the threads, nothing else."""
     if hal_running():
-        raise RtError("HAL runs already (LinuxCNC or halrun): measure beside it (attach), or stop it")
+        raise RtError(tr("HAL runs already (LinuxCNC or halrun): measure beside it (attach), or stop it"))
     run = Run("threads", load, seconds, inventory, root)
     d = __import__("tempfile").mkdtemp(prefix="ecatsetup-rt-")
     hal = os.path.join(d, "rt.hal")
@@ -2126,13 +2184,13 @@ def measure_threads(threads, seconds, load="rest", inventory=None, progress=prin
                     text = f.read()
                 if PROBE in text:
                     raise RtError(probe_error(text.strip().splitlines()[-1] if text.strip() else ""))
-                raise RtError("halrun stopped: see %s" % log.name)
+                raise RtError(tr("halrun stopped: see %s") % log.name)
             th = parse_threads(halcmd("show", "thread", check=False) or "")
             if all(any(f.startswith(PREFIX) for f in th.get(n, {}).get("funcs", [])) for n, _ in threads):
                 break
             time.sleep(0.2)
         else:
-            raise RtError("the threads did not start: see %s" % log.name)
+            raise RtError(tr("the threads did not start: see %s") % log.name)
         _measure(run, rec, threads, seconds, load, progress, d, cancel, roundtrip)
     finally:
         rec.stop()
@@ -2159,7 +2217,7 @@ def start_poller(run, cpus, seconds, folder):
     if run.root:
         if not os.path.exists("/dev/cpu/0/msr"):
             if subprocess.run(SUDO + ["modprobe", "msr"], capture_output=True).returncode == 0:
-                run.notes.append("loaded the msr module to read the SMI count (until the next start)")
+                run.notes.append(N_("loaded the msr module to read the SMI count (until the next start)"))
         argv = SUDO + argv + ["--smi"]
     if os.environ.get("ECAT_RTPOLL"):
         argv = [os.environ["ECAT_RTPOLL"]] + argv[argv.index("--cpus"):]
@@ -2182,7 +2240,7 @@ def stop_poller(run, p):
         with open(run.poll_path, errors="replace") as f:
             data = PollData.parse(f.read())
     except OSError:
-        run.notes.append("the poller wrote nothing")
+        run.notes.append(N_("the poller wrote nothing"))
         return
     run.poll = data.summary()
     run.smi_measured = "smi" in data.labels
@@ -2192,7 +2250,7 @@ def stop_poller(run, p):
         run.notes.append("poller: " + e)
 
 
-RTLA_BESIDE_LINUXCNC = (
+RTLA_BESIDE_LINUXCNC = N_(
     "rtla timerlat was not run beside LinuxCNC: its start and end switch the kernel's tracing on and "
     "off, which delayed the real-time threads (39 and 57 µs measured on an N100, and once enough for "
     "LinuxCNC's \"Unexpected realtime delay\"); measure the threads only to have it")
@@ -2206,7 +2264,7 @@ def start_rtla(run, seconds, threshold_us):
         run.notes.append(RTLA_BESIDE_LINUXCNC)
         return None
     if shutil.which("rtla") is None and not os.path.exists("/usr/bin/rtla"):
-        run.rtla = {"error": "not installed (sudo apt install rtla)"}
+        run.rtla = {"error": N_("not installed (sudo apt install rtla)")}
         return None
     hk = [c for c in (run.inventory.data.get("cpus") or []) if c not in run.rt_cpus]
     argv = SUDO + ["rtla", "timerlat", "top", "-q", "-c", list_text(run.rt_cpus), "-d", "%ds" % int(seconds),
@@ -2214,8 +2272,8 @@ def start_rtla(run, seconds, threshold_us):
     if hk:
         argv += ["-H", list_text(hk)]
     run.rtla = {"threshold_us": threshold_us, "argv": argv}
-    run.notes.append("rtla's own timer thread ran on CPU %s beside the measured threads"
-                     % list_text(run.rt_cpus))
+    run.notes.append(Note(N_("rtla's own timer thread ran on CPU %s beside the measured threads"),
+                          list_text(run.rt_cpus)))
     return subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 
 
@@ -2240,8 +2298,8 @@ RTLA_THRESHOLD_US = 50
 # a HAL that stops during the run still leaves its last values
 TIMES_EVERY = 5.0
 
-HAL_STOPPED = ("LinuxCNC (the HAL) stopped or started again after %s: measured until then; the counts are "
-               "those of the HAL that was measured")
+HAL_STOPPED = N_("LinuxCNC (the HAL) stopped or started again after %s: measured until then; the counts are "
+                 "those of the HAL that was measured")
 
 
 def counters_went_back(before, after):
@@ -2279,13 +2337,13 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None, ro
     turns = []
     rt_on = False
     if roundtrip and run.way != "attach":
-        run.roundtrip = {"error": "threads only, no I/O: measure beside the running HAL (LinuxCNC, "
-                         "or the workbench)"}
+        run.roundtrip = {"error": N_("threads only, no I/O: measure beside the running HAL (LinuxCNC, "
+                                     "or the workbench)")}
     elif roundtrip and not bus0:
-        run.roundtrip = {"error": "ecat is not loaded in the running HAL"}
+        run.roundtrip = {"error": N_("ecat is not loaded in the running HAL")}
     stress = start_load(seconds, load) if load in LOADS else None
     if load in LOADS and stress is None:
-        run.notes.append("stress-ng is not installed: measured without load (sudo apt install stress-ng)")
+        run.notes.append(N_("stress-ng is not installed: measured without load (sudo apt install stress-ng)"))
         run.load = "rest"
     poller = start_poller(run, run.rt_cpus, seconds, folder)
     rtla = None
@@ -2303,7 +2361,7 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None, ro
         t0 = time.monotonic()
         while time.monotonic() - t0 < seconds:
             if cancel is not None and cancel.wait(max(0.0, min(1.0, seconds - (time.monotonic() - t0)))):
-                run.notes.append("stopped after %.0f s of %.0f" % (time.monotonic() - t0, seconds))
+                run.notes.append(Note(N_("stopped after %.0f s of %.0f"), time.monotonic() - t0, seconds))
                 break
             if cancel is None:
                 time.sleep(max(0.0, min(1.0, seconds - (time.monotonic() - t0))))
@@ -2325,7 +2383,7 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None, ro
                     except RtError:
                         pass
             s = rec.stats[-1].summary()
-            progress("%3.0f %%  %s: %d cycles, late at most %.1f µs" % (
+            progress(tr("%3.0f %%  %s: %d cycles, late at most %.1f µs") % (
                 100 * min(done, seconds) / seconds, rec.stats[-1].thread, s.get("cycles", 0),
                 s.get("late_max_us", 0) or 0))
     finally:
@@ -2343,7 +2401,7 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None, ro
                 run.times = times_last
         else:
             run.times = times_last
-            run.notes.append(HAL_STOPPED % duration_text(run.hal_stopped))
+            run.notes.append(Note(HAL_STOPPED, duration_text(run.hal_stopped)))
         rec.stop()
         run.stats = rec.stats
         run.notes += rec.errors
@@ -2363,15 +2421,15 @@ def measure_attach(seconds, load="as-used", inventory=None, progress=print, root
     """Beside a running HAL: an ecat_rtprobe function first in each of its
     threads, taken out again at the end."""
     if not hal_running():
-        raise RtError("no HAL runs: start LinuxCNC first, or measure the threads only")
+        raise RtError(tr("no HAL runs: start LinuxCNC first, or measure the threads only"))
     if PROBE in comps():
-        raise RtError("%s is loaded already: another check is measuring, or one was cut short. "
-                      "Wait for it, or take it out: halcmd delf %s-<thread> <thread> for each "
-                      "thread, then halcmd unloadrt %s" % (PROBE, PREFIX, PROBE))
+        raise RtError(tr("%s is loaded already: another check is measuring, or one was cut short. "
+                         "Wait for it, or take it out: halcmd delf %s-<thread> <thread> for each "
+                         "thread, then halcmd unloadrt %s") % (PROBE, PREFIX, PROBE))
     th = parse_threads(halcmd("show", "thread"))
     threads = sorted(((n, d["period"]) for n, d in th.items()), key=lambda x: x[1])
     if not threads:
-        raise RtError("the running HAL has no threads")
+        raise RtError(tr("the running HAL has no threads"))
     run = Run("attach", load, seconds, inventory, root)
     names = [n for n, _ in threads]
     added = []
@@ -2391,8 +2449,9 @@ def measure_attach(seconds, load="as-used", inventory=None, progress=print, root
             return run
         grew = [t for t, d in run.times.items()
                 if (d.get("tmax_us") or 0) > ((run.times_before.get(t) or {}).get("tmax_us") or 0)]
-        run.notes.append("the longest runs are counted since LinuxCNC started; %s" % (
-            "they grew during the run in " + ", ".join(grew) if grew else "none grew during the run"))
+        run.notes.append(Note(N_("the longest runs are counted since LinuxCNC started; they grew during the run "
+                                 "in %s"), ", ".join(grew)) if grew else
+                         N_("the longest runs are counted since LinuxCNC started; none grew during the run"))
     finally:
         rec.stop()
         if added:

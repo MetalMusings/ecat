@@ -48,6 +48,7 @@ import shutil
 from dataclasses import dataclass, field
 
 from . import config, halwiring, iniconfig, lcnc_env
+from .i18n import N_, ntr, tr
 
 LOAD_FILE = "ecatsetup-load.hal"
 MAIN_FILE = "ecatsetup.hal"
@@ -366,10 +367,10 @@ def hal_entries(ini_path):
 
 # LinuxCNC's simulated configurations (configs/sim): files that simulate
 SIM_FILES = {
-    "simulated_home.hal": "home switches", "simulated_home_lathe.hal": "home switches",
-    "simulated-gantry-home.hal": "home switches", "simulated-xyyz-home.hal": "home switches",
-    "simulated_limits.hal": "limit switches", "sim_spindle_encoder.hal": "the spindle",
-    "spindle_sim.hal": "the spindle", "gantrysim.hal": "a gantry's joints",
+    "simulated_home.hal": N_("home switches"), "simulated_home_lathe.hal": N_("home switches"),
+    "simulated-gantry-home.hal": N_("home switches"), "simulated-xyyz-home.hal": N_("home switches"),
+    "simulated_limits.hal": N_("limit switches"), "sim_spindle_encoder.hal": N_("the spindle"),
+    "spindle_sim.hal": N_("the spindle"), "gantrysim.hal": N_("a gantry's joints"),
 }
 _SWITCH = re.compile(r"joint\.\d+\.(home-sw-in|pos-lim-sw-in|neg-lim-sw-in)$")
 BASIC_SIM = "basic_sim.tcl"
@@ -686,7 +687,7 @@ def scale_from(counts_per_rev, units_per_rev, gear=1.0):
     pulley (its lead), and the gear between motor and screw (motor turns
     per screw turn)."""
     if not counts_per_rev or not units_per_rev or not gear:
-        raise ValueError("counts per revolution, units per revolution and the gear must not be 0")
+        raise ValueError(tr("counts per revolution, units per revolution and the gear must not be 0"))
     return float(counts_per_rev) * float(gear) / float(units_per_rev)
 
 
@@ -697,25 +698,25 @@ def joint_checks(ini_path, cfg, max_counts=None):
     out = []
     e = read_ini(ini_path)
     if ini_get(e, "EMCMOT", "SERVO_PERIOD") is None:
-        out.append("[EMCMOT]SERVO_PERIOD is not set: the servo thread runs at LinuxCNC's "
-                   "default, 1 ms, which is also the EtherCAT cycle")
+        out.append(tr("[EMCMOT]SERVO_PERIOD is not set: the servo thread runs at LinuxCNC's "
+                   "default, 1 ms, which is also the EtherCAT cycle"))
     for j in joints(cfg):
         sec = "JOINT_%d" % j["joint"]
         for key in ("FERROR", "MIN_FERROR"):
             if ini_get(e, sec, key) is None:
-                out.append("[%s]%s is not set: LinuxCNC's default is used; set it for the "
-                           "machine (in machine units)" % (sec, key))
+                out.append(tr("[%s]%s is not set: LinuxCNC's default is used; set it for the "
+                           "machine (in machine units)") % (sec, key))
         if homes_by_drive(cfg, j.get("slave")) and j.get("homing") == "homecomp":
             use = str(resolve(ini_get(e, sec, "HOME_USE_INDEX", "NO"), e) or "NO").strip().upper()
             if use in ("YES", "TRUE", "1"):
-                out.append("[%s]HOME_USE_INDEX is YES: the joint homes through cia402_homecomp, "
-                           "which does not use the index; set it to NO" % sec)
+                out.append(tr("[%s]HOME_USE_INDEX is YES: the joint homes through cia402_homecomp, "
+                           "which does not use the index; set it to NO") % sec)
         elif homes_by_drive(cfg, j.get("slave")):
             use = str(resolve(ini_get(e, sec, "HOME_USE_INDEX", "NO"), e) or "NO").strip().upper()
             if use not in ("YES", "TRUE", "1"):
-                out.append("[%s]HOME_USE_INDEX is not YES: %s homes the joint through its "
+                out.append(tr("[%s]HOME_USE_INDEX is not YES: %s homes the joint through its "
                            "index-enable handshake, which motion only uses when the joint homes "
-                           "on an index (HOME_USE_INDEX = YES, HOME_SEARCH_VEL = 0)"
+                           "on an index (HOME_USE_INDEX = YES, HOME_SEARCH_VEL = 0)")
                            % (sec, j.get("slave")))
         try:
             v = float(resolve(ini_get(e, sec, "MAX_VELOCITY"), e))
@@ -724,8 +725,8 @@ def joint_checks(ini_path, cfg, max_counts=None):
         limit = (max_counts or {}).get(j.get("slave"))
         counts = abs(v * float(j.get("scale") or 1.0))
         if limit and counts > limit:
-            out.append("[%s]MAX_VELOCITY %g units/s is %d counts/s, more than %s's maximum "
-                       "profile velocity (0x607F) of %d counts/s" % (sec, v, counts,
+            out.append(tr("[%s]MAX_VELOCITY %g units/s is %d counts/s, more than %s's maximum "
+                       "profile velocity (0x607F) of %d counts/s") % (sec, v, counts,
                                                                      j.get("slave"), limit))
     return out
 
@@ -835,7 +836,7 @@ def rename_in_hal(ini_path, renamed):
         new_text = "".join(lines)
         if new_text != text:
             p.changes.append(FileChange(path, "change", text, new_text,
-                                        "%d pin%s renamed" % (count, "" if count == 1 else "s")))
+                                        ntr("%d pin renamed", "%d pins renamed", count) % count))
     return p
 
 
@@ -1317,17 +1318,17 @@ def quirk_hal(cfg, pin_sig, user_loaded, p):
                     return name
                 obj = config.parse_obj(o)
                 if obj not in objs:
-                    why = why or "%s has no pin" % o
+                    why = why or tr("%s has no pin") % o
                     return m.group(0)
                 pin, way = objs[obj]
                 if kind == "pin":
                     if pin in pin_sig:
-                        why = why or "%s is connected in the machine's HAL files" % pin
+                        why = why or tr("%s is connected in the machine's HAL files") % pin
                     return pin
                 if pin in pin_sig:
                     return pin_sig[pin]
                 if way == "in":
-                    why = why or "nothing drives %s" % pin
+                    why = why or tr("nothing drives %s") % pin
                     return m.group(0)
                 sig = default_signal(pin)
                 if sig not in {x for x in pin_sig.values()}:
@@ -1341,9 +1342,9 @@ def quirk_hal(cfg, pin_sig, user_loaded, p):
         insts = {c: [fill(x) for x in v] for c, v in hal["load"].items()}
         clash = sorted(set(insts) & user_loaded)
         if clash:
-            why = why or "the machine's HAL files load %s, which HAL loads only once" % ", ".join(clash)
+            why = why or tr("the machine's HAL files load %s, which HAL loads only once") % ", ".join(clash)
         if why:
-            p.notes.append("%s: the HAL lines of the device file %s are left out: %s"
+            p.notes.append(tr("%s: the HAL lines of the device file %s are left out: %s")
                            % (name, os.path.basename(q["path"]), why))
             continue
         for c, v in insts.items():
@@ -1351,7 +1352,7 @@ def quirk_hal(cfg, pin_sig, user_loaded, p):
         addf += funcs
         lines += ["# %s: from the device file %s" % (name, os.path.basename(q["path"]))] + \
             made + text
-        p.notes.append("%s: HAL lines from the device file %s" % (name, os.path.basename(q["path"])))
+        p.notes.append(tr("%s: HAL lines from the device file %s") % (name, os.path.basename(q["path"])))
     return loads, addf, lines
 
 
@@ -1378,11 +1379,11 @@ def linuxcnc_tree(path):
     parent = os.path.dirname(real)
     while parent and parent != os.path.dirname(parent):
         if os.path.exists(os.path.join(parent, "scripts", "rip-environment")):
-            return "run-in-place source tree %s" % parent
+            return tr("run-in-place source tree %s") % parent
         parent = os.path.dirname(parent)
     for prefix in ("/usr/share/doc/linuxcnc/examples", "/usr/share/linuxcnc"):
         if real.startswith(prefix + os.sep):
-            return "installed sample configurations (%s)" % prefix
+            return tr("installed sample configurations (%s)") % prefix
     return None
 
 
@@ -1511,27 +1512,27 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
         p.warnings.append(lcnc_env.unsupported())
     d = os.path.dirname(os.path.abspath(ini_path))
     if not os.path.exists(ini_path):
-        p.errors.append("%s does not exist" % ini_path)
+        p.errors.append(tr("%s does not exist") % ini_path)
         return p
     if in_ini(ini_path, yaml_name) and yaml_name != os.path.basename(ini_path):
-        p.errors.append("the configuration goes into the INI file's [ETHERCAT], not into %s"
+        p.errors.append(tr("the configuration goes into the INI file's [ETHERCAT], not into %s")
                         % yaml_name)
         return p
     if ini_path.endswith(EXPANDED):
         src = expanded_source(ini_path)
-        p.errors.append("%s is the file LinuxCNC writes from %s at every start, with its "
-                        "#INCLUDEs in place: what is written here is lost. Choose %s instead"
+        p.errors.append(tr("%s is the file LinuxCNC writes from %s at every start, with its "
+                        "#INCLUDEs in place: what is written here is lost. Choose %s instead")
                         % (os.path.basename(ini_path),
-                           os.path.basename(src) if src else "the INI file",
-                           os.path.basename(src) if src else "that INI file"))
+                           os.path.basename(src) if src else tr("the INI file"),
+                           os.path.basename(src) if src else tr("that INI file")))
         return p
     tree = linuxcnc_tree(ini_path)
     if tree:
         p.warnings.append(
-            "%s is in LinuxCNC's own files, the %s: writing here changes LinuxCNC's sample "
+            tr("%s is in LinuxCNC's own files, the %s: writing here changes LinuxCNC's sample "
             "configuration, not a copy of the user's own. Copy the folder to ~/linuxcnc/configs first "
             "(start LinuxCNC with debug_pickconfig=1 to be asked to copy a sample configuration, "
-            "which a run-in-place build otherwise runs where it is), and write there" % (
+            "which a run-in-place build otherwise runs where it is), and write there") % (
                 os.path.basename(ini_path), tree))
     ini_e = read_ini(ini_path)
     njoints = len(ini_joints(ini_path))
@@ -1539,11 +1540,11 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
     if uses_homecomp(cfg):
         if not lcnc_env.has_module(HOMECOMP):
             p.warnings.append(
-                "a joint homes through %s, but LinuxCNC has no such module (%s): LinuxCNC will "
+                tr("a joint homes through %s, but LinuxCNC has no such module (%s): LinuxCNC will "
                 "not start until it is installed. Choose index-enable on the homing card, or "
-                "install the module" % (HOMECOMP, lcnc_env.module_dir()))
-        p.notes.append("homing through %s is a test: the module comes from linuxcnc-ethercat "
-                       "and is not released yet; [EMCMOT]HOMEMOD is set" % HOMECOMP)
+                "install the module") % (HOMECOMP, lcnc_env.module_dir()))
+        p.notes.append(tr("homing through %s is a test: the module comes from linuxcnc-ethercat "
+                       "and is not released yet; [EMCMOT]HOMEMOD is set") % HOMECOMP)
     managed = _managed(cfg)
     managed_pins = {pin for _, _, _, conns in managed for c in conns for pin in c[:2]}
     joint_side = set(managed_pins)       # the joints' connections: ecatsetup.hal's own
@@ -1639,10 +1640,11 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
         lrows = fromlcec.rows(lcec, cfg)
         undecided = [r for r in lrows if not r.decided]
         if undecided:
-            p.errors.append("%d pin%s of the lcec configuration %s no new pin chosen (the card "
-                            "From lcec): %s" % (
-                                len(undecided), "" if len(undecided) == 1 else "s",
-                                "has" if len(undecided) == 1 else "have",
+            p.errors.append(ntr("%d pin of the lcec configuration has no new pin chosen (the card "
+                                "From lcec): %s",
+                                "%d pins of the lcec configuration have no new pin chosen (the card "
+                                "From lcec): %s", len(undecided)) % (
+                                len(undecided),
                                 ", ".join("%s (%s:%d)" % ((r.pin,) + r.uses[0]) for r in undecided)))
         lmap = {r.pin: r.new for r in lrows if r.decided}
         lgone = set(fromlcec.replaced(lcec, cfg))
@@ -1658,21 +1660,21 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
         if os.path.basename(path) == BASIC_SIM:
             saved = basic_sim_file(ini_path)
             if saved is None:
-                p.errors.append("%s builds the simulation when LinuxCNC starts, and saves it as "
+                p.errors.append(tr("%s builds the simulation when LinuxCNC starts, and saves it as "
                                 "%s_cmds.hal: start this configuration once in the simulator, "
-                                "then write again" % (value, os.path.splitext(
+                                "then write again") % (value, os.path.splitext(
                                     os.path.basename(ini_path))[0]))
                 continue
             ini_replace[value] = os.path.basename(saved)
             sim_files.add(saved)
-            p.notes.append("%s is replaced by %s, the HAL it built when the configuration ran in "
-                           "the simulator" % (value, os.path.basename(saved)))
+            p.notes.append(tr("%s is replaced by %s, the HAL it built when the configuration ran in "
+                           "the simulator") % (value, os.path.basename(saved)))
             files.append(saved)
         else:
             files.append(path)
     for path in files:
         if not path.endswith(".hal") and not is_tcl(path):
-            p.notes.append("%s is not a HAL file; it is not checked for lcec or ecat lines"
+            p.notes.append(tr("%s is not a HAL file; it is not checked for lcec or ecat lines")
                            % os.path.basename(path))
     hal_files = [f for f in files if f.endswith(".hal") and os.path.exists(f)]
     sim_files.update(f for f in files if os.path.basename(f) in SIM_FILES
@@ -1692,16 +1694,16 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
             for m in re.finditer(r"\bjoint\.(\d+)\.(cia-[\w-]+|request-custom-homing|is-custom-homing)\b", code):
                 if int(m.group(1)) not in comp_joints:
                     p.warnings.append(
-                        "%s line %d uses %s, a pin of %s, but joint %s does not home through it: "
+                        tr("%s line %d uses %s, a pin of %s, but joint %s does not home through it: "
                         "LinuxCNC will not start with that line; take it out (or choose %s on "
-                        "the homing card)" % (os.path.basename(f), no, m.group(0), HOMECOMP,
+                        "the homing card)") % (os.path.basename(f), no, m.group(0), HOMECOMP,
                                               m.group(1), HOMECOMP))
     for f in files:
         if (f.endswith(".hal") or is_tcl(f)) and not os.path.exists(f):
             # not a reason to stop writing: ecat's own files do not need it, but
             # LinuxCNC will not start until it is there (or out of the INI file)
-            p.warnings.append("%s is in the INI file but does not exist: LinuxCNC will not start "
-                              "until it is there, or out of the INI file" % os.path.basename(f))
+            p.warnings.append(tr("%s is in the INI file but does not exist: LinuxCNC will not start "
+                              "until it is there, or out of the INI file") % os.path.basename(f))
 
     # a .tcl file is read as the HAL it gives, but never changed. One with a
     # line that would be commented out is converted: the HAL it gives is
@@ -1714,7 +1716,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
         try:
             x = haltcl.expand(path, ini_path)
         except OSError as e:
-            p.notes.append("%s could not be read as HAL (%s); it is not checked" % (
+            p.notes.append(tr("%s could not be read as HAL (%s); it is not checked") % (
                 os.path.basename(path), e))
             continue
         p.notes += x.problems
@@ -1744,17 +1746,21 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
             target = os.path.join(d, os.path.splitext(os.path.basename(path))[0] + ".hal")
             entry = next((v for v, pth, _ in hal_entries(ini_path) if pth == path), None)
             if x.problems or entry is None:
-                p.errors.append("%s (line%s %s) connects %s, which ecatsetup.hal connects now. "
-                                "EtherCAT Setup does not change .tcl files and cannot turn this "
-                                "one into HAL (%s): take those lines out there, or the file out "
-                                "of the INI file" % (
-                                    os.path.basename(path), "" if len(lines) == 1 else "s",
+                p.errors.append(ntr("%s (line %s) connects %s, which ecatsetup.hal connects now. "
+                                    "EtherCAT Setup does not change .tcl files and cannot turn this "
+                                    "one into HAL (%s): take those lines out there, or the file out "
+                                    "of the INI file",
+                                    "%s (lines %s) connects %s, which ecatsetup.hal connects now. "
+                                    "EtherCAT Setup does not change .tcl files and cannot turn this "
+                                    "one into HAL (%s): take those lines out there, or the file out "
+                                    "of the INI file", len(lines)) % (
+                                    os.path.basename(path),
                                     ", ".join(str(n) for n in lines), ", ".join(what),
-                                    "; ".join(x.problems) or "it is not a HALFILE"))
+                                    "; ".join(x.problems) or tr("it is not a HALFILE")))
                 continue
             if os.path.exists(target):
-                p.errors.append("%s has lines that ecatsetup.hal replaces, and would be turned into "
-                                "%s, which exists: rename one" % (
+                p.errors.append(tr("%s has lines that ecatsetup.hal replaces, and would be turned into "
+                                "%s, which exists: rename one") % (
                                     os.path.basename(path), os.path.basename(target)))
                 continue
             header = ("# Made by EtherCAT Setup from %s: the Tcl file run once with the INI "
@@ -1770,11 +1776,14 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
             ini_replace[entry] = os.path.basename(target)
             if path in postgui:
                 postgui.add(target)
-            p.notes.append("%s is turned into %s: the Tcl run once with the INI file's values, "
-                           "as HAL (the .tcl file stays as it is); the lines that clashed "
-                           "(.tcl line%s %s) are commented out there" % (
+            p.notes.append(ntr("%s is turned into %s: the Tcl run once with the INI file's values, "
+                               "as HAL (the .tcl file stays as it is); the lines that clashed "
+                               "(.tcl line %s) are commented out there",
+                               "%s is turned into %s: the Tcl run once with the INI file's values, "
+                               "as HAL (the .tcl file stays as it is); the lines that clashed "
+                               "(.tcl lines %s) are commented out there", len(lines)) % (
                                os.path.basename(path), os.path.basename(target),
-                               "" if len(lines) == 1 else "s", ", ".join(str(n) for n in lines)))
+                               ", ".join(str(n) for n in lines)))
 
     # what the user's files connect, before any change (a converted .tcl file by its .tcl)
     old_sig = signals(hal_files + tcl_files, ini_path)
@@ -1881,13 +1890,13 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
                             for pin in net_pins(t)[1] if pin in managed_pins})
             late = [x for x in moved if not exists_early(x)]
             if late:
-                p.errors.append("%s (a POSTGUI file, read after ecatsetup.hal) connects %s: "
-                                "connect the signal there, not the pin, or connect it by hand"
+                p.errors.append(tr("%s (a POSTGUI file, read after ecatsetup.hal) connects %s: "
+                                "connect the signal there, not the pin, or connect it by hand")
                                 % (os.path.basename(path), ", ".join(late)))
                 continue
             if dropped:
-                p.notes.append("%s: %s no longer connected (a real input or output takes "
-                               "its place)" % (os.path.basename(path), ", ".join(dropped)))
+                p.notes.append(tr("%s: %s no longer connected (a real input or output takes "
+                               "its place)") % (os.path.basename(path), ", ".join(dropped)))
         for name, pins in mine.items():
             kept.setdefault(name, []).extend(pins)
         copy_to = None
@@ -1896,7 +1905,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
             # takes its place (HALLIB_PATH finds the folder's first)
             copy_to = os.path.join(d, os.path.basename(path))
             if os.path.exists(copy_to):
-                p.errors.append("%s is in the folder and in %s: rename one" % (
+                p.errors.append(tr("%s is in the folder and in %s: rename one") % (
                     os.path.basename(path), os.path.dirname(path)))
                 continue
             for value, epath, _ in hal_entries(ini_path):
@@ -1913,31 +1922,32 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
                 new.append(line)
         new = "".join(new)
         if copy_to is not None:
-            p.changes.append(FileChange(copy_to, "new", "", new, "copied from LinuxCNC's %s, "
-                                        "%d line%s commented out" % (
-                                            os.path.dirname(path), len(hit),
-                                            "" if len(hit) == 1 else "s")))
-            p.notes.append("%s is copied into the configuration folder and changed there; "
-                           "LinuxCNC's own file is not" % os.path.basename(path))
+            p.changes.append(FileChange(copy_to, "new", "", new, ntr(
+                "copied from LinuxCNC's %s, %d line commented out",
+                "copied from LinuxCNC's %s, %d lines commented out", len(hit))
+                % (os.path.dirname(path), len(hit))))
+            p.notes.append(tr("%s is copied into the configuration folder and changed there; "
+                           "LinuxCNC's own file is not") % os.path.basename(path))
             continue
         if path in virtual:
             tcl, tcl_lines = virtual_from[path]
             n = len(hit)
-            p.changes.append(FileChange(path, "new", "", new, "%s as HAL, %d line%s commented out" % (
-                os.path.basename(tcl), n, "" if n == 1 else "s")))
+            p.changes.append(FileChange(path, "new", "", new, ntr(
+                "%s as HAL, %d line commented out", "%s as HAL, %d lines commented out", n)
+                % (os.path.basename(tcl), n)))
         elif new != current:
             before = {i for i, x in enumerate(current.splitlines()) if x.startswith(COMMENT)}
             back = len(before - hit)
             parts = []
             if hit:
-                parts.append("%d line%s commented out" % (len(hit), "" if len(hit) == 1 else "s"))
+                parts.append(ntr("%d line commented out", "%d lines commented out", len(hit)) % len(hit))
             if back:
-                parts.append("%d back as originally written" % back)
+                parts.append(tr("%d back as originally written") % back)
             p.changes.append(FileChange(path, "change", current, new, ", ".join(parts)))
 
     if panel_gone:
-        p.notes.append("The simulation panel (%s) is taken out: its lines are commented out "
-                       "with %s, what else was on its signals stays" % (
+        p.notes.append(tr("The simulation panel (%s) is taken out: its lines are commented out "
+                       "with %s, what else was on its signals stays") % (
                            ", ".join(SIM_PANELS), COMMENT.strip()))
 
     # signal names: the user's where there was one, else the one ecatsetup.hal
@@ -1983,15 +1993,15 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
                         or _WRITER.search(x) or x in line_writers]
                 if gone:
                     kept[s_name] = [x for x in kept[s_name] if x not in gone]
-                    p.notes.append("signal %s: %s no longer writes it (a real input does now)"
+                    p.notes.append(tr("signal %s: %s no longer writes it (a real input does now)")
                                    % (s_name, ", ".join(dict.fromkeys(gone))))
                     # a simulated switch shared by joints (X and Z on one or2) is
                     # not the other joint's real switch: each is connected on its own
                     shared = [x for x in kept[s_name] if _SWITCH.match(x)]
                     if shared:
                         kept[s_name] = [x for x in kept[s_name] if x not in shared]
-                        p.notes.append("signal %s: %s left unconnected; the simulation shared the "
-                                       "switch, a machine has one each: connect its own input"
+                        p.notes.append(tr("signal %s: %s left unconnected; the simulation shared the "
+                                       "switch, a machine has one each: connect its own input")
                                        % (s_name, ", ".join(shared)))
         # a handshake pin (index-enable) of a real encoder replaces the simulated one: two
         # encoders on one index-enable would answer each other
@@ -2002,7 +2012,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
                 gone = [x for x in kept.get(s_name, []) if wiring.is_sim(g, x)]
                 if gone:
                     kept[s_name] = [x for x in kept[s_name] if x not in gone]
-                    p.notes.append("signal %s: %s no longer on it (a real pin takes its place)"
+                    p.notes.append(tr("signal %s: %s no longer on it (a real pin takes its place)")
                                    % (s_name, ", ".join(dict.fromkeys(gone))))
         extra = [(s, pins) for s, pins in kept.items() if pins]
         if extra:
@@ -2017,7 +2027,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
     from . import halcheck
     moved = ctx.in_ini and not ini_holds_config(ini_path)
     unknown = halwiring.unknown_lines(ini_path) if ctx.in_ini and lost and not moved else {}
-    for role, text, what in (("load", load, "loads ecat"), ("main", main, "functions and joints")):
+    for role, text, what in (("load", load, tr("loads ecat")), ("main", main, tr("functions and joints"))):
         if not ctx.in_ini:
             text = halcheck.with_checksum(text)
         path = os.path.join(d, names[role])
@@ -2028,43 +2038,44 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
             gone = read_text(was)
             if halcheck.edited(gone):
                 p.edited.append(os.path.basename(was))
-            p.changes.append(FileChange(was, "remove", gone, "", "now %s (kept as %s.bak)"
+            p.changes.append(FileChange(was, "remove", gone, "", tr("now %s (kept as %s.bak)")
                                         % (names[role], os.path.basename(was))))
             if not old:
-                what += ", was %s" % os.path.basename(was)
+                what += tr(", was %s") % os.path.basename(was)
         elif old and ctx.in_ini:
             # read back as the configuration (halwiring): only lines it cannot make again are lost
             # moved from a file of its own: what the old file has that Write does not make
             gone = (unknown.get(role) if moved is False else halwiring.lost_lines(old, text)) or []
             if gone:
                 p.edited.append(names[role])
-                p.notes.append("%s has line%s EtherCAT Setup cannot make again, which Write takes "
-                               "out: %s (move %s into a HAL file of the machine's own)" % (
-                                   names[role], "" if len(gone) == 1 else "s", "; ".join(gone),
-                                   "it" if len(gone) == 1 else "them"))
+                p.notes.append(ntr("%s has a line EtherCAT Setup cannot make again, which Write "
+                                   "takes out: %s (move it into a HAL file of the machine's own)",
+                                   "%s has lines EtherCAT Setup cannot make again, which Write "
+                                   "takes out: %s (move them into a HAL file of the machine's own)",
+                                   len(gone)) % (names[role], "; ".join(gone)))
         elif old and halcheck.edited(old):
             p.edited.append(names[role])
         if old != text:
             p.changes.append(FileChange(path, "change" if old else "new", old, text, what))
         if names[role] != {"load": LOAD_FILE, "main": MAIN_FILE}[role]:
-            p.notes.append("%s is a file of the machine's own, so EtherCAT Setup writes %s instead (the INI "
-                           "file names it)" % ({"load": LOAD_FILE, "main": MAIN_FILE}[role],
+            p.notes.append(tr("%s is a file of the machine's own, so EtherCAT Setup writes %s instead (the INI "
+                           "file names it)") % ({"load": LOAD_FILE, "main": MAIN_FILE}[role],
                                                names[role]))
     homemod = HOMECOMP if uses_homecomp(cfg) else None
     ct = comm_timeout(ini_path)
     if ct is not None and ct < MIN_COMM_TIMEOUT and any(
             s == "EMCMOT" for s, _ in _sections([x[1] for x in ini_lines(ini_path)])):
-        p.notes.append("[EMCMOT]COMM_TIMEOUT: %g s becomes %g s: task's first command to motion "
+        p.notes.append(tr("[EMCMOT]COMM_TIMEOUT: %g s becomes %g s: task's first command to motion "
                        "waits that long while the HAL files load, ecat's with a bus scan; shorter "
-                       "gives \"USRMOT: ERROR: command 33 timeout\" at the start" % (ct, MIN_COMM_TIMEOUT))
+                       "gives \"USRMOT: ERROR: command 33 timeout\" at the start") % (ct, MIN_COMM_TIMEOUT))
     scales = scales_of(cfg)
     had = ini_scales(ini_path)
     for n, v in sorted(scales.items()):
         if n not in had:
-            p.notes.append("[JOINT_%d]SCALE = %s is written into the INI file: the joint's "
-                           "scale lives there (ecatsetup-load.hal reads it)" % (n, scale_text(v)))
+            p.notes.append(tr("[JOINT_%d]SCALE = %s is written into the INI file: the joint's "
+                           "scale lives there (ecatsetup-load.hal reads it)") % (n, scale_text(v)))
         elif had[n] != v:
-            p.notes.append("[JOINT_%d]SCALE: %s in the INI file becomes %s, the joint's scale"
+            p.notes.append(tr("[JOINT_%d]SCALE: %s in the INI file becomes %s, the joint's scale")
                            % (n, scale_text(had[n]), scale_text(v)))
     # another line of the user's that reads [JOINT_n]SCALE gets the joint's scale too
     for path in hal_files:
@@ -2077,32 +2088,32 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
             for m in re.finditer(r"\[JOINT_(\d+)\]SCALE", code):
                 t = code.split()
                 if int(m.group(1)) in scales and not (len(t) == 3 and t[0] == "setp" and t[1] in scale_pins):
-                    p.notes.append("%s line %d reads [JOINT_%s]SCALE, which is the drive's scale "
-                                   "now (counts per unit)" % (os.path.basename(path), no, m.group(1)))
+                    p.notes.append(tr("%s line %d reads [JOINT_%s]SCALE, which is the drive's scale "
+                                   "now (counts per unit)") % (os.path.basename(path), no, m.group(1)))
     for path, new_ini in ini_texts(ini_path, yaml_name, ini_replace, homemod, names, scales,
                                    cfg).items():
         old_ini = read_text(path)
         if new_ini != old_ini:
-            first = "[ETHERCAT] (the bus)" if in_ini(ini_path, yaml_name) else "[ETHERCAT]CONFIG"
-            what = "%s, the HAL files and the joints' SCALE" % first if scales \
-                else "%s and the HAL files" % first
+            first = tr("[ETHERCAT] (the bus)") if in_ini(ini_path, yaml_name) else "[ETHERCAT]CONFIG"
+            what = tr("%s, the HAL files and the joints' SCALE") % first if scales \
+                else tr("%s and the HAL files") % first
             p.changes.append(FileChange(path, "change", old_ini, new_ini,
                                         what if path == ini_path
-                                        else "%s (#INCLUDEd by %s)" % (what, os.path.basename(ini_path))))
+                                        else tr("%s (#INCLUDEd by %s)") % (what, os.path.basename(ini_path))))
     p.notes += joint_checks(ini_path, cfg, max_counts)
     for path in hal_files:
         what = SIM_FILES.get(os.path.basename(path))
         if what:
-            p.notes.append("%s still simulates %s: connect the real ones (Joints, Inputs and "
-                           "outputs), then take it out of the INI file" % (
-                               os.path.basename(path), what))
+            p.notes.append(tr("%s still simulates %s: connect the real ones (Joints, Inputs and "
+                           "outputs), then take it out of the INI file") % (
+                               os.path.basename(path), tr(what)))
     if not managed and not io and not prm:
-        p.notes.append("no joint or pin is connected here: ecatsetup.hal only adds the "
-                       "component's functions; the machine's HAL files keep their connections")
+        p.notes.append(tr("no joint or pin is connected here: ecatsetup.hal only adds the "
+                       "component's functions; the machine's HAL files keep their connections"))
     for j, _, _ in ini_joints(ini_path) if managed else []:
         if j not in {m[0] for m in managed}:
-            p.notes.append("joint %d is not connected here (it is connected in the machine's HAL files, "
-                           "or not on EtherCAT)" % j)
+            p.notes.append(tr("joint %d is not connected here (it is connected in the machine's HAL files, "
+                           "or not on EtherCAT)") % j)
     for v in ini_all(ini_e, "HAL", "POSTGUI_HALFILE"):
         path = find_hal_file(d, v.split()[0]) if v.split() else ""
         try:
@@ -2111,8 +2122,8 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
         except OSError:
             late = []
         if late:
-            p.notes.append("%s adds %s to the servo thread after ecat.write-all: their outputs "
-                           "reach the slaves a cycle later" % (os.path.basename(path),
+            p.notes.append(tr("%s adds %s to the servo thread after ecat.write-all: their outputs "
+                           "reach the slaves a cycle later") % (os.path.basename(path),
                                                                ", ".join(late)))
     broken_lines(p, ini_path, ini_e, cfg, hal_files, hits, text_of)
     late_settings(p, cfg, [f for f in hal_files if f in postgui], text_of)
@@ -2168,9 +2179,9 @@ def ecat_hal(cfg, ctx, p):
 
     def left_out(sig, pins, writer):
         f, line = yours_where.get(sig, ("?", 0))
-        p.notes.append("%s: not connected here: signal %s (%s line %d) is written by %s "
+        p.notes.append(tr("%s: not connected here: signal %s (%s line %d) is written by %s "
                        "already, and that line applies; take it out there to use the window's "
-                       "connection" % (", ".join(pins), sig, f, line,
+                       "connection") % (", ".join(pins), sig, f, line,
                                        ", ".join(sorted(yours_writers.get(sig) or ())) or "something"))
     body = ["addf ecat.read-all  servo-thread 1", "addf ecat.write-all servo-thread", ""]
     # values: in ecatsetup-load.hal, before the user's HAL files, so that a line
@@ -2178,11 +2189,12 @@ def ecat_hal(cfg, ctx, p):
     first = []
     user_setp = ctx.user_setp
 
-    def set_by_user(pin, what):
-        if pin in user_setp and user_setp[pin][0] != what.split()[-1]:
+    def set_by_user(pin, value_set, what=None):
+        if pin in user_setp and user_setp[pin][0] != value_set:
+            what = what or value_set
             value, f, line = user_setp[pin]
-            p.notes.append("%s is set in %s line %d too (to %s): that line applies in LinuxCNC, "
-                           "not %s" % (pin, f, line, value, what))
+            p.notes.append(tr("%s is set in %s line %d too (to %s): that line applies in LinuxCNC, "
+                           "not %s") % (pin, f, line, value, what))
     for n, name, scale, conns in managed:
         letter = letters.get(n, "")
         base = letter.lower() if letter and count.get(letter) == 1 else \
@@ -2205,19 +2217,19 @@ def ecat_hal(cfg, ctx, p):
             if suffix == "pos-fb" and a is not None and a == cmd_sig:
                 # a simulation looped the command back as feedback (core_sim.hal):
                 # the feedback is the drive's now, on a signal of its own
-                p.notes.append("joint %d: the simulation looped motor-pos-cmd back to "
-                               "motor-pos-fb (signal %s); the feedback comes from %s now"
+                p.notes.append(tr("joint %d: the simulation looped motor-pos-cmd back to "
+                               "motor-pos-fb (signal %s); the feedback comes from %s now")
                                % (n, a, name))
                 a = None
             if a and b and a != b and (a in yours_pins or b in yours_pins):
-                p.notes.append("%s and %s: not connected here: the machine's HAL files put them on "
-                               "different signals (%s, %s); those lines apply" % (jpin, dpin, a, b))
+                p.notes.append(tr("%s and %s: not connected here: the machine's HAL files put them on "
+                               "different signals (%s, %s); those lines apply") % (jpin, dpin, a, b))
                 this[jpin] = this[dpin] = a
                 continue
             if a and b and a != b:
-                p.errors.append("%s and %s are on different signals in the machine's HAL files (%s, %s): "
+                p.errors.append(tr("%s and %s are on different signals in the machine's HAL files (%s, %s): "
                                 "something sits between the joint and the drive; connect them "
-                                "by hand" % (jpin, dpin, a, b))
+                                "by hand") % (jpin, dpin, a, b))
             sig = a or b or before.get(jpin) or before.get(dpin)
             if sig is not None and sig in this.values():
                 # with the module between them, the joint's old signal
@@ -2234,8 +2246,8 @@ def ecat_hal(cfg, ctx, p):
             if other:
                 # a pin the user's lines put on another signal: theirs applies
                 f, line = yours_where.get(pin_yours(other[0]), ("?", 0))
-                p.notes.append("%s => %s: not connected here: %s is on signal %s (%s line %d), "
-                               "and that line applies" % (jpin, dpin, other[0], pin_yours(other[0]),
+                p.notes.append(tr("%s => %s: not connected here: %s is on signal %s (%s line %d), "
+                               "and that line applies") % (jpin, dpin, other[0], pin_yours(other[0]),
                                                           f, line))
                 continue
             if sig in yours_pins:
@@ -2266,7 +2278,7 @@ def ecat_hal(cfg, ctx, p):
         first.append("# parameters")
         for e in prm:
             first.append("setp %s %s" % (e["pin"], param_text(e["value"])))
-            set_by_user(e["pin"], "the window's %s" % param_text(e["value"]))
+            set_by_user(e["pin"], param_text(e["value"]), tr("the window's %s") % param_text(e["value"]))
         first.append("")
     hal_values = setting_hal_values(cfg)
     if hal_values:
@@ -2276,18 +2288,18 @@ def ecat_hal(cfg, ctx, p):
             first.append("setp %s %s" % (pin, value))
             m = re.fullmatch(r"\[([^\]]+)\](\S+)", value)
             if m and entries is not None and ini_get(entries, m.group(1), m.group(2)) is None:
-                p.notes.append("ecatsetup-load.hal sets %s from %s, which is not in the INI file: "
-                               "LinuxCNC stops at that line until it is there" % (pin, value))
+                p.notes.append(tr("ecatsetup-load.hal sets %s from %s, which is not in the INI file: "
+                               "LinuxCNC stops at that line until it is there") % (pin, value))
             set_by_user(pin, value)
         first.append("")
     if len(covered) < len(io):
         body.append("# inputs and outputs")
     own = slave_pins(cfg)
     if covered:
-        p.notes.append("%d connection%s of the configuration %s in the machine's HAL files already, "
-                       "and stay%s there" % (len(covered), "" if len(covered) == 1 else "s",
-                                             "is" if len(covered) == 1 else "are",
-                                             "s" if len(covered) == 1 else ""))
+        p.notes.append(ntr("%d connection of the configuration is in the machine's HAL files "
+                           "already, and stays there",
+                           "%d connections of the configuration are in the machine's HAL files "
+                           "already, and stay there", len(covered)) % len(covered))
     for i, n in enumerate(io):
         if i in covered:
             continue
@@ -2295,23 +2307,23 @@ def ecat_hal(cfg, ctx, p):
         theirs = [sig_of_pin[x] for x in pins if x in sig_of_pin]
         sig = n.get("signal") or default_signal(pins[0])
         if theirs and len(set(theirs)) > 1 and any(x in yours_pins for x in theirs):
-            p.notes.append("%s: not connected here: the machine's HAL files put them on different "
-                           "signals (%s); those lines apply" % (
+            p.notes.append(tr("%s: not connected here: the machine's HAL files put them on different "
+                           "signals (%s); those lines apply") % (
                                ", ".join(x for x in pins if x in sig_of_pin),
                                ", ".join(sorted(set(theirs)))))
             continue
         if theirs:
             if len(set(theirs)) > 1:
-                p.errors.append("%s are on different signals in the machine's HAL files (%s): connect "
-                                "them by hand" % (", ".join(x for x in pins if x in sig_of_pin),
+                p.errors.append(tr("%s are on different signals in the machine's HAL files (%s): connect "
+                                "them by hand") % (", ".join(x for x in pins if x in sig_of_pin),
                                                   ", ".join(sorted(set(theirs)))))
             if theirs[0] != sig:
-                p.notes.append("signal %s is called %s in the machine's HAL files; that name is kept"
+                p.notes.append(tr("signal %s is called %s in the machine's HAL files; that name is kept")
                                % (sig, theirs[0]))
             sig = theirs[0]
         elif sig in used:
-            p.errors.append("signal %s is used in the machine's HAL files already: choose another name "
-                            "or connect it there" % sig)
+            p.errors.append(tr("signal %s is used in the machine's HAL files already: choose another name "
+                            "or connect it there") % sig)
         used.add(sig)
 
         def way(x):
@@ -2391,13 +2403,13 @@ def joint_errors(cfg, njoints=None):
     for j in joints(cfg):
         n = j.get("joint")
         if njoints is not None and (not isinstance(n, int) or not 0 <= n < njoints):
-            out.append("joint %r: the INI file has %d joints" % (n, njoints))
+            out.append(tr("joint %r: the INI file has %d joints") % (n, njoints))
         elif njoints is None and (not isinstance(n, int) or n < 0):
-            out.append("joint %r is not a joint number" % (n,))
+            out.append(tr("joint %r is not a joint number") % (n,))
         if j.get("slave") not in ds:
-            out.append("joint %s: %r is not a CSP drive in the configuration" % (n, j.get("slave")))
+            out.append(tr("joint %s: %r is not a CSP drive in the configuration") % (n, j.get("slave")))
         if j.get("slave") in seen:
-            out.append("%s is connected to two joints" % j.get("slave"))
+            out.append(tr("%s is connected to two joints") % j.get("slave"))
         seen.add(j.get("slave"))
     return out
 
@@ -2444,13 +2456,13 @@ def export_hal(cfg, directory):
     p = Plan()
     p.errors += config.check(cfg) + joint_errors(cfg)
     if uses_homecomp(cfg):
-        p.notes.append("a joint homes through %s: [EMCMOT]HOMEMOD in %s" % (HOMECOMP, INI_SNIPPET))
+        p.notes.append(tr("a joint homes through %s: [EMCMOT]HOMEMOD in %s") % (HOMECOMP, INI_SNIPPET))
     ctx = Context()
     ctx.in_ini = True
     load, main = ecat_hal(cfg, ctx, p)
-    texts = [(LOAD_FILE, load, "loads ecat"),
-             (MAIN_FILE, main, "functions and joints"),
-             (INI_SNIPPET, ini_snippet(cfg) + "\n", "what the INI file needs, the bus too")]
+    texts = [(LOAD_FILE, load, tr("loads ecat")),
+             (MAIN_FILE, main, tr("functions and joints")),
+             (INI_SNIPPET, ini_snippet(cfg) + "\n", tr("what the INI file needs, the bus too"))]
     for name, text, what in texts:
         path = os.path.join(directory, name) if directory else name
         old = read_text(path) if directory and os.path.exists(path) else ""
@@ -2459,8 +2471,8 @@ def export_hal(cfg, directory):
         if old != text:
             p.changes.append(FileChange(path, "change" if old else "new", old, text, what))
     if joints(cfg):
-        p.notes.append("the bus goes into the INI file's [ETHERCAT], the joints' scales into "
-                       "[JOINT_n]SCALE: %s has the lines for the INI file" % INI_SNIPPET)
+        p.notes.append(tr("the bus goes into the INI file's [ETHERCAT], the joints' scales into "
+                       "[JOINT_n]SCALE: %s has the lines for the INI file") % INI_SNIPPET)
     return p
 
 def broken_lines(p, ini_path, ini_e, cfg, hal_files, hits, text_of):
@@ -2506,11 +2518,14 @@ def broken_lines(p, ini_path, ini_e, cfg, hal_files, hits, text_of):
                 if "." in x and x.startswith(prefixes) and x not in have and not x.startswith("["):
                     close = meant(x)
                     p.warnings.append(
-                        "%s line %d uses %s, which the configuration does not have%s: LinuxCNC "
-                        "stops at that line; change it there (renaming a slave in the window "
-                        "offers to rename its pins in the machine's files)" % (
-                            os.path.basename(path), a + 1, x,
-                            " (the nearest pin is %s)" % close if close else ""))
+                        tr("%s line %d uses %s, which the configuration does not have (the nearest "
+                           "pin is %s): LinuxCNC stops at that line; change it there (renaming a "
+                           "slave in the window offers to rename its pins in the machine's files)")
+                        % (os.path.basename(path), a + 1, x, close) if close else
+                        tr("%s line %d uses %s, which the configuration does not have: LinuxCNC "
+                           "stops at that line; change it there (renaming a slave in the window "
+                           "offers to rename its pins in the machine's files)")
+                        % (os.path.basename(path), a + 1, x))
 
 
 def late_settings(p, cfg, postgui_files, text_of):
@@ -2530,10 +2545,10 @@ def late_settings(p, cfg, postgui_files, text_of):
                 t[0] if len(t) == 3 and t[1] == "=" else None
             if pin in names:
                 p.notes.append(
-                    "%s line %d sets %s in a POSTGUI file, read after the master has started: "
+                    tr("%s line %d sets %s in a POSTGUI file, read after the master has started: "
                     "the drive gets the start value first and this one a moment later. Set it "
                     "in a HALFILE (or with hal-value in the window) for the drive to start with "
-                    "it" % (os.path.basename(path), a + 1, pin))
+                    "it") % (os.path.basename(path), a + 1, pin))
 
 
 def apply(p, overwrite_edited=False):
@@ -2541,10 +2556,10 @@ def apply(p, overwrite_edited=False):
     Returns the paths written. A file of ecatsetup's own that was changed
     by hand is replaced only with overwrite_edited."""
     if p.errors:
-        raise ValueError("not written:\n  " + "\n  ".join(p.errors))
+        raise ValueError(tr("not written:") + "\n  " + "\n  ".join(p.errors))
     if p.edited and not overwrite_edited:
-        raise ValueError("not written: %s changed by hand since EtherCAT Setup wrote it; move "
-                         "the change into a HAL file of the machine's own, or write anyway"
+        raise ValueError(tr("not written: %s changed by hand since EtherCAT Setup wrote it; move "
+                         "the change into a HAL file of the machine's own, or write anyway")
                          % ", ".join(p.edited))
     written = []
     for c in p.changes:
@@ -2584,11 +2599,11 @@ def describe(p, out=print):
                                              c.new.splitlines(keepends=True),
                                              c.name + ".bak", c.name, n=1)).rstrip())
     for n in p.notes:
-        out("note: %s" % n)
+        out(tr("note: %s") % n)
     for w in p.warnings:
-        out("warning: %s" % w)
+        out(tr("warning: %s") % w)
     for f in p.edited:
-        out("warning: %s was changed by hand since EtherCAT Setup wrote it; writing replaces "
-            "the change (the diff above shows it as removed)" % f)
+        out(tr("warning: %s was changed by hand since EtherCAT Setup wrote it; writing replaces "
+            "the change (the diff above shows it as removed)") % f)
     for e in p.errors:
-        out("error: %s" % e)
+        out(tr("error: %s") % e)

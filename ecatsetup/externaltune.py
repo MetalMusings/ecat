@@ -30,6 +30,7 @@ import urllib.error
 import urllib.request
 
 from . import config, testmode
+from .i18n import tr
 
 PORT = 8765
 HOST = "127.0.0.1"
@@ -139,7 +140,7 @@ def conflicts(slave, tuner):
         if tuner.tunes(index, sub):
             value = st.get("value")
             if value is None and (st.get("param") or st.get("hal-value")):
-                value = "a HAL parameter"
+                value = tr("a HAL parameter")
             out.append("%s = %s" % (st.get("object"), value))
     return out
 
@@ -164,11 +165,11 @@ class Handover:
 
     def start(self):
         if self.hal_running():
-            raise testmode.TestError("A HAL session (LinuxCNC or the workbench) runs: it holds the "
-                                     "network card. Stop it first.")
+            raise testmode.TestError(tr("A HAL session (LinuxCNC or the workbench) runs: it holds the "
+                                        "network card. Stop it first."))
         if self.master_running():
-            raise testmode.TestError("The free master runs: %s needs the network card for itself. "
-                                     "Stop it first (sudo ethercat-uspace stop)." % self.tuner.name)
+            raise testmode.TestError(tr("The free master runs: %s needs the network card for itself. "
+                                        "Stop it first (sudo ethercat-uspace stop).") % self.tuner.name)
         self.proc = self.popen([self.program, "serve", "--host", HOST, "--port", str(PORT)],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                start_new_session=True)
@@ -185,7 +186,7 @@ class Handover:
         """Advance; returns the state."""
         if self.state in ("starting", "running") and self.proc.poll() is not None:
             if self.state == "starting":
-                return self._fail("%s ended before it was ready (exit %s)"
+                return self._fail(tr("%s ended before it was ready (exit %s)")
                                   % (self.tuner.name, self.proc.returncode))
             self.state = "ended"
             return self.state
@@ -195,17 +196,17 @@ class Handover:
             except (urllib.error.URLError, OSError, ValueError):
                 if self.clock() - self.since > START_TIMEOUT:
                     self.stop()
-                    return self._fail("%s did not answer on port %d" % (self.tuner.name, PORT))
+                    return self._fail(tr("%s did not answer on port %d") % (self.tuner.name, PORT))
                 return self.state
             try:
                 answer = self._request("PUT", "/api/setup", self.machine)
             except urllib.error.HTTPError as e:
                 self.stop()
-                return self._fail("%s refused the drive's setup: %s"
+                return self._fail(tr("%s refused the drive's setup: %s")
                                   % (self.tuner.name, _http_text(e)))
             except (urllib.error.URLError, OSError, ValueError) as e:
                 self.stop()
-                return self._fail("%s: the setup was not taken: %s" % (self.tuner.name, e))
+                return self._fail(tr("%s: the setup was not taken: %s") % (self.tuner.name, e))
             self.warnings = list((answer or {}).get("warnings") or [])
             self.state = "running"
         return self.state
@@ -222,10 +223,10 @@ class Handover:
         except (urllib.error.URLError, OSError, ValueError):
             return None         # not answering: nothing it does can be spoiled
         if (st.get("tune") or {}).get("running"):
-            return "%s is tuning" % self.tuner.name
+            return tr("%s is tuning") % self.tuner.name
         moving = [a.get("name") for a in st.get("axes") or [] if a.get("armed") or a.get("enabled")]
         if moving:
-            return "%s has %s armed" % (self.tuner.name, ", ".join(str(n) for n in moving))
+            return tr("%s has %s armed") % (self.tuner.name, ", ".join(str(n) for n in moving))
         return None
 
     def close(self):

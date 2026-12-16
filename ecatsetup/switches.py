@@ -15,10 +15,11 @@ No Qt here: the Workbench's Switches card and the homing card use it.
 from collections import namedtuple
 
 from . import config, homing
+from .i18n import N_, tr
 
 # 0x60FD bits of the standard, and the homing catalogue's names for them
-FUNCTIONS = (("home", 2, "home switch"), ("negative", 0, "negative limit switch"),
-             ("positive", 1, "positive limit switch"))
+FUNCTIONS = (("home", 2, N_("home switch")), ("negative", 0, N_("negative limit switch")),
+             ("positive", 1, N_("positive limit switch")))
 BIT = {kind: bit for kind, bit, _ in FUNCTIONS}
 TEXT = {kind: text for kind, _, text in FUNCTIONS}
 NEEDS = {text: kind for kind, _, text in FUNCTIONS}
@@ -26,13 +27,13 @@ NEEDS = {text: kind for kind, _, text in FUNCTIONS}
 
 def guide(need):
     """What the homing card says about a method's switches (need: ["home", ...])."""
-    what = " and the ".join(TEXT[k] for k in need)
-    bits = ", ".join("%s bit %d" % (TEXT[k], BIT[k]) for k in need)
-    return ("Switches: this method needs the %s. The drive must have it as 0x60FD %s: "
+    what = tr(" and the ").join(tr(TEXT[k]) for k in need)
+    bits = ", ".join(tr("%s bit %d") % (tr(TEXT[k]), BIT[k]) for k in need)
+    return (tr("Switches: this method needs the %s. The drive must have it as 0x60FD %s: "
             "which input is the %s, and whether it is normally open or closed, is set in "
             "the maker's own objects (the drive's manual, under digital inputs; set them "
             "under Settings). On the Workbench, the Switches card's box lights up while "
-            "the drive sees the switch pressed." % (what, bits, what))
+            "the drive sees the switch pressed.") % (what, bits, what))
 
 
 def entry(slave):
@@ -74,7 +75,7 @@ def boxes(slave):
         return [Box(bit, p, word, bit, False, None) if word else Box(bit, p, p, None, p in inv, None)
                 for bit, p in named]
     if word:
-        return [Box(bit, text[0].upper() + text[1:], word, bit, False, kind)
+        return [Box(bit, tr(text)[:1].upper() + tr(text)[1:], word, bit, False, kind)
                 for kind, bit, text in FUNCTIONS]
     return []
 

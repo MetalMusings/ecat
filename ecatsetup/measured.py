@@ -19,6 +19,7 @@ import os
 import yaml
 
 from . import quirks
+from .i18n import tr, N_
 
 SHIPPED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "measured", "sync0.yaml")
 
@@ -97,15 +98,17 @@ def verdict(res, period_ns):
     if bad:
         r = max(bad, key=lambda r: r["period-us"])
         code = " (AL %s)" % r["al-status"] if r.get("al-status") else ""
-        return "bad", "refused at %g us%s: the servo period %g us is not above it" % (r["period-us"], code, p)
+        return "bad", tr("refused at %g us%s: the servo period %g us is not above it") % (r["period-us"], code, p)
     if lo_ok is not None and p >= lo_ok:
-        return "ok", ("tried ok at this period" if p == lo_ok else
-                      "tried ok at %g us, the shortest that worked; this period is longer" % lo_ok)
+        return "ok", (tr("tried ok at this period") if p == lo_ok else
+                      tr("tried ok at %g us, the shortest that worked; this period is longer") % lo_ok)
     if lo_ok is not None:
         below = [r["period-us"] for r in refused if r["period-us"] < lo_ok]
-        gap = "between %g and %g us" % (max(below), lo_ok) if below else "below %g us" % lo_ok
-        return "unknown", "not tried %s (%g us is the shortest that worked)" % (gap, lo_ok)
-    return "unknown", "no period tried ok yet"
+        if below:
+            return "unknown", tr("not tried between %g and %g us (%g us is the shortest that worked)") % (
+                max(below), lo_ok, lo_ok)
+        return "unknown", tr("not tried below %g us (%g us is the shortest that worked)") % (lo_ok, lo_ok)
+    return "unknown", tr("no period tried ok yet")
 
 
 def revision(slave):
@@ -136,11 +139,15 @@ def describe(res):
     """The results as one line: "250 us ok, 100 us refused (AL 0x0036); 2026-11-16"."""
     if not res:
         return ""
-    parts = ["%g us %s%s" % (r["period-us"], r.get("result", "?"),
+    parts = ["%g us %s%s" % (r["period-us"], tr(RESULTS.get(r.get("result"), r.get("result", "?"))),
                              " (AL %s)" % r["al-status"] if r.get("al-status") else "")
              for r in sorted(res, key=lambda r: -r["period-us"])]
     dates = sorted({str(r["date"]) for r in res if r.get("date")})
-    return ", ".join(parts) + ("; measured %s" % ", ".join(dates) if dates else "")
+    return ", ".join(parts) + (tr("; measured %s") % ", ".join(dates) if dates else "")
+
+
+# a result as the files have it, and as it is shown
+RESULTS = {"ok": N_("ok"), "refused": N_("refused")}
 
 
 def problems(slave, period_ns):
@@ -151,10 +158,10 @@ def problems(slave, period_ns):
     v = verdict(res, period_ns)
     out = []
     if v is not None and v[0] != "ok":
-        out.append(("warning" if v[0] == "bad" else "note", "this device was measured: " + v[1]))
+        out.append(("warning" if v[0] == "bad" else "note", tr("this device was measured: %s") % v[1]))
     other = other_revisions(slave, res)
     if other:
-        out.append(("note", "measured on revision %s; this slave is 0x%08X, so the result may differ"
+        out.append(("note", tr("measured on revision %s; this slave is 0x%08X, so the result may differ")
                     % (", ".join("0x%08X" % r for r in other), revision(slave))))
     return out
 
@@ -166,9 +173,9 @@ def line(slave, period_ns):
         return ""
     v = verdict(res, period_ns)
     other = other_revisions(slave, res)
-    return "Measured on the bus: %s%s%s" % (
+    return tr("Measured on the bus: %s%s%s") % (
         describe(res), "" if v is None else " (%s)" % v[1],
-        "; some on revision %s, this one is 0x%08X: check it again" % (
+        tr("; some on revision %s, this one is 0x%08X: check it again") % (
             ", ".join("0x%08X" % r for r in other), revision(slave)) if other else "")
 
 
@@ -177,7 +184,7 @@ def record(slave, period_ns, result, al_status=None, note="", today=None):
     period replaces its result); returns the path."""
     key = quirks.identity(slave)
     if not key:
-        raise ValueError("the slave has no vendor and product")
+        raise ValueError(tr("the slave has no vendor and product"))
     if result not in ("ok", "refused"):
         raise ValueError("result is ok or refused")
     path = user_file()

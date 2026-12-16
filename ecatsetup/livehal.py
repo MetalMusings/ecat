@@ -13,6 +13,7 @@ import re
 from dataclasses import dataclass, field
 
 from . import integrate
+from .i18n import tr
 
 # [SECTION]KEY in a HAL line, as halcmd substitutes it from the INI file
 INI_REF = re.compile(r"\[([^\]\s]+)\]([A-Za-z0-9_]+)")
@@ -141,7 +142,7 @@ def changes(plan, cfg=None):
         if pin and new is not None:
             live.now.append(Change("[%s]%s = %s" % (section, key, new), ["setp %s %s" % (pin, new)]))
         elif not _used_in_hal(plan, section, key):
-            live.restart.append("[%s]%s = %s" % (section, key, new if new is not None else "(removed)"))
+            live.restart.append("[%s]%s = %s" % (section, key, new if new is not None else tr("(removed)")))
     for c in plan.changes:
         if not c.path.endswith(".hal"):
             if not c.path.endswith((".ini", ".yaml")):
@@ -168,23 +169,23 @@ def changes(plan, cfg=None):
                 sig, pins = net_pins(w)
                 gone = [p for p in pins if p not in kept.get(sig, set())]
                 if gone:
-                    live.now.append(Change("%s: %s no longer on %s" % (c.name, ", ".join(gone), sig),
+                    live.now.append(Change(tr("%s: %s no longer on %s") % (c.name, ", ".join(gone), sig),
                                            ["unlinkp %s" % p for p in gone], _moves(gone, drives)))
             elif w[0] == "setp":
-                live.restart.append("%s: %s (removed: the value stays until LinuxCNC restarts)"
+                live.restart.append(tr("%s: %s (removed: the value stays until LinuxCNC restarts)")
                                     % (c.name, " ".join(w)))
             else:           # loadrt, addf, ...: what LinuxCNC set up at its start
-                live.restart.append("%s: %s (removed)" % (c.name, " ".join(w)))
+                live.restart.append(tr("%s: %s (removed)") % (c.name, " ".join(w)))
         for w in added:
             words = substitute(w, ini_new)
             if words is None:
-                live.restart.append("%s: %s (an INI value it needs is missing)" % (c.name, " ".join(w)))
+                live.restart.append(tr("%s: %s (an INI value it needs is missing)") % (c.name, " ".join(w)))
                 continue
             if words[0] == "net":
                 sig, pins = net_pins(words)
                 new_pins = [p for p in pins if p not in before.get(sig, set())]
                 if new_pins:
-                    live.now.append(Change("%s: %s on %s" % (c.name, ", ".join(new_pins), sig),
+                    live.now.append(Change(tr("%s: %s on %s") % (c.name, ", ".join(new_pins), sig),
                                            ["net %s %s" % (sig, p) for p in new_pins],
                                            _moves(new_pins, drives)))
             elif words[0] == "setp" and len(words) == 3:
@@ -234,7 +235,7 @@ def run(live, halcmd_file, machine_is_on):
                    else 1)
     for c in order:
         if c.machine_off and machine_is_on:
-            failed.append((c, "the machine is on"))
+            failed.append((c, tr("the machine is on")))
             continue
         ok, message = halcmd_file("\n".join(c.commands) + "\n")
         (done.append(c) if ok else failed.append((c, message)))
@@ -263,16 +264,16 @@ def drift(folder, ini, pins, params):
                 for p in names:
                     have = pins.get(p)
                     if have is None:
-                        out.append("%s: %s is not in the running HAL (at the next start)" % (name, p))
+                        out.append(tr("%s: %s is not in the running HAL (at the next start)") % (name, p))
                     elif have.signal != sig:
-                        out.append("%s: %s is on %s, the file has %s" % (
-                            name, p, have.signal or "no signal", sig))
+                        out.append(tr("%s: %s is on %s, the file has %s") % (
+                            name, p, have.signal or tr("no signal"), sig))
             elif words[0] == "setp" and len(words) == 3:
                 have = params.get(words[1]) or pins.get(words[1])
                 if have is None:
-                    out.append("%s: %s is not in the running HAL" % (name, words[1]))
+                    out.append(tr("%s: %s is not in the running HAL") % (name, words[1]))
                 elif not _same_value(have.value, words[2]):
-                    out.append("%s: %s is %s, the file has %s" % (name, words[1], have.value,
+                    out.append(tr("%s: %s is %s, the file has %s") % (name, words[1], have.value,
                                                                  words[2]))
     return out
 

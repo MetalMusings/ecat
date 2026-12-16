@@ -32,6 +32,7 @@ import re
 import yaml
 
 from . import events, rtrules
+from .i18n import N_, tr
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "explain")
 USER = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"),
@@ -39,6 +40,9 @@ USER = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.
 
 STATES = ("likely", "possible", "ruled out", "not checked")
 MARKS = {"likely": "[x]", "possible": "[?]", "ruled out": "[ok]", "not checked": "[ ]"}
+# the states as the window shows them
+STATE_TEXT = {"likely": N_("likely"), "possible": N_("possible"), "ruled out": N_("ruled out"),
+              "not checked": N_("not checked")}
 
 
 class ExplainError(Exception):
@@ -52,11 +56,11 @@ class Cause:
     def __init__(self, d, where):
         unknown = set(d) - set(self.FIELDS)
         if unknown:
-            raise ExplainError("%s: cause %s: unknown keys %s" % (where, d.get("id"),
+            raise ExplainError(tr("%s: cause %s: unknown keys %s") % (where, d.get("id"),
                                                                    ", ".join(sorted(unknown))))
         for k in ("id", "title"):
             if not d.get(k):
-                raise ExplainError("%s: a cause without %s" % (where, k))
+                raise ExplainError(tr("%s: a cause without %s") % (where, k))
         self.d = d
         self.id = d["id"]
         self.exprs = {k: rtrules.compile_expr(d[k]) for k in ("likely", "possible", "ruled-out")
@@ -78,18 +82,18 @@ class Symptom:
     def __init__(self, d, path):
         unknown = set(d) - set(self.FIELDS)
         if unknown:
-            raise ExplainError("%s: symptom %s: unknown keys %s" % (path, d.get("id"),
+            raise ExplainError(tr("%s: symptom %s: unknown keys %s") % (path, d.get("id"),
                                                                      ", ".join(sorted(unknown))))
         for k in ("id", "title", "when", "meaning", "causes"):
             if not d.get(k):
-                raise ExplainError("%s: symptom %s has no %s" % (path, d.get("id"), k))
+                raise ExplainError(tr("%s: symptom %s has no %s") % (path, d.get("id"), k))
         self.d, self.path, self.id = d, path, d["id"]
         self.when = rtrules.compile_expr(d["when"])
         where = "%s: %s" % (path, self.id)
         self.causes = [Cause(c, where) for c in d["causes"]]
         ids = [c.id for c in self.causes]
         if len(set(ids)) != len(ids):
-            raise ExplainError("%s: two causes with one id" % where)
+            raise ExplainError(tr("%s: two causes with one id") % where)
 
     def __getitem__(self, k):
         return self.d.get(k)
@@ -303,19 +307,19 @@ def text_lines(found):
     for f in found:
         out.append(f.title)
         if f.evidence:
-            out.append("  Seen: " + f.evidence)
+            out.append("  " + tr("Seen: %s") % f.evidence)
         out.append("  " + f.meaning)
-        out.append("  Causes, the likely ones first ([x] likely, [?] possible, [ ] not checked, "
-                   "[ok] ruled out):")
+        out.append("  " + tr("Causes, the likely ones first ([x] likely, [?] possible, [ ] not checked, "
+                         "[ok] ruled out):"))
         for c in f.causes:
             line = "  %-4s %s" % (MARKS[c["state"]], c["title"])
             if c["evidence"]:
                 line += ": " + c["evidence"]
             out.append(line)
             if c["state"] in ("likely", "possible") and c["fix"]:
-                out.append("         What to do: " + c["fix"])
+                out.append("         " + tr("What to do: %s") % c["fix"])
             elif c["state"] == "not checked" and c["check"]:
-                out.append("         How to check: " + c["check"])
+                out.append("         " + tr("How to check: %s") % c["check"])
         out.append("")
     return out
 
@@ -328,18 +332,18 @@ def html(found, colours=None):
     out = []
     for f in found:
         out.append("<p><b>%s</b>%s<br>%s</p>" % (
-            h.escape(f.title), "<br><i>Seen: %s</i>" % h.escape(f.evidence) if f.evidence else "",
+            h.escape(f.title), "<br><i>%s</i>" % h.escape(tr("Seen: %s") % f.evidence) if f.evidence else "",
             h.escape(f.meaning)))
         out.append("<table cellspacing='0' cellpadding='3'>")
         for c in f.causes:
             more = c["fix"] if c["state"] in ("likely", "possible") else \
                 c["check"] if c["state"] == "not checked" else ""
-            label = {"likely": "What to do: ", "possible": "What to do: ",
-                     "not checked": "How to check: "}.get(c["state"], "")
+            label = {"likely": tr("What to do: %s"), "possible": tr("What to do: %s"),
+                     "not checked": tr("How to check: %s")}.get(c["state"], "%s")
             out.append("<tr><td valign='top' style='color:%s'><b>%s</b></td><td>%s%s%s</td></tr>" % (
-                colours[c["state"]], h.escape(c["state"]), h.escape(c["title"]),
+                colours[c["state"]], h.escape(tr(STATE_TEXT.get(c["state"], c["state"]))), h.escape(c["title"]),
                 ": " + h.escape(c["evidence"]) if c["evidence"] else "",
-                "<br><span style='color:%s'>%s%s</span>" % (colours["not checked"], label, h.escape(more))
+                "<br><span style='color:%s'>%s</span>" % (colours["not checked"], h.escape(label % more))
                 if more else ""))
         out.append("</table>")
     return "".join(out)

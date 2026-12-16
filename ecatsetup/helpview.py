@@ -14,6 +14,7 @@ from PyQt5.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QPushButton, QShort
                              QTextBrowser, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import helpdocs
+from .i18n import tr
 
 
 class HelpView(QWidget):
@@ -30,12 +31,12 @@ class HelpView(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(12, 8, 12, 8)
         bar = QHBoxLayout()
-        self.back_button = QPushButton("Back")
-        self.back_button.setToolTip("Back to the page before (F1 or Esc)")
+        self.back_button = QPushButton(tr("Back"))
+        self.back_button.setToolTip(tr("Back to the page before (F1 or Esc)"))
         self.back_button.clicked.connect(self.back.emit)
         self.back_button.hide()
         bar.addWidget(self.back_button)
-        self.contents_button = QPushButton("Contents")
+        self.contents_button = QPushButton(tr("Contents"))
         self.contents_button.setCheckable(True)
         self.contents_button.setChecked(True)
         self.contents_button.toggled.connect(lambda on: self.tree.setVisible(on))
@@ -49,7 +50,7 @@ class HelpView(QWidget):
         bar.addWidget(self.where)
         bar.addStretch(1)
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Search the help")
+        self.search.setPlaceholderText(tr("Search the help"))
         self.search.setClearButtonEnabled(True)
         self.search.setMinimumWidth(260)
         self.search.textChanged.connect(self.search_changed)
@@ -75,9 +76,9 @@ class HelpView(QWidget):
         QShortcut(QKeySequence("Alt+Left"), self, self.go_back_in_help)
         self.fill_contents()
         if not self.docs.sections:
-            self.text.setMarkdown("The documentation was not found. It is in the `docs` folder of "
+            self.text.setMarkdown(tr("The documentation was not found. It is in the `docs` folder of "
                                   "the program ([on GitHub](https://github.com/MetalMusings/ecat/tree/main/docs)); "
-                                  "set `ECATSETUP_DOCS` to a folder that has `ecatsetup.md`.")
+                                  "set `ECATSETUP_DOCS` to a folder that has `ecatsetup.md`."))
         else:
             self.show_section(self.docs.find("ecatsetup.md") or 0, remember=False)
 
@@ -96,7 +97,7 @@ class HelpView(QWidget):
                 self.tree.addTopLevelItem(it)
                 self.items[i] = it
             if not only:
-                it = QTreeWidgetItem(["Nothing found"])
+                it = QTreeWidgetItem([tr("Nothing found")])
                 it.setDisabled(True)
                 self.tree.addTopLevelItem(it)
             return
@@ -259,5 +260,5 @@ class HelpView(QWidget):
         if i is None or i == self.current:
             self.where.hide()
             return
-        self.where.setText("Here: %s  →  %s" % (where, self.docs.sections[i].title))
+        self.where.setText(tr("Here: %s  →  %s") % (where, self.docs.sections[i].title))
         self.where.show()

@@ -30,6 +30,7 @@ import re
 from dataclasses import dataclass
 
 from . import integrate
+from .i18n import tr
 
 ARROWS = ("=>", "<=", "<=>")
 PASS_THROUGH = {"dbounce", "debounce"}     # in -> out, the same value
@@ -288,7 +289,7 @@ def _sources(g, own, pin, seen=None):
                          {p for s in g.unknown for p in g.unknown[s] if p.startswith(inst + ".")})
             got = [k for i in ins for k in _sources(g, own, i, seen)]
             # an input of the logic that nothing connects
-            out += got or [("open", "the inputs of %s" % inst)]
+            out += got or [("open", tr("the inputs of %s") % inst)]
         else:
             out.append(("other", x))
     return out
@@ -304,7 +305,7 @@ def _trace_in(g, own, pin, htype):
         if not w:
             w = [x for x in g.unknown.get(sig, []) if x != cur]
         if not w:
-            return Row(pin, htype, "in", "open", now="signal %s, nothing writes it" % sig,
+            return Row(pin, htype, "in", "open", now=tr("signal %s, nothing writes it") % sig,
                        target=cur)
         if any(x in own for x in w):
             return Row(pin, htype, "in", "connected", now=w[0], target=cur,
@@ -317,10 +318,11 @@ def _trace_in(g, own, pin, htype):
         kinds = {k for k, _ in src}
         if kinds <= {"sim", "open"} and kinds:
             f, line, tcl = g.where.get((sig, w[0])) or g.where.get((sig, cur)) or ("", 0, False)
-            via = "" if cur == pin else " (through %s)" % cur.rsplit(".", 1)[0]
-            now = ", ".join(w) + via
+            now = ", ".join(w)
+            if cur != pin:
+                now = tr("%s (through %s)") % (now, cur.rsplit(".", 1)[0])
             if "sim" not in kinds:
-                now += ": nothing connected at %s" % ", ".join(p for _, p in src)
+                now = tr("%s: nothing connected at %s") % (now, ", ".join(p for _, p in src))
             return Row(pin, htype, "in", "simulated" if "sim" in kinds else "open", now=now,
                        target=cur, where="%s:%d" % (f, line) if f else "", tcl=tcl)
         return None             # your own logic
@@ -353,7 +355,7 @@ def _trace_io(g, own, pin, htype):
         return Row(pin, htype, "io", "connected", now=", ".join(others), target=pin,
                    slave=next(x for x in others if x in own))
     if not others:
-        return Row(pin, htype, "io", "open", now="signal %s, nothing else on it" % sig, target=pin)
+        return Row(pin, htype, "io", "open", now=tr("signal %s, nothing else on it") % sig, target=pin)
     if all(is_sim(g, x) for x in others):
         f, line, tcl = g.where.get((sig, others[0])) or ("", 0, False)
         return Row(pin, htype, "io", "simulated", now=", ".join(others), target=pin,

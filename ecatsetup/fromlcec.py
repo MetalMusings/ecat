@@ -29,6 +29,7 @@ import re
 from dataclasses import dataclass, field
 
 from . import config, integrate, lcecxml
+from .i18n import tr
 
 COMPONENT = "cia402"
 # the glue component's pins that only pass the drive's objects to and from lcec
@@ -148,18 +149,18 @@ def find(ini_path):
         elif t[0] == "setp" and len(t) == 3:
             f.setp[t[1]] = integrate.resolve(t[2], e)
     if f.xml_path is None:
-        f.notes.append("no lcec XML file is loaded (loadusr lcec_conf): the old pins get no "
-                       "suggestions from it, and lcec's settings are not offered")
+        f.notes.append(tr("no lcec XML file is loaded (loadusr lcec_conf): the old pins get no "
+                       "suggestions from it, and lcec's settings are not offered"))
     elif not os.path.exists(f.xml_path):
-        f.notes.append("%s (loaded by lcec_conf) does not exist: the old pins get no suggestions "
-                       "from it, and lcec's settings are not offered" % os.path.basename(f.xml_path))
+        f.notes.append(tr("%s (loaded by lcec_conf) does not exist: the old pins get no suggestions "
+                       "from it, and lcec's settings are not offered") % os.path.basename(f.xml_path))
     else:
         try:
             f.xml = lcecxml.load(f.xml_path)
         except ValueError as err:
             f.problems.append(str(err))
         except Exception as err:      # a broken XML file: no suggestions
-            f.notes.append("%s cannot be read (%s): the old pins get no suggestions from it"
+            f.notes.append(tr("%s cannot be read (%s): the old pins get no suggestions from it")
                            % (os.path.basename(f.xml_path), err))
     _find_glue(f)
     glue = {g.instance for g in f.glue}
@@ -191,8 +192,8 @@ def _find_glue(f):
         if not slaves:
             continue
         if len(slaves) > 1:
-            f.notes.append("%s is connected to more than one lcec slave (%s): it is not replaced; "
-                           "choose the new pins of its lines by hand"
+            f.notes.append(tr("%s is connected to more than one lcec slave (%s): it is not replaced; "
+                           "choose the new pins of its lines by hand")
                            % (inst, ", ".join(sorted(slaves))))
             continue
         g = Glue(inst, slaves.pop())
@@ -249,15 +250,18 @@ def glue_notes(f, cfg):
     rep = replaced(f, cfg)
     for g in f.glue:
         if g.instance in rep:
-            out.append("The cia402 component's %s is replaced by the cia402 profile of %s%s"
-                       % (g.instance, rep[g.instance],
-                          "" if g.joint is None else " (joint %d)" % g.joint))
+            if g.joint is None:
+                out.append(tr("The cia402 component's %s is replaced by the cia402 profile of %s")
+                           % (g.instance, rep[g.instance]))
+            else:
+                out.append(tr("The cia402 component's %s is replaced by the cia402 profile of %s (joint %d)")
+                           % (g.instance, rep[g.instance], g.joint))
         else:
             s = new_slave(f, cfg, g.slave)
-            out.append("The cia402 component's %s stays: %s" % (
-                g.instance, "no slave of the configuration takes %s's place" % g.slave
-                if s is None else "%s has no cia402 profile (choose it on the Bus page to "
-                "replace the component)" % s.get("name")))
+            out.append(tr("The cia402 component's %s stays: %s") % (
+                g.instance, tr("no slave of the configuration takes %s's place") % g.slave
+                if s is None else tr("%s has no cia402 profile (choose it on the Bus page to "
+                "replace the component)") % s.get("name")))
     return out
 
 
@@ -317,14 +321,14 @@ def suggest(f, cfg, pin, pins=None):
             name = pin[len(inst) + 1:]
             new = RENAME.get(name, name)
             if new is None:
-                return None, "ecat has no %s: the mode is cia402.mode in the configuration" % name
+                return None, tr("ecat has no %s: the mode is cia402.mode in the configuration") % name
             target = "%s.%s" % (axis, new)
             if target in pins:
-                return target, "the cia402 profile's pin"
+                return target, tr("the cia402 profile's pin")
             if new == "index-enable":
-                return None, "%s has no index-enable: give the drive the hm mode (homing by the " \
-                    "drive) on the Bus page" % axis
-            return None, "%s has no pin %s" % (axis, new)
+                return None, tr("%s has no index-enable: give the drive the hm mode (homing by the " \
+                    "drive) on the Bus page") % axis
+            return None, tr("%s has no pin %s") % (axis, new)
     k = split(pin)
     if k is None:
         return None, ""
@@ -332,15 +336,15 @@ def suggest(f, cfg, pin, pins=None):
     if slave is None:
         if rest in MASTER_PINS:
             return ("ecat.0.%s" % rest if master is not None else "ecat.%s" % rest), \
-                "the master's pin"
-        return None, "ecat's master has no %s" % rest
+                tr("the master's pin")
+        return None, tr("ecat's master has no %s") % rest
     s = new_slave(f, cfg, "lcec.%s.%s" % (master, slave))
     if s is None:
         x = xml_slave(f, "lcec.%s.%s" % (master, slave))
-        return None, ("no slave at position %d in the configuration" % x.idx if x is not None
-                      else "no slave of the configuration is %s" % slave)
+        return None, (tr("no slave at position %d in the configuration") % x.idx if x is not None
+                      else tr("no slave of the configuration is %s") % slave)
     if rest in SLAVE_PINS:
-        return "%s.%s" % (s["name"], rest), "the slave's state pin"
+        return "%s.%s" % (s["name"], rest), tr("the slave's state pin")
     x = xml_slave(f, "lcec.%s.%s" % (master, slave))
     if x is not None:
         obj, bit = _xml_object(x, rest)
@@ -348,16 +352,16 @@ def suggest(f, cfg, pin, pins=None):
             new = _entry_pin(s, obj, bit)
             where = "0x%04X:%02X%s" % (obj[0], obj[1], "" if bit is None else " bit %d" % bit)
             if new and new in pins:
-                return new, "the same object (%s) in the XML file" % where
+                return new, tr("the same object (%s) in the XML file") % where
             if bit is not None and "pin" in (_config_entry(s, obj) or {}):
-                return None, "%s has one pin for all of %s; Take lcec's bit pins gives it a " \
-                    "pin per bit, as in the XML file" % (s["name"], where.split()[0])
-            return None, "%s (%s in the XML file) has no pin in the configuration: give its " \
-                "entry a pin on the Bus page" % (s["name"], where)
+                return None, tr("%s has one pin for all of %s; Take lcec's bit pins gives it a " \
+                    "pin per bit, as in the XML file") % (s["name"], where.split()[0])
+            return None, tr("%s (%s in the XML file) has no pin in the configuration: give its " \
+                "entry a pin on the Bus page") % (s["name"], where)
     same = "%s.%s" % (s["name"], rest)
     if same in pins:
-        return same, "the same name"
-    return None, "nothing found in %s" % s["name"]
+        return same, tr("the same name")
+    return None, tr("nothing found in %s") % s["name"]
 
 
 def choices(cfg):
@@ -693,19 +697,19 @@ def setting_hints(f, cfg, dictionaries=None):
             got = quirks.lcec_replacement(x.type, index, sub)
             if got and got[0] == quirks.ZERO_AT_START:
                 if s.get("profile") == "cia402" and not (s.get("cia402") or {}).get("zero-at-start"):
-                    out.append(SettingHint(x.idx, s["name"], what="lcec's sdoConfig 0x%04X:%02X: "
-                                           "%s" % (index, sub, got[1]), zero_at_start=True))
+                    out.append(SettingHint(x.idx, s["name"], what=tr("lcec's sdoConfig 0x%04X:%02X: "
+                                           "%s") % (index, sub, got[1]), zero_at_start=True))
                 continue
             if got:
                 continue
-            rows_.append((importxml._setting(index, sub, data, coe), "lcec's sdoConfig"))
+            rows_.append((importxml._setting(index, sub, data, coe), tr("lcec's sdoConfig")))
         if x.modparams:
             params, _ = lcecmap.modparams(x.type, x.modparams)
             for index, sub, dtype, value, name in params:
                 st = {"object": config.obj(index, sub), "type": dtype, "value": value}
                 if coe is not None and (index, sub) in coe.entries:
                     st["name"] = coe.name(index, sub)
-                rows_.append((st, "lcec's modParam %s" % name if name else "lcec's driver"))
+                rows_.append((st, tr("lcec's modParam %s") % name if name else tr("lcec's driver")))
         for st, what in rows_:
             obj = config.parse_obj(st["object"])
             cur = have.get(obj)
@@ -749,20 +753,20 @@ def check(cfg):
         return []
     es = lc["old-pins"]
     if not isinstance(es, list):
-        return ["linuxcnc.old-pins: must be a list"]
+        return [tr("linuxcnc.old-pins: must be a list")]
     errors, seen = [], set()
     pins = halpins.pins(cfg)
     for e in es:
         if not isinstance(e, dict) or not isinstance(e.get("old"), str) or \
                 set(e) - {"old", "new"}:
-            errors.append("linuxcnc.old-pins: each entry must be a mapping with old and, "
-                          "unless the pin is taken out, new")
+            errors.append(tr("linuxcnc.old-pins: each entry must be a mapping with old and, "
+                          "unless the pin is taken out, new"))
             continue
         where = "linuxcnc.old-pins: %s" % e["old"]
         if e["old"] in seen:
-            errors.append("%s: listed twice" % where)
+            errors.append(tr("%s: listed twice") % where)
         seen.add(e["old"])
         new = e.get("new")
         if new is not None and (not isinstance(new, str) or new not in pins):
-            errors.append("%s: %r is not a pin or parameter of the configuration" % (where, new))
+            errors.append(tr("%s: %r is not a pin or parameter of the configuration") % (where, new))
     return errors

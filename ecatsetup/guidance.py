@@ -9,6 +9,7 @@ A dictionary is a coe.Dictionary: the slave's own, an ESI file's, or both
 import re
 
 from . import config, propose
+from .i18n import tr
 
 # the type names a configuration uses, from the tool's
 CONFIG_TYPES = dict(propose.COE_TYPES)
@@ -34,12 +35,12 @@ def command_reason(slave, index, entry=None):
     dictionary: "warning"; None if it looks like a setting. (What the device's notes
     say of the object shows as its tooltip.)"""
     if index in _STORE_OBJECTS:
-        return "warning", "store/restore parameters run when written: a command, not a setting"
+        return "warning", tr("store/restore parameters run when written: a command, not a setting")
     if entry is not None:
         if "w" in entry.access and "r" not in entry.access:
-            return "warning", "the object can only be written: it may be a command, not a setting"
+            return "warning", tr("the object can only be written: it may be a command, not a setting")
         if _COMMANDISH.search(entry.name or ""):
-            return "warning", "%r sounds like a command, not a setting" % entry.name
+            return "warning", tr("%r sounds like a command, not a setting") % entry.name
     return None
 
 
@@ -62,24 +63,24 @@ def check_setting(slave, st, dictionary):
     if dictionary is None or not dictionary.entries:
         return out
     if entry is None:
-        out.append(("warning", "not in the object dictionary (%s); a dictionary may be "
-                    "incomplete" % dictionary.source))
+        out.append(("warning", tr("not in the object dictionary (%s); a dictionary may be "
+                    "incomplete") % dictionary.source))
         return out
     strict = "slave" in dictionary.source
     if not entry.writable_preop:
         out.append(("error" if strict else "warning",
-                    "not writable in PREOP, where settings are written (access %s)" % entry.access))
+                    tr("not writable in PREOP, where settings are written (access %s)") % entry.access))
     want = config_type(entry)
     if want and st.get("type") and want != st["type"] and "value" in st:
-        out.append(("warning", "the dictionary says %s, not %s" % (want, st["type"])))
+        out.append(("warning", tr("the dictionary says %s, not %s") % (want, st["type"])))
     value = st.get("value")
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         lo, hi = RANGES.get(st.get("type"), (None, None))
         if lo is not None and not lo <= value <= hi:
-            out.append(("error", "%s does not fit %s (%d to %d)" % (value, st["type"], lo, hi)))
+            out.append(("error", tr("%s does not fit %s (%d to %d)") % (value, st["type"], lo, hi)))
         elif entry.minimum is not None and value < entry.minimum or \
                 entry.maximum is not None and value > entry.maximum:
-            out.append(("warning", "outside the range the ESI gives (%s to %s)" % (
+            out.append(("warning", tr("outside the range the ESI gives (%s to %s)") % (
                 entry.minimum if entry.minimum is not None else "-", entry.maximum
                 if entry.maximum is not None else "-")))
     return out
@@ -99,10 +100,10 @@ def describe_range(entry):
     """"0 to 8000, default 5000" from a dictionary entry, or empty."""
     parts = []
     if entry.minimum is not None or entry.maximum is not None:
-        parts.append("%s to %s" % ("" if entry.minimum is None else entry.minimum,
+        parts.append(tr("%s to %s") % ("" if entry.minimum is None else entry.minimum,
                                    "" if entry.maximum is None else entry.maximum))
     if entry.default is not None:
-        parts.append("default %s" % entry.default)
+        parts.append(tr("default %s") % entry.default)
     return ", ".join(parts)
 
 
@@ -110,7 +111,7 @@ def describe(entry):
     """A dictionary entry as a line: type, size, access, range, default."""
     if entry is None:
         return ""
-    return ", ".join(["%s, %d bit, access %s" % (entry.data_type, entry.bitlen, entry.access)]
+    return ", ".join([tr("%s, %d bit, access %s") % (entry.data_type, entry.bitlen, entry.access)]
                      + ([describe_range(entry)] if describe_range(entry) else []))
 
 

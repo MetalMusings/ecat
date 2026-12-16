@@ -8,10 +8,13 @@ manual and the notes on the device. See docs/ecatsetup.md.
 """
 
 from . import config, tool
+from .i18n import N_, ntr, tr
 
 # What a method needs from the machine
+# (shown with tr(): the window's homing card)
 LIMIT_NEG, LIMIT_POS, HOME_SWITCH, INDEX, STOP = \
-    "negative limit switch", "positive limit switch", "home switch", "index pulse", "mechanical stop"
+    N_("negative limit switch"), N_("positive limit switch"), N_("home switch"), N_("index pulse"), \
+    N_("mechanical stop")
 
 
 class Method:
@@ -32,36 +35,36 @@ def _build():
     def add(n, text, needs=(), moves=True, index=False):
         m[n] = Method(n, text, needs, moves, index)
 
-    add(1, "Negative limit switch, then the index pulse", (LIMIT_NEG, INDEX), index=True)
-    add(2, "Positive limit switch, then the index pulse", (LIMIT_POS, INDEX), index=True)
+    add(1, N_("Negative limit switch, then the index pulse"), (LIMIT_NEG, INDEX), index=True)
+    add(2, N_("Positive limit switch, then the index pulse"), (LIMIT_POS, INDEX), index=True)
     for n in (3, 4):
-        add(n, "Home switch (positive side), then the index pulse", (HOME_SWITCH, INDEX), index=True)
+        add(n, N_("Home switch (positive side), then the index pulse"), (HOME_SWITCH, INDEX), index=True)
     for n in (5, 6):
-        add(n, "Home switch (negative side), then the index pulse", (HOME_SWITCH, INDEX), index=True)
+        add(n, N_("Home switch (negative side), then the index pulse"), (HOME_SWITCH, INDEX), index=True)
     for n in range(7, 11):
-        add(n, "Home switch, starting positive, reversing at the positive limit switch, "
-               "then the index pulse", (HOME_SWITCH, LIMIT_POS, INDEX), index=True)
+        add(n, N_("Home switch, starting positive, reversing at the positive limit switch, "
+               "then the index pulse"), (HOME_SWITCH, LIMIT_POS, INDEX), index=True)
     for n in range(11, 15):
-        add(n, "Home switch, starting negative, reversing at the negative limit switch, "
-               "then the index pulse", (HOME_SWITCH, LIMIT_NEG, INDEX), index=True)
-    add(17, "Negative limit switch", (LIMIT_NEG,))
-    add(18, "Positive limit switch", (LIMIT_POS,))
+        add(n, N_("Home switch, starting negative, reversing at the negative limit switch, "
+               "then the index pulse"), (HOME_SWITCH, LIMIT_NEG, INDEX), index=True)
+    add(17, N_("Negative limit switch"), (LIMIT_NEG,))
+    add(18, N_("Positive limit switch"), (LIMIT_POS,))
     for n in (19, 20):
-        add(n, "Home switch (positive side)", (HOME_SWITCH,))
+        add(n, N_("Home switch (positive side)"), (HOME_SWITCH,))
     for n in (21, 22):
-        add(n, "Home switch (negative side)", (HOME_SWITCH,))
+        add(n, N_("Home switch (negative side)"), (HOME_SWITCH,))
     for n in range(23, 27):
-        add(n, "Home switch, starting positive, reversing at the positive limit switch",
+        add(n, N_("Home switch, starting positive, reversing at the positive limit switch"),
             (HOME_SWITCH, LIMIT_POS))
     for n in range(27, 31):
-        add(n, "Home switch, starting negative, reversing at the negative limit switch",
+        add(n, N_("Home switch, starting negative, reversing at the negative limit switch"),
             (HOME_SWITCH, LIMIT_NEG))
-    add(33, "Index pulse, negative direction", (INDEX,), index=True)
-    add(34, "Index pulse, positive direction", (INDEX,), index=True)
-    add(35, "The current position is home; the axis does not move", moves=False)
-    add(36, "Manufacturer specific (the drive's manual says what it does)")
-    add(37, "Manufacturer specific, or in newer drives the current position "
-            "(the drive's manual says which)")
+    add(33, N_("Index pulse, negative direction"), (INDEX,), index=True)
+    add(34, N_("Index pulse, positive direction"), (INDEX,), index=True)
+    add(35, N_("The current position is home; the axis does not move"), moves=False)
+    add(36, N_("Manufacturer specific (the drive's manual says what it does)"))
+    add(37, N_("Manufacturer specific, or in newer drives the current position "
+            "(the drive's manual says which)"))
     return m
 
 
@@ -74,7 +77,7 @@ def method(number, slave=None):
     entry (the drive's manual, and the notes on the device, say what it does)."""
     base = CATALOG.get(number)
     if base is None:
-        base = Method(number, "Manufacturer specific (the drive's manual says what it does)")
+        base = Method(number, N_("Manufacturer specific (the drive's manual says what it does)"))
     return base
 
 
@@ -108,10 +111,11 @@ def choices(slave, axis=0, read=None):
 
 
 # Parameters of a method (drive units), and the objects they go to
-PARAMS = (("fast", 0x6099, 1, "uint32", "speed towards the switch"),
-          ("slow", 0x6099, 2, "uint32", "speed from the switch to the index or the edge"),
-          ("accel", 0x609A, 0, "int32", "acceleration"),
-          ("offset", 0x607C, 0, "int32", "home offset"))
+# (the text is the setting's name in the file, English; the window shows it with tr())
+PARAMS = (("fast", 0x6099, 1, "uint32", N_("speed towards the switch")),
+          ("slow", 0x6099, 2, "uint32", N_("speed from the switch to the index or the edge")),
+          ("accel", 0x609A, 0, "int32", N_("acceleration")),
+          ("offset", 0x607C, 0, "int32", N_("home offset")))
 
 
 def parameters(number, slave=None):
@@ -129,7 +133,7 @@ def plan(slave, number, params=None, axis=0):
     params = params or {}
     off = axis * config.AXIS_OFFSET
     out = [{"object": "0x%04X:%02X" % (0x6098 + off, 0), "type": "SINT", "value": number,
-            "name": "Homing method"}]
+            "name": N_("Homing method")}]  # the file's name (English); tr() where shown
     used = parameters(number, slave)
     for key, index, sub, dtype, text in PARAMS:
         if key in used and params.get(key) is not None:
@@ -329,19 +333,21 @@ def gantry_text(cfg, drive, ini_path):
     if not g:
         return ""
     seq, n, others = g
-    name = lambda j, d: "joint %s%s" % (j, " (%s)" % d if d else "")
+    name = lambda j, d: tr("joint %s (%s)") % (j, d) if d else tr("joint %s") % j
     alone = [name(j, d) for j, d, by in others if not by]
-    text = ("Joint %s is a side of a gantry: LinuxCNC homes it together with %s (HOME_SEQUENCE %d). "
-            "LinuxCNC keeps the sides together only when it homes them itself, with home switches. "
-            "When the drives home, each searches on its own and the sides may drift apart until "
-            "both are done, with no following-error check; only the final move is together. "
+    text = (tr("Joint %s is a side of a gantry: LinuxCNC homes it together with %s (HOME_SEQUENCE %d). "
+               "LinuxCNC keeps the sides together only when it homes them itself, with home switches. "
+               "When the drives home, each searches on its own and the sides may drift apart until "
+               "both are done, with no following-error check; only the final move is together. ")
             % (n, ", ".join(name(j, d) for j, d, _ in others), seq))
     if alone:
         both = ", ".join(alone)
-        text += ("%s home%s through LinuxCNC: the drive's side searches on its own while LinuxCNC "
-                 "moves the other. " % (both[:1].upper() + both[1:], "s" if len(alone) == 1 else ""))
-    text += ("Home a gantry through LinuxCNC with the switches (on the drives' inputs or an I/O "
-             "terminal), not by the drives.")
+        text += (ntr("%s homes through LinuxCNC: the drive's side searches on its own while LinuxCNC "
+                     "moves the other. ",
+                     "%s home through LinuxCNC: the drive's side searches on its own while LinuxCNC "
+                     "moves the other. ", len(alone)) % (both[:1].upper() + both[1:]))
+    text += tr("Home a gantry through LinuxCNC with the switches (on the drives' inputs or an I/O "
+               "terminal), not by the drives.")
     return text
 
 

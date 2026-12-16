@@ -9,6 +9,7 @@ are not both used. Nothing here needs Qt or the bus.
 """
 
 from . import config, pdoreq, propose
+from .i18n import tr
 
 
 class EditError(ValueError):
@@ -17,9 +18,9 @@ class EditError(ValueError):
 
 def _writable(slave):
     if slave.get("configure-pdos", True) is False:
-        raise EditError("the PDOs are not written to this slave: its own mapping is used (chosen in "
+        raise EditError(tr("the PDOs are not written to this slave: its own mapping is used (chosen in "
                         "the PDO boxes), so a change here does nothing on the slave. Choose a PDO in "
-                        "the PDO boxes to write the mapping again")
+                        "the PDO boxes to write the mapping again"))
 
 
 def _pdos(slave, direction):
@@ -62,7 +63,7 @@ def _describe(index, sub, dictionary, esi_dev, axes):
         base = spec.get(index - a * 0x800)
         if base is not None and sub == 0:
             return base["name"], base["bits"], base["type"]
-    raise EditError("%s is not in the device's dictionary or ESI file: its size is not known"
+    raise EditError(tr("%s is not in the device's dictionary or ESI file: its size is not known")
                     % pdoreq.object_name(index))
 
 
@@ -127,11 +128,11 @@ def add_object(slave, esi_dev, dictionary, index, sub=0, direction=None, pdo=Non
     way = direction_of(index, esi_dev, axes)
     if way in ("rx", "tx"):
         if direction not in (None, way):
-            raise EditError("%s can only be mapped as %s data"
-                            % (pdoreq.object_name(index), "RX (output)" if way == "rx" else "TX (input)"))
+            raise EditError((tr("%s can only be mapped as RX (output) data") if way == "rx" else
+                             tr("%s can only be mapped as TX (input) data")) % pdoreq.object_name(index))
         direction = way
     elif direction is None:
-        raise EditError("say whether %s goes into an output or an input PDO" % pdoreq.object_name(index))
+        raise EditError(tr("say whether %s goes into an output or an input PDO") % pdoreq.object_name(index))
     name, bits, dtype = _describe(index, sub, dictionary, esi_dev, axes)
     target = None
     for p in _pdos(slave, direction):
@@ -140,7 +141,7 @@ def add_object(slave, esi_dev, dictionary, index, sub=0, direction=None, pdo=Non
         ep = _esi_pdo(esi_dev, _index(p))
         if ep is not None and ep.fixed:
             if pdo is not None:
-                raise EditError("PDO 0x%04X is fixed in the ESI file: its entries cannot be changed"
+                raise EditError(tr("PDO 0x%04X is fixed in the ESI file: its entries cannot be changed")
                                 % _index(p))
             continue
         target = p
@@ -152,20 +153,21 @@ def add_object(slave, esi_dev, dictionary, index, sub=0, direction=None, pdo=Non
         if open_pdo is not None:
             target = add_pdo(slave, esi_dev, open_pdo.index)
     if target is None and pdo is not None:
-        raise EditError("PDO 0x%04X is not among the %s PDOs in the file"
-                        % (pdo, "output" if direction == "rx" else "input"))
+        raise EditError((tr("PDO 0x%04X is not among the output PDOs in the file") if direction == "rx" else
+                         tr("PDO 0x%04X is not among the input PDOs in the file")) % pdo)
     if target is None:
         fixed = [_index(p) for p in _pdos(slave, direction)]
         if fixed:
-            raise EditError("the %s PDOs %s are fixed in the ESI file: choose the open PDO "
-                            "(or another) in the %s PDO box, or add an open PDO"
-                            % ("output" if direction == "rx" else "input",
-                               ", ".join("0x%04X" % i for i in fixed),
-                               "Output" if direction == "rx" else "Input"))
-        raise EditError("no %s PDO in the file to add to: use Add PDO" % ("output" if direction == "rx" else "input"))
+            raise EditError((tr("the output PDOs %s are fixed in the ESI file: choose the open PDO "
+                                "(or another) in the Output PDO box, or add an open PDO") if direction == "rx" else
+                             tr("the input PDOs %s are fixed in the ESI file: choose the open PDO "
+                                "(or another) in the Input PDO box, or add an open PDO"))
+                            % ", ".join("0x%04X" % i for i in fixed))
+        raise EditError(tr("no output PDO in the file to add to: use Add PDO") if direction == "rx" else
+                        tr("no input PDO in the file to add to: use Add PDO"))
     limit = esi_dev.max_entries.get(_index(target)) if esi_dev else None
     if limit is not None and len(target.get("entries") or []) >= limit:
-        raise EditError("PDO %s takes at most %d entries" % (target.get("pdo"), limit))
+        raise EditError(tr("PDO %s takes at most %d entries") % (target.get("pdo"), limit))
     entry = entry_for(slave, index, sub, bits, dtype, name, esi_dev)
     target.setdefault("entries", []).append(entry)
     return entry
@@ -179,7 +181,7 @@ def remove_entry(slave, esi_dev, direction, pdo_pos, entry_pos):
     pdo = pdos[pdo_pos]
     ep = _esi_pdo(esi_dev, _index(pdo))
     if ep is not None and ep.fixed:
-        raise EditError("PDO %s is fixed in the ESI file: its entries cannot be changed" % pdo.get("pdo"))
+        raise EditError(tr("PDO %s is fixed in the ESI file: its entries cannot be changed") % pdo.get("pdo"))
     gone = pdo["entries"].pop(entry_pos)
     if not pdo["entries"]:
         pdos.pop(pdo_pos)
@@ -201,13 +203,13 @@ def add_pdo(slave, esi_dev, index):
     """Add one of the ESI file's PDOs with its entries; returns the PDO's dict."""
     _writable(slave)
     if esi_dev is None:
-        raise EditError("no ESI file for this device: a PDO's entries are not known")
+        raise EditError(tr("no ESI file for this device: a PDO's entries are not known"))
     ep = _esi_pdo(esi_dev, index)
     if ep is None:
-        raise EditError("PDO 0x%04X is not in the ESI file" % index)
+        raise EditError(tr("PDO 0x%04X is not in the ESI file") % index)
     if ep not in addable_pdos(slave, esi_dev):
-        raise EditError("PDO 0x%04X is already used, excludes (or is excluded by) a PDO in the "
-                        "file, or the device's assignment cannot be changed" % index)
+        raise EditError(tr("PDO 0x%04X is already used, excludes (or is excluded by) a PDO in the "
+                        "file, or the device's assignment cannot be changed") % index)
     sms = [p.sm for p in esi_dev.pdos if p.direction == ep.direction and p.sm is not None]
     sm = ep.sm if ep.sm is not None else (sms[0] if sms else (2 if ep.direction == "rx" else 3))
     entries = [entry_for(slave, e.index, e.subindex, e.bitlen, e.data_type, e.name, esi_dev)

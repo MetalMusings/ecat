@@ -15,6 +15,7 @@ import os
 from dataclasses import dataclass, field
 
 from . import config, halwiring, iniconfig, integrate
+from .i18n import tr
 
 NAME = "ecat-try"
 MACHINE_HAL = "machine.hal"
@@ -274,20 +275,20 @@ def joint_status(ini, cfg, joint):
         if at.get(slave) == pos:
             drive = slave
     if how == "simulated":
-        d = "simulated when made" if slave is None else "drive chosen by you"
+        d = tr("simulated when made") if slave is None else tr("drive chosen by you")
     elif slave == drive:
-        d = "drive guessed (bus order)" if how == "guessed" else "drive as it was"
+        d = tr("drive guessed (bus order)") if how == "guessed" else tr("drive as it was")
     else:
-        d = "drive chosen by you" if slave else "drive taken off by you"
+        d = tr("drive chosen by you") if slave else tr("drive taken off by you")
     if slave is None:
         return d
     v = float(now.get("scale") or 1.0)
     if scale is not None and slave == drive and abs(v - scale) <= 1e-9 * max(1.0, abs(scale)):
-        sc = "scale guessed" if scale_how == "guessed" else "scale as it was"
+        sc = tr("scale guessed") if scale_how == "guessed" else tr("scale as it was")
     elif scale is not None and abs(v + scale) <= 1e-9 * max(1.0, abs(scale)):
-        sc = "direction turned by you"
+        sc = tr("direction turned by you")
     else:
-        sc = "scale set by you"
+        sc = tr("scale set by you")
     return "%s · %s" % (d, sc)
 
 
@@ -323,33 +324,33 @@ def make(cfg, directory=None, period_ns=PERIOD_NS, yaml_name=None, ini_name=None
     yaml_name = yaml_name or ini_name
     p = TryPlan(directory=directory, cfg={}, ini_name=ini_name)
     if cfg is None:
-        p.errors.append("there is no configuration: read the bus first")
+        p.errors.append(tr("there is no configuration: read the bus first"))
         return p
     p.cfg, p.guessed, p.in_bus_order = with_joints(cfg)
     lc = cfg.get("linuxcnc") or {}
     dropped = [k for k in lc if k != "joints" and lc[k]]
     if dropped:
-        p.notes.append("left out: linuxcnc.%s (connections to another machine's "
-                       "configuration)" % ", linuxcnc.".join(sorted(dropped)))
+        p.notes.append(tr("left out: linuxcnc.%s (connections to another machine's "
+                          "configuration)") % ", linuxcnc.".join(sorted(dropped)))
     used = {j["joint"] for j in integrate.joints(p.cfg)}
     n = max(used) + 1 if used else 1
     if n > len(LETTERS):
-        p.errors.append("joint %d: a configuration to try has at most %d joints (%s)"
+        p.errors.append(tr("joint %d: a configuration to try has at most %d joints (%s)")
                         % (n - 1, len(LETTERS), LETTERS))
         return p
     p.letters = LETTERS[:n]
     p.simulated = [j for j in range(n) if j not in used]
     if os.path.exists(directory) and os.listdir(directory):
-        p.errors.append("%s is there already and is not empty: a configuration to try is "
-                        "made in a new or empty folder only" % directory)
+        p.errors.append(tr("%s is there already and is not empty: a configuration to try is "
+                           "made in a new or empty folder only") % directory)
     p.errors += config.check(p.cfg)
     if not used:
-        p.notes.append("no drive runs in CSP: joint 0 (X) is simulated, the slaves' I/O can "
-                       "be tried in AXIS and with halshow")
+        p.notes.append(tr("no drive runs in CSP: joint 0 (X) is simulated, the slaves' I/O can "
+                          "be tried in AXIS and with halshow"))
     left = [d for d in integrate.drives(p.cfg)
             if d not in {j.get("slave") for j in integrate.joints(p.cfg)}]
     if left:
-        p.notes.append("not on a joint (more drives than %d): %s" % (len(LETTERS), ", ".join(left)))
+        p.notes.append(tr("not on a joint (more drives than %d): %s") % (len(LETTERS), ", ".join(left)))
     p.files = {
         ini_name: ini_text(p.cfg, p.letters, p.guessed, p.simulated, period_ns, yaml_name,
                                  p.in_bus_order),

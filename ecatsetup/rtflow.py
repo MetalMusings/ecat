@@ -38,6 +38,7 @@ import time
 import yaml
 
 from . import rtcheck, rtrules
+from .i18n import tr, N_
 
 def state_dir():
     return os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "ecatsetup")
@@ -67,12 +68,12 @@ def sudo(command, runner=subprocess.run):
     try:
         p = runner(["sudo", "-n", "sh", "-c", command], capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.SubprocessError) as e:
-        raise SudoError("could not run sudo: %s" % e)
+        raise SudoError(tr("could not run sudo: %s") % e)
     if p.returncode != 0:
         err = (p.stderr or "").strip()
         if "password is required" in err or "a terminal is required" in err:
-            raise SudoError("sudo needs a password here", needs_password=True)
-        raise SudoError(err or "failed (exit %d)" % p.returncode)
+            raise SudoError(tr("sudo needs a password here"), needs_password=True)
+        raise SudoError(err or tr("failed (exit %d)") % p.returncode)
     return p.stdout
 
 
@@ -106,10 +107,27 @@ class Change:
 
     def text(self):
         when = time.strftime("%Y-%m-%d %H:%M", time.localtime(self.tried)) if self.tried else "?"
-        out = "%s  [%s, %s%s]" % (self.title, self.state, when, ", by hand" if self.by_hand else "")
+        out = "%s  [%s, %s%s]" % (self.title, state_text(self.state), when,
+                                  tr(", by hand") if self.by_hand else "")
         if self.verdict:
-            out += "\n  measured: %s" % self.verdict
+            out += tr("\n  measured: %s") % verdict_text(self.verdict)
         return out
+
+
+# a change's state and a comparison's verdict are saved in English (rt-changes.yaml); shown with these
+STATES = {"tried": N_("tried"), "kept": N_("kept"), "undone": N_("undone")}
+VERDICTS = {"better": N_("better"), "worse": N_("worse"), "mixed": N_("mixed"), "no change": N_("no change"),
+            "not comparable": N_("not comparable"), "not measured": N_("not measured")}
+
+
+def verdict_text(word):
+    """A comparison's verdict (compare_runs, Change.verdict) in the window's language."""
+    return tr(VERDICTS.get(word, word)) if word else word
+
+
+def state_text(state):
+    """A change's state (tried, kept, undone) in the window's language."""
+    return tr(STATES.get(state, state)) if state else state
 
 
 def item_key(finding):
@@ -161,9 +179,9 @@ def try_change(log, finding, run_before=None, runner=subprocess.run):
     as far as they go: they are in the same order) and SudoError is raised;
     nothing is logged then."""
     if finding.kind != "runtime" or not finding.commands:
-        raise SudoError("this finding has no run-time change to make")
+        raise SudoError(tr("this finding has no run-time change to make"))
     if log.active_for(finding.id, item_key(finding)):
-        raise SudoError("this change is in force already")
+        raise SudoError(tr("this change is in force already"))
     done = 0
     try:
         for cmd in finding.commands:
@@ -190,7 +208,7 @@ def record_by_hand(log, finding, run_before=None):
 
 def undo_change(log, change, runner=subprocess.run, by_hand=False):
     if not change.in_force:
-        raise SudoError("this change is not in force")
+        raise SudoError(tr("this change is not in force"))
     if not by_hand:
         for cmd in change.undo_commands:
             sudo(cmd, runner)
@@ -253,7 +271,7 @@ def compare_runs(before, after, noise_=None):
     bus = bus_change(before.bus, after.bus)
     if bus is not None:
         words.add(bus[2])
-        out.append(("EtherCAT frames", {"wc_bad_per_s": bus}, bus[2]))
+        out.append((N_("EtherCAT frames"), {"wc_bad_per_s": bus}, bus[2]))
     if not words:
         return out, "not comparable"
     if words == {"no change"}:
@@ -284,18 +302,18 @@ def bus_change(a, b):
 
 
 def comparison_text(rows, word):
-    lines = ["Compared with the run before: %s" % word]
-    names = {"late_p9999_us": "late, 99.99 %", "late_max_us": "late, largest", "p9999_us": "moved, 99.99 %",
-             "max_abs_us": "moved, largest", "p99_us": "moved, 99 %"}
+    lines = [tr("Compared with the run before: %s") % verdict_text(word)]
+    names = {"late_p9999_us": tr("late, 99.99 %"), "late_max_us": tr("late, largest"),
+             "p9999_us": tr("moved, 99.99 %"), "max_abs_us": tr("moved, largest"), "p99_us": tr("moved, 99 %")}
     for thread, c, v in rows:
-        lines.append("  %s: %s" % (thread, v))
+        lines.append("  %s: %s" % (tr(thread), verdict_text(v)))
         for m in ("late_p9999_us", "late_max_us"):
             if m in c:
                 a, b, vv = c[m]
-                lines.append("    %-16s %7.1f -> %7.1f µs  %s" % (names[m], a, b, vv))
+                lines.append("    %-16s %7.1f -> %7.1f µs  %s" % (names[m], a, b, verdict_text(vv)))
         if "wc_bad_per_s" in c:
             a, b, vv = c["wc_bad_per_s"]
-            lines.append("    %-16s %7.2f -> %7.2f a second  %s" % ("bad cycles", a, b, vv))
+            lines.append(tr("    %-16s %7.2f -> %7.2f a second  %s") % (tr("bad cycles"), a, b, verdict_text(vv)))
     return "\n".join(lines)
 
 
@@ -312,7 +330,7 @@ def noise_of(a, b):
 # --------------------------------------------------------------------------
 # the flow
 
-STEPS = ("Inventory", "Baseline", "Findings", "Change", "Verification", "Done")
+STEPS = (N_("Inventory"), N_("Baseline"), N_("Findings"), N_("Change"), N_("Verification"), N_("Done"))
 
 
 class Flow:
@@ -462,28 +480,28 @@ class Flow:
     def step(self):
         """(index into STEPS, the text saying what to do now)."""
         if self.inventory is None:
-            return 0, "Next: read the inventory."
+            return 0, tr("Next: read the inventory.")
         if len(self.baseline) < 2 and not self.pending:
-            return 1, ("Next: one more run, same way and load: run-to-run spread." if self.baseline else
-                       "Next: two runs under the machine's normal load. Run 1: baseline; run 2: "
-                       "run-to-run spread.")
+            return 1, (tr("Next: one more run, same way and load: run-to-run spread.") if self.baseline else
+                       tr("Next: two runs under the machine's normal load. Run 1: baseline; run 2: "
+                          "run-to-run spread."))
         if self.pending:
             ch = self.log.find(self.pending)
             if ch.run_after:
-                return 4, "After \"%s\": %s. Next: Keep or Undo." % (ch.title, ch.verdict)
-            return 4, "Next: measure again, same way and load: effect of \"%s\"." % ch.title
+                return 4, tr("After \"%s\": %s. Next: Keep or Undo.") % (ch.title, verdict_text(ch.verdict))
+            return 4, tr("Next: measure again, same way and load: effect of \"%s\".") % ch.title
         found, ctx = self.findings()
         b = [x for x in (self.run(self.reference).budgets() if self.reference else [])]
         ample = bool(b) and all(x.share_left >= 0.5 for x in b)
         high = [f for f in found if f.gain == "high" and f.kind in ("runtime", "permanent")]
         tryable = [f for f in found if self.tryable(f)]
         if ample and not high:
-            return 5, ("Done: %s of the period left, no high-gain finding open; the rest optional. "
-                       "Confirm with a run beside LinuxCNC in use." %
+            return 5, (tr("Done: %s of the period left, no high-gain finding open; the rest optional. "
+                          "Confirm with a run beside LinuxCNC in use.") %
                        ", ".join("%.0f %% (%s)" % (100 * x.share_left, x.thread) for x in b))
         if not tryable:
-            return 5, "Done: no run-time change left. Kernel parameters, BIOS, advice: in the findings."
-        return 2, "Next: one finding's change, largest gain first: Try, then measure again the same way."
+            return 5, tr("Done: no run-time change left. Kernel parameters, BIOS, advice: in the findings.")
+        return 2, tr("Next: one finding's change, largest gain first: Try, then measure again the same way.")
 
 
 # --------------------------------------------------------------------------

@@ -24,6 +24,8 @@ from dataclasses import dataclass, field
 
 import yaml
 
+from .i18n import tr, N_
+
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pdoreq")
 USER = os.path.expanduser("~/.config/ecatsetup/pdoreq")
 
@@ -80,7 +82,7 @@ def cia402(mode, modes=(), axes=1, data=None):
     for m in chosen:
         spec = data["modes"].get(m)
         if spec is None:
-            r.notes.append("unknown mode %s" % m)
+            r.notes.append(tr("unknown mode %s") % m)
             continue
         rx |= set(spec["rx"])
         tx |= set(spec["tx"])
@@ -137,11 +139,11 @@ def _combos(pdos, need, direction):
 
 
 def _rank(w):
-    return 0 if w.kind == READY and (w.set_name or w.sms is None and w.title == DEFAULT_WAY) \
+    return 0 if w.kind == READY and (w.set_name or w.sms is None and w.title == tr(DEFAULT_WAY)) \
         else 1 if w.kind == BUILD else 2
 
 
-DEFAULT_WAY = "the default assignment"
+DEFAULT_WAY = N_("the default assignment")
 
 
 def _way(title, rx, tx, req, sms=None):
@@ -157,7 +159,7 @@ def judge(req, esi_dev, supported=None, mode_bits=()):
     """
     v = Verdict(UNKNOWN)
     if esi_dev is None:
-        v.problems.append("no ESI file: what the device can map is not known")
+        v.problems.append(tr("no ESI file: what the device can map is not known"))
         return v
     if not req.rx and not req.tx:
         v.status = READY
@@ -166,7 +168,7 @@ def judge(req, esi_dev, supported=None, mode_bits=()):
     for bit, name in mode_bits:
         if sup is not None and not sup & (1 << bit):
             v.status = IMPOSSIBLE
-            v.problems.append("the drive does not report %s in 0x6502" % name)
+            v.problems.append(tr("the drive does not report %s in 0x6502") % name)
     if v.status == IMPOSSIBLE:
         return v
 
@@ -176,10 +178,10 @@ def judge(req, esi_dev, supported=None, mode_bits=()):
     candidates = []
     for s in esi_dev.pdo_sets:
         members = [by_index[i] for sm, ids in sorted(s.sms.items()) for i in ids if i in by_index]
-        candidates.append(("predefined set \"%s\"" % s.name, members, s.sms, s.name))
+        candidates.append((tr("predefined set \"%s\"") % s.name, members, s.sms, s.name))
     defaults = [p for p in pdos if p.sm is not None]
     if defaults:
-        candidates.append((DEFAULT_WAY, defaults, None, None))
+        candidates.append((tr(DEFAULT_WAY), defaults, None, None))
     for title, members, sms, name in candidates:
         rx = [p for p in members if p.direction == "rx"]
         tx = [p for p in members if p.direction == "tx"]
@@ -195,15 +197,16 @@ def judge(req, esi_dev, supported=None, mode_bits=()):
         if key in seen:
             continue
         seen.add(key)
-        v.ways.append(_way("fixed PDOs " + ", ".join("0x%04X" % i for i in key[0] + key[1]),
+        v.ways.append(_way(tr("fixed PDOs %s") % ", ".join("0x%04X" % i for i in key[0] + key[1]),
                            rx, tx, req))
     if v.ways:
         v.status = READY
         v.ways.sort(key=lambda w: len(w.lacks_good))
     # build: an open PDO per direction, the objects mappable the right way
     problems = []
+    unsaid = 0          # problems that are only "the ESI file does not say"
     if not esi_dev.pdo_config:
-        problems.append("the device's PDOs cannot be changed (PdoConfig is %s in its ESI file)"
+        problems.append(tr("the device's PDOs cannot be changed (PdoConfig is %s in its ESI file)")
                         % ("off" if esi_dev.pdo_config is not None else "missing"))
     else:
         for direction, need, flag in (("rx", req.rx, "R"), ("tx", req.tx, "T")):
@@ -211,22 +214,23 @@ def judge(req, esi_dev, supported=None, mode_bits=()):
                 continue
             open_pdos = [p for p in pdos if p.direction == direction and not p.fixed]
             if not open_pdos:
-                problems.append("no open %s PDO to build in" % direction.upper())
+                problems.append(tr("no open %s PDO to build in") % direction.upper())
                 continue
             limit = esi_dev.max_entries.get(open_pdos[0].index)
             if limit is not None and len(need) > limit:
-                problems.append("0x%04X takes %d entries, %d are needed"
+                problems.append(tr("0x%04X takes %d entries, %d are needed")
                                 % (open_pdos[0].index, limit, len(need)))
             for index, sub in sorted(need):
                 got = esi_dev.mapping.get(index)
                 if got is None:
-                    problems.append(("%s is not in the device's dictionary" if esi_dev.mapping
-                                     else "the ESI file does not say whether %s can be mapped")
+                    unsaid += not esi_dev.mapping
+                    problems.append((tr("%s is not in the device's dictionary") if esi_dev.mapping
+                                     else tr("the ESI file does not say whether %s can be mapped"))
                                     % object_name(index))
                 elif flag not in got:
-                    problems.append("%s cannot be mapped as %s data" % (object_name(index), direction.upper()))
+                    problems.append(tr("%s cannot be mapped as %s data") % (object_name(index), direction.upper()))
     if not problems:
-        v.ways.append(Way(BUILD, "own mapping in the open PDOs", sorted(req.rx), sorted(req.tx)))
+        v.ways.append(Way(BUILD, tr("own mapping in the open PDOs"), sorted(req.rx), sorted(req.tx)))
         if v.status == UNKNOWN:
             v.status = BUILD
         # the order to offer them in: the vendor's own combinations (a predefined set, the
@@ -234,7 +238,7 @@ def judge(req, esi_dev, supported=None, mode_bits=()):
         # then fixed PDOs, which bring entries nobody asked for
         v.ways.sort(key=_rank)
     elif v.status != READY:
-        v.status = UNKNOWN if all("does not say" in t for t in problems) else IMPOSSIBLE
+        v.status = UNKNOWN if unsaid == len(problems) else IMPOSSIBLE
         v.problems += problems
     return v
 
@@ -323,7 +327,7 @@ def cia402_status(mode, modes, axes, have, data=None, mode_settings=None, esi_mo
     missing = [(i, "rx") for i, s in sorted(req.rx) if (i, s) not in have]
     missing += [(i, "tx") for i, s in sorted(req.tx) if (i, s) not in have]
     if missing:
-        out.append(Status("error", "cannot run as CiA 402 in %s: %s missing"
+        out.append(Status("error", tr("cannot run as CiA 402 in %s: %s missing")
                           % (", ".join(m.upper() for m in chosen),
                              ", ".join(object_name(i) for i, _ in missing)), missing))
     if len(chosen) == 1:
@@ -336,27 +340,27 @@ def cia402_status(mode, modes, axes, have, data=None, mode_settings=None, esi_mo
                 continue
             value = settings.get(a)
             if value is not None:
-                out.append(Status("info", "0x%04X is not mapped: the mode is written at every start "
-                                  "(0x%04X:00 = %d)" % (mo, mo, value)))
+                out.append(Status("info", tr("0x%04X is not mapped: the mode is written at every start "
+                                  "(0x%04X:00 = %d)") % (mo, mo, value)))
             elif (md, 0) in have:
-                out.append(Status("info", "0x%04X is not mapped and not a setting: the drive must already "
+                out.append(Status("info", tr("0x%04X is not mapped and not a setting: the drive must already "
                                   "be in %s (the profile enables it only when 0x%04X shows that); add the "
-                                  "setting to put it there" % (mo, mode.upper(), md), [(mo, "setting")]))
+                                  "setting to put it there") % (mo, mode.upper(), md), [(mo, "setting")]))
             elif esi_mode is not None and a == 0:
-                out.append(Status("error", "the drive's mode is neither set nor seen: its ESI file writes "
+                out.append(Status("error", tr("the drive's mode is neither set nor seen: its ESI file writes "
                                   "0x6060 = %d at start (an InitCmd), which this file does not have yet; "
                                   "\"Add what the device needs\" (Settings) adds it, as 0x6060:00 = %d for %s, "
-                                  "or map 0x%04X or 0x%04X" % (esi_mode, MODE_NUMBERS[mode], mode.upper(), mo, md),
+                                  "or map 0x%04X or 0x%04X") % (esi_mode, MODE_NUMBERS[mode], mode.upper(), mo, md),
                                   [(mo, "setting")]))
             else:
-                out.append(Status("error", "the drive's mode is neither set nor seen: add the setting "
-                                  "0x%04X:00 = %d, or map 0x%04X or 0x%04X" % (mo, MODE_NUMBERS[mode], mo, md),
+                out.append(Status("error", tr("the drive's mode is neither set nor seen: add the setting "
+                                  "0x%04X:00 = %d, or map 0x%04X or 0x%04X") % (mo, MODE_NUMBERS[mode], mo, md),
                                   [(mo, "setting")]))
             if (md, 0) not in have:
-                out.append(Status("warn", "0x%04X not mapped: mode not read back, a wrong mode not "
-                                  "detected" % md, [(md, "tx")]))
+                out.append(Status("warn", tr("0x%04X not mapped: mode not read back, a wrong mode not "
+                                  "detected") % md, [(md, "tx")]))
     if not out:
-        out.append(Status("ok", "enough for CiA 402 in %s" % ", ".join(m.upper() for m in chosen)))
+        out.append(Status("ok", tr("enough for CiA 402 in %s") % ", ".join(m.upper() for m in chosen)))
     return out
 
 
@@ -513,38 +517,38 @@ def assignment_rows(slave, esi_dev):
             row = PdoRow(p.index, direction, p.name, p.fixed, p.sm is not None,
                          (direction, p.index) in in_file, list(p.excludes), "info", "")
             if p.fixed:
-                row.text = "fixed: %d entries" % len([e for e in p.entries if e.index])
+                row.text = tr("fixed: %d entries") % len([e for e in p.entries if e.index])
                 if req is not None:
                     lacks = sorted(need - _have([p]))
                     extra = sorted(good - _have([p]))
                     if lacks:
                         row.level = "warning"
-                        row.text = "fixed; lacks %s" % ", ".join(object_name(i) for i, _s in lacks)
+                        row.text = tr("fixed; lacks %s") % ", ".join(object_name(i) for i, _s in lacks)
                     else:
                         row.level = "ok"
-                        row.text = "fixed; has what %s needs%s" % (
-                            names, "; not %s (good to have)" % ", ".join(object_name(i) for i, _s in extra)
-                            if extra else "")
+                        row.text = (tr("fixed; has what %s needs; not %s (good to have)") % (
+                            names, ", ".join(object_name(i) for i, _s in extra))
+                            if extra else tr("fixed; has what %s needs") % names)
             else:
                 if not esi_dev.pdo_config:
                     row.level = "warning"
-                    row.text = ("open, but the ESI file does not let the master change it "
-                                "(PdoConfig): its entries stay as the device has them")
+                    row.text = (tr("open, but the ESI file does not let the master change it "
+                                "(PdoConfig): its entries stay as the device has them"))
                 elif req is None:
-                    row.text = "open: its entries can be changed (Add object, Remove entry)"
+                    row.text = tr("open: its entries can be changed (Add object, Remove entry)")
                 else:
                     bad = [i for i, _s in sorted(need) if esi_dev.mapping and
                            flag not in esi_dev.mapping.get(i, "")]
                     limit = esi_dev.max_entries.get(p.index)
                     if bad:
                         row.level = "warning"
-                        row.text = "open; cannot map %s" % ", ".join(object_name(i) for i in bad)
+                        row.text = tr("open; cannot map %s") % ", ".join(object_name(i) for i in bad)
                     elif limit is not None and len(need) > limit:
                         row.level = "warning"
-                        row.text = "open; takes %d entries, %d are needed" % (limit, len(need))
+                        row.text = tr("open; takes %d entries, %d are needed") % (limit, len(need))
                     else:
                         row.level = "ok"
-                        row.text = "open: filled with what %s needs" % names
+                        row.text = tr("open: filled with what %s needs") % names
             rows.append(row)
     return rows
 
@@ -594,12 +598,12 @@ def own_pdos(own, esi_dev=None, dictionary=None):
 
 # Why the slave's own mapping is not advised (the user, 2026-11-22: allowed, but advised
 # against): the window asks with this before it takes it.
-OWN_ADVICE = ("A slave's own mapping is what a master or a tool last wrote into it. Many slaves "
+OWN_ADVICE = (N_("A slave's own mapping is what a master or a tool last wrote into it. Many slaves "
               "keep it only until the power goes off, and then start with another one: the "
               "configuration no longer matches, and LinuxCNC does not start (ecat stops at load). "
               "A mapping ecat writes at every start does not have that problem. Use the slave's "
               "own only for a slave that refuses every mapping written to it, or whose maker's "
-              "tool has stored the mapping in it.")
+              "tool has stored the mapping in it."))
 
 
 def own_row(slave, esi_dev, own):
@@ -611,20 +615,21 @@ def own_row(slave, esi_dev, own):
         return None       # not read, or no PDOs (a coupler): nothing to choose
     req, modes = slave_requirement(slave)
     have = {(i, s) for _sm, _d, _x, _n, es in own for i, s, _b, _n2 in es if i}
-    names = ", ".join("0x%04X" % x for _sm, _d, x, _n, _es in own) or "no PDOs"
+    names = ", ".join("0x%04X" % x for _sm, _d, x, _n, _es in own) or tr("no PDOs")
     defaults = sorted((p.sm, p.index, tuple((e.index, e.subindex, e.bitlen) for e in p.entries))
                       for p in getattr(esi_dev, "pdos", None) or [] if p.sm is not None)
     mine = sorted((sm, x, tuple((i, s, b) for i, s, b, _n in es)) for sm, _d, x, _n, es in own)
-    origin = ("the ESI file's default: choose its PDOs instead, ecat then writes them" if esi_dev is not None
-              and mine == defaults else "as it is now: what a master or tool last wrote, lost at power-off "
-              "unless stored in the slave")
+    origin = (tr("the ESI file's default: choose its PDOs instead, ecat then writes them") if esi_dev is not None
+              and mine == defaults else tr("as it is now: what a master or tool last wrote, lost at power-off "
+              "unless stored in the slave"))
     if req is None:
-        what = ""
-    else:
-        lacks = sorted((req.rx | req.tx) - have)
-        what = ("; lacks %s" % ", ".join(object_name(i) for i, _s in lacks) if lacks else
-                "; has what %s needs" % ", ".join(m.upper() for m in modes))
-    return "discouraged", "not advised: the slave's own: %s%s (%s)" % (names, what, origin)
+        return "discouraged", tr("not advised: the slave's own: %s (%s)") % (names, origin)
+    lacks = sorted((req.rx | req.tx) - have)
+    if lacks:
+        return "discouraged", tr("not advised: the slave's own: %s; lacks %s (%s)") % (
+            names, ", ".join(object_name(i) for i, _s in lacks), origin)
+    return "discouraged", tr("not advised: the slave's own: %s; has what %s needs (%s)") % (
+        names, ", ".join(m.upper() for m in modes), origin)
 
 
 def own_differs(slave, own):
@@ -643,10 +648,10 @@ def own_differs(slave, own):
         return ", ".join("0x%04X" % x for x, _es in pdos) or "none"
     for sm in sorted(file, key=lambda v: (v is None, v)):
         if key(file[sm]) != key(mine.get(sm, [])):
-            return ("runs on its own PDO mapping (configure-pdos: false), but on SM%s the slave has %s "
+            return (tr("runs on its own PDO mapping (configure-pdos: false), but on SM%s the slave has %s "
                     "where the file has %s: choose the slave's PDOs on its Process data card, so that ecat "
                     "writes them at every start (taking the slave's own again is not advised: it can change "
-                    "at a power-off)" % (sm, text(mine.get(sm, [])), text(file[sm])))
+                    "at a power-off)") % (sm, text(mine.get(sm, [])), text(file[sm])))
     return None
 
 
@@ -725,12 +730,12 @@ def check_slave(slave, esi_dev, exact=True):
         names = {i for _d, i, _s, _e in mine}
         for direction, index, sm, entries in mine:
             esi_pdo = by_index.get(index)
-            label = "PDO 0x%04X" % index
+            label = tr("PDO 0x%04X") % index
             if esi_pdo is None:
-                out.append(("warning", "%s is not in the ESI file's PDOs" % label))
+                out.append(("warning", tr("%s is not in the ESI file's PDOs") % label))
                 continue
             if esi_pdo.direction != direction:
-                out.append((bad, "%s is a %s PDO in the ESI file, but is listed under %s"
+                out.append((bad, tr("%s is a %s PDO in the ESI file, but is listed under %s")
                             % (label, esi_pdo.direction.upper(),
                                "outputs" if direction == "rx" else "inputs")))
                 continue
@@ -738,33 +743,33 @@ def check_slave(slave, esi_dev, exact=True):
             same = [(i, s, b) for i, s, b in entries] == theirs
             if not same:
                 if esi_pdo.fixed:
-                    out.append((bad, "%s is fixed in the ESI file: its entries cannot be changed "
-                                "(it holds %s)" % (label, _list(theirs))))
+                    out.append((bad, tr("%s is fixed in the ESI file: its entries cannot be changed "
+                                "(it holds %s)") % (label, _list(theirs))))
                 elif esi_dev.pdo_config is False:
-                    out.append((bad, "the ESI file says the device's PDOs cannot be changed "
-                                "(PdoConfig is off), but %s differs from the device's own" % label))
+                    out.append((bad, tr("the ESI file says the device's PDOs cannot be changed "
+                                "(PdoConfig is off), but %s differs from the device's own") % label))
                 else:
                     limit = esi_dev.max_entries.get(index)
                     if limit is not None and len([e for e in entries if e[0]]) > limit:
-                        out.append((bad, "%s takes at most %d entries, the file has %d"
+                        out.append((bad, tr("%s takes at most %d entries, the file has %d")
                                     % (label, limit, len([e for e in entries if e[0]]))))
                     flag = "R" if direction == "rx" else "T"
                     for i, s, _b in entries:
                         got = esi_dev.mapping.get(i)
                         if i and got in ("R", "T") and got != flag:
-                            out.append((bad, "%s: %s can only be mapped as %s data in the ESI file"
+                            out.append((bad, tr("%s: %s can only be mapped as %s data in the ESI file")
                                         % (label, object_name(i), "RX" if got == "R" else "TX")))
             for other in sorted(names):
                 o = by_index.get(other)
                 if other > index and (other in esi_pdo.excludes or (o is not None and index in o.excludes)):
-                    out.append((bad, "%s and PDO 0x%04X exclude each other in the ESI file"
+                    out.append((bad, tr("%s and PDO 0x%04X exclude each other in the ESI file")
                                 % (label, other)))
         if esi_dev.pdo_assign is False:
             theirs = {(p.sm, p.index) for p in esi_dev.pdos if p.sm is not None}
             ours = {(sm, i) for _d, i, sm, _e in mine}
             if ours != theirs:
-                out.append((bad, "the ESI file says the device's PDO assignment cannot be changed "
-                            "(PdoAssign is off), but the file assigns other PDOs than its default"))
+                out.append((bad, tr("the ESI file says the device's PDO assignment cannot be changed "
+                            "(PdoAssign is off), but the file assigns other PDOs than its default")))
     # the profile against what the device is
     if slave.get("profile") == "cia402":
         c = slave.get("cia402") or {}
@@ -777,9 +782,9 @@ def check_slave(slave, esi_dev, exact=True):
         have = {(i, s) for _d, _p, _s, es in mine for i, s, _b in es}
         req = cia402("csp")
         if (req.rx | req.tx) <= have:
-            out.append(("note", "the file runs this CiA 402 drive as generic: the drive profile's "
+            out.append(("note", tr("the file runs this CiA 402 drive as generic: the drive profile's "
                         "protections (enable, fault handling, mode) do not apply; its PDOs would "
-                        "be enough for CiA 402 in CSP"))
+                        "be enough for CiA 402 in CSP")))
     out += encoder_status(slave, esi_dev)
     out += serial_status(slave, esi_dev)
     return out
@@ -826,14 +831,14 @@ def encoder_status(slave, esi_dev=None, data=None):
             lacks = sorted((req.rx | req.tx) - have)
             if not lacks:
                 continue
-            text = "encoder %s: no %s (%s): %s not mapped" % (
+            text = tr("encoder %s: no %s (%s): %s not mapped") % (
                 ch.get("name"), data["uses"][use]["title"], data["uses"][use]["pins"],
                 ", ".join("0x%04X:%02X" % x for x in lacks))
             v = judge(req, esi_dev) if esi_dev is not None else None
             sets = [w.title for w in v.ways if w.kind == READY] if v else []
             if not sets:
                 continue        # the device has no way to give it (an EL5151 has no external latch)
-            text += "; the device's %s has it" % ", ".join(sets[:2])
+            text = tr("%s; the device's %s has it") % (text, ", ".join(sets[:2]))
             out.append(("note", text))
     return out
 
@@ -870,9 +875,9 @@ def serial_status(slave, esi_dev, data=None):
     mine = {p: es for _d, p, _s, es in _file_pdos(slave)}
     channels = slave.get("serial") or []
     if not channels:
-        return [("note", "no serial port: the file's PDOs have no serial channel (the serial function "
-                 "handles up to %d data bytes per cycle); the device's %s has one"
-                 % (data["max-data-bytes"], "set \"%s\"" % best_name))]
+        return [("note", tr("no serial port: the file's PDOs have no serial channel (the serial function "
+                 "handles up to %d data bytes per cycle); the device's %s has one")
+                 % (data["max-data-bytes"], tr("set \"%s\"") % best_name))]
     out = []
     for ch in channels:
         try:
@@ -880,8 +885,8 @@ def serial_status(slave, esi_dev, data=None):
         except ValueError:
             continue
         if 0 < have < best:
-            out.append(("note", "serial %s: %d data bytes per cycle; the device's set \"%s\" gives %d, "
-                        "so a frame goes out in fewer cycles" % (ch.get("name"), have, best_name, best)))
+            out.append(("note", tr("serial %s: %d data bytes per cycle; the device's set \"%s\" gives %d, "
+                        "so a frame goes out in fewer cycles") % (ch.get("name"), have, best_name, best)))
     return out
 
 
@@ -924,10 +929,10 @@ def ways_for(slave, esi_dev, supported=None):
                   [(data["modes"][m]["bit"], m.upper()) for m in chosen])
         for w in v.ways:
             lacks = ", ".join(object_name(i) for i, _s in w.lacks_good)
-            w.why = "has what %s needs%s" % (", ".join(m.upper() for m in chosen),
-                                             "; not %s (good to have)" % lacks if lacks else "")
+            w.why = (tr("has what %s needs; not %s (good to have)") % (", ".join(m.upper() for m in chosen), lacks)
+                     if lacks else tr("has what %s needs") % ", ".join(m.upper() for m in chosen))
             if w.kind == BUILD:
-                w.why = "maps what %s needs in the device's open PDOs" % ", ".join(m.upper() for m in chosen)
+                w.why = tr("maps what %s needs in the device's open PDOs") % ", ".join(m.upper() for m in chosen)
             out.append(w)
         return out
     enc = load("mdp-encoder")
@@ -936,8 +941,8 @@ def ways_for(slave, esi_dev, supported=None):
         if not channels:
             for name, _m in _sets_with(esi_dev, lambda ms: propose.encoder_channels(
                     [e for p in ms for e in p.entries], True)):
-                out.append(Way(READY, "predefined set \"%s\"" % name, set_name=name))
-                out[-1].why = "has an encoder channel"
+                out.append(Way(READY, tr("predefined set \"%s\"") % name, set_name=name))
+                out[-1].why = tr("has an encoder channel")
         for ch in channels:
             try:
                 base = int(str(ch.get("index")), 16)
@@ -949,14 +954,14 @@ def ways_for(slave, esi_dev, supported=None):
                     continue
                 for w in judge(req, esi_dev).ways:
                     if w.kind == READY and w.set_name and w.set_name not in [x.set_name for x in out]:
-                        w.why = "gives encoder %s its %s" % (ch.get("name"), enc["uses"][use]["title"])
+                        w.why = tr("gives encoder %s its %s") % (ch.get("name"), enc["uses"][use]["title"])
                         out.append(w)
     ser = load("mdp-serial")
     if ser["sub-profile"] in esi_dev.sub_profiles:
         best = serial_sets(esi_dev)
         notes = serial_status(slave, esi_dev, ser)
         if best and notes:
-            w = Way(READY, "predefined set \"%s\"" % best[0][0], set_name=best[0][0])
-            w.why = "a serial channel with %d data bytes per cycle" % best[0][1]
+            w = Way(READY, tr("predefined set \"%s\"") % best[0][0], set_name=best[0][0])
+            w.why = tr("a serial channel with %d data bytes per cycle") % best[0][1]
             out.append(w)
     return out

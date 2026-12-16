@@ -23,6 +23,7 @@ import os
 from dataclasses import dataclass, field
 
 from . import tool
+from .i18n import N_, tr
 
 # 0x1C32/0x1C33:04 (ETG.1020): bit 0 free run, bit 1 synchronous with the SM
 # event, bits 2..4 the DC modes (SYNC0, SYNC1, subordinated)
@@ -31,9 +32,9 @@ SYNC_SM = 0x0002
 SYNC_DC = 0x001C
 # a minimum cycle time above this is not believed (an ECT60 says 3.9 s)
 PLAUSIBLE_MIN_CYCLE_NS = 100_000_000
-CLOCK_TEXT = {"64": "DC clock, 64 bit", "32": "DC clock, 32 bit",
-              "delay": "delay measurement only: no system time, no SYNC0",
-              "none": "no DC", None: "not reported"}
+CLOCK_TEXT = {"64": N_("DC clock, 64 bit"), "32": N_("DC clock, 32 bit"),
+              "delay": N_("delay measurement only: no system time, no SYNC0"),
+              "none": N_("no DC"), None: N_("not reported")}
 
 
 @dataclass
@@ -91,13 +92,14 @@ class DcInfo:
     def source(self):
         """Where modes() come from, as text."""
         if self.esi_modes is not None and self.esi_exact:
-            return "ESI file %s" % self.esi_file
+            return tr("ESI file %s") % self.esi_file
         if self.sii_modes:
-            return "the slave's SII"
+            return tr("the slave's SII")
         if self.esi_modes:
-            return "ESI file %s, for another revision" % self.esi_file
-        return "the slave's SII" + (" and the ESI file %s" % self.esi_file
-                                    if self.esi_modes is not None else "")
+            return tr("ESI file %s, for another revision") % self.esi_file
+        if self.esi_modes is not None:
+            return tr("the slave's SII and the ESI file %s") % self.esi_file
+        return tr("the slave's SII")
 
     def dc_modes(self):
         """The DC modes (AssignActivate not 0), each assign once."""
@@ -150,24 +152,24 @@ class DcInfo:
 
     def lines(self):
         """What each source says, for showing."""
-        out = ["Chip: %s" % CLOCK_TEXT.get(self.clock, self.clock)]
-        out.append("SII: %s" % (_modes_text(self.sii_modes) if self.sii_modes else "no DC category"))
+        out = [tr("Chip: %s") % (tr(CLOCK_TEXT[self.clock]) if self.clock in CLOCK_TEXT else self.clock)]
+        out.append(tr("SII: %s") % (_modes_text(self.sii_modes) if self.sii_modes else tr("no DC category")))
         if self.esi_modes is None:
-            out.append("ESI: no file for this slave")
+            out.append(tr("ESI: no file for this slave"))
         else:
-            out.append("ESI %s%s: %s" % (self.esi_file, "" if self.esi_exact else
-                                         " (another revision)", _modes_text(self.esi_modes)
-                                         if self.esi_modes else "no DC modes"))
+            modes = _modes_text(self.esi_modes) if self.esi_modes else tr("no DC modes")
+            out.append((tr("ESI %s: %s") if self.esi_exact else tr("ESI %s (another revision): %s"))
+                       % (self.esi_file, modes))
         v = self.coe_supported()
         if v is not None:
-            kinds = [n for bit, n in ((SYNC_FREE_RUN, "free run"), (SYNC_SM, "SM synchronous"),
+            kinds = [n for bit, n in ((SYNC_FREE_RUN, tr("free run")), (SYNC_SM, tr("SM synchronous")),
                                       (SYNC_DC, "DC")) if v & bit]
-            text = "CoE 0x1C3x:04 = 0x%04X: %s" % (v, ", ".join(kinds) or "none")
+            text = tr("CoE 0x1C3x:04 = 0x%04X: %s") % (v, ", ".join(kinds) or tr("none"))
             ns, ok = self.min_cycle()
             if ns and ok:
                 # a value that cannot be meant (the ECT60's 3.9 s) is left out: it is ignored
                 # and would only make the user wonder
-                text += "; minimum cycle %s" % _time(ns)
+                text += tr("; minimum cycle %s") % _time(ns)
             out.append(text)
         return out
 
@@ -251,42 +253,42 @@ def problems(s, d, period_ns=None, ref_clock=False):
     if d is None:
         return out
     if ref_clock and d.clock in ("none", "delay"):
-        out.append(("warning", "it is the DC reference clock (the first slave with dc:), but its "
+        out.append(("warning", tr("it is the DC reference clock (the first slave with dc:), but its "
                     "EtherCAT chip has no DC system time: the bus will have no reference clock and no "
-                    "slave is synchronized; take dc: off it, or put a DC slave first"))
+                    "slave is synchronized; take dc: off it, or put a DC slave first")))
     dc = s.get("dc")
     if dc is not None:
         assign = parse_assign(dc.get("assign-activate", ""))
         if assign == 0:
             pass        # 0x0000: free run, the same as no DC
         elif d.can_sync is False:
-            out.append(("warning", "DC SYNC0 is on, but the slave's EtherCAT chip has %s: it "
+            out.append(("warning", tr("DC SYNC0 is on, but the slave's EtherCAT chip has %s: it "
                         "will not reach OP with DC (the master says \"Slave seems not to support "
-                        "distributed clocks\")" % ("no DC" if d.clock == "none" else
-                                                   "no DC clock, only delay measurement")))
+                        "distributed clocks\")") % (tr("no DC") if d.clock == "none" else
+                                                   tr("no DC clock, only delay measurement"))))
         elif not d.dc_modes() and d.coe_dc() is not True:
-            out.append(("warning", "DC SYNC0 is on, but the slave describes no DC mode (%s): it "
-                        "may refuse OP or run without SYNC0; free run is its mode" % d.source()))
+            out.append(("warning", tr("DC SYNC0 is on, but the slave describes no DC mode (%s): it "
+                        "may refuse OP or run without SYNC0; free run is its mode") % d.source()))
         elif d.dc_modes() and assign is not None and assign not in {m.assign for m in d.dc_modes()}:
-            out.append(("warning", "assign-activate 0x%04X is not one of the slave's DC modes: "
-                        "%s (%s)" % (assign, _modes_text(d.dc_modes()), d.source())))
+            out.append(("warning", tr("assign-activate 0x%04X is not one of the slave's DC modes: "
+                        "%s (%s)") % (assign, _modes_text(d.dc_modes()), d.source())))
         elif d.coe_dc() is False:
-            out.append(("warning", "DC SYNC0 is on, but the slave's CoE 0x1C32/0x1C33:04 lists "
-                        "no DC mode"))
+            out.append(("warning", tr("DC SYNC0 is on, but the slave's CoE 0x1C32/0x1C33:04 lists "
+                        "no DC mode")))
     elif d.free_run_ok() is False:
-        out.append(("warning", "DC is off, but the slave lists only DC modes (%s): it may refuse "
-                    "OP without DC (AL 0x0027 \"Freerun not supported\")"
+        out.append(("warning", tr("DC is off, but the slave lists only DC modes (%s): it may refuse "
+                    "OP without DC (AL 0x0027 \"Freerun not supported\")")
                     % (_modes_text(d.dc_modes()) or "CoE 0x1C3x:04")))
     ns, ok = d.min_cycle()
     if period_ns and ns and ok and period_ns < ns:
-        out.append(("warning", "the slave's minimum cycle time is %s (0x1C32/0x1C33:05); the "
-                    "servo thread runs every %s: it may refuse OP (AL 0x0035) or miss cycles"
+        out.append(("warning", tr("the slave's minimum cycle time is %s (0x1C32/0x1C33:05); the "
+                    "servo thread runs every %s: it may refuse OP (AL 0x0035) or miss cycles")
                     % (_time(ns), _time(period_ns))))
     if (d.esi_modes is not None and d.esi_exact and d.sii_modes
             and {m.assign for m in d.esi_modes if m.dc} != {m.assign for m in d.sii_modes if m.dc}):
-        out.append(("note", "the slave's SII and its ESI file differ in their DC modes (SII: %s; "
-                    "ESI: %s); the ESI file's are offered" % (_modes_text(d.sii_modes),
-                                                             _modes_text(d.esi_modes) or "none")))
+        out.append(("note", tr("the slave's SII and its ESI file differ in their DC modes (SII: %s; "
+                    "ESI: %s); the ESI file's are offered") % (_modes_text(d.sii_modes),
+                                                             _modes_text(d.esi_modes) or tr("none"))))
     return out
 
 

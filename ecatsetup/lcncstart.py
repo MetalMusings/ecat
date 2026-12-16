@@ -13,6 +13,7 @@ import subprocess
 import time
 
 from . import events, lcnc_env, masterstart, testmode
+from .i18n import tr
 
 # the start script's own files when it has no terminal (scripts/linuxcnc: stdout to
 # PRINT_FILE, stderr to DEBUG_FILE, removed when LinuxCNC ends); held open here, they
@@ -46,11 +47,11 @@ def log_path():
 def why_not(ini):
     """Why LinuxCNC cannot be started with ini now, or None."""
     if not ini or not os.path.exists(ini):
-        return "there is no INI file"
+        return tr("there is no INI file")
     if masterstart.linuxcnc_running():
-        return "LinuxCNC runs already"
+        return tr("LinuxCNC runs already")
     if testmode.hal_running():
-        return "a HAL session runs already (the workbench, or halrun in another window)"
+        return tr("a HAL session runs already (the workbench, or halrun in another window)")
     return None
 
 
@@ -154,10 +155,10 @@ class Started:
                 [x for _, _, x in self.lines][-lines:]
             out = ""
             if ecat:
-                out += "About EtherCAT:\n" + "\n".join(ecat) + "\n\n"
+                out += tr("About EtherCAT:") + "\n" + "\n".join(ecat) + "\n\n"
             rest = [x for x in last if x not in ecat]
             if rest:
-                out += ("Its last messages:\n" if ecat else "") + "\n".join(rest) + "\n"
+                out += (tr("Its last messages:") + "\n" if ecat else "") + "\n".join(rest) + "\n"
             return out
         try:
             with open(self.log, errors="replace") as f:

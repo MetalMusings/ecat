@@ -17,6 +17,7 @@ import subprocess
 import yaml
 
 from . import pdoreq, quirks
+from .i18n import tr
 from .propose import CIA402_PROFILE, ENCODER_INPUTS, ENCODER_OUTPUTS, PP_LIMITS, \
     PP_REQUIRED
 
@@ -85,7 +86,7 @@ def parse_obj(text):
     """"0x6040:00" -> (0x6040, 0)."""
     m = _OBJECT.match(str(text))
     if not m:
-        raise ValueError("not an object reference: %r" % text)
+        raise ValueError(tr("not an object reference: %r") % text)
     return int(m.group(1), 16), int(m.group(2), 16)
 
 
@@ -234,17 +235,17 @@ def setting_param_errors(slave, where, other_modes, n_axes):
         name = setting_param(st)
         if name is None:
             if st.get("hal-value") is not None:
-                out.append("%s: setting %s: hal-value needs param (the HAL parameter it sets)" % (where, o))
+                out.append(tr("%s: setting %s: hal-value needs param (the HAL parameter it sets)") % (where, o))
             continue
         if not isinstance(st.get("param"), bool) and not (_HAL_PART.match(name) and "#" not in name):
-            out.append("%s: setting %s: param %r is not a HAL name (letters, digits, _ - and .)" % (where, o, name))
+            out.append(tr("%s: setting %s: param %r is not a HAL name (letters, digits, _ - and .)") % (where, o, name))
             continue
         if len(name) >= 48:
-            out.append("%s: setting %s: param %r is too long" % (where, o, name))
+            out.append(tr("%s: setting %s: param %r is too long") % (where, o, name))
             continue
         if "data" in st or st.get("type") not in DATA_TYPES:
-            out.append("%s: setting %s: param needs a type, and a value or none (then the slave's own), "
-                       "not data" % (where, o))
+            out.append(tr("%s: setting %s: param needs a type, and a value or none (then the slave's own), "
+                       "not data") % (where, o))
             continue
         try:
             obj_ = parse_obj(o)
@@ -252,25 +253,25 @@ def setting_param_errors(slave, where, other_modes, n_axes):
             continue
         base = [(obj_[0] - a * AXIS_OFFSET, obj_[1]) for a in range(n_axes)]
         if cia402 and (0x6060, 0) in base:
-            out.append("%s: setting %s: the drive's mode follows cia402.mode; it cannot be a parameter" % (where, o))
+            out.append(tr("%s: setting %s: the drive's mode follows cia402.mode; it cannot be a parameter") % (where, o))
             continue
         if homes and any(b in HOMING_SETTINGS for b in base):
-            out.append("%s: setting %s: homing is set on the homing card, as a whole; it cannot be a "
-                       "parameter" % (where, o))
+            out.append(tr("%s: setting %s: homing is set on the homing card, as a whole; it cannot be a "
+                       "parameter") % (where, o))
             continue
         if obj_ in mapped:
-            out.append("%s: setting %s: the object is in the process data; it cannot be a parameter"
+            out.append(tr("%s: setting %s: the object is in the process data; it cannot be a parameter")
                        % (where, o))
             continue
         if obj_ in objects:
-            out.append("%s: setting %s: param is given twice for the object" % (where, o))
+            out.append(tr("%s: setting %s: param is given twice for the object") % (where, o))
             continue
         if name in names:
-            out.append("%s: setting %s: param %s is another setting's" % (where, o, name))
+            out.append(tr("%s: setting %s: param %s is another setting's") % (where, o, name))
             continue
         n += 1
         if n > SETTING_PARAM_MAX:
-            out.append("%s: setting %s: at most %d settings of a slave can have param"
+            out.append(tr("%s: setting %s: at most %d settings of a slave can have param")
                        % (where, o, SETTING_PARAM_MAX))
             continue
         objects.add(obj_)
@@ -278,8 +279,8 @@ def setting_param_errors(slave, where, other_modes, n_axes):
         hv = st.get("hal-value")
         if hv is not None and (isinstance(hv, bool) or not str(hv).strip() or
                                any(c.isspace() or c == "#" for c in str(hv))):
-            out.append("%s: setting %s: hal-value %r is not a HAL value (a number, or [SECTION]KEY of "
-                       "the INI file)" % (where, o, hv))
+            out.append(tr("%s: setting %s: hal-value %r is not a HAL value (a number, or [SECTION]KEY of "
+                       "the INI file)") % (where, o, hv))
     return out
 
 INIT_FROM = ("profile", "cycle-time")
@@ -291,44 +292,44 @@ def init_cmd_errors(slave):
     if rows is None:
         return []
     if not isinstance(rows, list):
-        return ["init-cmds must be a list"]
+        return [tr("init-cmds must be a list")]
     out = []
     for r in rows:
         if not isinstance(r, dict):
-            out.append("init-cmds: each row is a mapping (at, object, ...)")
+            out.append(tr("init-cmds: each row is a mapping (at, object, ...)"))
             continue
         o = r.get("object")
         try:
             index, sub = parse_obj(o)
         except ValueError:
-            out.append("init-cmds: %r is not an object such as 0x8000:01" % (o,))
+            out.append(tr("init-cmds: %r is not an object such as 0x8000:01") % (o,))
             continue
         if r.get("disabled") is True:
             continue
         if r.get("at") not in INIT_AT:
-            out.append("init-cmds %s: at %s is not supported yet (ecat writes them in PREOP, before SAFEOP: "
-                       "IP and PS)" % (o, r.get("at") or "(missing)"))
+            out.append(tr("init-cmds %s: at %s is not supported yet (ecat writes them in PREOP, before SAFEOP: "
+                       "IP and PS)") % (o, r.get("at") or tr("(missing)")))
         f = r.get("from")
         if f is not None:
             if f not in INIT_FROM:
-                out.append("init-cmds %s: from must be profile or cycle-time" % o)
+                out.append(tr("init-cmds %s: from must be profile or cycle-time") % o)
             elif f == "profile" and not (slave.get("profile") == "cia402" and sub == 0
                                          and (index - 0x6060) % AXIS_OFFSET == 0
                                          and 0 <= (index - 0x6060) // AXIS_OFFSET < len(axes(slave))):
-                out.append("init-cmds %s: from: profile is only for a cia402 drive's 0x6060:00" % o)
+                out.append(tr("init-cmds %s: from: profile is only for a cia402 drive's 0x6060:00") % o)
         elif "value" in r:
             if r.get("type") not in DATA_TYPES:
-                out.append("init-cmds %s: unknown type %r" % (o, r.get("type")))
+                out.append(tr("init-cmds %s: unknown type %r") % (o, r.get("type")))
         elif "data" in r:
             try:
                 if len(bytes.fromhex(str(r["data"]))) > SDO_DATA_MAX:
-                    out.append("init-cmds %s: data is longer than %d bytes" % (o, SDO_DATA_MAX))
+                    out.append(tr("init-cmds %s: data is longer than %d bytes") % (o, SDO_DATA_MAX))
             except ValueError:
-                out.append("init-cmds %s: data %r is not hex bytes" % (o, r["data"]))
+                out.append(tr("init-cmds %s: data %r is not hex bytes") % (o, r["data"]))
         else:
-            out.append("init-cmds %s: give value and type, data, or from" % o)
+            out.append(tr("init-cmds %s: give value and type, data, or from") % o)
         if r.get("complete") and sub > 1:
-            out.append("init-cmds %s: complete access starts at subindex 0 or 1" % o)
+            out.append(tr("init-cmds %s: complete access starts at subindex 0 or 1") % o)
     return out
 
 
@@ -541,9 +542,9 @@ def dc_warnings(cfg):
     for s in (cfg or {}).get("slaves") or []:
         dc = s.get("dc") if isinstance(s, dict) else None
         if isinstance(dc, dict) and (_assign_value(dc.get("assign-activate")) or 0) & 0x0400 and not dc.get("sync1-cycles"):
-            out.append("slave %s (%s): assign-activate %s turns SYNC1 on, but no sync1-cycles is given: SYNC1 "
+            out.append(tr("slave %s (%s): assign-activate %s turns SYNC1 on, but no sync1-cycles is given: SYNC1 "
                        "then has no cycle of its own and the slave may refuse SAFEOP (AL 0x0030); give sync1-cycles "
-                       "(SYNC1 every n SYNC0 cycles, from the DC mode in the ESI file)"
+                       "(SYNC1 every n SYNC0 cycles, from the DC mode in the ESI file)")
                        % (s.get("position"), s.get("name"), dc.get("assign-activate")))
     return out + _master_dc_warnings(cfg)
 
@@ -555,10 +556,10 @@ def _master_dc_warnings(cfg):
     n = mdc.get("ref-clock-sync-cycles")
     if isinstance(n, int) and not isinstance(n, bool) and 1 <= n <= REF_SYNC_MAX:
         return []
-    return ["master.dc: with servo-thread-follows-ref-clock: false the reference clock should be "
-            "synchronised every 1 to %d cycles (ref-clock-sync-cycles is %s): less often, the "
-            "slaves' clock wanders against the servo thread. Or use "
-            "servo-thread-follows-ref-clock: true" % (REF_SYNC_MAX, "not set" if n is None else n)]
+    return [tr("master.dc: with servo-thread-follows-ref-clock: false the reference clock should be "
+               "synchronised every 1 to %d cycles (ref-clock-sync-cycles is %s): less often, the "
+               "slaves' clock wanders against the servo thread. Or use "
+               "servo-thread-follows-ref-clock: true") % (REF_SYNC_MAX, tr("not set") if n is None else n)]
 
 
 EOE_KEYS = ("ip", "mask", "gateway", "dns", "hostname", "mac", "host-ip")
@@ -573,26 +574,26 @@ def feedforward_errors(c, other_modes, owned, n_axes):
     if ff is None:
         return []
     if not isinstance(ff, dict):
-        return ["cia402.feedforward needs velocity, torque and/or torque-max"]
-    out = ["cia402.feedforward: unknown key %r (velocity, torque, torque-max)" % k
+        return [tr("cia402.feedforward needs velocity, torque and/or torque-max")]
+    out = [tr("cia402.feedforward: unknown key %r (velocity, torque, torque-max)") % k
            for k in ff if k not in FEEDFORWARD_KEYS]
     for k, index in FEEDFORWARD_KEYS.items():
         if k not in ff:
             continue
         v = ff[k]
         if isinstance(v, bool) or not isinstance(v, (int, float)):
-            out.append("cia402.feedforward.%s: %r is not a number" % (k, v))
+            out.append(tr("cia402.feedforward.%s: %r is not a number") % (k, v))
             continue
         if k == "torque-max" and not 0 <= v <= 300:
-            out.append("cia402.feedforward.torque-max: 0 to 300 (% of rated torque)")
+            out.append(tr("cia402.feedforward.torque-max: 0 to 300 (% of rated torque)"))
         if index is not None:
             for a in range(n_axes):
                 if index + a * AXIS_OFFSET not in owned:
-                    out.append("cia402.feedforward.%s needs 0x%04X:00 (%s) with use: profile in the "
-                               "outputs" % (k, index + a * AXIS_OFFSET,
-                                            "velocity offset" if k == "velocity" else "torque offset"))
+                    out.append(tr("cia402.feedforward.%s needs 0x%04X:00 (%s) with use: profile in the "
+                               "outputs") % (k, index + a * AXIS_OFFSET,
+                                            tr("velocity offset") if k == "velocity" else tr("torque offset")))
     if (set(ff) & {"velocity", "torque"}) and "csp" not in [c.get("mode")] + list(other_modes):
-        out.append("cia402.feedforward works in CSP only: csp must be the mode or one of the modes")
+        out.append(tr("cia402.feedforward works in CSP only: csp must be the mode or one of the modes"))
     return out
 
 
@@ -601,8 +602,8 @@ def eoe_errors(eoe):
     if eoe is None:
         return []
     if not isinstance(eoe, dict):
-        return ["eoe: must be a mapping (ip, mask, gateway, dns, hostname, mac, host-ip)"]
-    out = ["eoe: unknown key %r (ip, mask, gateway, dns, hostname, mac, host-ip)" % k for k in eoe if k not in EOE_KEYS]
+        return [tr("eoe: must be a mapping (ip, mask, gateway, dns, hostname, mac, host-ip)")]
+    out = [tr("eoe: unknown key %r (ip, mask, gateway, dns, hostname, mac, host-ip)") % k for k in eoe if k not in EOE_KEYS]
 
     def addr(key, text, prefix=False):
         try:
@@ -610,44 +611,45 @@ def eoe_errors(eoe):
                 return ipaddress.IPv4Interface(str(text))
             return ipaddress.IPv4Address(str(text))
         except ValueError:
-            out.append("eoe.%s: %r is not an IPv4 address%s" % (key, text, " (such as 192.168.10.21/24)" if prefix else ""))
+            out.append(tr("eoe.%s: %r is not an IPv4 address (such as 192.168.10.21/24)") % (key, text) if prefix
+                       else tr("eoe.%s: %r is not an IPv4 address") % (key, text))
         return None
 
     if "ip" not in eoe:
-        out.append("eoe: needs ip (such as 192.168.10.21/24)")
+        out.append(tr("eoe: needs ip (such as 192.168.10.21/24)"))
     else:
         ip = addr("ip", eoe["ip"], True)
         if ip is not None and "mask" in eoe and "/" in str(eoe["ip"]):
-            out.append("eoe: give the subnet as ip/prefix or as mask, not both")
+            out.append(tr("eoe: give the subnet as ip/prefix or as mask, not both"))
     if "mask" in eoe:
         m = addr("mask", eoe["mask"])
         if m is not None:
             v = int(m)
             if v == 0 or (~v & 0xFFFFFFFF) & ((~v & 0xFFFFFFFF) + 1):
-                out.append("eoe.mask: %r is not a subnet mask" % (eoe["mask"],))
+                out.append(tr("eoe.mask: %r is not a subnet mask") % (eoe["mask"],))
     for k in ("gateway", "dns"):
         if k in eoe:
             addr(k, eoe[k])
     if "hostname" in eoe and not (isinstance(eoe["hostname"], str) and 0 < len(eoe["hostname"]) < 32):
-        out.append("eoe.hostname: %r is empty or longer than 31 characters" % (eoe["hostname"],))
+        out.append(tr("eoe.hostname: %r is empty or longer than 31 characters") % (eoe["hostname"],))
     if "mac" in eoe and isinstance(eoe["mac"], int):
         # YAML reads 12:00:00:00:10:21 without quotes as one number
-        out.append("eoe.mac: write the MAC address in quotes (\"02:00:00:00:10:21\")")
+        out.append(tr("eoe.mac: write the MAC address in quotes (\"02:00:00:00:10:21\")"))
     elif "mac" in eoe and not re.fullmatch(r"[0-9A-Fa-f]{1,2}(:[0-9A-Fa-f]{1,2}){5}", str(eoe["mac"])):
-        out.append("eoe.mac: %r is not a MAC address such as 02:00:00:00:10:21" % (eoe["mac"],))
+        out.append(tr("eoe.mac: %r is not a MAC address such as 02:00:00:00:10:21") % (eoe["mac"],))
     if "host-ip" in eoe:
         before = len(out)
         host = addr("host-ip", eoe["host-ip"])
         net = eoe_network(eoe) if before == len(out) else None
         if host is not None and net is not None:
             if "/" not in str(eoe.get("ip")) and "mask" not in eoe:
-                out.append("eoe.host-ip: needs the subnet: give ip with a prefix length (such as 192.168.10.21/24) or mask")
+                out.append(tr("eoe.host-ip: needs the subnet: give ip with a prefix length (such as 192.168.10.21/24) or mask"))
             elif net.network.prefixlen in (0, 32):
-                out.append("eoe.host-ip: the subnet has room for one address only")
+                out.append(tr("eoe.host-ip: the subnet has room for one address only"))
             elif host == net.ip:
-                out.append("eoe.host-ip: %r is the slave's own address" % (eoe["host-ip"],))
+                out.append(tr("eoe.host-ip: %r is the slave's own address") % (eoe["host-ip"],))
             elif host not in net.network:
-                out.append("eoe.host-ip: %r is not in the slave's subnet" % (eoe["host-ip"],))
+                out.append(tr("eoe.host-ip: %r is not in the slave's subnet") % (eoe["host-ip"],))
     return out
 
 
@@ -715,33 +717,33 @@ def eoe_warnings(cfg, networks=()):
         eoe = s.get("eoe")
         if not isinstance(eoe, dict) or eoe_errors(eoe):
             continue
-        who = "slave %s (%s)" % (s.get("position"), s.get("name"))
+        who = tr("slave %s (%s)") % (s.get("position"), s.get("name"))
         net = eoe_network(eoe)
         if net is None:
             continue
         if net.ip in seen:
-            out.append("%s: eoe ip %s is also %s's" % (who, net.ip, seen[net.ip]))
+            out.append(tr("%s: eoe ip %s is also %s's") % (who, net.ip, seen[net.ip]))
         seen[net.ip] = who
         if "gateway" in eoe and ipaddress.IPv4Address(str(eoe["gateway"])) not in net.network and net.network.prefixlen < 32:
-            out.append("%s: eoe gateway %s is not in the slave's subnet %s" % (who, eoe["gateway"], net.network))
+            out.append(tr("%s: eoe gateway %s is not in the slave's subnet %s") % (who, eoe["gateway"], net.network))
         if "host-ip" in eoe:
             for other, other_net in hosts:
                 if net.network.overlaps(other_net):
-                    out.append("%s: eoe host-ip is in %s, as %s's: each slave has its own network device on the "
+                    out.append(tr("%s: eoe host-ip is in %s, as %s's: each slave has its own network device on the "
                                "computer, and two in one subnet reach only one of the slaves. Give each slave "
-                               "its own subnet" % (who, net.network, other))
+                               "its own subnet") % (who, net.network, other))
             hosts.append((who, net.network))
             for device, own in networks:
                 if net.network.overlaps(own):
-                    out.append("%s: eoe subnet %s is also the computer's own on %s (%s): with host-ip the "
+                    out.append(tr("%s: eoe subnet %s is also the computer's own on %s (%s): with host-ip the "
                                "computer would have two ways into it, and its network may stop working. "
-                               "Use a subnet of its own for the slave" % (who, net.network, device, own))
+                               "Use a subnet of its own for the slave") % (who, net.network, device, own))
     for s in (cfg or {}).get("slaves") or []:
         eoe = s.get("eoe")
         if isinstance(eoe, dict) and not eoe_errors(eoe) and "host-ip" in eoe:
             host = ipaddress.IPv4Address(str(eoe["host-ip"]))
-            if host in seen and seen[host] != "slave %s (%s)" % (s.get("position"), s.get("name")):
-                out.append("slave %s (%s): eoe host-ip %s is %s's address" % (s.get("position"), s.get("name"), host, seen[host]))
+            if host in seen and seen[host] != tr("slave %s (%s)") % (s.get("position"), s.get("name")):
+                out.append(tr("slave %s (%s): eoe host-ip %s is %s's address") % (s.get("position"), s.get("name"), host, seen[host]))
     return out
 
 
@@ -774,9 +776,9 @@ def serial_notes(cfg):
             except ValueError:
                 continue
             if (index, 0x06) not in set_objects:
-                out.append("slave %s (%s): serial channel %s has no half duplex (0x%04X:06): right "
+                out.append(tr("slave %s (%s): serial channel %s has no half duplex (0x%04X:06): right "
                            "for RS422; for two-wire RS485 tick it, or the terminal hears what it "
-                           "sends itself" % (s.get("position"), s.get("name"), ch.get("name"), index))
+                           "sends itself") % (s.get("position"), s.get("name"), ch.get("name"), index))
     return out
 
 
@@ -803,7 +805,7 @@ def dumps(cfg):
 def write(cfg, path):
     errors = check(cfg)
     if errors:
-        raise ValueError("not written, the configuration has errors:\n  " + "\n  ".join(errors))
+        raise ValueError(tr("not written, the configuration has errors:\n  ") + "\n  ".join(errors))
     from . import iniconfig
     if iniconfig.is_ini(path):
         # the INI file's [ETHERCAT] section; a machine's wiring is its HAL files'
@@ -874,115 +876,115 @@ def check(cfg, series=None):
     errors = []
     err = errors.append
     if not isinstance(cfg, dict):
-        return ["the file is not a YAML mapping"]
+        return [tr("the file is not a YAML mapping")]
     if cfg.get("ecat") != FORMAT_VERSION:
-        err("ecat: format version %r, expected %d" % (cfg.get("ecat"), FORMAT_VERSION))
+        err(tr("ecat: format version %r, expected %d") % (cfg.get("ecat"), FORMAT_VERSION))
     master = cfg.get("master") or {}
     if master.get("transport", "raw") not in TRANSPORTS:
-        err("master: unknown transport %r" % master.get("transport"))
+        err(tr("master: unknown transport %r") % master.get("transport"))
     if not isinstance(master.get("start-check", True), bool):
-        err("master.start-check: must be true or false")
+        err(tr("master.start-check: must be true or false"))
     for key in ("irq-cpu", "cpu"):
         v = master.get(key, -1)
         if isinstance(v, bool) or not isinstance(v, int) or not -1 <= v <= 1023:
-            err("master.%s: %r is not a CPU number (0 and up, or -1 to leave it)" % (key, v))
+            err(tr("master.%s: %r is not a CPU number (0 and up, or -1 to leave it)") % (key, v))
     mdc = master.get("dc") or {}
     if "sync-to-ref-clock" in mdc:
-        err("master.dc.sync-to-ref-clock is now called servo-thread-follows-ref-clock")
+        err(tr("master.dc.sync-to-ref-clock is now called servo-thread-follows-ref-clock"))
     shift = mdc.get("sync0-shift-ns")
     if shift == "auto":
         # the component moves the servo thread against SYNC0
         if mdc.get("servo-thread-follows-ref-clock") is not True:
-            err("master.dc.sync0-shift-ns: auto needs master.dc.servo-thread-follows-ref-clock: true")
+            err(tr("master.dc.sync0-shift-ns: auto needs master.dc.servo-thread-follows-ref-clock: true"))
     elif shift is not None and (not isinstance(shift, int) or isinstance(shift, bool)):
-        err("master.dc.sync0-shift-ns: %r is not a number or auto" % shift)
+        err(tr("master.dc.sync0-shift-ns: %r is not a number or auto") % shift)
     slaves = cfg.get("slaves")
     if not isinstance(slaves, list) or not slaves:
-        return errors + ["slaves: none"]
+        return errors + [tr("slaves: none")]
 
     positions, names, pins, axis_names, ports = set(), set(), set(), set(), set()
     for i, s in enumerate(slaves):
-        where = "slave %s" % s.get("position", "#%d" % i)
+        where = tr("slave %s") % s.get("position", "#%d" % i)
         pos, name = s.get("position"), s.get("name")
         if not isinstance(pos, int) or pos < 0:
-            err("%s: position must be a number" % where)
+            err(tr("%s: position must be a number") % where)
         elif pos in positions:
-            err("%s: position used twice" % where)
+            err(tr("%s: position used twice") % where)
         positions.add(pos)
         if not isinstance(name, str) or not _NAME.match(name):
-            err("%s: name %r must be letters, digits, '-', '_' and '.'" % (where, name))
+            err(tr("%s: name %r must be letters, digits, '-', '_' and '.'") % (where, name))
         elif name in names or name in axis_names:
-            err("%s: name %r used twice" % (where, name))
+            err(tr("%s: name %r used twice") % (where, name))
         names.add(name)
         ident = s.get("identity") or {}
         for k in ("vendor", "product"):
             try:
                 int(str(ident.get(k)), 16)
             except ValueError:
-                err("%s: identity %s %r is not a number" % (where, k, ident.get(k)))
+                err(tr("%s: identity %s %r is not a number") % (where, k, ident.get(k)))
         profile = s.get("profile")
         if profile not in ("cia402", "mdp", "generic"):
-            err("%s: unknown profile %r" % (where, profile))
+            err(tr("%s: unknown profile %r") % (where, profile))
         # unused: true: on the bus, in the file for its identity (compared at
         # start), but not configured and left alone by the component, which
         # reads nothing else of the entry (it stays for a later unused: false)
         if "unused" in s and not isinstance(s["unused"], bool):
-            err("%s: unused must be true or false" % where)
+            err(tr("%s: unused must be true or false") % where)
         if s.get("unused") is True:
             if s.get("eoe") is not None:
-                err("%s: unused: true and eoe: a slave with a network address is used (the master configures it)"
+                err(tr("%s: unused: true and eoe: a slave with a network address is used (the master configures it)")
                     % where)
             continue
         if profile == "cia402" and (s.get("cia402") or {}).get("mode") not in CIA402_MODES:
-            err("%s: cia402 mode must be one of %s" % (where, ", ".join(sorted(CIA402_MODES))))
+            err(tr("%s: cia402 mode must be one of %s") % (where, ", ".join(sorted(CIA402_MODES))))
         other_modes = (s.get("cia402") or {}).get("modes") or [] if profile == "cia402" else []
         if not isinstance(other_modes, list):
-            err("%s: cia402 modes must be a list, such as [hm]" % where)
+            err(tr("%s: cia402 modes must be a list, such as [hm]") % where)
             other_modes = []
         for m in other_modes:
             if m not in CIA402_OTHER_MODES:
-                err("%s: cia402 mode %r is not supported in modes (%s)"
+                err(tr("%s: cia402 mode %r is not supported in modes (%s)")
                     % (where, m, ", ".join(sorted(CIA402_OTHER_MODES))))
         if profile == "cia402" and not isinstance((s.get("cia402") or {}).get("zero-at-start", False), bool):
-            err("%s: cia402 zero-at-start must be true or false" % where)
+            err(tr("%s: cia402 zero-at-start must be true or false") % where)
         if profile == "cia402" and not isinstance((s.get("cia402") or {}).get("home-enable-again", False), bool):
-            err("%s: cia402 home-enable-again must be true or false" % where)
+            err(tr("%s: cia402 home-enable-again must be true or false") % where)
         if profile == "cia402" and "home-speed" in (s.get("cia402") or {}):
             v = s["cia402"]["home-speed"]
             if isinstance(v, bool) or not isinstance(v, int) or not 0 < v <= 0x7FFFFFFF:
-                err("%s: cia402 home-speed is the fastest homing speed in counts/s, a whole number of "
-                    "1 or more" % where)
+                err(tr("%s: cia402 home-speed is the fastest homing speed in counts/s, a whole number of "
+                    "1 or more") % where)
         # several axes: axis n has the objects at index + n * 0x800
         n_axes = 1
         if profile == "cia402" and "axes" in (s.get("cia402") or {}):
             axes = s["cia402"]["axes"]
             if not isinstance(axes, list) or not 1 <= len(axes) <= MAX_AXES:
-                err("%s: cia402 axes must be a list of 1 to %d names" % (where, MAX_AXES))
+                err(tr("%s: cia402 axes must be a list of 1 to %d names") % (where, MAX_AXES))
             else:
                 n_axes = len(axes)
                 for a in axes:
                     if not isinstance(a, str) or not _NAME.match(a):
-                        err("%s: axis name %r must be letters, digits, '-', '_' and '.'" % (where, a))
+                        err(tr("%s: axis name %r must be letters, digits, '-', '_' and '.'") % (where, a))
                     elif a in names or a in axis_names:
-                        err("%s: axis name %r is used for another slave or axis" % (where, a))
+                        err(tr("%s: axis name %r is used for another slave or axis") % (where, a))
                     axis_names.add(a)
 
         mods = s.get("modules")
         if mods is not None:
             if not isinstance(mods, list):
-                err("%s: modules must be a list of module idents" % where)
+                err(tr("%s: modules must be a list of module idents") % where)
             else:
                 for m in mods:
                     try:
                         int(str(m), 16)
                     except ValueError:
-                        err("%s: module %r is not a hex number" % (where, m))
+                        err(tr("%s: module %r is not a hex number") % (where, m))
 
         # encoder channels: status index -> name
         encoders = {}
         enc = s.get("encoders") or []
         if not isinstance(enc, list):
-            err("%s: encoders must be a list" % where)
+            err(tr("%s: encoders must be a list") % where)
             enc = []
         for ch in enc:
             ch = ch if isinstance(ch, dict) else {}
@@ -992,14 +994,14 @@ def check(cfg, series=None):
             except ValueError:
                 index = -1
             if not isinstance(cname, str) or not _NAME.match(cname):
-                err("%s: encoder name %r is not valid" % (where, cname))
+                err(tr("%s: encoder name %r is not valid") % (where, cname))
                 continue
             if not (0x6000 <= index <= 0x6FF0 and index & 0xF == 0):
-                err("%s: encoder %s: index must be the channel's status index, 0x6000 to 0x6FF0 "
-                    "in steps of 0x10" % (where, cname))
+                err(tr("%s: encoder %s: index must be the channel's status index, 0x6000 to 0x6FF0 "
+                    "in steps of 0x10") % (where, cname))
                 continue
             if index in encoders or cname in encoders.values():
-                err("%s: encoder %s: index or name used twice" % (where, cname))
+                err(tr("%s: encoder %s: index or name used twice") % (where, cname))
             encoders[index] = cname
             for pin in ENCODER_PINS:
                 pins.add("%s.%s.%s" % (name, cname, pin))
@@ -1008,30 +1010,30 @@ def check(cfg, series=None):
         serial = []  # (name, out, in, settings index)
         ser = s.get("serial") or []
         if not isinstance(ser, list):
-            err("%s: serial must be a list" % where)
+            err(tr("%s: serial must be a list") % where)
             ser = []
         if len(ser) > SERIAL_MAX_CHANNELS:
-            err("%s: more than %d serial channels" % (where, SERIAL_MAX_CHANNELS))
+            err(tr("%s: more than %d serial channels") % (where, SERIAL_MAX_CHANNELS))
         for i, ch in enumerate(ser):
             ch = ch if isinstance(ch, dict) else {}
             cname = ch.get("name")
             if not isinstance(cname, str) or not _NAME.match(cname):
-                err("%s: serial channel name %r is not valid" % (where, cname))
+                err(tr("%s: serial channel name %r is not valid") % (where, cname))
                 continue
             try:
                 out, inp = int(str(ch.get("output-pdo")), 16), int(str(ch.get("input-pdo")), 16)
             except ValueError:
                 out = inp = -1
             if not (0x1600 <= out <= 0x17FF and 0x1A00 <= inp <= 0x1BFF):
-                err("%s: serial channel %s: output-pdo (0x1600-0x17FF) and input-pdo "
-                    "(0x1A00-0x1BFF) are needed" % (where, cname))
+                err(tr("%s: serial channel %s: output-pdo (0x1600-0x17FF) and input-pdo "
+                    "(0x1A00-0x1BFF) are needed") % (where, cname))
                 continue
             port = ch.get("port")
             if not isinstance(port, str) or not port.startswith("/") or len(port) >= 48:
-                err("%s: serial channel %s: port must be a full path shorter than 48 characters, "
-                    "such as /dev/ttyECAT0" % (where, cname))
+                err(tr("%s: serial channel %s: port must be a full path shorter than 48 characters, "
+                    "such as /dev/ttyECAT0") % (where, cname))
             elif port in ports:
-                err("%s: serial channel %s: port %s is another channel's" % (where, cname, port))
+                err(tr("%s: serial channel %s: port %s is another channel's") % (where, cname, port))
             else:
                 ports.add(port)
             try:
@@ -1039,18 +1041,18 @@ def check(cfg, series=None):
             except ValueError:
                 settings_index = -1
             if not 0x8000 <= settings_index <= 0x8FF0:
-                err("%s: serial channel %s: settings-index must be 0x8000 to 0x8FF0" % (where, cname))
+                err(tr("%s: serial channel %s: settings-index must be 0x8000 to 0x8FF0") % (where, cname))
             if ch.get("baud", 9600) not in SERIAL_BAUDS:
-                err("%s: serial channel %s: baud %r is not one of %s"
+                err(tr("%s: serial channel %s: baud %r is not one of %s")
                     % (where, cname, ch.get("baud"), ", ".join(str(b) for b in sorted(SERIAL_BAUDS))))
             if str(ch.get("frame", "8N1")) not in SERIAL_FRAMES:
-                err("%s: serial channel %s: frame %r is not one of %s"
+                err(tr("%s: serial channel %s: frame %r is not one of %s")
                     % (where, cname, ch.get("frame"), ", ".join(SERIAL_FRAMES)))
             if ch.get("send-continuous", False) not in (True, False):
-                err("%s: serial channel %s: send-continuous is true or false" % (where, cname))
+                err(tr("%s: serial channel %s: send-continuous is true or false") % (where, cname))
             for other in serial:
                 if other[0] == cname or other[1] == out or other[2] == inp or other[3] == settings_index:
-                    err("%s: serial channel %s: its name, PDOs or settings-index are another channel's"
+                    err(tr("%s: serial channel %s: its name, PDOs or settings-index are another channel's")
                         % (where, cname))
             serial.append((cname, out, inp, settings_index))
             for pin in SERIAL_PINS:
@@ -1071,10 +1073,10 @@ def check(cfg, series=None):
             for pdo in (s.get("process-data") or {}).get(direction, []):
                 sm = pdo.get("sm")
                 if not isinstance(sm, int) or not 0 <= sm <= 255:
-                    err("%s: PDO %s: sm must be 0 to 255" % (where, pdo.get("pdo")))
+                    err(tr("%s: PDO %s: sm must be 0 to 255") % (where, pdo.get("pdo")))
                 elif sm_dir.setdefault(sm, direction) != direction:
                     # the component would leave the second direction's PDOs out
-                    err("%s: sm %d is used for outputs and inputs" % (where, sm))
+                    err(tr("%s: sm %d is used for outputs and inputs") % (where, sm))
                     sm_dir[sm] = "both"
                 try:
                     pdo_index = int(str(pdo.get("pdo")), 16)
@@ -1082,7 +1084,7 @@ def check(cfg, series=None):
                     pdo_index = None
                 ser_ch = next((c for c in serial if pdo_index in (c[1], c[2])), None)
                 if ser_ch is not None and pdo_index != (ser_ch[1] if direction == "outputs" else ser_ch[2]):
-                    err("%s: serial channel %s: PDO 0x%04X is in the %s" % (where, ser_ch[0], pdo_index, direction))
+                    err(tr("%s: serial channel %s: PDO 0x%04X is in the %s") % (where, ser_ch[0], pdo_index, direction))
                     ser_ch = None
                 if ser_ch is not None:
                     # all of it is the serial function's
@@ -1093,7 +1095,7 @@ def check(cfg, series=None):
                         if e.get("use") == "gap":
                             continue
                         if e.get("use") != "profile" or "pin" in e or "split" in e:
-                            err("%s: %s: serial channel %s handles this PDO; give its entries use: profile"
+                            err(tr("%s: %s: serial channel %s handles this PDO; give its entries use: profile")
                                 % (where, e.get("object"), ser_ch[0]))
                         try:
                             seen.add(parse_obj(e.get("object")))
@@ -1112,109 +1114,109 @@ def check(cfg, series=None):
                                  if o[0] - a * AXIS_OFFSET in CIA402_PROFILE), None)
                     if profile == "cia402" and o[1] == 0 and base is not None:
                         if e.get("use") != "profile":
-                            err("%s: %s is handled by the cia402 profile; give it use: profile"
+                            err(tr("%s: %s is handled by the cia402 profile; give it use: profile")
                                 % (where, e["object"]))
                         owned.add(o[0])
                     elif encoder_of(o):
                         if e.get("use") != "profile":
-                            err("%s: %s is handled by encoder %s; give it use: profile"
+                            err(tr("%s: %s is handled by encoder %s; give it use: profile")
                                 % (where, e["object"], encoder_of(o)))
                         owned.add(o)
                     elif e.get("use") == "profile":
-                        err("%s: %s: use: profile is only for objects of the cia402 profile, an "
-                            "encoder channel or a serial channel's PDO" % (where, e["object"]))
+                        err(tr("%s: %s: use: profile is only for objects of the cia402 profile, an "
+                            "encoder channel or a serial channel's PDO") % (where, e["object"]))
                     # oversampling: an object several times in ONE PDO (Beckhoff's
                     # "ARRAY [n]" entries) is several samples; in two PDOs, a mistake
                     if o in seen and (seen_in.get(o) != pdo_index or pdo_index is None or e.get("use")):
-                        err("%s: %s mapped twice" % (where, e["object"]))
+                        err(tr("%s: %s mapped twice") % (where, e["object"]))
                     seen.add(o)
                     seen_in.setdefault(o, pdo_index)
                     if e.get("type") not in DATA_TYPES:
-                        err("%s: %s has unknown type %r" % (where, e["object"], e.get("type")))
+                        err(tr("%s: %s has unknown type %r") % (where, e["object"], e.get("type")))
                     bits = e.get("bits")
                     if not isinstance(bits, int) or not 0 < bits <= 64:
-                        err("%s: %s bits must be 1..64" % (where, e["object"]))
+                        err(tr("%s: %s bits must be 1..64") % (where, e["object"]))
                     own = []
                     if "pin" in e:
                         own = [e["pin"]]
                         if e.get("hal-type") not in HAL_TYPES:
-                            err("%s: %s has unknown hal-type %r" % (where, e["object"], e.get("hal-type")))
+                            err(tr("%s: %s has unknown hal-type %r") % (where, e["object"], e.get("hal-type")))
                         elif e.get("type") in HAL_64 and not wide and e.get("hal-type") != "real":
-                            err("%s: %s: LinuxCNC %s has no 64-bit pins: a %s entry takes hal-type real"
+                            err(tr("%s: %s: LinuxCNC %s has no 64-bit pins: a %s entry takes hal-type real")
                                 % (where, e["object"], series_text, e["type"]))
                         elif e.get("type") in HAL_64 and e.get("hal-type") not in ("real", HAL_64[e["type"]]):
-                            err("%s: %s: a %s entry takes hal-type %s (or real)"
+                            err(tr("%s: %s: a %s entry takes hal-type %s (or real)")
                                 % (where, e["object"], e["type"], HAL_64[e["type"]]))
                         if ("scale" in e or "offset" in e) and not (
                                 e.get("hal-type") == "real" and e.get("type") in INTEGER_TYPES):
-                            err("%s: %s: scale and offset need an integer type and hal-type real"
+                            err(tr("%s: %s: scale and offset need an integer type and hal-type real")
                                 % (where, e["object"]))
                         if e.get("raw") is not None and (
                                 e.get("raw") is not True and e.get("raw") is not False):
-                            err("%s: %s: raw is true or false" % (where, e["object"]))
+                            err(tr("%s: %s: raw is true or false") % (where, e["object"]))
                         elif e.get("raw") and (e.get("hal-type") != "uint" or not isinstance(bits, int)
                                                or bits > 32):
-                            err("%s: %s: raw is for an entry of up to 32 bits with hal-type uint"
+                            err(tr("%s: %s: raw is for an entry of up to 32 bits with hal-type uint")
                                 % (where, e["object"]))
                         if e.get("extend") is not None and (
                                 e.get("extend") is not True and e.get("extend") is not False):
-                            err("%s: %s: extend is true or false" % (where, e["object"]))
+                            err(tr("%s: %s: extend is true or false") % (where, e["object"]))
                         elif e.get("extend") and (direction != "inputs" or e.get("hal-type") != "sint"
                                                   or not isinstance(bits, int) or not 8 <= bits <= 32):
-                            err("%s: %s: extend is for an input entry of 8 to 32 bits with "
-                                "hal-type sint" % (where, e["object"]))
+                            err(tr("%s: %s: extend is for an input entry of 8 to 32 bits with "
+                                "hal-type sint") % (where, e["object"]))
                         elif e.get("extend") and not wide and bits == 32:
-                            err("%s: %s: LinuxCNC %s's pins have 32 bits: extend is for an entry of "
-                                "8 to 16 bits there" % (where, e["object"], series_text))
+                            err(tr("%s: %s: LinuxCNC %s's pins have 32 bits: extend is for an entry of "
+                                "8 to 16 bits there") % (where, e["object"], series_text))
                     if "pin" in e and "split" in e:
                         # an input's word and its bits (a drive's digital inputs, 0x60FD):
                         # two readers of one entry; an output's would be two writers
                         if direction != "inputs":
-                            err("%s: %s: an output entry has pin or split, not both"
+                            err(tr("%s: %s: an output entry has pin or split, not both")
                                 % (where, e["object"]))
                         elif e.get("hal-type") not in ("uint", "sint"):
-                            err("%s: %s: with split, the entry's own pin is uint or sint"
+                            err(tr("%s: %s: with split, the entry's own pin is uint or sint")
                                 % (where, e["object"]))
                     if "invert" in e:
                         inv = e["invert"]
                         if "pin" in e and "split" not in e:
                             if not isinstance(inv, bool) or e.get("hal-type") != "bool":
-                                err("%s: %s: invert is true or false, for a bit pin"
+                                err(tr("%s: %s: invert is true or false, for a bit pin")
                                     % (where, e["object"]))
                         elif not isinstance(inv, list) or "split" not in e:
-                            err("%s: %s: invert is true or false for a bit pin, a list of "
-                                "names for a split" % (where, e["object"]))
+                            err(tr("%s: %s: invert is true or false for a bit pin, a list of "
+                                "names for a split") % (where, e["object"]))
                         else:
                             for n in inv:
                                 if n not in (e.get("split") or []):
-                                    err("%s: %s: invert lists %s, which is not in split"
+                                    err(tr("%s: %s: invert lists %s, which is not in split")
                                         % (where, e["object"], n))
                     if "split" in e:
                         split = e["split"]
                         if not isinstance(split, list) or len(split) > (bits or 0):
-                            err("%s: %s split has more pins than bits" % (where, e["object"]))
+                            err(tr("%s: %s split has more pins than bits") % (where, e["object"]))
                         else:
                             own += [p for p in split if p]
                     for p in own:
                         full = "%s.%s" % (name, p)
                         if not isinstance(p, str) or not _NAME.match(p):
-                            err("%s: pin name %r is not valid" % (where, p))
+                            err(tr("%s: pin name %r is not valid") % (where, p))
                         elif full in pins:
-                            err("%s: pin %s used twice" % (where, full))
+                            err(tr("%s: pin %s used twice") % (where, full))
                         pins.add(full)
         for cname, out, inp, settings_index in serial:
             for pdo_index, direction in ((out, "outputs"), (inp, "inputs")):
                 bits = serial_bits.get(pdo_index)
                 if bits is None:
-                    err("%s: serial channel %s: PDO 0x%04X is not in the %s" % (where, cname, pdo_index, direction))
+                    err(tr("%s: serial channel %s: PDO 0x%04X is not in the %s") % (where, cname, pdo_index, direction))
                 elif bits % 8 or not 24 <= bits <= 16 + 8 * SERIAL_MAX_DATA:
-                    err("%s: serial channel %s: PDO 0x%04X has %d bits; it needs a control (status) byte, "
-                        "a length byte and 1 to %d data bytes" % (where, cname, pdo_index, bits, SERIAL_MAX_DATA))
+                    err(tr("%s: serial channel %s: PDO 0x%04X has %d bits; it needs a control (status) byte, "
+                        "a length byte and 1 to %d data bytes") % (where, cname, pdo_index, bits, SERIAL_MAX_DATA))
             if out in serial_bits and inp in serial_bits and serial_bits[out] != serial_bits[inp]:
-                err("%s: serial channel %s: the output and input PDOs need the same size" % (where, cname))
+                err(tr("%s: serial channel %s: the output and input PDOs need the same size") % (where, cname))
         for index, cname in encoders.items():
             if (index, 0x11) not in owned:
-                err("%s: encoder %s needs 0x%04X:11 (counter value) in the process data"
+                err(tr("%s: encoder %s needs 0x%04X:11 (counter value) in the process data")
                     % (where, cname, index))
         if profile == "cia402":
             rx, tx = set(), set()
@@ -1224,10 +1226,10 @@ def check(cfg, series=None):
             for a in range(n_axes):
                 off = a * AXIS_OFFSET
                 for i in sorted((rx | tx) - {x - off for x in owned}):
-                    err("%s: the cia402 profile needs 0x%04X:00 in the process data" % (where, i + off))
+                    err(tr("%s: the cia402 profile needs 0x%04X:00 in the process data") % (where, i + off))
                 if other_modes:
                     for i in sorted(set().union(*pdoreq.several_objects()) - {x - off for x in owned} - rx - tx):
-                        err("%s: changing modes needs 0x%04X:00 in the process data"
+                        err(tr("%s: changing modes needs 0x%04X:00 in the process data")
                             % (where, i + off))
             for e in feedforward_errors(s.get("cia402") or {}, other_modes, owned, n_axes):
                 err("%s: %s" % (where, e))
@@ -1235,39 +1237,40 @@ def check(cfg, series=None):
         if dc is not None:
             aa = dc.get("assign-activate")
             if aa is None or str(aa).strip() == "":
-                err("%s: DC sync needs an assign-activate value, such as 0x0300 (from the ESI file)"
+                err(tr("%s: DC sync needs an assign-activate value, such as 0x0300 (from the ESI file)")
                     % where)
             else:
                 try:
                     int(str(aa), 16)
                 except ValueError:
-                    err("%s: dc assign-activate %r is not a hex number, such as 0x0300" % (where, aa))
+                    err(tr("%s: dc assign-activate %r is not a hex number, such as 0x0300") % (where, aa))
             # the same rules as ecat_config.c
             for key, high in (("sync1-cycles", 65535), ("sync1-shift-ns", None)):
                 v = dc.get(key)
                 if v is None:
                     continue
                 if isinstance(v, bool) or not isinstance(v, int) or v < 0 or (high is not None and v > high):
-                    err("%s: dc %s must be a whole number of 0%s" % (where, key, " to %d" % high if high else " or more"))
+                    err(tr("%s: dc %s must be a whole number of 0 to %d") % (where, key, high) if high
+                        else tr("%s: dc %s must be a whole number of 0 or more") % (where, key))
             if dc.get("sync1-shift-ns") and not dc.get("sync1-cycles"):
-                err("%s: dc sync1-shift-ns needs sync1-cycles (SYNC1 every n SYNC0 cycles)" % where)
+                err(tr("%s: dc sync1-shift-ns needs sync1-cycles (SYNC1 every n SYNC0 cycles)") % where)
         for e in eoe_errors(s.get("eoe")):
             err("%s: %s" % (where, e))
         for e in init_cmd_errors(s):
             err("%s: %s" % (where, e))
         v = s.get("sdo-timeout-ms")
         if v is not None and (isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 600000):
-            err("%s: sdo-timeout-ms must be 1 to 600000 (ms)" % where)
+            err(tr("%s: sdo-timeout-ms must be 1 to 600000 (ms)") % where)
         st = s.get("state-timeouts-ms")
         if st is not None:
             if not isinstance(st, dict):
-                err("%s: state-timeouts-ms needs preop, safeop-op, back-to-init and/or back-to-safeop" % where)
+                err(tr("%s: state-timeouts-ms needs preop, safeop-op, back-to-init and/or back-to-safeop") % where)
             else:
                 for k, v in st.items():
                     if k not in STATE_TIMEOUTS:
-                        err("%s: state-timeouts-ms: unknown key %r (%s)" % (where, k, ", ".join(STATE_TIMEOUTS)))
+                        err(tr("%s: state-timeouts-ms: unknown key %r (%s)") % (where, k, ", ".join(STATE_TIMEOUTS)))
                     elif isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 600000:
-                        err("%s: state-timeouts-ms.%s must be 1 to 600000 (ms)" % (where, k))
+                        err(tr("%s: state-timeouts-ms.%s must be 1 to 600000 (ms)") % (where, k))
         set_objects = set()
         for st in s.get("settings") or []:
             try:
@@ -1276,23 +1279,23 @@ def check(cfg, series=None):
                     if parse_obj(st.get("object")) in ((settings_index, SERIAL_SUB_BAUD),
                                                        (settings_index, SERIAL_SUB_FRAME),
                                                        (settings_index, SERIAL_SUB_CONTINUOUS)):
-                        err("%s: setting %s: the baud rate, data frame and send continuous of serial "
-                            "channel %s are its baud, frame and send-continuous"
+                        err(tr("%s: setting %s: the baud rate, data frame and send continuous of serial "
+                            "channel %s are its baud, frame and send-continuous")
                             % (where, st.get("object"), cname))
             except ValueError as x:
-                err("%s: setting: %s" % (where, x))
+                err(tr("%s: setting: %s") % (where, x))
             if "value" in st:
                 if st.get("type") not in DATA_TYPES:
-                    err("%s: setting %s has unknown type %r" % (where, st.get("object"), st.get("type")))
+                    err(tr("%s: setting %s has unknown type %r") % (where, st.get("object"), st.get("type")))
             elif "data" in st:
                 try:
                     if len(bytes.fromhex(str(st["data"]))) > SDO_DATA_MAX:
-                        err("%s: setting %s data is longer than %d bytes" % (where, st.get("object"), SDO_DATA_MAX))
+                        err(tr("%s: setting %s data is longer than %d bytes") % (where, st.get("object"), SDO_DATA_MAX))
                 except ValueError:
-                    err("%s: setting %s data %r is not hex bytes" % (where, st.get("object"), st["data"]))
+                    err(tr("%s: setting %s data %r is not hex bytes") % (where, st.get("object"), st["data"]))
             elif setting_param(st) is None:
                 # with param: none is the slave's own value (setting_param_errors checks the type)
-                err("%s: setting %s has neither value nor data" % (where, st.get("object")))
+                err(tr("%s: setting %s has neither value nor data") % (where, st.get("object")))
         for e in setting_param_errors(s, where, other_modes, n_axes):
             err(e)
         if profile == "cia402" and (s.get("cia402") or {}).get("mode") in CIA402_MODES:
@@ -1304,11 +1307,11 @@ def check(cfg, series=None):
                 o = a * AXIS_OFFSET
                 value = mode_setting(s, a)
                 if value is not None and not other_modes and value != number:
-                    err("%s: the setting %s is %s, but cia402.mode is %d: make them the same (the setting "
-                        "is the mode the drive is put in at start)" % (where, obj(0x6060 + o, 0), value, number))
+                    err(tr("%s: the setting %s is %s, but cia402.mode is %d: make them the same (the setting "
+                        "is the mode the drive is put in at start)") % (where, obj(0x6060 + o, 0), value, number))
                 if not other_modes and 0x6060 + o not in owned and 0x6061 + o not in owned and value is None:
-                    err("%s: the drive's mode is neither set nor seen: add the setting %s = %d (type SINT, "
-                        "the mode at start), or map %s or %s"
+                    err(tr("%s: the drive's mode is neither set nor seen: add the setting %s = %d (type SINT, "
+                        "the mode at start), or map %s or %s")
                         % (where, obj(0x6060 + o, 0), number, obj(0x6060 + o, 0), obj(0x6061 + o, 0)))
         if profile == "cia402" and "pp" in [(s.get("cia402") or {}).get("mode")] + other_modes:
             # the drive plans PP moves itself: it must know its travel (0x607F,
@@ -1316,10 +1319,10 @@ def check(cfg, series=None):
             for a in range(n_axes):
                 for i, sub, _ in PP_REQUIRED:
                     if (i + a * AXIS_OFFSET, sub) not in set_objects:
-                        err("%s: cia402 mode pp needs the setting %s: add it to the settings, type DINT, "
+                        err(tr("%s: cia402 mode pp needs the setting %s: add it to the settings, type DINT, "
                             "with the %s position the drive may move to, in counts (the drive plans PP "
                             "moves within its software position limits; its present value, read in "
-                            "the SDO card, is a start)"
+                            "the SDO card, is a start)")
                             % (where, obj(i + a * AXIS_OFFSET, sub), "lowest" if sub == 1 else "highest"))
     errors += check_name_lengths(cfg, series)
     errors += check_setting_param_names(cfg)
@@ -1343,8 +1346,8 @@ def check_name_lengths(cfg, series):
     except Exception:                   # a broken file: its own errors say why
         return []
     limit = hal_name_len(series)
-    return ["pin %s: %d characters, LinuxCNC %d.%d takes at most %d in a HAL name: give it a shorter "
-            "name" % (n, len(n), series[0], series[1], limit)
+    return [tr("pin %s: %d characters, LinuxCNC %d.%d takes at most %d in a HAL name: give it a shorter "
+               "name") % (n, len(n), series[0], series[1], limit)
             for n in sorted(names) if len(n) > limit]
 
 
@@ -1361,7 +1364,7 @@ def check_setting_param_names(cfg):
             continue
         for n in sorted(halpins.setting_params(s)):
             if n in others:
-                out.append("%s: param %s is a pin or parameter of the slave already: give it another name"
+                out.append(tr("%s: param %s is a pin or parameter of the slave already: give it another name")
                            % (s.get("name"), n))
     return out
 
@@ -1373,42 +1376,42 @@ def check_joints(cfg):
     if lc is None:
         return errors
     if not isinstance(lc, dict):
-        return ["linuxcnc: must be a mapping"]
+        return [tr("linuxcnc: must be a mapping")]
     if not isinstance(lc.get("check-hal-at-start", False), bool):
-        errors.append("linuxcnc.check-hal-at-start: must be true or false")
+        errors.append(tr("linuxcnc.check-hal-at-start: must be true or false"))
     js = lc.get("joints") or []
     if not isinstance(js, list):
-        return ["linuxcnc.joints: must be a list"]
+        return [tr("linuxcnc.joints: must be a list")]
     csp = {a for s in cfg.get("slaves") or []
            if s.get("profile") == "cia402" and (s.get("cia402") or {}).get("mode") == "csp"
            for a in axes(s)}
     numbers, slaves = set(), set()
     for j in js:
         n = j.get("joint") if isinstance(j, dict) else None
-        where = "linuxcnc.joints: joint %r" % (n,)
+        where = tr("linuxcnc.joints: joint %r") % (n,)
         if not isinstance(n, int) or isinstance(n, bool) or n < 0:
-            errors.append("%s: joint must be a number" % where)
+            errors.append(tr("%s: joint must be a number") % where)
         elif n in numbers:
-            errors.append("%s: listed twice" % where)
+            errors.append(tr("%s: listed twice") % where)
         numbers.add(n)
         if not isinstance(j, dict):
             continue
         if j.get("slave") not in csp:
-            errors.append("%s: %r is not a cia402 drive in mode csp" % (where, j.get("slave")))
+            errors.append(tr("%s: %r is not a cia402 drive in mode csp") % (where, j.get("slave")))
         elif j["slave"] in slaves:
-            errors.append("%s: %s is connected to another joint too" % (where, j["slave"]))
+            errors.append(tr("%s: %s is connected to another joint too") % (where, j["slave"]))
         slaves.add(j.get("slave"))
         scale = j.get("scale", 1.0)
         if not isinstance(scale, (int, float)) or isinstance(scale, bool) or scale == 0:
-            errors.append("%s: scale must be a number other than 0" % where)
+            errors.append(tr("%s: scale must be a number other than 0") % where)
         if "homing" in j:
             hm = {a for sl in cfg.get("slaves") or [] if "hm" in ((sl.get("cia402") or {}).get("modes") or [])
                   for a in axes(sl)}
             if j["homing"] != "homecomp":
-                errors.append("%s: homing must be homecomp (left out: index-enable)" % where)
+                errors.append(tr("%s: homing must be homecomp (left out: index-enable)") % where)
             elif j.get("slave") not in hm:
-                errors.append("%s: homing homecomp needs a drive that homes by itself "
-                              "(cia402.modes with hm)" % where)
+                errors.append(tr("%s: homing homecomp needs a drive that homes by itself "
+                              "(cia402.modes with hm)") % where)
     return errors
 
 
@@ -1420,7 +1423,7 @@ def check_nets(cfg):
         return []
     ns = lc["nets"]
     if not isinstance(ns, list):
-        return ["linuxcnc.nets: must be a list"]
+        return [tr("linuxcnc.nets: must be a list")]
     errors = []
     own = integrate.slave_pins(cfg)
     names = {s.get("name"): s for s in cfg.get("slaves") or []}
@@ -1428,32 +1431,32 @@ def check_nets(cfg):
     signals, seen = set(), {}
     for n in ns:
         if not isinstance(n, dict):
-            errors.append("linuxcnc.nets: each net must be a mapping")
+            errors.append(tr("linuxcnc.nets: each net must be a mapping"))
             continue
         sig = n.get("signal")
         where = "linuxcnc.nets: %s" % (sig,)
         if not isinstance(sig, str) or not integrate.SIGNAL_RE.fullmatch(sig):
-            errors.append("%s: signal must be a HAL name (no blanks or #, at most 47 characters)"
+            errors.append(tr("%s: signal must be a HAL name (no blanks or #, at most 47 characters)")
                           % where)
         elif sig in signals:
-            errors.append("%s: listed twice" % where)
+            errors.append(tr("%s: listed twice") % where)
         signals.add(sig)
         pins = n.get("pins")
         if not isinstance(pins, list) or len(pins) < 2 or \
                 not all(isinstance(x, str) for x in pins):
-            errors.append("%s: pins must be a list of at least two pin names" % where)
+            errors.append(tr("%s: pins must be a list of at least two pin names") % where)
             continue
         mine = False
         types, writers = set(), []
         for x in pins:
             if not integrate.PIN_RE.fullmatch(x):
-                errors.append("%s: %r is not a HAL pin name" % (where, x))
+                errors.append(tr("%s: %r is not a HAL pin name") % (where, x))
                 continue
             if x in seen:
-                errors.append("%s: %s is in signal %s too" % (where, x, seen[x]))
+                errors.append(tr("%s: %s is in signal %s too") % (where, x, seen[x]))
             seen[x] = sig
             if x in taken:
-                errors.append("%s: %s is connected by joint %d" % (where, x, taken[x]))
+                errors.append(tr("%s: %s is connected by joint %d") % (where, x, taken[x]))
             slave = next((s for name, s in names.items()
                           if name and x.startswith(name + ".")), None) or \
                 axis_of(cfg, x.rsplit(".", 1)[0])[0]
@@ -1461,18 +1464,18 @@ def check_nets(cfg):
                 mine = True
                 if x not in own and slave.get("profile") in (None, "generic") and \
                         not slave.get("encoders"):
-                    errors.append("%s: %s is not a pin of slave %s" % (where, x, slave["name"]))
+                    errors.append(tr("%s: %s is not a pin of slave %s") % (where, x, slave["name"]))
             info = own.get(x) or integrate.known_pin(x)
             if info:
                 types.add(info[0])
                 if info[1] == "out":
                     writers.append(x)
         if not mine:
-            errors.append("%s: none of its pins is a slave's pin" % where)
+            errors.append(tr("%s: none of its pins is a slave's pin") % where)
         if len(types) > 1:
-            errors.append("%s: pins of different HAL types (%s)" % (where, ", ".join(sorted(types))))
+            errors.append(tr("%s: pins of different HAL types (%s)") % (where, ", ".join(sorted(types))))
         if len(writers) > 1:
-            errors.append("%s: more than one pin writes it (%s)" % (where, ", ".join(writers)))
+            errors.append(tr("%s: more than one pin writes it (%s)") % (where, ", ".join(writers)))
     return errors
 
 
@@ -1484,32 +1487,33 @@ def check_params(cfg):
         return []
     ps = lc["params"]
     if not isinstance(ps, list):
-        return ["linuxcnc.params: must be a list"]
+        return [tr("linuxcnc.params: must be a list")]
     known = halpins.parameters(cfg)
     errors, seen = [], set()
     for e in ps:
         if not isinstance(e, dict):
-            errors.append("linuxcnc.params: each entry must be a mapping with pin and value")
+            errors.append(tr("linuxcnc.params: each entry must be a mapping with pin and value"))
             continue
         pin, v = e.get("pin"), e.get("value")
         where = "linuxcnc.params: %s" % (pin,)
         if pin not in known:
-            errors.append("%s: not a parameter of a slave (the master's and a joint's "
-                          "pos-scale are not set here)" % where)
+            errors.append(tr("%s: not a parameter of a slave (the master's and a joint's "
+                          "pos-scale are not set here)") % where)
             continue
         if pin in seen:
-            errors.append("%s: listed twice" % where)
+            errors.append(tr("%s: listed twice") % where)
         seen.add(pin)
         htype = known[pin][0]
         if htype == "bool":
             if not isinstance(v, bool):
-                errors.append("%s: must be true or false" % where)
+                errors.append(tr("%s: must be true or false") % where)
         elif htype == "real":
             if not isinstance(v, (int, float)) or isinstance(v, bool) or v != v \
                     or abs(v) == float("inf"):
-                errors.append("%s: must be a number" % where)
+                errors.append(tr("%s: must be a number") % where)
             elif pin.endswith(".pos-scale") and v == 0:
-                errors.append("%s: the scale must not be 0" % where)
+                errors.append(tr("%s: the scale must not be 0") % where)
         elif not isinstance(v, int) or isinstance(v, bool) or (htype == "uint" and v < 0):
-            errors.append("%s: must be a%s whole number" % (where, " positive" if htype == "uint" else ""))
+            errors.append(tr("%s: must be a positive whole number") % where if htype == "uint"
+                          else tr("%s: must be a whole number") % where)
     return errors

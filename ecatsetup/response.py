@@ -38,6 +38,7 @@ import time
 from dataclasses import dataclass, field
 
 from . import config, lcnc_env, testmode
+from .i18n import N_, tr
 
 HALSAMPLER = os.environ.get("ECAT_HALSAMPLER") or lcnc_env.program("halsampler")
 DEPTH = 16384           # samples in each sampler channel's FIFO
@@ -46,8 +47,10 @@ SAVE_DIR = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("
 
 # CiA 402 objects recorded when the drive has them in its process data:
 # object -> (column, what)
-MEASURE_OBJECTS = {0x60F4: ("drive-error", "the drive's own following error (0x60F4)"),
-                   0x6077: ("torque", "the drive's torque (0x6077)")}
+MEASURE_OBJECTS = {0x60F4: ("drive-error", N_("the drive's own following error (0x60F4)")),
+                   0x6077: ("torque", N_("the drive's torque (0x6077)"))}
+# why a measurement ended early, kept in English in the recording (ended_text)
+LEFT_OP = N_("the drive left \"Operation enabled\" (fault-reason %s)")
 SAMPLER_LETTER = {"real": "f", "bool": "b", "sint": "s", "uint": "u"}
 
 # defaults of a measurement, in machine units and seconds
@@ -302,11 +305,11 @@ class Measurement:
 
     def __init__(self, dt, spec, ini=None, clock=time.monotonic):
         if dt.mode != "csp" or not dt.prepared:
-            raise testmode.TestError("only a prepared CSP drive can be measured")
+            raise testmode.TestError(tr("only a prepared CSP drive can be measured"))
         self.dt, self.run = dt, dt.run
         self.spec = dict(DEFAULTS, **(spec or {}))
         if not self.spec["distance"] or self.spec["velocity"] <= 0 or self.spec["acceleration"] <= 0:
-            raise testmode.TestError("give a distance, a velocity and an acceleration")
+            raise testmode.TestError(tr("give a distance, a velocity and an acceleration"))
         self.ini = ini or {}
         self.clock = clock
         self.index = self.run.drives.index(dt.name)
@@ -331,7 +334,7 @@ class Measurement:
         dt = self.dt
         self.targets = plan_targets(dt.start, self.spec, dt._clamp)
         if self.targets[0] == dt.start:
-            raise testmode.TestError("the distance is outside the travel: nothing to move")
+            raise testmode.TestError(tr("the distance is outside the travel: nothing to move"))
         os.makedirs(SAVE_DIR, exist_ok=True)
         self.path = os.path.join(SAVE_DIR, "%s-%s.samples" % (dt.name, time.strftime("%Y%m%d-%H%M%S")))
         self.out = open(self.path + ".raw", "w")
@@ -353,15 +356,15 @@ class Measurement:
         now = self.clock()
         if self.state in ("enabling", "settle", "moving", "dwell"):
             if self.proc is not None and self.proc.poll() is not None:
-                return self._end("halsampler stopped")
+                return self._end(N_("halsampler stopped"))
             enabled = self.dt.pin("stat-op-enabled") == "TRUE"
             if self.state == "enabling":
                 if enabled:
                     self.state, self.since = "settle", now
                 elif now - self.since > self.ENABLE_TIMEOUT:
-                    return self._end("the drive did not reach \"Operation enabled\"")
+                    return self._end(N_("the drive did not reach \"Operation enabled\""))
             elif not enabled:
-                return self._end("the drive left \"Operation enabled\" (fault-reason %s)"
+                return self._end(LEFT_OP
                                  % (self.dt.pin("fault-reason") or "?"))
             elif self.state == "settle" and now - self.since >= self.SETTLE:
                 self._go(now)
@@ -422,7 +425,7 @@ class Measurement:
         self.state, self.since = "draining", self.clock()
         return self.state
 
-    def abort(self, why="the button was released"):
+    def abort(self, why=N_("the button was released")):
         if self.active and self.state != "draining":
             self._end(why)
 
@@ -618,6 +621,17 @@ def target_delay(cmd, tgt, idx, cruise, v, p):
     return best
 
 
+def ended_text(why):
+    """Why a measurement ended early, in the window's language: the recording
+    keeps it in English (its meta)."""
+    if not why:
+        return why
+    prefix, _, rest = LEFT_OP.partition("%s")
+    if why.startswith(prefix) and why.endswith(rest):
+        return tr(LEFT_OP) % why[len(prefix):len(why) - len(rest)]
+    return tr(why)
+
+
 def analyse(rec, ini=None):
     """What the recording shows. ini: {"MAX_VELOCITY", "MAX_ACCELERATION",
     "FERROR", "MIN_FERROR", "joint"} of the joint the drive is on, where known
@@ -633,7 +647,7 @@ def analyse(rec, ini=None):
     res = Result(samples=end - start, seconds=(end - start) * p, period=p, lost=rec.lost,
                  ended=meta.get("ended"), vmax=0.0, amax=0.0)
     if end - start < 10:
-        res.notes.append("too few samples with the drive enabled to say anything")
+        res.notes.append(tr("too few samples with the drive enabled to say anything"))
         return res
     lo, hi = start + 1, end - 1
     res.vmax = max(abs(v[n]) for n in range(lo, hi))
@@ -647,7 +661,7 @@ def analyse(rec, ini=None):
         moving[n] = abs(v[n]) > vtol
     idx = [n for n in range(lo, hi) if moving[n]]
     if len(idx) < 10:
-        res.notes.append("the command hardly moved: no fit")
+        res.notes.append(tr("the command hardly moved: no fit"))
         return res
     res.peak = max(abs(err[n]) for n in range(lo, hi))
     acc = [n for n in idx if abs(a[n]) > res.amax * 0.5]
@@ -692,9 +706,9 @@ def analyse(rec, ini=None):
             res.target_delay = k[0] * p
             res.command_delay = max(res.target_delay - res.bus, 0.0)
             if k[1] > max(res.band, 0.1 * res.peak):
-                res.notes.append("the drive's target (pos-fb + 0x60F4) is not pos-cmd a whole "
+                res.notes.append(tr("the drive's target (pos-fb + 0x60F4) is not pos-cmd a whole "
                                  "number of cycles later (rms %.4f mm left): it is smoothed, not "
-                                 "only delayed" % k[1])
+                                 "only delayed") % k[1])
     if res.lag is not None and not res.drive_lag_measured:
         # without 0x60F4: all the drive adds to the bus, filter and loop together
         res.drive_lag = res.lag - res.bus
@@ -705,9 +719,9 @@ def analyse(rec, ini=None):
         longest = max(longest, run)
     res.cruise = longest * p
     if res.drive_lag and res.drive_lag > 0 and res.cruise < 5 * res.drive_lag:
-        res.notes.append("constant speed lasted %.0f ms, less than five times the drive's lag "
+        res.notes.append(tr("constant speed lasted %.0f ms, less than five times the drive's lag "
                          "(%.0f ms): the error had not settled, so the lag is too small; measure "
-                         "with a longer distance or a lower velocity"
+                         "with a longer distance or a lower velocity")
                          % (res.cruise * 1000, res.drive_lag * 1000))
     # the stops: where the command comes to stand still (limit3 holds its target exactly)
     still = [n + 1 < len(cmd) and cmd[n + 1] == cmd[n] for n in range(len(cmd))]
@@ -740,9 +754,9 @@ def analyse(rec, ini=None):
     if tq and hi - lo > 2 and len(set(tq[lo:hi])) == 1 and res.vmax > 0:
         # a drive whose torque never moves while it accelerates and stops: the value
         # means nothing (the ECT60's 0x6077, an open loop stepper)
-        res.constant[0x6077] = ("it stayed at %g %% of rated torque through the whole move: the "
-                                "drive does not report its torque there" % tq[lo])
-        res.notes.append("0x6077 (torque) stayed at %g %% through the move: not used" % tq[lo])
+        res.constant[0x6077] = (tr("it stayed at %g %% of rated torque through the whole move: the "
+                                "drive does not report its torque there") % tq[lo])
+        res.notes.append(tr("0x6077 (torque) stayed at %g %% through the move: not used") % tq[lo])
         tq = None
     if tq:
         res.torque_peak = max(abs(tq[n]) for n in range(lo, hi))
@@ -772,9 +786,9 @@ def analyse(rec, ini=None):
     if "max-torque" in limits and limits["max-torque"][0] is not None:
         res.torque_limit = limits["max-torque"][0] / 10.0
         if res.torque_peak is not None and res.torque_peak >= 0.95 * res.torque_limit:
-            res.notes.append("the torque reached the test's limit (%g %%, 0x6072): the drive "
+            res.notes.append(tr("the torque reached the test's limit (%g %%, 0x6072): the drive "
                              "could not accelerate as asked, so the error is larger than it "
-                             "would be; raise Max torque or lower the acceleration"
+                             "would be; raise Max torque or lower the acceleration")
                              % res.torque_limit)
     if "following-error" in limits:
         value = limits["following-error"][0]
@@ -782,10 +796,10 @@ def analyse(rec, ini=None):
         if value is not None:
             res.window["test"] = abs(value / sc)
     if rec.lost:
-        res.notes.append("%d samples were lost (the program did not read them in time): the "
-                         "times around the gap are off" % rec.lost)
+        res.notes.append(tr("%d samples were lost (the program did not read them in time): the "
+                         "times around the gap are off") % rec.lost)
     if res.ended:
-        res.notes.append("ended early: %s" % res.ended)
+        res.notes.append(tr("ended early: %s") % ended_text(res.ended))
     _suggest_ferror(res, ini)
     res.findings = diagnose(res)
     return res
@@ -793,12 +807,12 @@ def analyse(rec, ini=None):
 
 # what a finding points at, for the search of the drive's settings (tuning.py)
 KINDS = {
-    "command-filter": "a command filter or smoothing in the drive (filter time, smoothing, "
-                      "position command filter, moving average)",
-    "position-loop": "the drive's position loop (position gain, Kp, integral, stiffness)",
-    "feedforward": "velocity feedforward in the drive (speed feedforward, Kvff)",
-    "torque": "torque feedforward or the load inertia ratio in the drive",
-    "gain-high": "a gain too high, or a resonance (notch filters)",
+    "command-filter": N_("a command filter or smoothing in the drive (filter time, smoothing, "
+                      "position command filter, moving average)"),
+    "position-loop": N_("the drive's position loop (position gain, Kp, integral, stiffness)"),
+    "feedforward": N_("velocity feedforward in the drive (speed feedforward, Kvff)"),
+    "torque": N_("torque feedforward or the load inertia ratio in the drive"),
+    "gain-high": N_("a gain too high, or a resonance (notch filters)"),
 }
 
 
@@ -812,49 +826,52 @@ def diagnose(res):
     v = res.vmax or 1.0
     if res.command_delay is not None and res.command_delay >= max(2 * res.period, 0.001):
         out.append((res.command_delay, "command-filter",
-                    "The drive starts on a new position %.1f ms after it arrives (its target is "
+                    tr("The drive starts on a new position %.1f ms after it arrives (its target is "
                     "%.0f cycles behind pos-cmd, the bus accounts for %.0f): a command filter or "
                     "smoothing in the drive. At %g mm/s that alone is %.3f mm. In CSP LinuxCNC's "
-                    "path is already smooth, so such a filter can mostly be small."
+                    "path is already smooth, so such a filter can mostly be small.")
                     % (res.command_delay * ms, res.target_delay / res.period,
                        res.bus / res.period, v, res.command_delay * v)))
     if res.drive_lag is not None and res.drive_lag >= max(0.001, 0.25 * abs(res.lag)):
         if res.drive_lag_measured:
             out.append((res.drive_lag, "feedforward",
-                        "The drive's position loop lags %.1f ms (0x60F4: %.3f mm at %g mm/s, an "
+                        tr("The drive's position loop lags %.1f ms (0x60F4: %.3f mm at %g mm/s, an "
                         "effective gain of %.0f /s): velocity feedforward, or a higher position "
                         "gain. Feedforward can also come from LinuxCNC: cia402.feedforward.velocity, "
-                        "if the drive has 0x60B1 (velocity offset)."
+                        "if the drive has 0x60B1 (velocity offset).")
                         % (res.drive_lag * ms, res.drive_lag * v, v, 1.0 / res.drive_lag)))
         else:
             out.append((res.drive_lag, "command-filter",
-                        "The drive adds %.1f ms to the bus's %.1f ms (%.3f mm at %g mm/s): a "
+                        tr("The drive adds %.1f ms to the bus's %.1f ms (%.3f mm at %g mm/s): a "
                         "command filter in the drive, or its position loop without feedforward. "
-                        "Add 0x60F4 to the process data to tell which."
+                        "Add 0x60F4 to the process data to tell which.")
                         % (res.drive_lag * ms, res.bus * ms, res.drive_lag * v, v)))
     acc = abs(res.accel_term or 0.0) * (res.amax or 0.0)
     if acc >= max(0.25 * res.peak, 2 * res.band):
         out.append((acc / v, "torque",
-                    "%.3f mm of the error follows the acceleration: torque feedforward or the "
-                    "load inertia ratio in the drive%s." % (acc, "; or from LinuxCNC: "
-                    "cia402.feedforward.torque: %.4g (measured here), if the drive has 0x60B2"
-                    % res.torque_per_accel if res.torque_per_accel else "")))
+                    tr("%.3f mm of the error follows the acceleration: torque feedforward or the "
+                       "load inertia ratio in the drive; or from LinuxCNC: cia402.feedforward.torque: "
+                       "%.4g (measured here), if the drive has 0x60B2.") % (acc, res.torque_per_accel)
+                    if res.torque_per_accel else
+                    tr("%.3f mm of the error follows the acceleration: torque feedforward or the "
+                       "load inertia ratio in the drive.") % acc))
     over = max((st.overshoot for st in res.stops), default=0.0)
     unsettled = any(st.settle is None for st in res.stops)
     if over > max(2 * res.band, 0.05 * res.peak) or (unsettled and over > res.band):
         out.append((over / v, "gain-high",
-                    "At the stops the axis overshoots by up to %.3f mm%s: a gain too high or a "
-                    "resonance." % (over, " and does not settle within the dwell"
-                                    if unsettled else "")))
+                    tr("At the stops the axis overshoots by up to %.3f mm and does not settle "
+                       "within the dwell: a gain too high or a resonance.") % over if unsettled else
+                    tr("At the stops the axis overshoots by up to %.3f mm: a gain too high or a "
+                       "resonance.") % over))
     if abs(res.offset or 0.0) >= 3 * res.band:
         out.append((abs(res.offset) / v, "position-loop",
-                    "The error has a constant %+.3f mm in both directions: the drive's integral "
-                    "gain, or friction it does not make up for." % res.offset))
+                    tr("The error has a constant %+.3f mm in both directions: the drive's integral "
+                    "gain, or friction it does not make up for.") % res.offset))
     out.sort(key=lambda x: -x[0])
     found = [(kind, text) for _w, kind, text in out]
     if not found:
-        found.append(("ok", "The drive follows within the bus's delay (%.1f ms): nothing in it "
-                      "to tune for this move." % (res.bus * ms)))
+        found.append(("ok", tr("The drive follows within the bus's delay (%.1f ms): nothing in it "
+                      "to tune for this move.") % (res.bus * ms)))
     return found
 
 
@@ -866,10 +883,10 @@ def _suggest_ferror(res, ini):
     try:
         vmax = float(ini.get("MAX_VELOCITY"))
         amax = float(ini.get("MAX_ACCELERATION"))
-        source = "the joint's MAX_VELOCITY %g and MAX_ACCELERATION %g" % (vmax, amax)
+        source = tr("the joint's MAX_VELOCITY %g and MAX_ACCELERATION %g") % (vmax, amax)
     except (TypeError, ValueError):
         vmax, amax = res.vmax, res.amax
-        source = "the test's velocity and acceleration (no joint in the INI file)"
+        source = tr("the test's velocity and acceleration (no joint in the INI file)")
     at_speed = abs(res.lag) * vmax + abs(res.accel_term or 0) * amax + abs(res.offset or 0)
     at_rest = abs(res.accel_term or 0) * amax + abs(res.offset or 0) + res.band
     res.ferror = {"FERROR": nice(2 * at_speed), "MIN_FERROR": nice(2 * at_rest),
@@ -884,77 +901,77 @@ def report(res, rec=None):
     out = []
     spec = (rec.meta.get("spec") if rec else None) or {}
     if spec:
-        out.append("Move %g mm at %g mm/s, %g mm/s², %d times back and forth: %d samples, %.2f s"
+        out.append(tr("Move %g mm at %g mm/s, %g mm/s², %d times back and forth: %d samples, %.2f s")
                    % (spec.get("distance"), spec.get("velocity"), spec.get("acceleration"),
                       spec.get("repeats"), res.samples, res.seconds))
     if res.lag is None:
         out += res.notes
         return out
-    out.append("Following error in LinuxCNC (pos-cmd - pos-fb): peak %.4f mm, %.4f mm while "
-               "accelerating" % (res.peak, res.peak_accel))
+    out.append(tr("Following error in LinuxCNC (pos-cmd - pos-fb): peak %.4f mm, %.4f mm while "
+               "accelerating") % (res.peak, res.peak_accel))
     for sign in (1, -1):
         if sign in res.const:
-            out.append("  at constant speed %+g mm/s: %.4f mm" % (sign * res.vmax, res.const[sign]))
-    out.append("It is %.2f ms x velocity %+.5f s² x acceleration %+.4f mm (fit: %.0f %% of the "
-               "variation, %.4f mm rms left)" % (res.lag * ms, res.accel_term, res.offset,
+            out.append(tr("  at constant speed %+g mm/s: %.4f mm") % (sign * res.vmax, res.const[sign]))
+    out.append(tr("It is %.2f ms x velocity %+.5f s² x acceleration %+.4f mm (fit: %.0f %% of the "
+               "variation, %.4f mm rms left)") % (res.lag * ms, res.accel_term, res.offset,
                                                    100 * res.fit_r2, res.fit_rms))
-    out.append("  the bus: %d cycles of %g ms (%.2f ms), pos-cmd to the drive and back; no "
-               "setting removes it" % (round(res.bus / res.period), res.period * ms, res.bus * ms))
+    out.append(tr("  the bus: %d cycles of %g ms (%.2f ms), pos-cmd to the drive and back; no "
+               "setting removes it") % (round(res.bus / res.period), res.period * ms, res.bus * ms))
     if res.target_delay is not None:
-        out.append("  the drive's target (pos-fb + 0x60F4) is %.2f ms behind pos-cmd: %.2f ms "
-                   "more than the bus, added in the drive before its loop"
+        out.append(tr("  the drive's target (pos-fb + 0x60F4) is %.2f ms behind pos-cmd: %.2f ms "
+                   "more than the bus, added in the drive before its loop")
                    % (res.target_delay * ms, res.command_delay * ms))
     if res.drive_lag is not None:
         if res.drive_lag_measured:
-            out.append("  the drive's position loop lags %.2f ms (0x60F4)%s"
-                       % (res.drive_lag * ms, ": an effective position gain of %.0f /s"
-                          % (1.0 / res.drive_lag) if res.drive_lag > 0.0002 else ""))
+            out.append(tr("  the drive's position loop lags %.2f ms (0x60F4): an effective position "
+                          "gain of %.0f /s") % (res.drive_lag * ms, 1.0 / res.drive_lag)
+                       if res.drive_lag > 0.0002 else
+                       tr("  the drive's position loop lags %.2f ms (0x60F4)") % (res.drive_lag * ms))
         else:
-            out.append("  the drive adds %.2f ms to the bus (a command filter and its loop "
-                       "together; 0x60F4 would tell them apart)" % (res.drive_lag * ms))
+            out.append(tr("  the drive adds %.2f ms to the bus (a command filter and its loop "
+                       "together; 0x60F4 would tell them apart)") % (res.drive_lag * ms))
     if res.drive_peak is not None:
-        out.append("The drive's own following error (0x60F4): peak %.4f mm" % res.drive_peak)
-    for name, text in (("test", "the workbench's stop limit"),):
+        out.append(tr("The drive's own following error (0x60F4): peak %.4f mm") % res.drive_peak)
+    for name, text in (("test", tr("the workbench's stop limit")),):
         if name in res.window and res.window[name]:
             peak = res.drive_peak if res.drive_peak is not None else res.peak
-            out.append("  %.0f %% of %s (%.3f mm)%s" % (100 * peak / res.window[name], text,
-                                                       res.window[name],
-                                                       "" if res.drive_peak is not None else
-                                                       ", counting LinuxCNC's error with its delay"))
+            args = (100 * peak / res.window[name], text, res.window[name])
+            out.append(tr("  %.0f %% of %s (%.3f mm)") % args if res.drive_peak is not None else
+                       tr("  %.0f %% of %s (%.3f mm), counting LinuxCNC's error with its delay") % args)
     if res.stops:
         over = max(s.overshoot for s in res.stops)
         settles = [s.settle for s in res.stops]
-        out.append("At the stops (%d): overshoot up to %.4f mm, %s, error after the dwell up to "
-                   "%.4f mm (band %.4f mm)" % (
+        out.append(tr("At the stops (%d): overshoot up to %.4f mm, %s, error after the dwell up to "
+                   "%.4f mm (band %.4f mm)") % (
                        len(res.stops), over,
-                       "within the band after %.0f ms at most" % (max(settles) * ms)
-                       if None not in settles else "not within the band before the next move",
+                       tr("within the band after %.0f ms at most") % (max(settles) * ms)
+                       if None not in settles else tr("not within the band before the next move"),
                        max(abs(s.final) for s in res.stops), res.band))
     if res.torque_peak is not None:
-        line = "Torque: peak %.1f %% of rated" % res.torque_peak
+        line = tr("Torque: peak %.1f %% of rated") % res.torque_peak
         if res.torque_const:
-            line += ", at constant speed %s" % ", ".join(
-                "%.1f %% going %s" % (res.torque_const[s], "+" if s > 0 else "-")
+            line += tr(", at constant speed %s") % ", ".join(
+                tr("%.1f %% going %s") % (res.torque_const[s], "+" if s > 0 else "-")
                 for s in (1, -1) if s in res.torque_const)
         if res.torque_per_accel is not None:
-            line += ", %.2f %% per 1000 mm/s²" % (res.torque_per_accel * 1000)
+            line += tr(", %.2f %% per 1000 mm/s²") % (res.torque_per_accel * 1000)
         out.append(line)
         if res.torque_per_accel:
-            out.append("  as feedforward from LinuxCNC (0x60B2 torque offset): cia402: "
-                       "{feedforward: {torque: %.4g}}" % res.torque_per_accel)
+            out.append(tr("  as feedforward from LinuxCNC (0x60B2 torque offset): cia402: "
+                          "{feedforward: {torque: %.4g}}") % res.torque_per_accel)
     if res.ferror:
         f = res.ferror
-        out.append("For LinuxCNC, from %s: about %.4f mm at full speed, so FERROR %g and "
-                   "MIN_FERROR %g (twice that)%s%s" % (
+        out.append(tr("For LinuxCNC, from %s: about %.4f mm at full speed, so FERROR %g and "
+                   "MIN_FERROR %g (twice that)%s%s") % (
                        f["source"], f["predicted"], f["FERROR"], f["MIN_FERROR"],
-                       "; now %s" % ", ".join("%s %s" % kv for kv in sorted(f["now"].items()))
+                       tr("; now %s") % ", ".join("%s %s" % kv for kv in sorted(f["now"].items()))
                        if f["now"] else "",
-                       "; extrapolated far beyond the test: measure nearer those values"
+                       tr("; extrapolated far beyond the test: measure nearer those values")
                        if f["extrapolated"] else ""))
     if res.findings:
         # first, after the line about the move: what to look at
         at = 1 if spec else 0
-        out[at:at] = ["What it points at:"] + ["  - %s" % text for _kind, text in res.findings]
+        out[at:at] = [tr("What it points at:")] + ["  - %s" % text for _kind, text in res.findings]
     out += res.notes
     return out
 
@@ -972,16 +989,17 @@ def compare(prev, prev_res, rec, res):
         before = pt[obj][1] if obj in pt else t[obj][0]
         after = t[obj][1] if obj in t else pt[obj][0]
         if before != after:
-            changes.append("%s %d -> %d%s" % (obj, before, after, "" if obj in t else " (put back)"))
+            changes.append("%s %d -> %d" % (obj, before, after) if obj in t else
+                           tr("%s %d -> %d (put back)") % (obj, before, after))
     pf, f = prev.meta.get("feedforward") or {}, rec.meta.get("feedforward") or {}
     for key in ("velocity", "torque"):
         if key in pf and key in f and pf[key] != f[key]:
-            changes.append("feedforward %s %g -> %g (cia402.feedforward)" % (key, pf[key], f[key]))
-    out.append("Since the last measurement: %s" % ("; ".join(changes) if changes else
-                                                   "no setting changed in the drive"))
+            changes.append(tr("feedforward %s %g -> %g (cia402.feedforward)") % (key, pf[key], f[key]))
+    out.append(tr("Since the last measurement: %s") % ("; ".join(changes) if changes else
+                                                   tr("no setting changed in the drive")))
     if not same:
-        out.append("  the move is not the same (%g mm, %g mm/s, %g mm/s² before): the numbers "
-                   "are not comparable" % (ps.get("distance"), ps.get("velocity"),
+        out.append(tr("  the move is not the same (%g mm, %g mm/s, %g mm/s² before): the numbers "
+                   "are not comparable") % (ps.get("distance"), ps.get("velocity"),
                                            ps.get("acceleration")))
         return out
     if prev_res.lag is None or res.lag is None:
@@ -993,17 +1011,17 @@ def compare(prev, prev_res, rec, res):
 
     def stop(r, f):
         return max((f(st) for st in r.stops), default=None)
-    rows = [("lag", prev_res.lag * ms, res.lag * ms, "ms"),
-            ("error at constant speed", mean_const(prev_res), mean_const(res), "mm"),
-            ("peak error", prev_res.peak, res.peak, "mm"),
-            ("added before the drive's loop", None if prev_res.command_delay is None
+    rows = [(tr("lag"), prev_res.lag * ms, res.lag * ms, "ms"),
+            (tr("error at constant speed"), mean_const(prev_res), mean_const(res), "mm"),
+            (tr("peak error"), prev_res.peak, res.peak, "mm"),
+            (tr("added before the drive's loop"), None if prev_res.command_delay is None
              else prev_res.command_delay * ms, None if res.command_delay is None
              else res.command_delay * ms, "ms"),
-            ("the drive's loop", None if prev_res.drive_lag is None else prev_res.drive_lag * ms,
+            (tr("the drive's loop"), None if prev_res.drive_lag is None else prev_res.drive_lag * ms,
              None if res.drive_lag is None else res.drive_lag * ms, "ms"),
-            ("overshoot at the stops", stop(prev_res, lambda st: st.overshoot),
+            (tr("overshoot at the stops"), stop(prev_res, lambda st: st.overshoot),
              stop(res, lambda st: st.overshoot), "mm"),
-            ("error after the dwell", stop(prev_res, lambda st: abs(st.final)),
+            (tr("error after the dwell"), stop(prev_res, lambda st: abs(st.final)),
              stop(res, lambda st: abs(st.final)), "mm")]
     for name, a, b, unit in rows:
         if a is None or b is None:
@@ -1056,7 +1074,7 @@ def missing_objects(slave, dictionary, axis=0):
     out = []
     for index, (col, what) in sorted(MEASURE_OBJECTS.items()):
         if col not in have and dictionary is not None and (index + off, 0) in dictionary.entries:
-            out.append((index + off, col, what))
+            out.append((index + off, col, tr(what)))
     return out
 
 
@@ -1067,23 +1085,23 @@ def add_objects(slave, objects, dictionary, fixed_pdos=()):
     from . import propose
     inputs = (slave.get("process-data") or {}).get("inputs") or []
     if not inputs:
-        raise ValueError("the drive has no input PDO in the configuration")
+        raise ValueError(tr("the drive has no input PDO in the configuration"))
     pdo = inputs[0]
     try:
         pdo_index = int(str(pdo.get("pdo")), 16)
     except ValueError:
         pdo_index = None
     if pdo_index in set(fixed_pdos):
-        raise ValueError("PDO %s is fixed in the drive's ESI file: choose a PDO assignment with "
-                         "these objects instead (Process data)" % pdo.get("pdo"))
+        raise ValueError(tr("PDO %s is fixed in the drive's ESI file: choose a PDO assignment with "
+                         "these objects instead (Process data)") % pdo.get("pdo"))
     added = []
     for index in objects:
         e = dictionary.entries.get((index, 0))
         if e is None:
-            raise ValueError("0x%04X is not in the drive's dictionary" % index)
+            raise ValueError(tr("0x%04X is not in the drive's dictionary") % index)
         ctype = propose.COE_TYPES.get(e.data_type)
         if ctype is None:
-            raise ValueError("0x%04X has a type this program cannot map (%s)" % (index, e.data_type))
+            raise ValueError(tr("0x%04X has a type this program cannot map (%s)") % (index, e.data_type))
         # axis n's objects are at index + n * 0x800 (0x6000..0x9FFF)
         axis = (index - 0x6000) // config.AXIS_OFFSET if 0x6000 <= index < 0xA000 else 0
         base = index - axis * config.AXIS_OFFSET

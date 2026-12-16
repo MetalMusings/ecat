@@ -35,16 +35,19 @@ import shutil
 import subprocess
 import time
 
-from . import rtcheck
+from . import i18n, rtcheck
+from .i18n import tr, N_
 
 FREE_SHARE = 0.25        # the share of the period left free over the need
 RTT_ASSUMED_US = 40.0    # the round trip when the master cannot measure it
 POLL_S = 0.5
 STEPS = ("rest", "memory", "graphics")
-STEP_TEXT = {"rest": "no added load", "memory": "memory load (stress-ng stream)",
-             "graphics": "memory and graphics load (stress-ng stream, glxgears)"}
-STEP_SHORT = {"rest": "None", "memory": "Memory", "graphics": "Memory + graphics"}
-TABLE_HEAD = ("Load", "Lost cycles", "Max send time", "Motion", "Est. cycle need", "Min. period (25 % margin)")
+# shown with tr() (the window's tooltips: gui.TimingPage.show_period_run)
+STEP_TEXT = {"rest": N_("no added load"), "memory": N_("memory load (stress-ng stream)"),
+             "graphics": N_("memory and graphics load (stress-ng stream, glxgears)")}
+STEP_SHORT = {"rest": N_("None"), "memory": N_("Memory"), "graphics": N_("Memory + graphics")}
+TABLE_HEAD = (N_("Load"), N_("Lost cycles"), N_("Max send time"), N_("Motion"), N_("Est. cycle need"),
+              N_("Min. period (25 % margin)"))
 MOVING_ENOUGH = 0.5      # a step measured with the machine moving less is weak
 
 
@@ -162,26 +165,30 @@ class PeriodRun:
         out = []
         suits = self.suits()
         if suits:
-            out.append("%.0f \u00b5s: no lost cycles without added load." % p)
+            out.append(tr("%.0f \u00b5s: no lost cycles without added load.") % p)
         elif suits is False:
-            out.append("%.0f \u00b5s: cycles lost without added load. Estimated minimum: %d \u00b5s; verify by "
-                       "measuring at that period." % (p, self.estimate(self.step("rest"))))
+            out.append(tr("%.0f \u00b5s: cycles lost without added load. Estimated minimum: %d \u00b5s; verify by "
+                          "measuring at that period.") % (p, self.estimate(self.step("rest"))))
         else:
-            out.append("Not decided: the step with no added load did not run to its end.")
+            out.append(tr("Not decided: the step with no added load did not run to its end."))
         loaded = [s for s in self.steps if s.name != "rest" and s.verdict() in ("holds", "lost")]
         lost = [s for s in loaded if s.verdict() == "lost"]
         if lost:
             worst = max(lost, key=lambda s: s.send_max_us or 0)
-            out.append("With %s: cycles lost at %.0f \u00b5s. With such programs running beside the machine "
-                       "(browser, video): estimated minimum %d \u00b5s; verify by measuring at that period."
-                       % (STEP_TEXT[worst.name], p, self.estimate(worst)))
+            out.append(tr("With %s: cycles lost at %.0f \u00b5s. With such programs running beside the machine "
+                          "(browser, video): estimated minimum %d \u00b5s; verify by measuring at that period.")
+                       % (tr(STEP_TEXT[worst.name]), p, self.estimate(worst)))
         elif loaded and suits:
-            out.append("No lost cycles with %s either." % " or with ".join(STEP_TEXT[s.name] for s in loaded))
+            if len(loaded) == 1:
+                out.append(tr("No lost cycles with %s either.") % tr(STEP_TEXT[loaded[0].name]))
+            else:
+                out.append(tr("No lost cycles with %s or with %s either.") % (
+                    tr(STEP_TEXT[loaded[0].name]), tr(STEP_TEXT[loaded[1].name])))
         if suits:
             e = self.estimate(self.step("rest"))
             if e is not None and e < p:
-                out.append("Estimated minimum: %d \u00b5s; verify by measuring at that period." % e)
-        out.append("Set in [EMCMOT]SERVO_PERIOD (INI file).")
+                out.append(tr("Estimated minimum: %d \u00b5s; verify by measuring at that period.") % e)
+        out.append(tr("Set in [EMCMOT]SERVO_PERIOD (INI file)."))
         return out
 
     def rows(self):
@@ -190,40 +197,43 @@ class PeriodRun:
         out = []
         for s in self.steps:
             v = s.verdict()
-            row = {"name": s.name, "load": STEP_SHORT[s.name], "verdict": v, "send_us": s.send_max_us,
+            row = {"name": s.name, "load": tr(STEP_SHORT[s.name]), "verdict": v, "send_us": s.send_max_us,
                    "moving_pct": round(100 * s.moving) if s.seconds else None,
                    "need_us": self.need_us(s) if v != "skipped" else None,
                    "estimate_us": self.estimate(s) if v != "skipped" else None, "note": ""}
+            # s.skipped and s.stopped are saved in English
             if v == "skipped":
-                row["lost"], row["note"] = "not measured", s.skipped
+                row["lost"], row["note"] = tr("not measured"), tr(s.skipped)
             elif v == "unfinished":
-                row["lost"] = "none (not to its end)"
+                row["lost"] = tr("none (not to its end)")
             else:
-                row["lost"] = str(s.misses) if s.misses else "none"
+                row["lost"] = str(s.misses) if s.misses else tr("none")
             if s.stopped:
-                row["note"] = "load stopped " + s.stopped
+                row["note"] = tr("load stopped %s") % tr(s.stopped)
             out.append(row)
         return out
 
     def notes_lines(self):
         """The lines under the table: the round trip and the estimate, standing still, notes."""
         rtt, measured = self.rtt_us()
-        out = ["Round trip max %.0f \u00b5s (all loads%s). Need = max send time + round trip; min. period = "
-               "need / 0.75." % (rtt, "" if measured else "; assumed: the master could not measure it")]
+        out = [(tr("Round trip max %.0f \u00b5s (all loads). Need = max send time + round trip; min. period = "
+                   "need / 0.75.") if measured else
+                tr("Round trip max %.0f \u00b5s (all loads; assumed: the master could not measure it). Need = max "
+                   "send time + round trip; min. period = need / 0.75.")) % rtt]
         over = [s for s in self.steps if s.verdict() == "holds" and (self.estimate(s) or 0) > self.period_us]
         if over:
-            out.append("Estimates above %.0f \u00b5s without lost cycles: both maxima added as if in the same cycle, "
-                       "which is rare; lost cycles decide. Longer runs show rarer delays." % self.period_us)
+            out.append(tr("Estimates above %.0f \u00b5s without lost cycles: both maxima added as if in the same cycle, "
+                          "which is rare; lost cycles decide. Longer runs show rarer delays.") % self.period_us)
         else:
-            out.append("Conservative: the two maxima rarely coincide; lost cycles decide.")
+            out.append(tr("Conservative: the two maxima rarely coincide; lost cycles decide."))
         if self.moving() < MOVING_ENOUGH:
-            out.append("Motion %d %%: send times too low; measure with a program running."
+            out.append(tr("Motion %d %%: send times too low; measure with a program running.")
                        % round(100 * self.moving()))
-        out += ["Note: " + n for n in self.notes]
+        out += [tr("Note: %s") % tr(n) for n in self.notes]
         return out
 
     def table_lines(self):
-        head = TABLE_HEAD + ("",)
+        head = tuple(tr(h) for h in TABLE_HEAD) + ("",)
         rows = [tuple(cells) + (r["note"],) for r, cells in zip(self.rows(), self.table_cells())]
         widths = [max(len(x[c]) for x in [head] + rows) for c in range(len(head))]
         return ["  ".join(x[c].ljust(widths[c]) for c in range(len(head))).rstrip() for x in [head] + rows]
@@ -237,7 +247,7 @@ class PeriodRun:
 
     def text(self):
         if not any(s.seconds for s in self.steps):
-            return "Nothing measured."
+            return tr("Nothing measured.")
         return "\n".join(self.verdict_lines() + [""] + self.table_lines() + [""] + self.notes_lines())
 
     def to_json(self):
@@ -265,7 +275,7 @@ def save(run, d=None):
     base = os.path.join(d, time.strftime("%Y-%m-%d_%H%M%S", time.localtime(run.started)))
     with open(base + ".json", "w") as f:
         json.dump(run.to_json(), f, indent=1)
-    with open(base + ".txt", "w") as f:
+    with open(base + ".txt", "w") as f, i18n.english():
         f.write(run.text() + "\n")
     return base + ".json"
 
@@ -316,14 +326,14 @@ def start_load(step, seconds, cpus):
     if step == "rest":
         return [], None
     if shutil.which("stress-ng") is None:
-        return None, "stress-ng is not installed (sudo apt install stress-ng)"
+        return None, N_("stress-ng is not installed (sudo apt install stress-ng)")
     procs = [subprocess.Popen(["stress-ng", "--stream", str(len(cpus)), "--taskset", rtcheck.list_text(cpus),
                                "--timeout", "%ds" % (int(seconds) + 30)],
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)]
     if step == "graphics":
         if shutil.which("glxgears") is None or not os.environ.get("DISPLAY"):
             stop_load(procs)
-            return None, "glxgears or a screen is missing (package mesa-utils)"
+            return None, N_("glxgears or a screen is missing (package mesa-utils)")
         procs.append(subprocess.Popen(["taskset", "-c", rtcheck.list_text(cpus), "glxgears", "-fullscreen"],
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
     return procs, None
@@ -339,12 +349,12 @@ def measure(seconds=60, progress=print, cancel=None, steps=STEPS, hal=None, load
     """Measure each step for `seconds` beside the running HAL: a PeriodRun."""
     hal = hal or Hal()
     if not rtcheck.hal_running(hal.run):
-        raise rtcheck.RtError("LinuxCNC is not running: start it, best with a program running")
+        raise rtcheck.RtError(tr("LinuxCNC is not running: start it, best with a program running"))
     period_ns = rtcheck.ecat_period(rtcheck.parse_threads(hal.text("show", "thread")))
     ms = masters(hal.text("show", "param", "ecat."))
     if not period_ns or not ms:
-        raise rtcheck.RtError("ecat with distributed clocks is not running in this HAL: the send time "
-                              "(ecat.N.send-offset-max) is not there")
+        raise rtcheck.RtError(tr("ecat with distributed clocks is not running in this HAL: the send time "
+                                 "(ecat.N.send-offset-max) is not there"))
     run = PeriodRun(period_ns / 1000.0)
     cpus = free_cpus()
     rt_on = False
@@ -394,13 +404,13 @@ def measure(seconds=60, progress=print, cancel=None, steps=STEPS, hal=None, load
                         st.send_max_us = smax
                     st.misses = misses
                     if procs and st.stopped is None and misses:
-                        st.stopped = "at the first lost cycle"
+                        st.stopped = N_("at the first lost cycle")
                         stop_load(procs)
                         procs = []
-                    progress("%s: %.0f of %d s, max send time %s \u00b5s, %d lost cycles%s" % (
-                        STEP_TEXT[name], min(clock() - t0, seconds), seconds,
+                    progress(tr("%s: %.0f of %d s, max send time %s \u00b5s, %d lost cycles%s") % (
+                        tr(STEP_TEXT[name]), min(clock() - t0, seconds), seconds,
                         "%.0f" % smax if smax is not None else "-", misses,
-                        "; glxgears covers the screen and closes by itself" if name == "graphics" and procs
+                        tr("; glxgears covers the screen and closes by itself") if name == "graphics" and procs
                         else ""))
             finally:
                 stop_load(procs)
@@ -413,5 +423,5 @@ def measure(seconds=60, progress=print, cancel=None, steps=STEPS, hal=None, load
             except rtcheck.RoundtripError as e:
                 run.rtt = {"error": str(e)}
     if cancel is not None and cancel.is_set():
-        run.notes.append("stopped before the end")
+        run.notes.append(N_("stopped before the end"))
     return run

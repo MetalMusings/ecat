@@ -19,6 +19,8 @@ Every change is reported as a note.
 import copy
 from dataclasses import dataclass, field
 
+from .i18n import tr
+
 
 def _kind(s):
     ident = s.get("identity") or {}
@@ -35,7 +37,7 @@ def _same_modules(s, b):
 
 
 def _describe(s):
-    return "%s (%s)" % (s.get("name"), s.get("device") or "unknown device")
+    return "%s (%s)" % (s.get("name"), s.get("device") or tr("unknown device"))
 
 
 def _align(a, b):
@@ -81,11 +83,11 @@ class Changes:
 
     def summary(self):
         parts = []
-        for n, what in ((len(self.moved), "moved"), (len(self.new), "new"),
-                        (len(self.gone), "missing"), (len(self.revision), "of another revision"),
-                        (len(self.modules), "with other modules")):
+        for n, what in ((len(self.moved), tr("%d moved")), (len(self.new), tr("%d new")),
+                        (len(self.gone), tr("%d missing")), (len(self.revision), tr("%d of another revision")),
+                        (len(self.modules), tr("%d with other modules"))):
             if n:
-                parts.append("%d %s" % (n, what))
+                parts.append(what % n)
         return ", ".join(parts)
 
 
@@ -130,12 +132,12 @@ def consequences(cfg, changes, ini_path=None):
     gone_axes = {p[:-1] for p in prefixes}
     for j in integrate.joints(cfg):
         if j.get("slave") in gone_axes:
-            out.append("joint %d is connected to %s, which is missing: the connection is "
-                       "removed" % (j["joint"], j["slave"]))
+            out.append(tr("joint %d is connected to %s, which is missing: the connection is "
+                       "removed") % (j["joint"], j["slave"]))
     for n in integrate.nets(cfg):
         hit = [p for p in n.get("pins") or [] if p.startswith(tuple(prefixes))]
         if hit:
-            out.append("signal %s connects %s, which will not exist" % (n.get("signal"),
+            out.append(tr("signal %s connects %s, which will not exist") % (n.get("signal"),
                                                                        ", ".join(hit)))
     if ini_path and prefixes:
         from . import halcheck
@@ -148,7 +150,7 @@ def consequences(cfg, changes, ini_path=None):
             if pin.startswith(tuple(prefixes)):
                 for u in us:
                     if u.file not in own:
-                        out.append("%s:%d uses %s, which will not exist" % (u.file, u.line, pin))
+                        out.append(tr("%s:%d uses %s, which will not exist") % (u.file, u.line, pin))
     return out
 
 
@@ -160,7 +162,7 @@ def merge(old, fresh):
 
     if "dc" in fresh["master"] and "dc" not in cfg["master"]:
         cfg["master"]["dc"] = copy.deepcopy(fresh["master"]["dc"])
-        notes.append("master: added DC settings, since slaves use distributed clocks")
+        notes.append(tr("master: added DC settings, since slaves use distributed clocks"))
 
     old_slaves = sorted(old.get("slaves") or [], key=lambda s: s["position"])
     bus = sorted(fresh["slaves"], key=lambda s: s["position"])
@@ -172,7 +174,7 @@ def merge(old, fresh):
         s, b = old_slaves[i], bus[j]
         matched[b["position"]] = s
         if s["position"] != b["position"]:
-            notes.append("slave %s: moved from position %d to %d"
+            notes.append(tr("slave %s: moved from position %d to %d")
                          % (_describe(s), s["position"], b["position"]))
     kept = {id(s) for s in matched.values()}
     gone = [s for s in old_slaves if id(s) not in kept]
@@ -189,7 +191,7 @@ def merge(old, fresh):
                 n += 1
             names.add(new["name"])
             slaves.append(new)
-            notes.append("slave %d: new, %s, proposed from its own data" % (b["position"], _describe(new)))
+            notes.append(tr("slave %d: new, %s, proposed from its own data") % (b["position"], _describe(new)))
             continue
         s = copy.deepcopy(s)
         s["position"] = b["position"]
@@ -197,13 +199,13 @@ def merge(old, fresh):
         new_rev = b["identity"].get("revision")
         if new_rev is not None and old_rev is not None and int(old_rev, 16) != int(new_rev, 16):
             s["identity"]["revision"] = new_rev
-            notes.append("slave %d %s: revision %s, the file had %s; check its process data"
+            notes.append(tr("slave %d %s: revision %s, the file had %s; check its process data")
                          % (b["position"], s["name"], new_rev, old_rev))
         if s.get("device") != b.get("device") and b.get("device"):
             s["device"] = b["device"]
         if not _same_modules(s, b):
-            notes.append("slave %d %s: its modules changed (%s, the file had %s); propose it "
-                         "again, since its process data depends on them"
+            notes.append(tr("slave %d %s: its modules changed (%s, the file had %s); propose it "
+                         "again, since its process data depends on them")
                          % (b["position"], s["name"], ", ".join(b["modules"]) or "none",
                             ", ".join(s["modules"]) or "none"))
         elif "modules" in b and "modules" not in s:
@@ -211,7 +213,7 @@ def merge(old, fresh):
         slaves.append(s)
 
     for s in gone:
-        notes.append("slave %s at position %d: not on the bus, left out" % (_describe(s), s["position"]))
+        notes.append(tr("slave %s at position %d: not on the bus, left out") % (_describe(s), s["position"]))
 
     cfg["slaves"] = slaves
     # the LinuxCNC connections, without those of slaves that are gone
@@ -224,7 +226,7 @@ def merge(old, fresh):
         js = []
         for j in lc.get("joints") or []:
             if j.get("slave") in axes:
-                notes.append("joint %s: its drive %s is not on the bus; the connection is removed"
+                notes.append(tr("joint %s: its drive %s is not on the bus; the connection is removed")
                              % (j.get("joint"), j.get("slave")))
             else:
                 js.append(j)
@@ -232,7 +234,7 @@ def merge(old, fresh):
         for n in lc.get("nets") or []:
             pins = [p for p in n.get("pins") or [] if not p.startswith(prefixes)]
             if len(pins) != len(n.get("pins") or []):
-                notes.append("signal %s: pins of slaves not on the bus removed" % n.get("signal"))
+                notes.append(tr("signal %s: pins of slaves not on the bus removed") % n.get("signal"))
             if len(pins) >= 2 and any(p.startswith(own) for p in pins):
                 ns.append(dict(n, pins=pins))
         for key, v in (("joints", js), ("nets", ns)):

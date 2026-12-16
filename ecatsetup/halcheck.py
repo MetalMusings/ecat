@@ -14,6 +14,7 @@ import os
 from dataclasses import dataclass
 
 from . import halpins, integrate
+from .i18n import tr
 
 CHECKSUM = "# ecatsetup-checksum: "
 
@@ -131,6 +132,11 @@ def uses(ini_path):
     return pins, sigs
 
 
+def _and(items):
+    """'a and b' (a list of names in a finding, 'a, b and c' for more)."""
+    return tr("%s and %s") % (", ".join(items[:-1]), items[-1])
+
+
 def suggest(pin, have):
     """The pin of the configuration a pin it lacks was most likely meant to be:
     a close name, or the same pin under another slave's name; None."""
@@ -146,7 +152,7 @@ def check(ini_path, cfg):
     """[Finding] for the INI file's HAL files against the configuration."""
     out = []
     if not os.path.exists(ini_path):
-        return [Finding("error", os.path.basename(ini_path), 0, "does not exist")]
+        return [Finding("error", os.path.basename(ini_path), 0, tr("does not exist"))]
     have = halpins.pins(cfg)
     prefixes = tuple(integrate.own_prefixes(cfg)) + ("ecat.",)
     # the first part of the slaves' names too ("lcec." for lcec.0.X): a pin of
@@ -158,15 +164,15 @@ def check(ini_path, cfg):
     for path, _ in hal_files(ini_path):
         if (path.endswith(".hal") or integrate.is_tcl(path)) and not os.path.exists(path):
             out.append(Finding("error", os.path.basename(path), 0,
-                               "is in the INI file but does not exist"))
+                               tr("is in the INI file but does not exist")))
 
     # ecatsetup's own files changed by hand
     for path in filter(None, integrate.own_files(ini_path).values()):
         name = os.path.basename(path)
         if os.path.exists(path) and edited(integrate.read_text(path)):
-            out.append(Finding("warn", name, 0, "was changed by hand since EtherCAT Setup wrote "
-                               "it; writing again replaces it: move the change into a HAL file "
-                               "of the machine's own"))
+            out.append(Finding("warn", name, 0, tr("was changed by hand since EtherCAT Setup wrote "
+                                                     "it; writing again replaces it: move the change into "
+                                                     "a HAL file of the machine's own")))
 
     def known(p):
         return have.get(p) or integrate.known_pin(p)
@@ -178,38 +184,38 @@ def check(ini_path, cfg):
         if pin.startswith(prefixes) and pin not in have:
             close = suggest(pin, have)
             out.append(Finding("error", first.file, first.line,
-                               "%s is not a pin of the configuration%s" % (
-                                   pin, "; the nearest pin is %s" % close if close else
-                                   " (renamed or removed?)")))
+                               tr("%s is not a pin of the configuration; the nearest pin is %s")
+                               % (pin, close) if close else
+                               tr("%s is not a pin of the configuration (renamed or removed?)") % pin))
             continue
         on = sorted({u.signal for u in us if u.signal})
         if len(on) > 1:
             u = next(u for u in us if u.signal == on[1])
-            out.append(Finding("error", u.file, u.line, "%s is on two signals, %s; HAL refuses "
-                               "the second" % (pin, " and ".join(on))))
+            out.append(Finding("error", u.file, u.line, tr("%s is on two signals, %s; HAL refuses the second")
+                               % (pin, _and(on))))
         info = have.get(pin)
         for u in us:
             if u.signal is None and on:
-                out.append(Finding("error", u.file, u.line, "setp of %s, which is on signal %s; "
-                                   "HAL refuses to set a connected pin" % (pin, on[0])))
+                out.append(Finding("error", u.file, u.line, tr("setp of %s, which is on signal %s; HAL refuses "
+                                                        "to set a connected pin") % (pin, on[0])))
             if u.signal is None and info and info[1] == "out":
                 out.append(Finding("error", u.file, u.line,
-                                   "setp of %s, an output of the slave" % pin))
+                                   tr("setp of %s, an output of the slave") % pin))
 
     for sig, ps in sorted(sigs.items()):
         ps = list(dict.fromkeys(ps))
         writers = [p for p in ps if (known(p) or (None, None))[1] == "out"]
         if len(writers) > 1:
             u = pins[writers[1]][0]
-            out.append(Finding("error", u.file, u.line, "signal %s has two writers, %s"
-                               % (sig, " and ".join(writers))))
+            out.append(Finding("error", u.file, u.line, tr("signal %s has two writers, %s")
+                               % (sig, _and(writers))))
         ours_in = [p for p in ps if p in have and have[p][1] == "in"]
         # a signal with only the slave's pins may be driven at run time (a GUI's
         # Python code, such as QtPlasmaC's): only one with other pins, all known
         if ours_in and not writers and len(ps) > len(ours_in) and all(known(p) for p in ps):
             u = pins[ours_in[0]][0]
-            out.append(Finding("warn", u.file, u.line, "nothing writes signal %s, so %s stays "
-                               "at its default" % (sig, ", ".join(ours_in))))
+            out.append(Finding("warn", u.file, u.line, tr("nothing writes signal %s, so %s stays at its "
+                                                        "default") % (sig, ", ".join(ours_in))))
     return out + mb2hal_check(ini_path, cfg)
 
 
@@ -253,7 +259,7 @@ def mb2hal_check(ini_path, cfg):
         try:
             entries = integrate.read_ini(path)
         except OSError:
-            out.append(Finding("warn", hal_name, hal_line, "mb2hal's file %s cannot be read"
+            out.append(Finding("warn", hal_name, hal_line, tr("mb2hal's file %s cannot be read")
                                % os.path.basename(path)))
             continue
         sections = list(dict.fromkeys(sec for sec, _, _ in entries if sec.startswith("TRANSACTION_")))
@@ -277,9 +283,9 @@ def mb2hal_check(ini_path, cfg):
                 if key not in said:
                     said.add(key)
                     out.append(Finding("warn", where, 0,
-                                       "mb2hal uses %s with %s data bits and parity %s, serial channel "
-                                       "%s has frame %s: the terminal uses the file's frame (a pty does "
-                                       "not pass parity and data bits on); make them the same"
+                                       tr("mb2hal uses %s with %s data bits and parity %s, serial channel "
+                                          "%s has frame %s: the terminal uses the file's frame (a pty does "
+                                          "not pass parity and data bits on); make them the same")
                                        % (port, bits or "?", (last.get("SERIAL_PARITY") or "?").lower(),
                                           chan, frame)))
             try:
@@ -291,8 +297,8 @@ def mb2hal_check(ini_path, cfg):
                 if key not in said:
                     said.add(key)
                     out.append(Finding("warn", where, 0,
-                                       "mb2hal uses %s at %d baud, which the serial terminals do not "
-                                       "have (%s)" % (port, baud, ", ".join(str(b) for b in
+                                       tr("mb2hal uses %s at %d baud, which the serial terminals do not "
+                                          "have (%s)") % (port, baud, ", ".join(str(b) for b in
                                                                             sorted(config.SERIAL_BAUDS)))))
     return out
 

@@ -18,6 +18,7 @@ import time
 from dataclasses import dataclass, replace
 
 from . import diagnose
+from .i18n import N_, ntr, tr
 
 PATH = os.environ.get("ECAT_EVENTS") or "/dev/shm/ecat-events"
 MAGIC = 0x56454345
@@ -45,32 +46,32 @@ MON_PERIOD_S = 600          # ECAT_MON_PERIOD_S: the summaries' period
 MON_DC_LIMIT_NS = 1000      # ECAT_MON_DC_LIMIT_NS
 # kind: (what, severity when it grows)
 MON_KINDS = {
-    1: ("rx errors (invalid frames received)", "warn"),
-    2: ("phy errors (the physical layer)", "warn"),
-    3: ("link lost", "error"),
-    4: ("frames the chip could not process (0x030C)", "warn"),
-    5: ("PDI errors, the bus to the slave's processor (0x030D)", "warn"),
-    6: ("process data watchdog expired: outputs late (0x0442)", "warn"),
-    7: ("PDI watchdog expired: the slave's processor stopped answering (0x0443)", "error"),
-    8: ("SM events missed: a frame came after the slave's cycle started (0x1C32:0B)", "warn"),
-    9: ("cycles too short for the slave (0x1C32:0C)", "warn"),
-    10: ("frames lost (sent by the master, never came back)", "warn"),
+    1: (N_("rx errors (invalid frames received)"), "warn"),
+    2: (N_("phy errors (the physical layer)"), "warn"),
+    3: (N_("link lost"), "error"),
+    4: (N_("frames the chip could not process (0x030C)"), "warn"),
+    5: (N_("PDI errors, the bus to the slave's processor (0x030D)"), "warn"),
+    6: (N_("process data watchdog expired: outputs late (0x0442)"), "warn"),
+    7: (N_("PDI watchdog expired: the slave's processor stopped answering (0x0443)"), "error"),
+    8: (N_("SM events missed: a frame came after the slave's cycle started (0x1C32:0B)"), "warn"),
+    9: (N_("cycles too short for the slave (0x1C32:0C)"), "warn"),
+    10: (N_("frames lost (sent by the master, never came back)"), "warn"),
 }
 
 # how serious an event is, for the window: "info", "warn" or "error"
-WC_STATES = {0: "zero", 1: "incomplete", 2: "complete"}
-GUARD_STATES = {0: "the servo thread runs the bus again", 1: "the servo thread stopped; "
-                "taking the slaves to PREOP", 2: "done"}
+WC_STATES = {0: N_("zero"), 1: N_("incomplete"), 2: N_("complete")}
+GUARD_STATES = {0: N_("the servo thread runs the bus again"), 1: N_("the servo thread stopped; "
+                "taking the slaves to PREOP"), 2: N_("done")}
 WHY_FOLLOWING_ERROR = 13   # the workbench's own check (ferror-max)
 FAULT_REASONS = {
-    1: "drive fault", 2: "no valid process data (working counter, or the slave not in OP)",
-    3: "\"Operation enabled\" not reached in time", 4: "the drive left \"Operation enabled\"",
-    5: "watchdog (the heartbeat stopped)", 6: "mode not reported, not changed or not stopped in time",
-    7: "a command that is not a number (NaN, infinite) or a mode not in the file",
-    8: "homing error", 9: "homing not done in time", 10: "PP move not done in time",
-    11: "the master's DC sync check timed out",
-    12: "moved more than home-max-travel while homing",
-    13: "following error above ferror-max (the workbench's check)"}
+    1: N_("drive fault"), 2: N_("no valid process data (working counter, or the slave not in OP)"),
+    3: N_("\"Operation enabled\" not reached in time"), 4: N_("the drive left \"Operation enabled\""),
+    5: N_("watchdog (the heartbeat stopped)"), 6: N_("mode not reported, not changed or not stopped in time"),
+    7: N_("a command that is not a number (NaN, infinite) or a mode not in the file"),
+    8: N_("homing error"), 9: N_("homing not done in time"), 10: N_("PP move not done in time"),
+    11: N_("the master's DC sync check timed out"),
+    12: N_("moved more than home-max-travel while homing"),
+    13: N_("following error above ferror-max (the workbench's check)")}
 
 
 class EventsError(Exception):
@@ -143,15 +144,15 @@ def read(path=PATH):
         with open(path, "rb") as f:
             data = f.read()
     except OSError as e:
-        raise EventsError("no event log at %s (%s): ecat has not run since the computer "
-                          "started, or is older than this program" % (path, e.strerror))
+        raise EventsError(tr("no event log at %s (%s): ecat has not run since the computer "
+                          "started, or is older than this program") % (path, e.strerror))
     if len(data) < HEADER.size:
-        raise EventsError("%s is too short" % path)
+        raise EventsError(tr("%s is too short") % path)
     magic, version, n, size, start, nxt, period, pid, config = HEADER.unpack_from(data)
     if magic != MAGIC or version not in VERSIONS or size != RECORD.size:
-        raise EventsError("%s is not an event log of this version (%d)" % (path, VERSION))
+        raise EventsError(tr("%s is not an event log of this version (%d)") % (path, VERSION))
     if len(data) < HEADER.size + n * size:
-        raise EventsError("%s is too short" % path)
+        raise EventsError(tr("%s is too short") % path)
     events = []
     for i in range(max(0, nxt - n), nxt):
         seq, t, typ, slave, a, b, _ = RECORD.unpack_from(data, HEADER.size + (i % n) * size)
@@ -167,11 +168,11 @@ def read(path=PATH):
 def _texts(data, at, path):
     """The master's messages of a version 2 file, from offset at."""
     if len(data) < at + TEXT_HEADER.size:
-        raise EventsError("%s is too short" % path)
+        raise EventsError(tr("%s is too short") % path)
     nxt, n, size = TEXT_HEADER.unpack_from(data, at)
     at += TEXT_HEADER.size
     if size != TEXT.size or len(data) < at + n * size:
-        raise EventsError("%s is not an event log of this version (%d)" % (path, VERSION))
+        raise EventsError(tr("%s is not an event log of this version (%d)") % (path, VERSION))
     out = []
     for i in range(max(0, nxt - n), nxt):
         seq, t, level, _, raw = TEXT.unpack_from(data, at + (i % n) * size)
@@ -210,11 +211,12 @@ def _gaps_folded(texts):
             i += 1
             if i < len(texts) and texts[i].text.startswith("EtherCAT WARNING %s: %s" % (tag, _SUBINDEX_ABORT)):
                 i += 1
-        out.append(Text(first.index, first.time, 6, "EtherCAT %s: object dictionary: %d subindex%s "
-                        "of %s do%s not exist (gaps in the numbering, which is allowed; the master "
-                        "asks for every subindex up to the highest)" % (
-                            tag, n, "es" if n != 1 else "", ", ".join(o.replace("0X", "0x") for o in objects),
-                            "" if n != 1 else "es"), first.source))
+        out.append(Text(first.index, first.time, 6, ntr(
+            "EtherCAT %s: object dictionary: %d subindex of %s does not exist (gaps in the numbering, "
+            "which is allowed; the master asks for every subindex up to the highest)",
+            "EtherCAT %s: object dictionary: %d subindexes of %s do not exist (gaps in the numbering, "
+            "which is allowed; the master asks for every subindex up to the highest)", n) % (
+                tag, n, ", ".join(o.replace("0X", "0x") for o in objects)), first.source))
     return out
 
 
@@ -232,14 +234,14 @@ def folded(texts):
 
 def text_line(t, times=1):
     """A master's message as shown: the text, and how often it came."""
-    return "%s: %s%s" % (t.source or "master", t.text, " (%d times)" % times if times > 1 else "")
+    return "%s: %s%s" % (tr(t.source or "master"), t.text, tr(" (%d times)") % times if times > 1 else "")
 
 
 def slave_texts(log, position):
     """The master's messages about one slave, oldest first, folded. Those
     that came with the stop (stop_began) are info, marked so."""
     began = stop_began(log.events)
-    return folded([replace(t, level=6, text=t.text + AT_STOP)
+    return folded([replace(t, level=6, text=t.text + tr(AT_STOP))
                    if at_stop(t, began) and t.severity != "info" else t
                    for t in (log.texts or []) if t.slave == position])
 
@@ -267,6 +269,10 @@ def merged(log, events=None, texts=None):
     return [r[3] for r in sorted(rows, key=lambda r: r[:3])]
 
 
+def _wc(v):
+    return tr(WC_STATES[v]) if v in WC_STATES else v
+
+
 def _al(state):
     s = diagnose.AL_STATES.get(state & 0x0F, "0x%X" % (state & 0x0F))
     return s + (" + ERROR" if state & 0x10 else "")
@@ -274,102 +280,108 @@ def _al(state):
 
 def _states(bits):
     names = [n for b, n in ((1, "INIT"), (2, "PREOP"), (4, "SAFEOP"), (8, "OP")) if bits & b]
-    return "+".join(names) or "none"
+    return "+".join(names) or tr("none")
 
 
 def text(e, names=None):
     """(severity, text) of an event; names: {position: slave name}."""
-    who = "master" if e.slave < 0 else "slave %d%s" % (
-        e.slave, " (%s)" % names[e.slave] if names and e.slave in names else "")
+    who = tr("master") if e.slave < 0 else tr("slave %d (%s)") % (e.slave, names[e.slave]) \
+        if names and e.slave in names else tr("slave %d") % e.slave
     t = e.type
     if t == START:
-        return "info", "ecat loaded, %d slave%s in the file" % (e.a, "" if e.a == 1 else "s")
+        return "info", ntr("ecat loaded, %d slave in the file", "ecat loaded, %d slaves in the file", e.a) % e.a
     if t == ACTIVATED:
-        return "info", "master activated, servo period %d us" % (e.a // 1000)
+        return "info", tr("master activated, servo period %d us") % (e.a // 1000)
     if t == STOP:
-        return "info", "ecat unloading"
+        return "info", tr("ecat unloading")
     if t == LINK:
-        return ("info", "link up") if e.a else ("error", "link DOWN: cable, or the first slave's power")
+        return ("info", tr("link up")) if e.a else ("error", tr("link DOWN: cable, or the first slave's power"))
     if t == MASTER_AL:
         return ("info" if e.a in (0x08, 0x02) or not e.b else "warn",
-                "slaves' states: %s (was %s)" % (_states(e.a), _states(e.b)))
+                tr("slaves' states: %s (was %s)") % (_states(e.a), _states(e.b)))
     if t == RESPONDING:
         return ("warn" if e.a < e.b else "info",
-                "%d slaves respond (was %d)" % (e.a, e.b))
+                tr("%d slaves respond (was %d)") % (e.a, e.b))
     if t == WC:
         # from zero, on the way up at the start, incomplete is normal
         return ("info" if e.a == 2 or (e.a == 1 and e.b == 0) else "error",
-                "working counter %s (was %s)%s" % (
-                    WC_STATES.get(e.a, e.a), WC_STATES.get(e.b, e.b),
-                    "" if e.a == 2 or e.b == 0 else ": process data not exchanged with every slave"))
+                (tr("working counter %s (was %s)") if e.a == 2 or e.b == 0 else
+                 tr("working counter %s (was %s): process data not exchanged with every slave"))
+                % (_wc(e.a), _wc(e.b)))
     if t == SLAVE_AL:
         return ("warn" if e.a & 0x10 or (e.b & 0x0F) == 8 else "info",
-                "%s: %s (was %s)" % (who, _al(e.a), _al(e.b) if e.b else "unknown"))
+                tr("%s: %s (was %s)") % (who, _al(e.a), _al(e.b) if e.b else tr("unknown")))
     if t == SLAVE_ONLINE:
-        return ("info", "%s online" % who) if e.a else ("error", "%s OFFLINE" % who)
+        return ("info", tr("%s online") % who) if e.a else ("error", tr("%s OFFLINE") % who)
     if t == SLAVE_OP:
-        return ("info", "%s operational" % who) if e.a else ("warn", "%s not operational" % who)
+        return ("info", tr("%s operational") % who) if e.a else ("warn", tr("%s not operational") % who)
     if t == DC_SYNC:
-        return ("error", "%s: DC sync check timed out (clock not within 10 us)" % who) if e.a \
-            else ("info", "%s: DC sync check passed" % who)
+        return ("error", tr("%s: DC sync check timed out (clock not within 10 us)") % who) if e.a \
+            else ("info", tr("%s: DC sync check passed") % who)
     if t == DRIVE_FAULT:
-        return "error", "%s: drive fault %s (status word 0x%04X)" % (
+        return "error", tr("%s: drive fault %s (status word 0x%04X)") % (
             who, diagnose.error_text(e.a), e.b)
     if t == DRIVE_CLEAR:
-        return "info", "%s: drive fault cleared%s" % (who, " (axis %d)" % e.b if e.b else "")
+        return "info", (tr("%s: drive fault cleared (axis %d)") % (who, e.b) if e.b else tr("%s: drive fault cleared") % who)
     if t == PARAM_WRITE:
         obj = "0x%04X:%02X" % (e.a >> 8, e.a & 0xFF)
         if e.b == PARAM_WRITTEN:
-            return "info", "%s: setting %s written from its HAL parameter (changed while running)" % (who, obj)
+            return "info", tr("%s: setting %s written from its HAL parameter (changed while running)") % (who, obj)
         if e.b == PARAM_REFUSED:
-            return "error", ("%s: setting %s: the slave did not take the value of its HAL parameter; "
-                             "it keeps the one before" % (who, obj))
-        return "error", ("%s: setting %s: the value of its HAL parameter does not fit the setting; "
-                         "not written" % (who, obj))
+            return "error", (tr("%s: setting %s: the slave did not take the value of its HAL parameter; "
+                             "it keeps the one before") % (who, obj))
+        return "error", (tr("%s: setting %s: the value of its HAL parameter does not fit the setting; "
+                         "not written") % (who, obj))
     if t == DRIVE_BLOCK:
-        return "error", "%s: the profile shut the drive down%s: fault-reason %d, %s" % (
-            who, " (axis %d)" % e.b if e.b else "", e.a, FAULT_REASONS.get(e.a, "?"))
+        reason = tr(FAULT_REASONS[e.a]) if e.a in FAULT_REASONS else "?"
+        if e.b:
+            return "error", tr("%s: the profile shut the drive down (axis %d): fault-reason %d, %s") % (
+                who, e.b, e.a, reason)
+        return "error", tr("%s: the profile shut the drive down: fault-reason %d, %s") % (who, e.a, reason)
     if t == GUARD:
         if e.a == 2:
             if e.b & 0x0C:
-                return "error", "stop guard: gave up, slaves still in %s (outputs zero)" % _states(e.b)
-            return "info", "stop guard: done, outputs zero, slaves in %s" % _states(e.b)
-        return ("info" if e.a == 0 else "warn", "stop guard: %s" % GUARD_STATES.get(e.a, e.a))
+                return "error", tr("stop guard: gave up, slaves still in %s (outputs zero)") % _states(e.b)
+            return "info", tr("stop guard: done, outputs zero, slaves in %s") % _states(e.b)
+        return ("info" if e.a == 0 else "warn", tr("stop guard: %s") % (tr(GUARD_STATES[e.a]) if e.a in GUARD_STATES else e.a))
     if t == LATE:
-        return "warn", "servo thread late: %d us since its last write%s" % (
-            e.a, ", %d more within the second" % e.b if e.b else "")
+        if e.b:
+            return "warn", tr("servo thread late: %d us since its last write, %d more within the second") % (
+                e.a, e.b)
+        return "warn", tr("servo thread late: %d us since its last write") % e.a
     if t == TAKE_DOWN:
-        return "info", "take-down: outputs zero, slaves to PREOP (an orderly stop)" if e.a \
-            else "take-down cleared: slaves to OP"
+        return "info", tr("take-down: outputs zero, slaves to PREOP (an orderly stop)") if e.a \
+            else tr("take-down cleared: slaves to OP")
     if t == SHIFT:
         return ("info" if e.b == 2 else "warn",
-                "SYNC0 shift %d us, turn-around %d cycles" % (e.a // 1000, e.b))
+                tr("SYNC0 shift %d us, turn-around %d cycles") % (e.a // 1000, e.b))
     if t == MON_DC:
         return ("info" if e.a <= MON_DC_LIMIT_NS else "warn",
-                "%s: DC clock at most %d ns off the reference clock in %d min (%d samples)"
+                tr("%s: DC clock at most %d ns off the reference clock in %d min (%d samples)")
                 % (who, e.a, MON_PERIOD_S // 60, e.b))
     if t == MON_DC_OVER:
-        return "warn", "%s: DC clock %d ns off the reference clock (more than %d ns)" % (who, e.a, e.b)
+        return "warn", tr("%s: DC clock %d ns off the reference clock (more than %d ns)") % (who, e.a, e.b)
     if t in (MON_ONSET, MON_SUM):
         what, sev = monitor_counter(e.a)
         if t == MON_ONSET:
-            return sev, "%s: %s began to grow (+%d)" % (who, what, e.b)
-        return sev, "%s: %s: +%d in %d min" % (who, what, e.b, MON_PERIOD_S // 60)
+            return sev, tr("%s: %s began to grow (+%d)") % (who, what, e.b)
+        return sev, tr("%s: %s: +%d in %d min") % (who, what, e.b, MON_PERIOD_S // 60)
     if t == MON_START:
-        return "info", "long-term monitoring started%s" % (
-            ", with the master's frame statistics" if e.a & 1 else
-            " (this master has no frame statistics: lost frames are not counted)")
+        return "info", (tr("long-term monitoring started, with the master's frame statistics") if e.a & 1 else
+                        tr("long-term monitoring started (this master has no frame statistics: lost "
+                           "frames are not counted)"))
     if t == MON_WC:
-        return "warn", "working counter not complete in %d cycles in %d min (%d zero, %d incomplete): " \
-                       "frames lost or late" % (e.a + e.b, MON_PERIOD_S // 60, e.a, e.b)
-    return "info", "event %d (%s, %d, %d)" % (t, who, e.a, e.b)
+        return "warn", tr("working counter not complete in %d cycles in %d min (%d zero, %d incomplete): " \
+                       "frames lost or late") % (e.a + e.b, MON_PERIOD_S // 60, e.a, e.b)
+    return "info", tr("event %d (%s, %d, %d)") % (t, who, e.a, e.b)
 
 
 def monitor_counter(code):
     """(what, severity) of a monitored counter's code (kind << 8 | port)."""
     kind, port = code >> 8, code & 0xFF
     what, sev = MON_KINDS.get(kind, ("counter %d" % kind, "warn"))
-    return ("port %d %s" % (port, what) if kind in (1, 2, 3) else what), sev
+    what = tr(what) if kind in MON_KINDS else tr("counter %d") % kind
+    return (tr("port %d %s") % (port, what) if kind in (1, 2, 3) else what), sev
 
 
 @dataclass
@@ -431,7 +443,7 @@ def history(log):
 # An ecat older than the take-down event: the stop is found from its end (the
 # stop guard, or ecat unloading) back over what a stop gives, at most this long.
 STOP_LEAD_S = 3.0
-AT_STOP = " (at the stop)"
+AT_STOP = N_(" (at the stop)")
 
 
 def _stop_like(e):
@@ -496,7 +508,7 @@ def text_shown(t, times, began):
     """(severity, line) of a message, marked when it came with the stop."""
     line = text_line(t, times)
     if at_stop(t, began) and t.severity != "info":
-        return "info", line + AT_STOP
+        return "info", line + tr(AT_STOP)
     return t.severity, line
 
 
@@ -511,7 +523,7 @@ def annotate(evs, names=None):
     for e in evs:
         sev, msg = text(e, names)
         if at_stop(e, began):
-            sev, msg = "info", msg + (AT_STOP if sev != "info" else "")
+            sev, msg = "info", msg + (tr(AT_STOP) if sev != "info" else "")
         elif e.type == LINK:
             link = e.a
         elif e.type == RESPONDING:
@@ -522,15 +534,15 @@ def annotate(evs, names=None):
                 and 0 <= e.slave < responding:
             # after a cable break the master reads the bus again and every slave is
             # offline for a while, also those that answer: only those beyond it are
-            sev, msg = "info", "%s offline while the master reads the bus again " \
-                "(it responds)" % ("slave %d" % e.slave if not names or e.slave not in names
-                                   else "slave %d (%s)" % (e.slave, names[e.slave]))
+            sev, msg = "info", tr("%s offline while the master reads the bus again " \
+                "(it responds)") % (tr("slave %d") % e.slave if not names or e.slave not in names
+                                    else tr("slave %d (%s)") % (e.slave, names[e.slave]))
         elif e.type == WC and e.a != 2 and e.b == 2 and link and master_al not in (None, 0, 8):
-            sev, msg = "info", "working counter %s (was %s): the slaves are still coming up" % (
-                WC_STATES.get(e.a, e.a), WC_STATES.get(e.b, e.b))
+            sev, msg = "info", tr("working counter %s (was %s): the slaves are still coming up") % (
+                _wc(e.a), _wc(e.b))
         elif e.type == WC and e.a == 0 and e.b == 1 and link and master_al not in (None, 0, 8):
-            sev, msg = "info", "working counter zero (was incomplete): the slaves are still " \
-                "coming up"
+            sev, msg = "info", tr("working counter zero (was incomplete): the slaves are still " \
+                "coming up")
         out[e.index] = (sev, msg)
     return out
 
@@ -541,13 +553,13 @@ def stamp(t):
 
 def report(log, names=None, out=print, last=None):
     """A log as text, oldest first."""
-    out("Event log %s: ecat %s at %s, %s, servo period %s us" % (
-        log.path, "running" if log.running else "stopped", stamp(log.start), log.config or "?",
+    out(tr("Event log %s: ecat %s at %s, %s, servo period %s us") % (
+        log.path, tr("running") if log.running else tr("stopped"), stamp(log.start), log.config or "?",
         log.period_ns // 1000 if log.period_ns else "?"))
     if log.lost > 0:
-        out("(%d older events were overwritten)" % log.lost)
+        out(tr("(%d older events were overwritten)") % log.lost)
     if log.texts is not None and log.texts_total > len(log.texts):
-        out("(%d older messages of the master were overwritten)"
+        out(tr("(%d older messages of the master were overwritten)")
             % (log.texts_total - len(log.texts)))
     rows = merged(log)
     rows = rows[-last:] if last else rows
@@ -563,7 +575,7 @@ def report(log, names=None, out=print, last=None):
             sev, line = text_shown(t, n, began)
             out("%s %-5s %s" % (stamp(t.time), marks[sev], line))
     if not rows:
-        out("(no events)")
+        out(tr("(no events)"))
 
 
 def names_of(cfg):

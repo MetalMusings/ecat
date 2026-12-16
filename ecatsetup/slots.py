@@ -12,6 +12,7 @@ the file gives, as Beckhoff's AX8000 descriptions expect).
 
 import dataclasses
 from dataclasses import dataclass, field
+from .i18n import tr
 
 
 @dataclass
@@ -36,11 +37,11 @@ def assign(slots, idents):
             if ident in sl.idents and count < max(sl.max, 1):
                 break
             if count < sl.min:
-                problems.append("slot %d (%s) needs a module, but 0x%08X is not one it takes"
+                problems.append(tr("slot %d (%s) needs a module, but 0x%08X is not one it takes")
                                 % (n, sl.name, ident))
             t, count = t + 1, 0
         if t == len(slots.slots):
-            problems.append("module 0x%08X at %d fits no slot of the ESI file" % (ident, n))
+            problems.append(tr("module 0x%08X at %d fits no slot of the ESI file") % (ident, n))
             continue
         out.append((n, slots.slots[t], ident))
         count += 1
@@ -62,7 +63,7 @@ def layout(slots, idents, sm_rx=2, sm_tx=3):
         out.placed.append((n, slot, ident, mod))
         if mod is None:
             if ident:
-                out.problems.append("module 0x%08X (slot %d, %s) is not in the ESI file's Modules"
+                out.problems.append(tr("module 0x%08X (slot %d, %s) is not in the ESI file's Modules")
                                     % (ident, n, slot.name))
             continue
         names[mod.name] = names.get(mod.name, 0) + 1
@@ -85,14 +86,14 @@ def layout(slots, idents, sm_rx=2, sm_tx=3):
                                         sm=pdo.sm if pdo.sm is not None else (sm_rx if pdo.direction == "rx" else sm_tx),
                                         name=name)
             if moved.index in seen:
-                out.problems.append("PDO 0x%04X of slot %d is also slot %d's: the slot increments do not "
-                                    "separate them" % (moved.index, n, seen[moved.index]))
+                out.problems.append(tr("PDO 0x%04X of slot %d is also slot %d's: the slot increments do not "
+                                    "separate them") % (moved.index, n, seen[moved.index]))
             seen[moved.index] = n
             if moved.entries:            # an empty PDO maps nothing
                 out.pdos.append(moved)
         for transitions, index, sub, data, complete, how in mod.init_cmds:
             out.init_cmds.append((transitions, move(index, how, idx_inc, gidx_inc), sub, data, complete))
-        out.notes.append("slot %d (%s): module 0x%08X %s" % (n, slot.name, ident, mod.name))
+        out.notes.append(tr("slot %d (%s): module 0x%08X %s") % (n, slot.name, ident, mod.name))
     if slots.download_ident_list and idents:
         # the configured module list, as the ESI file asks (written in PREOP: count 0, the
         # idents, then the count)
@@ -100,5 +101,5 @@ def layout(slots, idents, sm_rx=2, sm_tx=3):
                         [{"object": "0xF030:%02X" % (k + 1), "type": "UDINT", "value": ident}
                          for k, ident in enumerate(idents)] +
                         [{"object": "0xF030:00", "type": "USINT", "value": len(idents)}])
-        out.notes.append("the configured module list 0xF030 is written at start, as the ESI file asks")
+        out.notes.append(tr("the configured module list 0xF030 is written at start, as the ESI file asks"))
     return out

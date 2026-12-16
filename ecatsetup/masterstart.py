@@ -16,6 +16,7 @@ import shutil
 import subprocess
 
 from . import config, kernelmaster, tool
+from .i18n import tr
 
 SYS_NET = "/sys/class/net"
 KERNEL_MASTER_DEVICE = "/dev/EtherCAT0"
@@ -121,8 +122,8 @@ def plan(cfg=None, sys_net=SYS_NET, kernel_device=KERNEL_MASTER_DEVICE, interfac
         if transport in config.TRANSPORTS:
             extra += ["-t", transport]
     elif nic:
-        notes.append("The file names the interface %s, which does not exist here; "
-                     "the master's own settings are used." % nic)
+        notes.append(tr("The file names the interface %s, which does not exist here; "
+                        "the master's own settings are used.") % nic)
     if extra:
         start += ["--"] + extra
     commands = [start]
@@ -132,7 +133,7 @@ def plan(cfg=None, sys_net=SYS_NET, kernel_device=KERNEL_MASTER_DEVICE, interfac
                                    confs=kernel_confs, sys_net=sys_net)
     if in_way:
         commands.insert(0, ["systemctl", "stop", "ethercat"])
-        notes.append(in_way + " It is stopped first; it may be in use on purpose.")
+        notes.append(tr("%s It is stopped first; it may be in use on purpose.") % in_way)
     needs = passed is None and not conf_interface(conf)
     return Plan(commands, notes, passed, needs)
 
@@ -167,11 +168,11 @@ def stale_reason(status, cfg=None, sys_net=SYS_NET):
         except OSError:
             want = ""
         if want and want != mac:
-            return "runs on another network card (%s) than the file's %s (%s)" % (mac, nic, want)
+            return tr("runs on another network card (%s) than the file's %s (%s)") % (mac, nic, want)
     if status.get("link") is False:
-        return "has no link on its network card"
+        return tr("has no link on its network card")
     if status.get("slaves") == 0:
-        return "sees no slaves"
+        return tr("sees no slaves")
     return ""
 
 
@@ -202,14 +203,14 @@ def run(p, noninteractive=True, runner=subprocess.run):
             else:
                 proc = runner(argv(command, False), stderr=subprocess.PIPE, text=True)
         except OSError as e:
-            return False, "Could not run sudo: %s" % e
+            return False, tr("Could not run sudo: %s") % e
         if proc.returncode != 0:
             err = (proc.stderr or "").strip()
             if "password is required" in err or "a terminal is required" in err:
-                return False, ("sudo needs a password here. Run this in a terminal:\n"
-                               + text(Plan([command], [])))
-            return False, "%s: %s" % (" ".join(command[-3:]), err or "failed (%d)" % proc.returncode)
-    return True, "The master is running."
+                return False, (tr("sudo needs a password here. Run this in a terminal:\n%s")
+                               % text(Plan([command], [])))
+            return False, "%s: %s" % (" ".join(command[-3:]), err or tr("failed (%d)") % proc.returncode)
+    return True, tr("The master is running.")
 
 
 def confirm_terminal(p, input_fn=input, out=print):

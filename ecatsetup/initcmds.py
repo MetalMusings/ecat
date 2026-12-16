@@ -12,6 +12,7 @@ access, and templates the component fills in (the cycle time); a row can be turn
 from dataclasses import dataclass, field
 
 from . import guidance, pdoreq
+from .i18n import tr
 
 # the types of a value by its length, when the dictionary does not say
 _BY_LENGTH = {1: "USINT", 2: "UINT", 4: "UDINT", 8: "ULINT"}
@@ -72,7 +73,7 @@ def from_esi(esi_dev, dictionary=None, profile=None, axes=1):
         text = _obj(index, sub)
         on_time = [t for t in rules["transitions"]["on-time"] if t in when]   # in ecat's order: IP,PS
         if not on_time:
-            out.skipped.append((text, "at %s, a state change ecat does not write at yet" % ",".join(when)))
+            out.skipped.append((text, tr("at %s, a state change ecat does not write at yet") % ",".join(when)))
             continue
         row = {"at": ",".join(on_time), "object": text}
         if (index, sub) in templates:
@@ -82,11 +83,11 @@ def from_esi(esi_dev, dictionary=None, profile=None, axes=1):
         else:
             why = next((r["why"] for r in rules["skip"] if r["from"] <= index <= r["to"]), None)
             if why is not None or not any(lo <= index <= hi for lo, hi in rules["take"]):
-                out.skipped.append((text, why or "outside the objects taken"))
+                out.skipped.append((text, why or tr("outside the objects taken")))
                 continue
             if complete:
                 if sub > 1:
-                    out.skipped.append((text, "complete access from subindex %d" % sub))
+                    out.skipped.append((text, tr("complete access from subindex %d") % sub))
                     continue
                 row["complete"] = True
                 row["data"] = bytes.fromhex((data or "").replace(" ", "")).hex(" ")
@@ -97,8 +98,8 @@ def from_esi(esi_dev, dictionary=None, profile=None, axes=1):
         seen.add((row["object"], row.get("complete", False)))
         out.cmds.append(row)
     if any("complete" in r for r in out.cmds):
-        out.notes.append("complete-access InitCmds need a master with ecrt_slave_config_complete_sdo_from "
-                         "(the master package 1.6 or later) where they start at subindex 1")
+        out.notes.append(tr("complete-access InitCmds need a master with ecrt_slave_config_complete_sdo_from "
+                         "(the master package 1.6 or later) where they start at subindex 1"))
     return out
 
 
