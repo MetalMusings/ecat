@@ -4248,14 +4248,14 @@ class TestTimingPage(WindowBase):
             tp.refresh()
             self.assertFalse(tp.period_button.isEnabled())
             self.assertTrue(tp.period_card.isEnabled())         # readable: it says what it needs
-            self.assertIn("Needs + EtherCAT", tp.period_target.text())
+            self.assertEqual(tp.period_target.text(), "")
             self.assertIn("Start the workbench", tp.period_button.toolTip())
         # a HAL without ecat (a Mesa LinuxCNC, the free master only): nothing to measure either
         from ecatsetup import rtstate
         with mock.patch.object(tp, "detect_state", return_value=rtstate.State(hal=True, linuxcnc="Mill")):
             tp.refresh()
             self.assertFalse(tp.period_button.isEnabled())
-            self.assertIn("Needs + EtherCAT", tp.period_target.text())
+            self.assertIn("Needs + EtherCAT", tp.period_button.toolTip())
         # laid out as the Measure card: the blue Measure, the loads stacked, no added load always
         self.assertEqual(tp.period_button.objectName(), "primary")
         self.assertTrue(tp.period_rest.isChecked() and not tp.period_rest.isEnabled())

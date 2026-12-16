@@ -10075,7 +10075,7 @@ class TimingPage(QWidget):
         self.period_card.add(self.answer)
         # laid out as the Measure card below: a form, then the blue Measure, Stop and the progress
         pform = QFormLayout()
-        self.period_target = label("", wrap=True)
+        self.period_target = label("", "hint", wrap=True)
         self.period_target.setTextFormat(Qt.RichText)
         loads = QVBoxLayout()
         loads.setSpacing(4)
@@ -10110,7 +10110,7 @@ class TimingPage(QWidget):
         self.period_stop = QPushButton(tr("Stop"))
         self.period_stop.clicked.connect(self.stop)
         prow.addWidget(self.period_stop)
-        # what it measures beside, right of the buttons: grey when ecat runs, amber with what it needs
+        # what it measures beside, right of the buttons (only while ecat runs)
         prow.addSpacing(8)
         prow.addWidget(self.period_target, 1)
         self.period_progress = label("", "hint", wrap=True)
@@ -10405,14 +10405,12 @@ class TimingPage(QWidget):
         needs = tr("Needs + EtherCAT (ecat in a running HAL): Start the workbench above, or start "
                    "LinuxCNC with this configuration, best with a G-code program running.")
         if not ecat_runs and not running:
-            self.period_target.setText(needs)
+            self.period_target.setText("")      # the card's text and the title row say it
         elif lcnc:
             self.period_target.setText(tr("<b>%s</b> (%s), running.") % (
                 html_escape(lcnc[0]), html_escape(lcnc[1])))
         else:
             self.period_target.setText(tr("halrun without LinuxCNC: less work per cycle than LinuxCNC."))
-        self.period_target.setObjectName("hint" if ecat_runs or running else "warnText")
-        restyle(self.period_target)
         self.period_button.setEnabled(not running and ecat_runs)
         self.period_button.setToolTip(
             tr("The load runs on the CPUs that are not isolated. It is stopped at the first lost cycle (a single "
