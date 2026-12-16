@@ -91,7 +91,10 @@ fi
 echo "ecat $REV"
 
 step "Tests"
-(cd "$WORK/ecat" && python3 -m unittest discover -s tests -q) 2>&1 | tail -3
+# the summary only, unless a test fails: then each failure in full
+(cd "$WORK/ecat" && python3 -m unittest discover -s tests -q) >"$WORK/tests.log" 2>&1 || {
+    grep -A40 -E '^(ERROR|FAIL):' "$WORK/tests.log" | head -200; tail -3 "$WORK/tests.log"; exit 1; }
+tail -3 "$WORK/tests.log"
 make -s -C "$WORK/ecat/component" USPACE_ETHERCAT=$MASTER check 2>&1 | grep -v -e '^Compiling' -e '^Linking' -e 'warning:' -e 'varning:'
 
 step "Component"
