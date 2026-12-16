@@ -3674,9 +3674,9 @@ none or not known: ingen eller okänd
 '  the thread''s run time: not measured': '  trådens körtid: inte mätt'
 '%s cycles in %d': '%s cykler av %d'
 ; turn-around %s of %d samples: ; vändning %s av %d mätpunkter
-'Frames'' round trip: not measured: %s': 'Ramarnas rundtur: inte mätt: %s'
-'Frames'' round trip (send to answer back), %d frames sent, cycle %s µs:': 'Ramarnas rundtur (sändning till svar), %d ramar skickade, cykel %s µs:'
-'Frames'' round trip (send to answer back), %d frames sent:': 'Ramarnas rundtur (sändning till svar), %d ramar skickade:'
+'Frames'' round trip: not measured: %s': 'Ramarnas rundtid: inte mätt: %s'
+'Frames'' round trip (send to answer back), %d frames sent, cycle %s µs:': 'Ramarnas rundtid (sändning till svar), %d ramar skickade, cykel %s µs:'
+'Frames'' round trip (send to answer back), %d frames sent:': 'Ramarnas rundtid (sändning till svar), %d ramar skickade:'
 '  no spikes over %.0f µs to explain': '  inga toppar över %.0f µs att förklara'
 '    %d of %d with %s (by chance about %.0f %%)%s': '    %d av %d med %s (av en slump ungefär %.0f %%)%s'
 'rtla timerlat on CPU %s: wake-up latency at most %d µs (thread), %d µs (IRQ), %d wake-ups': 'rtla timerlat på CPU %s: väckningslatens högst %d µs (tråd), %d µs (IRQ), %d väckningar'
@@ -4099,3 +4099,415 @@ signal %s connects %s, which will not exist: signalen %s ansluter %s, som inte k
 signal %s, nothing else on it: signalen %s, inget annat på den
 signal %s, nothing writes it: signalen %s, inget skriver den
 the inputs of %s: ingångarna på %s
+SMT sibling of the real-time CPU not isolated: SMT-syskon till realtids-CPU:n inte isolerat
+CPU {rt_cpus_text} shares a core with CPU {rt_siblings_text}, which is not isolated: CPU {rt_cpus_text} delar kärna med CPU {rt_siblings_text}, som inte är isolerad
+? 'Two hyperthreads share one core''s execution units and caches: work on the sibling slows the real-time thread down, by an amount that depends on that work.'
+: 'Två hypertrådar delar en kärnas exekveringsenheter och cachar: arbete på syskonet gör realtidstråden långsammare, olika mycket beroende på det arbetet.'
+? 'Isolate the sibling too (isolcpus with both), or switch SMT off: the kernel parameter nosmt, or Hyperthreading in the BIOS.'
+: 'Isolera syskonet också (isolcpus med båda), eller stäng av SMT: kärnparametern nosmt, eller Hyperthreading i BIOS.'
+Low.: Låg.
+A restart; fewer CPUs for the GUI and the rest.: En omstart; färre CPU:er för GUI:t och resten.
+The thread's run time and lateness no longer depend on the sibling's work.: Trådens körtid och försening beror inte längre på syskonets arbete.
+The thread's longest run and the late maximum under load.: Trådens längsta körtid och största förseningen under last.
+? Remove the parameter from GRUB_CMDLINE_LINUX_DEFAULT in /etc/default/grub, run update-grub and restart. If the computer does not start, press e in the GRUB menu and delete it from the line that starts with linux.
+: 'Ta bort parametern från GRUB_CMDLINE_LINUX_DEFAULT i /etc/default/grub, kör update-grub och starta om. Om datorn inte startar: tryck e i GRUB-menyn och ta bort den från raden som börjar med linux.'
+Deep C-states on the real-time CPU: Djupa C-tillstånd på realtids-CPU:n
+'enabled on CPU {rt_cpus_text}: {deep_states_text}': 'aktiverade på CPU {rt_cpus_text}: {deep_states_text}'
+? Between two cycles the CPU sleeps; waking from a deep C-state takes as long as the state's exit latency (the kernel's own figure is shown) before the thread can run.
+: Mellan två cykler sover CPU:n; att vakna ur ett djupt C-tillstånd tar lika lång tid som tillståndets uppvakningstid (exit latency; kärnans egen siffra visas) innan tråden kan köras.
+? Switch the deep states off on the real-time CPU for this boot. To keep it so, the kernel parameter intel_idle.max_cstate=1 (Intel) or processor.max_cstate=1.
+: 'Stäng av de djupa tillstånden på realtids-CPU:n för den här uppstarten. För att behålla det: kärnparametern intel_idle.max_cstate=1 (Intel) eller processor.max_cstate=1.'
+More power and heat on that CPU (a few watts).: Mer effekt och värme på den CPU:n (några watt).
+The lateness no longer has a part of the size of the exit latency.: Förseningen innehåller inte längre en del lika stor som uppvakningstiden.
+The late maximum and the 99.99 % at rest (idle states matter most when the computer is idle).: Största förseningen och 99,99-percentilen i vila (vilotillstånden spelar störst roll när datorn inte gör något).
+Frequency scaling on the real-time CPU (governor {governor_rt}): Frekvensskalning på realtids-CPU:n (governor {governor_rt})
+scaling_governor of CPU {rt_cpus_text} is {governor_rt}: scaling_governor för CPU {rt_cpus_text} är {governor_rt}
+? A governor other than performance lets the CPU clock down when it is idle, and the real-time thread then runs slower until it ramps up again.
+: En annan governor än performance låter CPU:n klocka ned när den är ledig, och realtidstråden körs då långsammare tills klockan gått upp igen.
+? 'Use the performance governor on every CPU, as LinuxCNC''s documentation advises. To keep it after a restart: linux-cpupower, tuned, or a small systemd service.'
+: 'Använd governorn performance på alla CPU:er, som LinuxCNC:s dokumentation råder. För att behålla det efter omstart: linux-cpupower, tuned eller en liten systemd-tjänst.'
+More power and heat.: Mer effekt och värme.
+A steady clock; a shorter, steadier run time of the thread.: En stadig klocka; kortare och jämnare körtid för tråden.
+The thread's longest run, the late maximum, the frequency values during the run.: Trådens längsta körtid, största förseningen, frekvensvärdena under körningen.
+Turbo boost on: Turbo boost på
+turbo/boost is on: turbo/boost är på
+? With turbo the clock changes with the load and temperature of all cores, so the thread's run time changes with what the other CPUs do.
+: Med turbo ändras klockan med lasten och temperaturen på alla kärnor, så trådens körtid ändras med vad de andra CPU:erna gör.
+Switch turbo off for this boot (the BIOS can switch it off for good).: Stäng av turbo för den här uppstarten (BIOS kan stänga av den för gott).
+The GUI and other programs run somewhat slower.: GUI:t och andra program körs något långsammare.
+A steadier run time of the thread.: Jämnare körtid för tråden.
+The thread's longest run and the late maximum, under load.: Trådens längsta körtid och största förseningen, under last.
+Thermal throttling during the run: Termisk strypning under körningen
+'{throttle_run} throttle event(s) on the real-time CPU during the run': '{throttle_run} strypningshändelse(r) på realtids-CPU:n under körningen'
+A processor that gets too hot lowers its clock; the thread then runs much slower until it cools down.: En processor som blir för varm sänker klockan; tråden körs då mycket långsammare tills den svalnat.
+Improve the cooling (clean the fan and heat sink, air around the case), or take the load down (turbo off).: Förbättra kylningen (rengör fläkt och kylfläns, luft runt lådan), eller sänk lasten (turbo av).
+Battery power: Batteridrift
+On battery, laptops lower clocks and use deeper power saving.: På batteri sänker bärbara datorer klockan och använder djupare energisparlägen.
+Connect the power supply when the machine runs, and measure again.: Anslut nätaggregatet när maskinen körs, och mät igen.
+SMIs during the run: SMI under körningen
+'{smi_count} SMI(s) during the run': '{smi_count} SMI under körningen'
+? An SMI stops every CPU for the BIOS's own work, invisible to Linux; nothing in Linux can make it shorter. Usual causes are legacy USB emulation, power management, and the BIOS watching temperatures or a TPM.
+: En SMI stoppar alla CPU:er för BIOS:ets eget arbete, osynligt för Linux; inget i Linux kan göra den kortare. Vanliga orsaker är emulering av äldre USB (legacy USB), energihantering, och BIOS som övervakar temperaturer eller ett TPM.
+? In the BIOS, switch off legacy USB support (keyboard and mouse still work in Linux), power-management features (C-states, ASPM, "ERP"), and devices that are not used. Measure again after each one.
+: 'Stäng av i BIOS: stöd för äldre USB (legacy USB; tangentbord och mus fungerar ändå i Linux), energihanteringsfunktioner (C-states, ASPM, "ERP") och enheter som inte används. Mät igen efter var och en.'
+SMIs not counted (run without root): SMI inte räknade (körning utan root)
+'{spikes} spike(s) over the threshold; the SMI count needs root': '{spikes} topp(ar) över tröskeln; SMI-räkningen kräver root'
+? An SMI shows only in its own counter (an MSR), which only root can read. A spike that no other counter explains may be one.
+: En SMI syns bara i sin egen räknare (ett MSR), som bara root kan läsa. En topp som ingen annan räknare förklarar kan vara en.
+Measure again with sudo (--rt-root, or "as root" in the window), which also runs rtla timerlat.: Mät igen med sudo (--rt-root, eller "as root" i fönstret), som också kör rtla timerlat.
+Cache and memory shared with non-real-time CPUs: Cache och minne delade med icke-realtids-CPU:er
+CPU {rt_cpus_text} shares {rt_shared_caches_text}; {rdt_text}: CPU {rt_cpus_text} delar {rt_shared_caches_text}; {rdt_text}
+? 'Isolating a CPU keeps other programs and interrupts off it, not off its caches and the memory: a program that moves much data on the other CPUs (a browser with animated pages, video, the desktop''s compositing, the graphics, which share the memory on most small computers) pushes the real-time thread''s data out of a shared cache and makes it wait for the memory. The thread then runs longer, not later: the wake-up measurements do not show it, the thread''s longest run and ecat''s send time do. It is shown when it can matter: at a servo period of 250 µs or less, or when the servo thread already uses more than half of its period.'
+: 'Att isolera en CPU håller andra program och avbrott borta från den, inte från dess cachar och minnet: ett program som flyttar mycket data på de andra CPU:erna (en webbläsare med animerade sidor, video, skrivbordets compositing, grafiken, som delar minnet på de flesta små datorer) tränger ut realtidstrådens data ur en delad cache och får den att vänta på minnet. Tråden körs då längre, inte senare: uppvakningsmätningarna visar det inte, trådens längsta körtid och ecats sändtid gör det. Det visas när det kan spela roll: vid en servoperiod på 250 µs eller mindre, eller när servotråden redan använder mer än halva sin period.'
+? 'Measure what it costs: the servo period test at the top of the Timing tab (or ecatsetup --fastest-period) beside the running LinuxCNC with a program running, and choose a servo period from it. Keep programs that move much data off the computer while the machine runs: that is what helps. Where the processor has CAT, a part of the shared cache can be given to the real-time CPU alone (the resctrl file system), but measure it: on an N100 it made the servo thread slower, with half of L2 as with a quarter, because the real-time CPU then has less cache and the other CPUs miss more and load the memory more. Where it has MBA, the other CPUs'' memory bandwidth can be limited.'
+: 'Mät vad det kostar: servoperiodtestet överst på fliken Timing (eller ecatsetup --fastest-period) bredvid det körande LinuxCNC med ett program igång, och välj servoperiod utifrån det. Håll program som flyttar mycket data borta från datorn medan maskinen körs: det är det som hjälper. Där processorn har CAT kan en del av den delade cachen ges till realtids-CPU:n ensam (filsystemet resctrl), men mät det: på en N100 blev servotråden långsammare, med halva L2 som med en fjärdedel, eftersom realtids-CPU:n då har mindre cache och de andra CPU:erna missar oftare och belastar minnet mer. Där den har MBA kan de andra CPU:ernas minnesbandbredd begränsas.'
+Nothing changes; this explains a long servo cycle under memory load.: Inget ändras; detta förklarar en lång servocykel under minneslast.
+The servo period test with memory and graphics load.: Servoperiodtestet med minnes- och grafiklast.
+IRQ {item.irq} ({item.name}) on the real-time CPU: IRQ {item.irq} ({item.name}) på realtids-CPU:n
+'{item.rate_rt:.1f} per second on CPU {rt_cpus_text} (affinity {item.affinity_text})': '{item.rate_rt:.1f} per sekund på CPU {rt_cpus_text} (affinitet {item.affinity_text})'
+? Each of these interrupts stops the real-time CPU for the time its handler runs. No rule of the catalogue knows this source; the general action is to move it to the other CPUs.
+: Varje sådant avbrott stoppar realtids-CPU:n så länge dess hanterare körs. Ingen regel i katalogen känner till den här källan; den allmänna åtgärden är att flytta det till de andra CPU:erna.
+Move it to the other CPUs (for this boot; irqaffinity= makes the kernel start interrupts there).: Flytta det till de andra CPU:erna (för den här uppstarten; irqaffinity= får kärnan att starta avbrott där).
+Low. If the write is refused, the interrupt is managed by the kernel (see isolcpus managed_irq).: Låg. Om skrivningen nekas hanteras avbrottet av kärnan (se isolcpus managed_irq).
+None.: Ingen.
+IRQ {item.irq} no longer counts on the real-time CPU.: IRQ {item.irq} räknas inte längre på realtids-CPU:n.
+The run's rate of IRQ {item.irq} on the real-time CPU, and the late maximum.: Körningens frekvens för IRQ {item.irq} på realtids-CPU:n, och största förseningen.
+USB controller IRQ {item.irq} on the real-time CPU: USB-styrenhetens IRQ {item.irq} på realtids-CPU:n
+'{item.name}: {item.rate_rt:.0f} per second on CPU {rt_cpus_text}': '{item.name}: {item.rate_rt:.0f} per sekund på CPU {rt_cpus_text}'
+? The mouse, the keyboard, a touch screen and a USB pendant interrupt for every movement; in use these come in bursts while the machine runs.
+: Musen, tangentbordet, en pekskärm och en USB-handenhet ger avbrott för varje rörelse; vid användning kommer de i skurar medan maskinen körs.
+Move the USB controller's interrupt to the other CPUs.: Flytta USB-styrenhetens avbrott till de andra CPU:erna.
+Mouse and keyboard no longer delay the thread.: Mus och tangentbord fördröjer inte längre tråden.
+The late maximum measured while the computer is used (attach, moving the mouse).: Största förseningen mätt medan datorn används (attach, musen rörs).
+Wireless card IRQ {item.irq} ({item.name}) on the real-time CPU: Trådlösa kortets IRQ {item.irq} ({item.name}) på realtids-CPU:n
+WiFi and Bluetooth drivers do much of their work in interrupts and come in bursts (scans, power saving).: WiFi- och Bluetooth-drivrutiner gör mycket av sitt arbete i avbrott, och de kommer i skurar (sökningar, energisparläge).
+Move it to the other CPUs; better still, use wired Ethernet and switch the radio off while the machine runs.: 'Flytta det till de andra CPU:erna; ännu bättre: använd trådat Ethernet och stäng av radion medan maskinen körs.'
+The radio no longer delays the thread.: Radion fördröjer inte längre tråden.
+The late maximum while the computer is used.: Största förseningen medan datorn används.
+'ACPI GPE {top_gpe.name}: {top_gpe.rate:.0f} per second': 'ACPI GPE {top_gpe.name}: {top_gpe.rate:.0f} per sekund'
+'{top_gpe.name}: {top_gpe.count} since boot, {top_gpe.rate:.1f} per second': '{top_gpe.name}: {top_gpe.count} sedan uppstart, {top_gpe.rate:.1f} per sekund'
+? A general purpose event goes through the ACPI interrupt (SCI) and runs the BIOS's ACPI code; a GPE that fires all the time (a sensor, an embedded controller) stops a CPU for a long time each time.
+: En general purpose event (GPE) går via ACPI-avbrottet (SCI) och kör BIOS:ets ACPI-kod; en GPE som utlöses hela tiden (en sensor, en embedded controller) stoppar en CPU länge varje gång.
+? Switch that GPE off for this boot. If it helps, keep it off with the kernel parameter acpi_mask_gpe. Check that nothing in use (a lid, a power button, a temperature alarm) stops working.
+: Stäng av den GPE:n för den här uppstarten. Om det hjälper, håll den avstängd med kärnparametern acpi_mask_gpe. Kontrollera att inget som används (ett lock, en strömknapp, ett temperaturlarm) slutar fungera.
+Medium; the event's function (often a laptop's lid, battery or a sensor) is lost.: Medel; händelsens funktion (ofta en bärbar dators lock, batteri eller en sensor) går förlorad.
+The ACPI interrupt stops; its spikes go.: ACPI-avbrottet upphör; dess toppar försvinner.
+The ACPI GPE count and the late maximum.: Antalet ACPI GPE och största förseningen.
+Intel graphics display power states (DC states): Intel-grafikens energilägen för bildskärmen (DC-tillstånd)
+graphics driver i915, i915.enable_dc not set to 0: grafikdrivrutin i915, i915.enable_dc inte satt till 0
+? The display's power-saving states (DC states) on Intel graphics have been seen to stop the processor for hundreds of microseconds when entered or left.
+: Bildskärmens energisparlägen (DC-tillstånd) i Intel-grafik har setts stoppa processorn i hundratals mikrosekunder när de går in eller ur.
+Add i915.enable_dc=0 to the kernel's command line, run update-grub and restart.: Lägg till i915.enable_dc=0 på kärnans kommandorad, kör update-grub och starta om.
+A restart; slightly more power for the display.: En omstart; något mer effekt för bildskärmen.
+The large spikes that came with the display go.: De stora topparna som kom med bildskärmen försvinner.
+The late maximum while the computer is used (screen on, GUI running).: Största förseningen medan datorn används (skärmen på, GUI:t igång).
+Sound card power saving (power_save = {snd_power_save} s): Ljudkortets energisparläge (power_save = {snd_power_save} s)
+/sys/module/snd_hda_intel/parameters/power_save = {snd_power_save}: /sys/module/snd_hda_intel/parameters/power_save = {snd_power_save}
+The HDA sound card is switched off after a few idle seconds and on again for any sound; both take long register accesses.: HDA-ljudkortet stängs av efter några sekunder utan ljud och slås på igen för varje ljud; båda tar långa registeråtkomster.
+Switch it off for this boot (options snd_hda_intel power_save=0 in /etc/modprobe.d/ keeps it so).: Stäng av det för den här uppstarten (options snd_hda_intel power_save=0 i /etc/modprobe.d/ behåller det så).
+Under a watt.: Under en watt.
+No power-up of the sound card during a run.: Ingen uppstart av ljudkortet under en körning.
+The late maximum at rest.: Största förseningen i vila.
+NVMe power saving (APST): NVMe-energisparläge (APST)
+NVMe {nvme.disks}, default_ps_max_latency_us = {nvme.apst}: NVMe {nvme.disks}, default_ps_max_latency_us = {nvme.apst}
+? With autonomous power state transitions the disk falls asleep and wakes up by itself; some disks and boards stall the bus when they do.
+: Med autonoma energitillståndsövergångar somnar disken och vaknar av sig själv; vissa diskar och moderkort stoppar bussen när de gör det.
+Add nvme_core.default_ps_max_latency_us=0, run update-grub and restart.: Lägg till nvme_core.default_ps_max_latency_us=0, kör update-grub och starta om.
+A restart; the disk uses more power.: En omstart; disken drar mer ström.
+No stalls when the disk wakes.: Inga stopp när disken vaknar.
+The late maximum with disk work (stress-ng's io workers).: Största förseningen med diskarbete (stress-ng:s io-arbetare).
+PCIe ASPM on (policy {aspm_policy}): PCIe ASPM på (policy {aspm_policy})
+/sys/module/pcie_aspm/parameters/policy = {aspm_policy}: /sys/module/pcie_aspm/parameters/policy = {aspm_policy}
+? With ASPM a PCIe link sleeps when idle and the first access after it waits for the link to wake (microseconds), which hits a network card used for the I/O most.
+: Med ASPM sover en PCIe-länk när den är ledig, och den första åtkomsten efter det väntar på att länken vaknar (mikrosekunder), vilket drabbar ett nätverkskort som används för I/O mest.
+Use the performance policy for this boot; pcie_aspm.policy=performance keeps it so.: Använd policyn performance för den här uppstarten; pcie_aspm.policy=performance behåller det så.
+Low; the BIOS may refuse it (the write then fails).: Låg; BIOS kan neka det (skrivningen misslyckas då).
+A little more power.: Lite mer effekt.
+No link wake-up in the I/O's timing.: Ingen länkuppvakning i I/O:ns timing.
+The I/O function's longest run, the late maximum.: I/O-funktionens längsta körtid, största förseningen.
+No PREEMPT_RT kernel: Ingen PREEMPT_RT-kärna
+kernel {cmdline}: kärna {cmdline}
+? Without PREEMPT_RT most of the kernel cannot be interrupted by a real-time thread, so a thread can wait hundreds of microseconds or more. This is the first and largest step on any LinuxCNC computer with uspace.
+: Utan PREEMPT_RT kan större delen av kärnan inte avbrytas av en realtidstråd, så en tråd kan vänta hundratals mikrosekunder eller mer. Detta är det första och största steget på varje LinuxCNC-dator med uspace.
+'Install a PREEMPT_RT kernel (Debian: the package linux-image-rt-amd64) and start the computer with it.': 'Installera en PREEMPT_RT-kärna (Debian: paketet linux-image-rt-amd64) och starta datorn med den.'
+Low; the old kernel stays in the GRUB menu.: Låg; den gamla kärnan finns kvar i GRUB-menyn.
+A restart.: En omstart.
+The thread's lateness drops from hundreds to tens of microseconds.: Trådens försening sjunker från hundratals till tiotals mikrosekunder.
+The late maximum and 99.99 % of the servo thread, under load.: Största förseningen och 99,99-percentilen för servotråden, under last.
+? Choose the old kernel under "Advanced options" in the GRUB menu, then remove the package (apt remove linux-image-rt-amd64).
+: Välj den gamla kärnan under "Advanced options" i GRUB-menyn och ta sedan bort paketet (apt remove linux-image-rt-amd64).
+The host decides when the virtual CPU runs; no setting inside the guest gives real-time behaviour.: Värden bestämmer när den virtuella CPU:n körs; ingen inställning i gästen ger realtidsbeteende.
+Run LinuxCNC on the computer itself, not in a virtual machine, to drive a machine.: Kör LinuxCNC på själva datorn, inte i en virtuell maskin, för att styra en maskin.
+No isolated CPU (isolcpus): Ingen isolerad CPU (isolcpus)
+/sys/devices/system/cpu/isolated is empty; {ncpus} CPUs: /sys/devices/system/cpu/isolated är tom; {ncpus} CPU:er
+? Every task and most interrupts may run on the CPU of the real-time threads, and each can delay a cycle. LinuxCNC (uspace) puts its threads on the last isolated CPU when there is one.
+: Varje process och de flesta avbrott kan köras på realtidstrådarnas CPU, och vart och ett kan fördröja en cykel. LinuxCNC (uspace) lägger sina trådar på den sista isolerade CPU:n när det finns en.
+? 'Isolate the last CPU: add the kernel parameter below, run update-grub and restart. LinuxCNC then runs its threads there by itself.'
+: 'Isolera den sista CPU:n: lägg till kärnparametern nedan, kör update-grub och starta om. LinuxCNC kör då sina trådar där av sig själv.'
+Low. The other CPUs carry the rest of the work.: Låg. De andra CPU:erna bär resten av arbetet.
+A restart; one CPU less for everything else.: En omstart; en CPU mindre för allt annat.
+Less lateness from other tasks and interrupts.: Mindre försening från andra processer och avbrott.
+The late maximum, under load and in use (attach).: Största förseningen, under last och vid användning (attach).
+CPU {spare_isolated_text} isolated, no real-time thread: CPU {spare_isolated_text} isolerad, ingen realtidstråd
+'isolated: {isolated}; real-time threads on CPU {rt_cpus_text}; sharing its core: {rt_siblings_text}': 'isolerade: {isolated}; realtidstrådar på CPU {rt_cpus_text}; delar dess kärna: {rt_siblings_text}'
+? 'isolcpus keeps tasks off a CPU. It helps the CPU of the real-time threads, and that CPU''s hyperthread sibling (which shares its core). An isolated CPU that is neither does nothing for the timing: it sits idle while the desktop, the GUI, the interrupts and the kernel''s own threads share the CPUs that are left.'
+: 'isolcpus håller processer borta från en CPU. Det hjälper realtidstrådarnas CPU, och den CPU:ns hypertrådssyskon (som delar dess kärna). En isolerad CPU som inte är någondera gör inget för timingen: den står sysslolös medan skrivbordet, GUI:t, avbrotten och kärnans egna trådar delar på de CPU:er som är kvar.'
+? 'Isolate only CPU {isolated_keep_text} (the parameter below replaces isolcpus), run update-grub and restart. If nohz_full or rcu_nocbs name CPU {spare_isolated_text} too, take it out of them as well. Not worth a restart on its own: the gain is a freer desktop, not the timing.'
+: 'Isolera bara CPU {isolated_keep_text} (parametern nedan ersätter isolcpus), kör update-grub och starta om. Om nohz_full eller rcu_nocbs också nämner CPU {spare_isolated_text}, ta bort den därifrån också. Inte värt en omstart i sig: vinsten är ett friare skrivbord, inte timingen.'
+Low. The timing should not change; measure again to see it.: Låg. Timingen bör inte ändras; mät igen för att se det.
+CPU {spare_isolated_text} carries part of the rest of the work; the real-time CPU's lateness stays the same.: CPU {spare_isolated_text} bär en del av resten av arbetet; realtids-CPU:ns försening förblir densamma.
+The late maximum, under load and in use (attach), against the run before.: Största förseningen, under last och vid användning (attach), jämfört med körningen innan.
+Managed IRQs allowed on the isolated CPU (no managed_irq): Hanterade IRQ tillåtna på den isolerade CPU:n (inget managed_irq)
+'IRQ {item.irq} ({item.name}) {item.rate_rt:.0f}/s on CPU {rt_cpus_text}; isolcpus flags: {isolcpus_flags}': 'IRQ {item.irq} ({item.name}) {item.rate_rt:.0f}/s på CPU {rt_cpus_text}; isolcpus-flaggor: {isolcpus_flags}'
+? 'Queue interrupts of network cards and NVMe disks are "managed" by the kernel: one per CPU, and their CPU cannot be changed in /proc/irq. isolcpus without the managed_irq flag leaves them on the isolated CPU.'
+: 'Köavbrott från nätverkskort och NVMe-diskar "hanteras" av kärnan: ett per CPU, och deras CPU kan inte ändras i /proc/irq. isolcpus utan flaggan managed_irq lämnar dem på den isolerade CPU:n.'
+? Add managed_irq to isolcpus (isolcpus=managed_irq,domain,{rt_cpus_text}), run update-grub and restart. For a network card, fewer queues (ethtool -L {item.nic} combined 1) also takes them away, at run time.
+: Lägg till managed_irq i isolcpus (isolcpus=managed_irq,domain,{rt_cpus_text}), kör update-grub och starta om. För ett nätverkskort tar färre köer (ethtool -L {item.nic} combined 1) också bort dem, under drift.
+The interrupt no longer counts on the real-time CPU.: Avbrottet räknas inte längre på realtids-CPU:n.
+The rate of {item.name} on the real-time CPU, and the late maximum.: Frekvensen för {item.name} på realtids-CPU:n, och största förseningen.
+IRQs may start on the isolated CPU (no irqaffinity): IRQ kan starta på den isolerade CPU:n (inget irqaffinity)
+the kernel command line has no irqaffinity=: kärnans kommandorad saknar irqaffinity=
+? 'isolcpus keeps tasks off the CPU, not interrupts: without irqaffinity the kernel may place an interrupt on any CPU, the real-time one too.'
+: 'isolcpus håller processer borta från CPU:n, inte avbrott: utan irqaffinity kan kärnan lägga ett avbrott på vilken CPU som helst, även realtids-CPU:n.'
+Add irqaffinity with every CPU but the real-time ones, run update-grub and restart.: Lägg till irqaffinity med alla CPU:er utom realtids-CPU:erna, kör update-grub och starta om.
+New interrupts start on the other CPUs.: Nya avbrott startar på de andra CPU:erna.
+Interrupts on the real-time CPU (the run's list) and the late maximum.: Avbrott på realtids-CPU:n (körningens lista) och största förseningen.
+irqbalance may move IRQs onto the real-time CPU: irqbalance kan flytta IRQ till realtids-CPU:n
+irqbalance runs: irqbalance körs
+? irqbalance spreads interrupts over the CPUs every few seconds; unless told otherwise it may put them on the isolated CPU, and undo a placement made by hand.
+: irqbalance sprider avbrott över CPU:erna med några sekunders mellanrum; om inget annat anges kan den lägga dem på den isolerade CPU:n och göra om en placering som gjorts för hand.
+? Stop irqbalance for this boot. To keep it so, disable the service (systemctl disable irqbalance), or set IRQBALANCE_BANNED_CPULIST={rt_cpus_text} in /etc/default/irqbalance.
+: 'Stoppa irqbalance för den här uppstarten. För att behålla det: inaktivera tjänsten (systemctl disable irqbalance), eller sätt IRQBALANCE_BANNED_CPULIST={rt_cpus_text} i /etc/default/irqbalance.'
+Low; interrupts stay where they are.: Låg; avbrotten stannar där de är.
+Nothing measurable on a LinuxCNC computer.: Inget mätbart på en LinuxCNC-dator.
+Interrupts stay where they are put.: Avbrotten stannar där de placerats.
+Interrupts on the real-time CPU over a long run.: Avbrott på realtids-CPU:n under en lång körning.
+Scheduler tick on the real-time CPU (no nohz_full): Schemaläggarens tick på realtids-CPU:n (inget nohz_full)
+local timer interrupts {loc_rate:.0f}/s on CPU {rt_cpus_text}: lokala timeravbrott {loc_rate:.0f}/s på CPU {rt_cpus_text}
+? The scheduler tick interrupts the CPU at the kernel's HZ even when only one real-time thread runs there. nohz_full stops it while a single task runs.
+: Schemaläggarens tick avbryter CPU:n med kärnans HZ även när bara en realtidstråd körs där. nohz_full stoppar det medan en enda process körs.
+Add nohz_full for the real-time CPU, run update-grub and restart.: Lägg till nohz_full för realtids-CPU:n, kör update-grub och starta om.
+A restart; a little more work on the other CPUs.: En omstart; lite mer arbete på de andra CPU:erna.
+Fewer local timer interrupts on the real-time CPU, a smaller spread.: Färre lokala timeravbrott på realtids-CPU:n, mindre spridning.
+The run's local timer rate (LOC) on the real-time CPU and the 99.99 %.: Körningens frekvens för lokala timeravbrott (LOC) på realtids-CPU:n och 99,99-percentilen.
+RCU callbacks on the real-time CPU (no rcu_nocbs): RCU-callbacks på realtids-CPU:n (inget rcu_nocbs)
+rcu_nocbs does not hold CPU {rt_cpus_text}: rcu_nocbs innehåller inte CPU {rt_cpus_text}
+? The kernel's RCU callbacks run on each CPU, the real-time one too, unless rcu_nocbs moves them to kernel threads elsewhere. A CPU in nohz_full has them moved already (the kernel adds nohz_full's CPUs to rcu_nocbs).
+: Kärnans RCU-callbacks körs på varje CPU, även realtids-CPU:n, om inte rcu_nocbs flyttar dem till kärntrådar någon annanstans. En CPU i nohz_full har redan fått dem flyttade (kärnan lägger till nohz_fulls CPU:er i rcu_nocbs).
+Add rcu_nocbs for the real-time CPU, run update-grub and restart.: Lägg till rcu_nocbs för realtids-CPU:n, kör update-grub och starta om.
+No RCU softirqs on the real-time CPU.: Inga RCU-softirqs på realtids-CPU:n.
+The run's RCU softirq rate on the real-time CPU, the 99.99 %.: Körningens frekvens för RCU-softirqs på realtids-CPU:n, 99,99-percentilen.
+vm.stat_interval 1 s on every CPU: vm.stat_interval 1 s på varje CPU
+vm.stat_interval = 1: vm.stat_interval = 1
+Every vm.stat_interval seconds a kernel work item runs on each CPU to fold memory statistics, the isolated one too.: Var vm.stat_interval:e sekund körs ett arbete i kärnan på varje CPU för att sammanställa minnesstatistik, även på den isolerade.
+Gather them less often (every 10 s); to keep it, put vm.stat_interval = 10 in /etc/sysctl.d/.: Samla den mer sällan (var 10:e s); för att behålla det, lägg vm.stat_interval = 10 i /etc/sysctl.d/.
+None for LinuxCNC; memory statistics are updated less often.: Ingen för LinuxCNC; minnesstatistiken uppdateras mer sällan.
+Fewer short interruptions of the real-time CPU, about once a second.: Färre korta avbrott på realtids-CPU:n, ungefär en gång i sekunden.
+The late maximum and the 99.99 %.: Största förseningen och 99,99-percentilen.
+Timer migration on: Timermigrering på
+kernel.timer_migration = 1: kernel.timer_migration = 1
+With timer migration the kernel may run other CPUs' timers on whichever CPU is busy, the real-time one too.: Med timermigrering kan kärnan köra andra CPU:ers timrar på den CPU som är upptagen, även realtids-CPU:n.
+Switch it off; to keep it so, put kernel.timer_migration = 0 in /etc/sysctl.d/.: Stäng av det; för att behålla det så, lägg kernel.timer_migration = 0 i /etc/sysctl.d/.
+None for LinuxCNC; a little more power use on an idle computer.: Ingen för LinuxCNC; lite högre strömförbrukning på en dator i vila.
+Fewer timer softirqs on the real-time CPU.: Färre timer-softirqs på realtids-CPU:n.
+The run's TIMER softirq rate on the real-time CPU, the 99.99 %.: Körningens takt av TIMER-softirqs på realtids-CPU:n, 99,99-percentilen.
+'Transparent huge pages: always': 'Transparent huge pages: always'
+transparent_hugepage/enabled = always: transparent_hugepage/enabled = always
+With "always" the kernel compacts memory to make huge pages, which can hold locks that a real-time thread then waits for.: Med "always" packar kärnan ihop minnet för att skapa stora sidor, vilket kan hålla lås som en realtidstråd sedan väntar på.
+Use huge pages only where a program asks (madvise).: Använd stora sidor bara där ett program ber om det (madvise).
+None for LinuxCNC.: Ingen för LinuxCNC.
+No compaction stalls.: Inga stopp av minneskomprimering.
+The late maximum under load (stress-ng's memory workers).: Största förseningen under last (stress-ngs minnesarbetare).
+Late cycles together with {item.label} (IRQs from another CPU): Sena cykler tillsammans med {item.label} (IRQ:er från en annan CPU)
+'{item.with} of {item.of} spikes came with it': '{item.with} av {item.of} toppar kom med den'
+? 'This is not a device''s interrupt that can be moved: it is a signal from another CPU (an IPI). RES asks the real-time CPU to run a task that was woken for it, so something besides LinuxCNC''s threads runs there (a task allowed on every CPU, a per-CPU kernel thread). CAL asks it to run a function for another CPU (reading its frequency or a model-specific register from outside, as monitoring tools do, or kernel work that needs every CPU). TLB tells it that memory of a process running on it was unmapped: rtapi_app''s other threads (or anything sharing its memory) freeing or mapping memory. IWI is deferred kernel work (logging, tracing).'
+: 'Detta är inte en enhets avbrott som kan flyttas: det är en signal från en annan CPU (en IPI). RES ber realtids-CPU:n köra en uppgift som väcktes för den, så något annat än LinuxCNC:s trådar körs där (en uppgift som tillåts på alla CPU:er, en kärntråd per CPU). CAL ber den köra en funktion åt en annan CPU (läsa dess frekvens eller ett modellspecifikt register utifrån, som övervakningsverktyg gör, eller arbete i kärnan som behöver alla CPU:er). TLB talar om att minne hos en process som körs där har avmappats: rtapi_app:s andra trådar (eller något som delar dess minne) frigör eller mappar minne. IWI är uppskjutet arbete i kärnan (loggning, spårning).'
+? 'Find what else runs on the real-time CPU (ps -eLo pid,tid,psr,rtprio,comm | awk ''$3 == {rt_cpus_text}'') and keep it off: isolcpus with nohz_full and rcu_nocbs for that CPU, no program started with an affinity that includes it. Stop monitoring tools that read every CPU''s frequency or registers while measuring. For TLB, the memory changes are in rtapi_app''s process: tell the developers which component, with the report.'
+: 'Ta reda på vad mer som körs på realtids-CPU:n (ps -eLo pid,tid,psr,rtprio,comm | awk ''$3 == {rt_cpus_text}'') och håll det borta: isolcpus med nohz_full och rcu_nocbs för den CPU:n, inget program startat med en affinitet som omfattar den. Stoppa övervakningsverktyg som läser alla CPU:ers frekvens eller register under mätningen. För TLB ligger minnesändringarna i rtapi_app:s process: tala om för utvecklarna vilken komponent, med rapporten.'
+'Servo period {period_us:.0f} µs: too little margin': 'Servoperiod {period_us:.0f} µs: för liten marginal'
+? '{left_us:.0f} µs left of {period_us:.0f} µs after lateness ({late_max_us:.0f} µs) and the thread''s run ({thread_us:.0f} µs)'
+: '{left_us:.0f} µs kvar av {period_us:.0f} µs efter försening ({late_max_us:.0f} µs) och trådens körning ({thread_us:.0f} µs)'
+? The thread must wake and finish its work within one period; with less than a fifth of it left, a little more delay makes a cycle late.
+: Tråden måste vakna och göra klart sitt arbete inom en period; med mindre än en femtedel kvar gör lite mer fördröjning en cykel sen.
+? Remove the causes of lateness found above first; if that is not enough, use a longer SERVO_PERIOD (and for EtherCAT, check what the drives take).
+: Ta först bort orsakerna till försening som hittats ovan; räcker inte det, använd en längre SERVO_PERIOD (och för EtherCAT, kontrollera vad drivenheterna klarar).
+'{item.name}: {item.tmax_us:.0f} µs of the {period_us:.0f} µs period': '{item.name}: {item.tmax_us:.0f} µs av periodens {period_us:.0f} µs'
+longest run {item.tmax_us:.1f} µs: längsta körning {item.tmax_us:.1f} µs
+One HAL function uses much of the period; what is left for lateness is small, and the function's own spread adds to it.: En HAL-funktion använder mycket av perioden; det som blir kvar för försening är litet, och funktionens egen spridning läggs till.
+? Look at what the function does (an I/O driver waiting for its card, a large component). For an I/O read, see the network card's findings.
+: Titta på vad funktionen gör (en I/O-drivrutin som väntar på sitt kort, en stor komponent). För en I/O-läsning, se nätverkskortets fynd.
+'Base thread {base_period_us:.0f} µs: little margin': 'Basetråd {base_period_us:.0f} µs: liten marginal'
+late at most {base_late_max_us:.1f} µs in a {base_period_us:.0f} µs period: sen som mest {base_late_max_us:.1f} µs med period {base_period_us:.0f} µs
+'Software step generation in a base thread needs a small, steady lateness: a late base cycle is a late step pulse.': 'Stegpulsgenerering i mjukvara i en basetråd kräver en liten, jämn försening: en sen basecykel är en sen stegpuls.'
+? Remove the causes of lateness found above; else use a longer BASE_PERIOD (lower maximum step rate), or step generation in hardware (a Mesa card, EtherCAT drives).
+: Ta bort orsakerna till försening som hittats ovan; annars använd en längre BASE_PERIOD (lägre största stegfrekvens), eller stegpulsgenerering i hårdvara (ett Mesa-kort, EtherCAT-drivenheter).
+Measured without load: Mätt utan last
+'A computer at rest hides most delays: they come with the GUI, the mouse, disks and the network.': 'En dator i vila döljer de flesta fördröjningar: de kommer med GUI:t, musen, diskarna och nätverket.'
+Measure again under load (stress-ng), and beside LinuxCNC while the machine is used.: Mät igen under last (stress-ng), och bredvid LinuxCNC medan maskinen används.
+EtherCAT network card IRQs not on the real-time CPU: EtherCAT-nätverkskortets IRQ:er inte på realtids-CPU:n
+IRQ {item.irq} ({item.name}) on CPU {item.affinity_text}; servo thread on CPU {rt_cpus_text}: IRQ {item.irq} ({item.name}) på CPU {item.affinity_text}; servotråden på CPU {rt_cpus_text}
+? With the userspace master the frame is read back in the servo thread; when the card's interrupt is handled on the CPUs that run the GUI, the mouse and the graphics, the frame's arrival can wait behind them, and a cycle is lost now and then (working counter 0) at short periods.
+: Med userspace-mastern läses ramen tillbaka i servotråden; när kortets avbrott hanteras på de CPU:er som kör GUI:t, musen och grafiken kan ramens ankomst få vänta bakom dem, och en cykel förloras då och då (working counter 0) vid korta perioder.
+? 'Set master irq-cpu to the servo thread''s CPU in ethercat.yaml (master: irq-cpu: {rt_cpus_text}; EtherCAT Setup''s Master page), then restart LinuxCNC.'
+: 'Sätt masterns irq-cpu till servotrådens CPU i ethercat.yaml (master: irq-cpu: {rt_cpus_text}; EtherCAT Setups sida Master), starta sedan om LinuxCNC.'
+No lost cycles from the frame's interrupt waiting.: Inga förlorade cykler av att ramens avbrott väntar.
+The event log (working counter zero) and the late maximum, in use (attach), at the machine's period.: Händelseloggen (working counter noll) och största förseningen, i drift (attach), med maskinens period.
+'{item.name}: receive handling at normal priority ({item.driver})': '{item.name}: mottagning med normal prioritet ({item.driver})'
+? '{item.name}''s interrupt ({item.irqs_text}) has no thread of its own and NAPI is not threaded (/sys/class/net/{item.name}/threaded); no CPU is isolated for real time'
+: '{item.name}s avbrott ({item.irqs_text}) har ingen egen tråd och NAPI är inte trådad (/sys/class/net/{item.name}/threaded); ingen CPU är isolerad för realtid'
+? 'On a PREEMPT_RT kernel each interrupt gets a thread of its own, at real-time priority, unless the card''s driver asks for none (r8169, Realtek''s RTL8111/8168 cards, does). The card''s received frames are then handled in ksoftirqd, at normal priority, on the CPUs the desktop uses: now and then a frame is handled after the next cycle has begun, and the master reports it as skipped, unmatched or timed out (working counter zero). The servo thread itself can be on time: latency tests do not show it, as they send no frames.'
+: 'På en PREEMPT_RT-kärna får varje avbrott en egen tråd med realtidsprioritet, om inte kortets drivrutin ber om att slippa (r8169, Realteks RTL8111/8168-kort, gör det). Kortets mottagna ramar hanteras då i ksoftirqd, med normal prioritet, på de CPU:er som skrivbordet använder: då och då hanteras en ram efter att nästa cykel har börjat, och mastern rapporterar den som skipped, unmatched eller timed out (working counter noll). Servotråden själv kan vara i tid: latenstester visar det inte, eftersom de inte skickar några ramar.'
+? 'Handle the card''s received frames in a kernel thread of their own at real-time priority (threaded NAPI, FIFO 50), for this boot. Measured on a Realtek card at 500 µs without an isolated CPU (2026-11-29): in the Workbench''s I/O test under stress-ng 10.8 bad cycles a second -> none, turn-around 2; in a bare halrun about 50 -> 0.3, turn-around 3. Also with none at all: a CPU isolated for the servo thread (the kernel findings: isolcpus, nohz_full, rcu_nocbs) with the master''s irq-cpu on it (EtherCAT Setup''s Master page); irq-cpu on a CPU that is not isolated did not help. Or a driver whose interrupt is threaded (Realtek''s own r8168, as the r8168-dkms package: its interrupt thread runs at FIFO 50, and the plasma bus at 500 µs under stress-ng had no bad cycle with it, interrupts on any CPU), or a card with an Intel chip (igb, igc). Measure beside the running HAL (LinuxCNC, or the Workbench''s I/O test): only then are the frames counted.'
+: 'Hantera kortets mottagna ramar i en egen kärntråd med realtidsprioritet (trådad NAPI, FIFO 50), för denna uppstart. Mätt på ett Realtek-kort vid 500 µs utan isolerad CPU (2026-11-29): i workbenchens I/O-test under stress-ng 10,8 dåliga cykler per sekund -> inga, vändning 2; i en ren halrun omkring 50 -> 0,3, vändning 3. Även med inga alls: en CPU isolerad för servotråden (kärnans fynd: isolcpus, nohz_full, rcu_nocbs) med masterns irq-cpu på den (EtherCAT Setups sida Master); irq-cpu på en CPU som inte är isolerad hjälpte inte. Eller en drivrutin vars avbrott är trådat (Realteks egen r8168, som paketet r8168-dkms: dess avbrottstråd körs med FIFO 50, och plasmabussen vid 500 µs under stress-ng hade ingen dålig cykel med den, avbrott på vilken CPU som helst), eller ett kort med Intel-krets (igb, igc). Mät bredvid den körande HAL:en (LinuxCNC, eller workbenchens I/O-test): bara då räknas ramarna.'
+Low; the card's received packets are handled by another thread.: Låg; kortets mottagna paket hanteras av en annan tråd.
+Far fewer cycles with a late frame (working counter wrong).: Betydligt färre cykler med en sen ram (working counter fel).
+? 'Measured beside the running HAL (LinuxCNC, or the Workbench''s I/O test): the bad cycles a second before and after, and the turn-around; the event log.'
+: 'Mätt bredvid den körande HAL:en (LinuxCNC, eller workbenchens I/O-test): dåliga cykler per sekund före och efter, och vändningen; händelseloggen.'
+Mesa network card IRQ {item.irq} not on the real-time CPU: Mesa-nätverkskortets IRQ {item.irq} inte på realtids-CPU:n
+? 'hm2_eth sends its request and then sleeps in the servo thread until the board''s answer comes (ppoll). The answer reaches the thread through the card''s interrupt: handled on the CPUs that run the GUI, the mouse and the graphics, it can wait behind them, and the read is late or times out. On the real-time CPU it runs while the servo thread sleeps, and wakes it there.'
+: 'hm2_eth skickar sin förfrågan och sover sedan i servotråden tills kortets svar kommer (ppoll). Svaret når tråden genom nätverkskortets avbrott: hanterat på de CPU:er som kör GUI:t, musen och grafiken kan det få vänta bakom dem, och läsningen blir sen eller får timeout. På realtids-CPU:n körs det medan servotråden sover och väcker den där.'
+? 'Handle the card''s interrupt on the servo thread''s CPU (for this boot). Only for a card that carries the Mesa board alone: other traffic on it would then interrupt the real-time CPU too.'
+: 'Hantera kortets avbrott på servotrådens CPU (för denna uppstart). Bara för ett kort som enbart har Mesa-kortet: annan trafik på det skulle då också avbryta realtids-CPU:n.'
+? Low. If the write is refused, the interrupt is managed by the kernel; a card with several queues can be set to one (ethtool -L {item.nic} combined 1).
+: Låg. Om skrivningen nekas hanteras avbrottet av kärnan; ett kort med flera köer kan ställas till en (ethtool -L {item.nic} combined 1).
+The board's answer wakes the servo thread without waiting for the other CPUs.: Kortets svar väcker servotråden utan att vänta på de andra CPU:erna.
+The late maximum and hm2_eth's read time and errors, in use (attach), at the machine's period.: Största förseningen och hm2_eths lästid och fel, i drift (attach), med maskinens period.
+'{item.name}: interrupt coalescing (rx-usecs {item.rx_usecs})': '{item.name}: avbrottssammanslagning (rx-usecs {item.rx_usecs})'
+'ethtool -c {item.name}: rx-usecs {item.rx_usecs}': 'ethtool -c {item.name}: rx-usecs {item.rx_usecs}'
+? Interrupt coalescing makes the card wait up to rx-usecs microseconds before it tells the CPU about a packet. hm2_eth waits for the board's answer in every servo cycle, so that wait is added to the read each time.
+: Avbrottssammanslagning gör att kortet väntar upp till rx-usecs mikrosekunder innan det meddelar CPU:n om ett paket. hm2_eth väntar på kortets svar i varje servocykel, så den väntan läggs till läsningen varje gång.
+? 'Switch coalescing off for this boot. To keep it, LinuxCNC''s documentation puts "hardware-irq-coalesce-rx-usecs 0" in /etc/network/interfaces for the card. On some Marvell cards it is harmful: measure.'
+: 'Stäng av sammanslagningen för denna uppstart. För att behålla det lägger LinuxCNC:s dokumentation "hardware-irq-coalesce-rx-usecs 0" i /etc/network/interfaces för kortet. På vissa Marvell-kort är det skadligt: mät.'
+Low; on some Marvell chips it makes things worse (measure).: Låg; på vissa Marvell-kretsar blir det sämre (mät).
+More interrupts per packet (a few thousand a second).: Fler avbrott per paket (några tusen per sekund).
+The hm2 read function's run time drops by about the rx-usecs value.: hm2-läsfunktionens körtid minskar med ungefär rx-usecs-värdet.
+The longest run of the hm2 read function and the thread.: Längsta körningen av hm2-läsfunktionen och tråden.
+I/O network card settings not read (no ethtool): I/O-nätverkskortets inställningar inte lästa (ingen ethtool)
+ethtool not found; I/O card {io_nics_text}: ethtool hittades inte; I/O-kort {io_nics_text}
+? 'The check reads a card''s interrupt coalescing and Energy Efficient Ethernet with ethtool. Without it, the rules for them cannot say anything, either way: a quiet list does not mean the card is set right.'
+: 'Kontrollen läser ett korts avbrottssammanslagning och Energy Efficient Ethernet med ethtool. Utan det kan reglerna för dem inte säga något, åt något håll: en tom lista betyder inte att kortet är rätt inställt.'
+Install ethtool (sudo apt install ethtool) and measure again.: Installera ethtool (sudo apt install ethtool) och mät igen.
+The coalescing and EEE rules can look at the card.: Reglerna för sammanslagning och EEE kan titta på kortet.
+The Network cards line shows rx-usecs and EEE.: Raden Nätverkskort visar rx-usecs och EEE.
+'{item.name}: Energy Efficient Ethernet on': '{item.name}: Energy Efficient Ethernet på'
+'ethtool --show-eee {item.name}: enabled': 'ethtool --show-eee {item.name}: enabled'
+? With EEE the link falls into low power between packets and needs time to wake for the next one, so the I/O's packets are delayed by a varying amount.
+: Med EEE går länken ner i lågeffektläge mellan paketen och behöver tid för att vakna till nästa, så I/O:ns paket fördröjs olika mycket.
+Switch EEE off on the card for this boot (a NetworkManager or udev setting keeps it so).: Stäng av EEE på kortet för denna uppstart (en inställning i NetworkManager eller udev behåller det så).
+Low; the link comes up again (a short break).: Låg; länken kommer upp igen (ett kort avbrott).
+A steadier time for the I/O's packets.: En jämnare tid för I/O:ns paket.
+The I/O function's longest run, the event log.: I/O-funktionens längsta körning, händelseloggen.
+'{item.name}: I/O and network on one card (default route)': '{item.name}: I/O och nätverk på ett kort (standardväg)'
+the default route goes through {item.name}: standardvägen går genom {item.name}
+? Other traffic on the I/O's card (updates, browsing, broadcasts) queues in front of the I/O's packets and adds interrupts at random times.
+: Annan trafik på I/O:ns kort (uppdateringar, webbsurfning, broadcast) köar framför I/O:ns paket och lägger till avbrott vid slumpvisa tider.
+Give the I/O a network card of its own, and the LAN another one.: Ge I/O:n ett eget nätverkskort, och LAN:et ett annat.
+'{item.name} possibly managed by NetworkManager': '{item.name} hanteras kanske av NetworkManager'
+NetworkManager runs; {item.name} is the I/O's card: NetworkManager körs; {item.name} är I/O:ns kort
+NetworkManager may reconfigure a card it manages (DHCP retries, link checks, IPv6), which disturbs the I/O's packets.: NetworkManager kan konfigurera om ett kort den hanterar (nya DHCP-försök, länkkontroller, IPv6), vilket stör I/O:ns paket.
+Tell NetworkManager to leave the card alone for this boot (configure it statically to keep it so).: Be NetworkManager låta kortet vara för denna uppstart (konfigurera det statiskt för att behålla det så).
+Low; give the card its static address yourself if it loses it.: Låg; ge kortet dess statiska adress själv om det tappar den.
+No reconfiguration of the card while the machine runs.: Ingen omkonfigurering av kortet medan maskinen körs.
+The hm2 packet error pins and the read's longest run over a long run.: hm2:s pinnar för paketfel och läsningens längsta körning under en lång körning.
+'{item.name}: Realtek r8169 driver for Mesa Ethernet': '{item.name}: Realtek-drivrutinen r8169 för Mesa Ethernet'
+driver r8169: drivrutin r8169
+? Realtek cards with r8169 are often reported on the LinuxCNC forum with larger and more varying read times for hm2_eth than Intel cards.
+: Realtek-kort med r8169 rapporteras ofta på LinuxCNC-forumet med längre och mer varierande lästider för hm2_eth än Intel-kort.
+If the read time is the problem, try an Intel network card (igb, igc, e1000e).: Om lästiden är problemet, prova ett Intel-nätverkskort (igb, igc, e1000e).
+'{rtt_late} EtherCAT frames later than a cycle (held in the computer)': '{rtt_late} EtherCAT-ramar senare än en cykel (fördröjda i datorn)'
+? 'frames'' round trip: {rtt_late} of {rtt_frames} later than the {rtt_period_us} µs cycle, 99.99 % within {rtt_computer_p9999_us} µs, the longest {rtt_computer_max_us} µs; {rtt_wire_text}'
+: 'ramarnas tur och retur: {rtt_late} av {rtt_frames} senare än cykeln på {rtt_period_us} µs, 99,99 procent inom {rtt_computer_p9999_us} µs, den längsta {rtt_computer_max_us} µs; {rtt_wire_text}'
+? 'The master sends each frame and reads its answer in the next cycle. The slaves answer in microseconds (the time on the wire), so an answer that comes later than a cycle has waited in the computer, between the network card and the master: in the card''s interrupt or in the kernel''s receive path (ksoftirqd, at normal priority, on a PREEMPT_RT kernel when the card''s interrupt has no thread of its own, as with Realtek''s r8169). The master then counts the frame as lost or skipped and the working counter is wrong for that cycle. The servo thread itself can be on time.'
+: 'Mastern skickar varje ram och läser dess svar i nästa cykel. Slavarna svarar på mikrosekunder (tiden på kabeln), så ett svar som kommer senare än en cykel har väntat i datorn, mellan nätverkskortet och mastern: i kortets avbrott eller i kärnans mottagningsväg (ksoftirqd, med normal prioritet, på en PREEMPT_RT-kärna när kortets avbrott inte har någon egen tråd, som med Realteks r8169). Mastern räknar då ramen som förlorad eller skipped och working counter är fel för den cykeln. Servotråden själv kan vara i tid.'
+? 'Look at the network card''s findings above (its interrupt on the real-time CPU: the master''s irq-cpu; threaded NAPI; an isolated CPU), try one, and measure the round trip again the same way: the frames later than a cycle should go to none.'
+: 'Titta på nätverkskortets fynd ovan (dess avbrott på realtids-CPU:n: masterns irq-cpu; trådad NAPI; en isolerad CPU), prova ett, och mät tur och retur igen på samma sätt: ramarna senare än en cykel ska bli inga.'
+None (this finding changes nothing).: Ingen (detta fynd ändrar ingenting).
+Frames back within the cycle; no cycles with a wrong working counter.: Ramar tillbaka inom cykeln; inga cykler med fel working counter.
+The round trip measured again the same way; the event log (working counter zero).: Tur och retur mätt igen på samma sätt; händelseloggen (working counter noll).
+'EtherCAT bus time: {rtt_wire_median_us} µs of the {rtt_period_us} µs cycle': 'EtherCAT-bussens tid: {rtt_wire_median_us} µs av cykelns {rtt_period_us} µs'
+? 'frames'' round trip on the wire (the card''s own clock): median {rtt_wire_median_us} µs, the longest {rtt_wire_max_us} µs, at a cycle of {rtt_period_us} µs'
+: 'ramarnas tur och retur på kabeln (kortets egen klocka): median {rtt_wire_median_us} µs, den längsta {rtt_wire_max_us} µs, vid en cykel på {rtt_period_us} µs'
+? 'The time on the wire is the slaves and the cables alone: the card stamps the frame when it leaves and the answer when it comes in. When it is a large part of the cycle, the answer, the computer''s own receive time and the next cycle''s start come close together: little room is left for the computer, and a short delay there makes a frame late. More slaves, longer cables, and long frames (many PDOs) lengthen it.'
+: 'Tiden på kabeln är enbart slavarna och kablarna: kortet tidsstämplar ramen när den lämnar och svaret när det kommer in. När den är en stor del av cykeln hamnar svaret, datorns egen mottagningstid och nästa cykels start nära varandra: lite utrymme blir kvar för datorn, och en kort fördröjning där gör en ram sen. Fler slavar, längre kablar och långa ramar (många PDO:er) förlänger den.'
+? A longer servo period (the INI's SERVO_PERIOD), or fewer slaves on this card. The round trip on the wire is the bus's own and does not change with the computer.
+: En längre servoperiod (INI-filens SERVO_PERIOD), eller färre slavar på detta kort. Tur och retur på kabeln är bussens egen och ändras inte med datorn.
+A longer period means a slower control loop.: En längre period betyder en långsammare reglerslinga.
+Room in each cycle for the computer's part of the round trip.: Utrymme i varje cykel för datorns del av tur och retur.
+The round trip measured again at the new period.: Tur och retur mätt igen med den nya perioden.
+I/O network card link lost during the run ({io_link_lost_text}): I/O-nätverkskortets länk förlorad under körningen ({io_link_lost_text})
+'the kernel''s count of link losses (carrier_down_count) grew during the run: {io_link_lost_text}': 'kärnans räknare för länkförluster (carrier_down_count) ökade under körningen: {io_link_lost_text}'
+? 'The card lost the link to the first slave: for a few seconds (a new link is negotiated) no frame comes back, the master counts them lost, every drive is shut down, and the slaves fall back to SAFEOP. This is not the computer''s timing: a cable or plug, the card''s port, or interference that reaches the cable (it has come exactly when the drives were switched on).'
+: 'Kortet tappade länken till den första slaven: under några sekunder (en ny länk förhandlas) kommer ingen ram tillbaka, mastern räknar dem som förlorade, varje drivenhet stängs av, och slavarna faller tillbaka till SAFEOP. Detta är inte datorns tidtagning: en kabel eller kontakt, kortets port, eller störningar som når kabeln (det har kommit precis när drivenheterna slogs på).'
+? 'Look at the cable and both plugs, try another cable, and another port or card if the computer has one (a second port of the same card can behave differently). Keep the cable away from motor cables. Measure again the same way: the line "Network link lost" should be gone.'
+: 'Titta på kabeln och båda kontakterna, prova en annan kabel, och en annan port eller ett annat kort om datorn har det (en andra port på samma kort kan bete sig annorlunda). Håll kabeln borta från motorkablar. Mät igen på samma sätt: raden "Network link lost" ska vara borta.'
+No more stops from a lost link.: Inga fler stopp av förlorad länk.
+The run's line "Network link lost during the run", and the event log.: Körningens rad "Network link lost during the run", och händelseloggen.
+Frames were lost or came back too late: Ramar förlorades eller kom tillbaka för sent
+? 'working counter zero {wc_zero} times while running; the master: {skipped} skipped, {unmatched} unmatched, {timed_out} timed-out datagrams; drives shut down for invalid process data: {drives_shut}; frames lost (sent, never came back): {frames_lost}'
+: 'working counter noll {wc_zero} gånger under drift; mastern: {skipped} skipped, {unmatched} unmatched, {timed_out} timed-out datagram; drivenheter avstängda för ogiltiga processdata: {drives_shut}; ramar förlorade (skickade, kom aldrig tillbaka): {frames_lost}'
+? 'In those cycles the frame with the process data did not come back before the next one was sent, so no data was exchanged with the slaves. A single such cycle is held: the drives keep their last command and run on, and LinuxCNC shows a message. Two in a row shut every drive down (fault-reason 2), and it stays off until enable drops: that is why a drive reaches "Operation enabled" and falls back at once. Skipped and unmatched datagrams mean a frame came back late, not that it was broken: this is mostly timing, or a second user of the network card, and seldom the cable.'
+: 'I de cyklerna kom ramen med processdata inte tillbaka innan nästa skickades, så inga data utbyttes med slavarna. En enstaka sådan cykel hålls: drivenheterna behåller sitt senaste kommando och fortsätter, och LinuxCNC visar ett meddelande. Två i rad stänger av varje drivenhet (fault-reason 2), och den förblir av tills enable släpps: därför når en drivenhet "Drift aktiverad" och faller tillbaka direkt. Skipped och unmatched datagram betyder att en ram kom tillbaka sent, inte att den var trasig: det är mest tidtagning, eller en annan användare av nätverkskortet, och sällan kabeln.'
+The frames came back late; none was lost: Ramarna kom tillbaka sent; ingen förlorades
+? 'the master counted every frame back ({frames_lost} lost), but {unmatched} unmatched and {skipped} skipped datagrams: they came back after the next cycle had started'
+: 'mastern räknade varje ram tillbaka ({frames_lost} förlorade), men {unmatched} unmatched och {skipped} skipped datagram: de kom tillbaka efter att nästa cykel hade börjat'
+? 'The Computer tab: Measure (with load). Late frames come from this computer: the servo thread, or the network card''s interrupt and its coalescing.'
+: 'Fliken Computer: Measure (with load). Sena ramar kommer från denna dator: servotråden, eller nätverkskortets avbrott och dess sammanslagning.'
+? Not the cable. Work through the Computer tab's findings; the causes below about the computer and the card are the usual ones.
+: Inte kabeln. Gå igenom fynden på fliken Computer; orsakerna nedan om datorn och kortet är de vanliga.
+Frames were lost in this computer, not on the cable: Ramar förlorades i denna dator, inte på kabeln
+? '{frames_lost} frames never came back, and no slave counted an error on a port during the run; the card {nic_name} has dropped received frames since the computer started: {nic_dropped_text}'
+: '{frames_lost} ramar kom aldrig tillbaka, och ingen slav räknade något fel på en port under körningen; kortet {nic_name} har kastat mottagna ramar sedan datorn startade: {nic_dropped_text}'
+ip -s link show {nic_name}; ethtool -S {nic_name} (rx_missed, rx_no_buffer, rx_dropped); the Computer tab: ip -s link show {nic_name}; ethtool -S {nic_name} (rx_missed, rx_no_buffer, rx_dropped); fliken Computer
+? 'A frame the slaves answered was dropped by the card or the system: the card''s receive queue was full (a late interrupt, coalescing, a busy CPU), or another program takes the card. Put the card''s interrupt on the real-time CPU, turn coalescing off (ethtool -C {nic_name} rx-usecs 0), give it its own card.'
+: 'En ram som slavarna svarade på kastades av kortet eller systemet: kortets mottagningskö var full (ett sent avbrott, sammanslagning, en upptagen CPU), eller ett annat program tar kortet. Lägg kortets avbrott på realtids-CPU:n, stäng av sammanslagningen (ethtool -C {nic_name} rx-usecs 0), ge det ett eget kort.'
+The IgH kernel master is loaded beside the userspace master: IgH:s kärnmaster är laddad bredvid userspace-mastern
+'{kernel_master_text}': '{kernel_master_text}'
+'Save report (section EtherCAT masters), or: lsmod | grep ec_ ; systemctl status ethercat': 'Save report (avsnittet EtherCAT masters), eller: lsmod | grep ec_ ; systemctl status ethercat'
+? 'Two masters on one card take each other''s frames. Stop it and keep it from starting: sudo systemctl stop ethercat; sudo systemctl disable ethercat. If ec_* modules stay loaded, restart the computer.'
+: 'Två master på ett kort tar varandras ramar. Stoppa den och hindra den från att starta: sudo systemctl stop ethercat; sudo systemctl disable ethercat. Om ec_*-moduler förblir laddade, starta om datorn.'
+The IgH kernel master starts at the next boot: IgH:s kärnmaster startar vid nästa uppstart
+'{kernel_at_boot_text}': '{kernel_at_boot_text}'
+systemctl is-enabled ethercat: systemctl is-enabled ethercat
+'Not loaded now, but after the next start it takes the card again: sudo systemctl disable ethercat.': 'Inte laddad nu, men efter nästa start tar den kortet igen: sudo systemctl disable ethercat.'
+The servo thread runs late: Servotråden körs sent
+? ecat recorded {late} late servo cycles and {turnaround_3} times a turn-around of 3 cycles; {faults_after_late} of the {faults} faults (working counter, lost frames) came within 2 s after a late cycle
+: ecat registrerade {late} sena servocykler och {turnaround_3} gånger en vändning på 3 cykler; {faults_after_late} av de {faults} felen (working counter, förlorade ramar) kom inom 2 s efter en sen cykel
+'The Computer tab: Measure (with load) shows how late the servo thread runs on this computer, and what delays it.': 'Fliken Computer: Measure (with load) visar hur sent servotråden körs på denna dator, och vad som fördröjer den.'
+? 'The Computer tab''s findings say what to change. A frame sent late comes back after the next cycle has started: skipped and unmatched datagrams.'
+: 'Fynden på fliken Computer säger vad som ska ändras. En ram som skickas sent kommer tillbaka efter att nästa cykel har börjat: skipped och unmatched datagram.'
+The kernel is not a PREEMPT_RT kernel: Kärnan är inte en PREEMPT_RT-kärna
+kernel without PREEMPT_RT: kärna utan PREEMPT_RT
+uname -v shows PREEMPT_RT on a real-time kernel: uname -v visar PREEMPT_RT på en realtidskärna
+'Install and start a PREEMPT_RT kernel (Debian: linux-image-rt-amd64); the Computer tab explains.': 'Installera och starta en PREEMPT_RT-kärna (Debian: linux-image-rt-amd64); fliken Computer förklarar.'
+No CPU is kept free for the real-time threads: Ingen CPU hålls fri för realtidstrådarna
+no isolated CPU (isolcpus) for the servo thread: ingen isolerad CPU (isolcpus) för servotråden
+The Computer tab: Fliken Computer
+? Other programs then share the servo thread's CPU. The Computer tab shows how late the thread runs and whether isolcpus helps on this computer.
+: Andra program delar då servotrådens CPU. Fliken Computer visar hur sent tråden körs och om isolcpus hjälper på denna dator.
+Energy Efficient Ethernet is on on the EtherCAT card: Energy Efficient Ethernet är på på EtherCAT-kortet
+EEE is on on {nic_name}: EEE är på på {nic_name}
+sudo ethtool --show-eee <card>: sudo ethtool --show-eee <kort>
+? 'The card sleeps between frames and wakes late. Switch it off: sudo ethtool --set-eee {nic_name} eee off (until the next start; the Computer tab''s list "To do yourself" makes it last).'
+: 'Kortet sover mellan ramarna och vaknar sent. Stäng av det: sudo ethtool --set-eee {nic_name} eee off (till nästa start; listan "To do yourself" på fliken Computer gör det bestående).'
+The EtherCAT card also carries the LAN: EtherCAT-kortet bär också LAN:et
+'{nic_name} is the computer''s default route': '{nic_name} är datorns standardväg'
+'ip route: the card named after ''default via''': 'ip route: kortet som står efter ''default via'''
+? 'EtherCAT needs a network card of its own: other traffic and the network manager''s work on the card delay the frames. Put the LAN on another card.'
+: 'EtherCAT behöver ett eget nätverkskort: annan trafik och nätverkshanterarens arbete på kortet fördröjer ramarna. Lägg LAN:et på ett annat kort.'
+The EtherCAT card's interrupt is not on the real-time CPU: EtherCAT-kortets avbrott är inte på realtids-CPU:n
+'{nic_name}''s interrupt is not on CPU {rt_cpus_text}': '{nic_name}s avbrott är inte på CPU {rt_cpus_text}'
+'While LinuxCNC runs: /proc/interrupts, the card''s line, and the Computer tab': 'Medan LinuxCNC körs: /proc/interrupts, kortets rad, och fliken Computer'
+? 'The received frame then waits for another CPU. Set master: irq-cpu to {rt_cpus_text} in ethercat.yaml (the Master page); the Computer tab has the rule.'
+: 'Den mottagna ramen väntar då på en annan CPU. Sätt master: irq-cpu till {rt_cpus_text} i ethercat.yaml (sidan Master); fliken Computer har regeln.'
+The EtherCAT card's received frames are handled at normal priority: EtherCAT-kortets mottagna ramar hanteras med normal prioritet
+? '{nic_name}''s interrupt has no thread of its own ({nic.driver}) and NAPI is not threaded: its frames are received in ksoftirqd, at normal priority, behind the desktop'
+: '{nic_name}s avbrott har ingen egen tråd ({nic.driver}) och NAPI är inte trådad: dess ramar tas emot i ksoftirqd, med normal prioritet, bakom skrivbordet'
+? 'The Computer tab (rule ethercat-nic-softirq), or: grep {nic_name} /proc/interrupts gives the IRQ, and ps -eo comm | grep irq/<that IRQ> shows no thread for it'
+: 'Fliken Computer (regeln ethercat-nic-softirq), eller: grep {nic_name} /proc/interrupts ger IRQ:n, och ps -eo comm | grep irq/<den IRQ:n> visar ingen tråd för den'
+? 'Measured on a Realtek card (r8169) at 500 us: about 50 bad cycles a second this way. Isolate a CPU for the servo thread and set master irq-cpu to it (the Master page): none. Without an isolated CPU, threaded NAPI at real-time priority (echo 1 > /sys/class/net/{nic_name}/threaded; chrt -f -p 50 on napi/{nic_name}-...): far fewer, with a turn-around of three cycles. Or a driver or card whose interrupt is threaded (Realtek''s r8168, a card with an Intel chip).'
+: 'Mätt på ett Realtek-kort (r8169) vid 500 us: omkring 50 dåliga cykler per sekund på detta sätt. Isolera en CPU för servotråden och sätt masterns irq-cpu till den (sidan Master): inga. Utan isolerad CPU, trådad NAPI med realtidsprioritet (echo 1 > /sys/class/net/{nic_name}/threaded; chrt -f -p 50 på napi/{nic_name}-...): betydligt färre, med en vändning på tre cykler. Eller en drivrutin eller ett kort vars avbrott är trådat (Realteks r8168, ett kort med Intel-krets).'
+A cable, a connector or a slave's power: En kabel, en kontakt eller en slavs matning
+'{cable_text}': '{cable_text}'
+? 'Troubleshoot: Examine all reads every slave''s port error counters (rx and lost-link errors point at the cable between two slaves).'
+: 'Troubleshoot: Undersök alla läser alla slavars felräknare per port (rx- och länkförlustfel pekar på kabeln mellan två slavar).'
+Look at the cable and connectors at the port with the errors, and the power of the slave after it.: Titta på kabeln och kontakterna vid porten med felen, och matningen till slaven efter den.

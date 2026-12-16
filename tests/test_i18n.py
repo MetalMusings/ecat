@@ -56,6 +56,32 @@ class TestCatalogs(unittest.TestCase):
                          else plain["Process data"])
 
 
+class TestFormatting(unittest.TestCase):
+    def test_every_translation_formats_as_its_english(self):
+        """A template the code fills with % must fill the same in every
+        language ("99.99 % within" would raise in Python's %)."""
+        conv = re.compile(r"%(?:\(\w+\))?[-#0 +]*\d*(?:\.\d+)?([sdifgxXr%])")
+
+        def args(t):
+            names = re.findall(r"%\((\w+)\)", t)
+            if names:
+                return {n: "x" for n in names}
+            return tuple(1 if c in "dixX" else 1.5 if c in "fg" else "x" for c in conv.findall(t) if c != "%")
+        for lang, _s, _n in i18n.LANGUAGES:
+            for en, text in i18n.catalog(lang).items():
+                if "%" not in en:
+                    continue
+                a = args(en)
+                try:
+                    en % a
+                except (TypeError, ValueError, KeyError):
+                    continue        # a text with a plain "%", not filled by the code
+                try:
+                    text % a
+                except (TypeError, ValueError, KeyError) as e:
+                    self.fail("%s: %r: %s" % (lang, text, e))
+
+
 class TestTr(unittest.TestCase):
     def tearDown(self):
         i18n.use("en")

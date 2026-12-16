@@ -4098,3 +4098,415 @@ signal %s connects %s, which will not exist: connection %s connects %s, which wi
 signal %s, nothing else on it: connection %s, nothing else on it
 signal %s, nothing writes it: connection %s, nothing writes to it
 the inputs of %s: the inputs of %s
+SMT sibling of the real-time CPU not isolated: The real-time CPU's twin (hyperthread) is not kept free
+CPU {rt_cpus_text} shares a core with CPU {rt_siblings_text}, which is not isolated: CPU {rt_cpus_text} shares a core with CPU {rt_siblings_text}, which is not kept free for real time
+? 'Two hyperthreads share one core''s execution units and caches: work on the sibling slows the real-time thread down, by an amount that depends on that work.'
+: 'Two hyperthreads are two halves of one core and share its parts and memory caches: whatever runs on the other half slows the real-time task down, by an amount that depends on that work.'
+? 'Isolate the sibling too (isolcpus with both), or switch SMT off: the kernel parameter nosmt, or Hyperthreading in the BIOS.'
+: 'Keep the other half free too (isolcpus with both), or turn hyperthreading off: the kernel parameter nosmt, or Hyperthreading in the BIOS.'
+Low.: Low.
+A restart; fewer CPUs for the GUI and the rest.: A restart; fewer CPUs left for the screen and everything else.
+The thread's run time and lateness no longer depend on the sibling's work.: How long the task runs and how late it starts no longer depend on what the other half does.
+The thread's longest run and the late maximum under load.: The task's longest run and its worst delay, with the computer under load.
+? Remove the parameter from GRUB_CMDLINE_LINUX_DEFAULT in /etc/default/grub, run update-grub and restart. If the computer does not start, press e in the GRUB menu and delete it from the line that starts with linux.
+: Remove the parameter from GRUB_CMDLINE_LINUX_DEFAULT in /etc/default/grub, run update-grub and restart. If the computer does not start, press e in the GRUB menu and delete it from the line that starts with linux.
+Deep C-states on the real-time CPU: Deep sleep states on the real-time CPU
+'enabled on CPU {rt_cpus_text}: {deep_states_text}': 'switched on for CPU {rt_cpus_text}: {deep_states_text}'
+? Between two cycles the CPU sleeps; waking from a deep C-state takes as long as the state's exit latency (the kernel's own figure is shown) before the thread can run.
+: Between two cycles the CPU sleeps. Waking from a deep sleep state takes as long as that state's wake-up time (the kernel's own figure is shown), and only then can the task run.
+? Switch the deep states off on the real-time CPU for this boot. To keep it so, the kernel parameter intel_idle.max_cstate=1 (Intel) or processor.max_cstate=1.
+: Turn the deep sleep states off on the real-time CPU until the next restart. To keep it that way, use the kernel parameter intel_idle.max_cstate=1 (Intel) or processor.max_cstate=1.
+More power and heat on that CPU (a few watts).: That CPU uses more power and gets warmer (a few watts).
+The lateness no longer has a part of the size of the exit latency.: The delay no longer contains a part as large as the wake-up time.
+The late maximum and the 99.99 % at rest (idle states matter most when the computer is idle).: The worst delay and the 99.99 % at rest (sleep states matter most when the computer has nothing to do).
+Frequency scaling on the real-time CPU (governor {governor_rt}): The real-time CPU changes its speed (governor {governor_rt})
+scaling_governor of CPU {rt_cpus_text} is {governor_rt}: scaling_governor of CPU {rt_cpus_text} is {governor_rt}
+? A governor other than performance lets the CPU clock down when it is idle, and the real-time thread then runs slower until it ramps up again.
+: Any governor other than performance lets the CPU slow its clock down when it has little to do, and the real-time task then runs slower until the clock speeds up again.
+? 'Use the performance governor on every CPU, as LinuxCNC''s documentation advises. To keep it after a restart: linux-cpupower, tuned, or a small systemd service.'
+: 'Use the performance governor on every CPU, as LinuxCNC''s documentation advises. To keep it after a restart: linux-cpupower, tuned, or a small systemd service.'
+More power and heat.: More power use and heat.
+A steady clock; a shorter, steadier run time of the thread.: A steady clock; the task runs shorter and more evenly.
+The thread's longest run, the late maximum, the frequency values during the run.: The task's longest run, the worst delay, and the clock speeds during the measurement.
+Turbo boost on: Turbo boost on
+turbo/boost is on: turbo/boost is on
+? With turbo the clock changes with the load and temperature of all cores, so the thread's run time changes with what the other CPUs do.
+: With turbo, the clock speed follows the load and temperature of all cores, so how long the task runs depends on what the other CPUs are doing.
+Switch turbo off for this boot (the BIOS can switch it off for good).: Turn turbo off until the next restart (the BIOS can turn it off for good).
+The GUI and other programs run somewhat slower.: The screen and other programs run somewhat slower.
+A steadier run time of the thread.: The task's run time is steadier.
+The thread's longest run and the late maximum, under load.: The task's longest run and the worst delay, under load.
+Thermal throttling during the run: The processor slowed down from heat during the measurement
+'{throttle_run} throttle event(s) on the real-time CPU during the run': '{throttle_run} heat slow-down(s) on the real-time CPU during the measurement'
+A processor that gets too hot lowers its clock; the thread then runs much slower until it cools down.: A processor that gets too hot lowers its clock speed; the task then runs much slower until it cools down.
+Improve the cooling (clean the fan and heat sink, air around the case), or take the load down (turbo off).: Improve the cooling (clean the fan and heat sink, leave air around the case), or lower the load (turbo off).
+Battery power: Running on battery
+On battery, laptops lower clocks and use deeper power saving.: On battery, laptops slow their clocks and save power more deeply.
+Connect the power supply when the machine runs, and measure again.: Plug in the power supply while the machine runs, and measure again.
+SMIs during the run: BIOS interruptions (SMIs) during the measurement
+'{smi_count} SMI(s) during the run': '{smi_count} BIOS interruption(s) (SMI) during the measurement'
+? An SMI stops every CPU for the BIOS's own work, invisible to Linux; nothing in Linux can make it shorter. Usual causes are legacy USB emulation, power management, and the BIOS watching temperatures or a TPM.
+: An SMI stops every CPU so the BIOS can do its own work; Linux cannot see it or make it shorter. Common causes are old-style USB support, power management, and the BIOS watching temperatures or a TPM.
+? In the BIOS, switch off legacy USB support (keyboard and mouse still work in Linux), power-management features (C-states, ASPM, "ERP"), and devices that are not used. Measure again after each one.
+: In the BIOS, turn off legacy USB support (keyboard and mouse still work in Linux), power-saving features (C-states, ASPM, "ERP"), and devices that are not used. Measure again after each one.
+SMIs not counted (run without root): BIOS interruptions (SMIs) not counted (measured without root)
+'{spikes} spike(s) over the threshold; the SMI count needs root': '{spikes} spike(s) over the limit; counting SMIs needs root'
+? An SMI shows only in its own counter (an MSR), which only root can read. A spike that no other counter explains may be one.
+: An SMI shows only in its own counter (an MSR), which only root can read. A spike that nothing else explains may be one.
+Measure again with sudo (--rt-root, or "as root" in the window), which also runs rtla timerlat.: Measure again with sudo (--rt-root, or "as root" in the window), which also runs rtla timerlat.
+Cache and memory shared with non-real-time CPUs: Memory caches and memory shared with the other CPUs
+CPU {rt_cpus_text} shares {rt_shared_caches_text}; {rdt_text}: CPU {rt_cpus_text} shares {rt_shared_caches_text}; {rdt_text}
+? 'Isolating a CPU keeps other programs and interrupts off it, not off its caches and the memory: a program that moves much data on the other CPUs (a browser with animated pages, video, the desktop''s compositing, the graphics, which share the memory on most small computers) pushes the real-time thread''s data out of a shared cache and makes it wait for the memory. The thread then runs longer, not later: the wake-up measurements do not show it, the thread''s longest run and ecat''s send time do. It is shown when it can matter: at a servo period of 250 µs or less, or when the servo thread already uses more than half of its period.'
+: 'Keeping a CPU free stops other programs and interrupts from running on it, but not from using its memory caches and the memory: a program that moves a lot of data on the other CPUs (a browser with moving pages, video, the desktop''s effects, the graphics, which share the memory on most small computers) pushes the real-time task''s data out of a shared cache and makes it wait for the memory. The task then runs longer, not later: the start-time measurements do not show it, but the task''s longest run and ecat''s send time do. This is shown when it can matter: at a servo period of 250 µs or less, or when the servo task already uses more than half of its period.'
+? 'Measure what it costs: the servo period test at the top of the Timing tab (or ecatsetup --fastest-period) beside the running LinuxCNC with a program running, and choose a servo period from it. Keep programs that move much data off the computer while the machine runs: that is what helps. Where the processor has CAT, a part of the shared cache can be given to the real-time CPU alone (the resctrl file system), but measure it: on an N100 it made the servo thread slower, with half of L2 as with a quarter, because the real-time CPU then has less cache and the other CPUs miss more and load the memory more. Where it has MBA, the other CPUs'' memory bandwidth can be limited.'
+: 'Measure what it costs: the servo period test at the top of the Timing tab (or ecatsetup --fastest-period) next to the running LinuxCNC with a program running, and choose a servo period from it. What helps is keeping programs that move a lot of data off the computer while the machine runs. Where the processor has CAT, part of the shared cache can be reserved for the real-time CPU (the resctrl file system), but measure it: on an N100 it made the servo task slower, with half of L2 as with a quarter, because the real-time CPU then has less cache and the other CPUs miss more and load the memory more. Where it has MBA, the other CPUs'' memory use can be limited.'
+Nothing changes; this explains a long servo cycle under memory load.: Nothing changes; this explains a long servo cycle when memory is busy.
+The servo period test with memory and graphics load.: The servo period test with memory and graphics load.
+IRQ {item.irq} ({item.name}) on the real-time CPU: Interrupt {item.irq} ({item.name}) on the real-time CPU
+'{item.rate_rt:.1f} per second on CPU {rt_cpus_text} (affinity {item.affinity_text})': '{item.rate_rt:.1f} per second on CPU {rt_cpus_text} (allowed CPUs {item.affinity_text})'
+? Each of these interrupts stops the real-time CPU for the time its handler runs. No rule of the catalogue knows this source; the general action is to move it to the other CPUs.
+: Each of these interrupts stops the real-time CPU while its handler runs. No known rule covers this source; the general fix is to move it to the other CPUs.
+Move it to the other CPUs (for this boot; irqaffinity= makes the kernel start interrupts there).: Move it to the other CPUs (until the next restart; irqaffinity= makes the kernel start interrupts there).
+Low. If the write is refused, the interrupt is managed by the kernel (see isolcpus managed_irq).: Low. If the change is refused, the kernel manages that interrupt itself (see isolcpus managed_irq).
+None.: None.
+IRQ {item.irq} no longer counts on the real-time CPU.: Interrupt {item.irq} no longer shows up on the real-time CPU.
+The run's rate of IRQ {item.irq} on the real-time CPU, and the late maximum.: How often interrupt {item.irq} hit the real-time CPU during the measurement, and the worst delay.
+USB controller IRQ {item.irq} on the real-time CPU: USB controller interrupt {item.irq} on the real-time CPU
+'{item.name}: {item.rate_rt:.0f} per second on CPU {rt_cpus_text}': '{item.name}: {item.rate_rt:.0f} per second on CPU {rt_cpus_text}'
+? The mouse, the keyboard, a touch screen and a USB pendant interrupt for every movement; in use these come in bursts while the machine runs.
+: The mouse, the keyboard, a touch screen and a USB pendant interrupt the CPU at every movement; in use these come in bursts while the machine runs.
+Move the USB controller's interrupt to the other CPUs.: Move the USB controller's interrupt to the other CPUs.
+Mouse and keyboard no longer delay the thread.: Mouse and keyboard no longer delay the task.
+The late maximum measured while the computer is used (attach, moving the mouse).: The worst delay measured while the computer is in use (attach, moving the mouse).
+Wireless card IRQ {item.irq} ({item.name}) on the real-time CPU: Wireless card interrupt {item.irq} ({item.name}) on the real-time CPU
+WiFi and Bluetooth drivers do much of their work in interrupts and come in bursts (scans, power saving).: WiFi and Bluetooth drivers do much of their work in interrupts, which come in bursts (scanning, power saving).
+Move it to the other CPUs; better still, use wired Ethernet and switch the radio off while the machine runs.: Move it to the other CPUs; better still, use a network cable and turn the radio off while the machine runs.
+The radio no longer delays the thread.: The radio no longer delays the task.
+The late maximum while the computer is used.: The worst delay while the computer is in use.
+'ACPI GPE {top_gpe.name}: {top_gpe.rate:.0f} per second': 'ACPI event {top_gpe.name} (GPE): {top_gpe.rate:.0f} per second'
+'{top_gpe.name}: {top_gpe.count} since boot, {top_gpe.rate:.1f} per second': '{top_gpe.name}: {top_gpe.count} since the computer started, {top_gpe.rate:.1f} per second'
+? A general purpose event goes through the ACPI interrupt (SCI) and runs the BIOS's ACPI code; a GPE that fires all the time (a sensor, an embedded controller) stops a CPU for a long time each time.
+: A general purpose event (GPE) goes through the ACPI interrupt (SCI) and runs the BIOS's own code; one that fires all the time (a sensor, the board's built-in controller) stops a CPU for a long time each time.
+? Switch that GPE off for this boot. If it helps, keep it off with the kernel parameter acpi_mask_gpe. Check that nothing in use (a lid, a power button, a temperature alarm) stops working.
+: Turn that event off until the next restart. If it helps, keep it off with the kernel parameter acpi_mask_gpe. Check that nothing in use (a lid, a power button, a temperature alarm) stops working.
+Medium; the event's function (often a laptop's lid, battery or a sensor) is lost.: Medium; whatever the event does (often a laptop's lid, battery or a sensor) stops working.
+The ACPI interrupt stops; its spikes go.: The ACPI interrupt stops, and the spikes it caused go away.
+The ACPI GPE count and the late maximum.: The ACPI event count and the worst delay.
+Intel graphics display power states (DC states): Intel graphics display power saving (DC states)
+graphics driver i915, i915.enable_dc not set to 0: graphics driver i915, i915.enable_dc not set to 0
+? The display's power-saving states (DC states) on Intel graphics have been seen to stop the processor for hundreds of microseconds when entered or left.
+: The screen's power-saving states (DC states) on Intel graphics have been seen to stop the processor for hundreds of microseconds when they switch on or off.
+Add i915.enable_dc=0 to the kernel's command line, run update-grub and restart.: Add i915.enable_dc=0 to the kernel's command line, run update-grub and restart.
+A restart; slightly more power for the display.: A restart; the screen uses slightly more power.
+The large spikes that came with the display go.: The large spikes that came with the screen go away.
+The late maximum while the computer is used (screen on, GUI running).: The worst delay while the computer is in use (screen on, the user interface running).
+Sound card power saving (power_save = {snd_power_save} s): Sound card power saving (power_save = {snd_power_save} s)
+/sys/module/snd_hda_intel/parameters/power_save = {snd_power_save}: /sys/module/snd_hda_intel/parameters/power_save = {snd_power_save}
+The HDA sound card is switched off after a few idle seconds and on again for any sound; both take long register accesses.: The sound card is turned off after a few quiet seconds and on again for any sound; both take slow accesses to the hardware.
+Switch it off for this boot (options snd_hda_intel power_save=0 in /etc/modprobe.d/ keeps it so).: Turn it off until the next restart (options snd_hda_intel power_save=0 in /etc/modprobe.d/ keeps it that way).
+Under a watt.: Under a watt.
+No power-up of the sound card during a run.: The sound card is not switched on during a run.
+The late maximum at rest.: The worst delay at rest.
+NVMe power saving (APST): Disk power saving (NVMe APST)
+NVMe {nvme.disks}, default_ps_max_latency_us = {nvme.apst}: NVMe {nvme.disks}, default_ps_max_latency_us = {nvme.apst}
+? With autonomous power state transitions the disk falls asleep and wakes up by itself; some disks and boards stall the bus when they do.
+: With this setting the disk falls asleep and wakes up on its own; some disks and boards hold up the computer's internal bus when they do.
+Add nvme_core.default_ps_max_latency_us=0, run update-grub and restart.: Add nvme_core.default_ps_max_latency_us=0, run update-grub and restart.
+A restart; the disk uses more power.: A restart; the disk uses more power.
+No stalls when the disk wakes.: No stalls when the disk wakes.
+The late maximum with disk work (stress-ng's io workers).: The worst delay with disk work going on (stress-ng's io workers).
+PCIe ASPM on (policy {aspm_policy}): PCIe link power saving (ASPM) on (policy {aspm_policy})
+/sys/module/pcie_aspm/parameters/policy = {aspm_policy}: /sys/module/pcie_aspm/parameters/policy = {aspm_policy}
+? With ASPM a PCIe link sleeps when idle and the first access after it waits for the link to wake (microseconds), which hits a network card used for the I/O most.
+: With ASPM a PCIe connection sleeps when idle, and the first access after that waits for it to wake (microseconds); this hurts most on the network card that talks to the bus.
+Use the performance policy for this boot; pcie_aspm.policy=performance keeps it so.: Use the performance policy until the next restart; pcie_aspm.policy=performance keeps it that way.
+Low; the BIOS may refuse it (the write then fails).: Low; the BIOS may refuse it (the change then fails).
+A little more power.: A little more power.
+No link wake-up in the I/O's timing.: No link wake-up in the bus data's timing.
+The I/O function's longest run, the late maximum.: The longest run of the bus data exchange, the worst delay.
+No PREEMPT_RT kernel: No real-time kernel (PREEMPT_RT)
+kernel {cmdline}: kernel {cmdline}
+? Without PREEMPT_RT most of the kernel cannot be interrupted by a real-time thread, so a thread can wait hundreds of microseconds or more. This is the first and largest step on any LinuxCNC computer with uspace.
+: Without PREEMPT_RT, most of the kernel cannot be interrupted by a real-time task, so a task can wait hundreds of microseconds or more. This is the first and largest step on any LinuxCNC computer with uspace.
+'Install a PREEMPT_RT kernel (Debian: the package linux-image-rt-amd64) and start the computer with it.': 'Install a PREEMPT_RT kernel (Debian: the package linux-image-rt-amd64) and start the computer with it.'
+Low; the old kernel stays in the GRUB menu.: Low; the old kernel stays in the GRUB menu.
+A restart.: A restart.
+The thread's lateness drops from hundreds to tens of microseconds.: The task's delay drops from hundreds to tens of microseconds.
+The late maximum and 99.99 % of the servo thread, under load.: The worst delay and the 99.99 % of the servo task, under load.
+? Choose the old kernel under "Advanced options" in the GRUB menu, then remove the package (apt remove linux-image-rt-amd64).
+: Choose the old kernel under "Advanced options" in the GRUB menu, then remove the package (apt remove linux-image-rt-amd64).
+The host decides when the virtual CPU runs; no setting inside the guest gives real-time behaviour.: The host computer decides when the virtual CPU runs; no setting inside the virtual machine gives real-time behaviour.
+Run LinuxCNC on the computer itself, not in a virtual machine, to drive a machine.: To drive a machine, run LinuxCNC on the computer itself, not in a virtual machine.
+No isolated CPU (isolcpus): No CPU kept free for real time (isolcpus)
+/sys/devices/system/cpu/isolated is empty; {ncpus} CPUs: /sys/devices/system/cpu/isolated is empty; {ncpus} CPUs
+? Every task and most interrupts may run on the CPU of the real-time threads, and each can delay a cycle. LinuxCNC (uspace) puts its threads on the last isolated CPU when there is one.
+: Every program and most interrupts may run on the CPU of the real-time tasks, and each can delay a cycle. LinuxCNC (uspace) puts its tasks on the last isolated CPU when there is one.
+? 'Isolate the last CPU: add the kernel parameter below, run update-grub and restart. LinuxCNC then runs its threads there by itself.'
+: 'Keep the last CPU free: add the kernel parameter below, run update-grub and restart. LinuxCNC then runs its tasks there on its own.'
+Low. The other CPUs carry the rest of the work.: Low. The other CPUs carry the rest of the work.
+A restart; one CPU less for everything else.: A restart; one CPU less for everything else.
+Less lateness from other tasks and interrupts.: Less delay from other programs and interrupts.
+The late maximum, under load and in use (attach).: The worst delay, under load and in use (attach).
+CPU {spare_isolated_text} isolated, no real-time thread: CPU {spare_isolated_text} kept free, but no real-time task on it
+'isolated: {isolated}; real-time threads on CPU {rt_cpus_text}; sharing its core: {rt_siblings_text}': 'kept free: {isolated}; real-time tasks on CPU {rt_cpus_text}; sharing its core: {rt_siblings_text}'
+? 'isolcpus keeps tasks off a CPU. It helps the CPU of the real-time threads, and that CPU''s hyperthread sibling (which shares its core). An isolated CPU that is neither does nothing for the timing: it sits idle while the desktop, the GUI, the interrupts and the kernel''s own threads share the CPUs that are left.'
+: 'isolcpus keeps programs off a CPU. That helps the CPU of the real-time tasks, and that CPU''s hyperthread twin (which shares its core). A CPU kept free that is neither does nothing for the timing: it sits idle while the desktop, the user interface, the interrupts and the kernel''s own tasks share the CPUs that are left.'
+? 'Isolate only CPU {isolated_keep_text} (the parameter below replaces isolcpus), run update-grub and restart. If nohz_full or rcu_nocbs name CPU {spare_isolated_text} too, take it out of them as well. Not worth a restart on its own: the gain is a freer desktop, not the timing.'
+: 'Keep only CPU {isolated_keep_text} free (the parameter below replaces isolcpus), run update-grub and restart. If nohz_full or rcu_nocbs name CPU {spare_isolated_text} too, take it out of them as well. Not worth a restart on its own: the gain is a freer desktop, not the timing.'
+Low. The timing should not change; measure again to see it.: Low. The timing should not change; measure again to see it.
+CPU {spare_isolated_text} carries part of the rest of the work; the real-time CPU's lateness stays the same.: CPU {spare_isolated_text} carries part of the other work; the real-time CPU's delay stays the same.
+The late maximum, under load and in use (attach), against the run before.: The worst delay, under load and in use (attach), compared with the measurement before.
+Managed IRQs allowed on the isolated CPU (no managed_irq): Kernel-managed interrupts allowed on the CPU kept free (no managed_irq)
+'IRQ {item.irq} ({item.name}) {item.rate_rt:.0f}/s on CPU {rt_cpus_text}; isolcpus flags: {isolcpus_flags}': 'Interrupt {item.irq} ({item.name}) {item.rate_rt:.0f}/s on CPU {rt_cpus_text}; isolcpus flags: {isolcpus_flags}'
+? 'Queue interrupts of network cards and NVMe disks are "managed" by the kernel: one per CPU, and their CPU cannot be changed in /proc/irq. isolcpus without the managed_irq flag leaves them on the isolated CPU.'
+: 'Network cards and NVMe disks have one interrupt per CPU, "managed" by the kernel: their CPU cannot be changed in /proc/irq. isolcpus without the managed_irq flag leaves them on the CPU kept free.'
+? Add managed_irq to isolcpus (isolcpus=managed_irq,domain,{rt_cpus_text}), run update-grub and restart. For a network card, fewer queues (ethtool -L {item.nic} combined 1) also takes them away, at run time.
+: Add managed_irq to isolcpus (isolcpus=managed_irq,domain,{rt_cpus_text}), run update-grub and restart. For a network card, fewer queues (ethtool -L {item.nic} combined 1) also take them away, without a restart.
+The interrupt no longer counts on the real-time CPU.: The interrupt no longer shows up on the real-time CPU.
+The rate of {item.name} on the real-time CPU, and the late maximum.: How often {item.name} hits the real-time CPU, and the worst delay.
+IRQs may start on the isolated CPU (no irqaffinity): Interrupts may start on the CPU kept free (no irqaffinity)
+the kernel command line has no irqaffinity=: the kernel command line has no irqaffinity=
+? 'isolcpus keeps tasks off the CPU, not interrupts: without irqaffinity the kernel may place an interrupt on any CPU, the real-time one too.'
+: 'isolcpus keeps programs off the CPU, not interrupts: without irqaffinity the kernel may put an interrupt on any CPU, the real-time one too.'
+Add irqaffinity with every CPU but the real-time ones, run update-grub and restart.: Add irqaffinity with every CPU except the real-time ones, run update-grub and restart.
+New interrupts start on the other CPUs.: New interrupts start on the other CPUs.
+Interrupts on the real-time CPU (the run's list) and the late maximum.: Interrupts on the real-time CPU (the measurement's list) and the worst delay.
+irqbalance may move IRQs onto the real-time CPU: irqbalance may move interrupts onto the real-time CPU
+irqbalance runs: irqbalance is running
+? irqbalance spreads interrupts over the CPUs every few seconds; unless told otherwise it may put them on the isolated CPU, and undo a placement made by hand.
+: irqbalance spreads interrupts over the CPUs every few seconds; unless told otherwise it may put them on the CPU kept free, and undo a placement made by hand.
+? Stop irqbalance for this boot. To keep it so, disable the service (systemctl disable irqbalance), or set IRQBALANCE_BANNED_CPULIST={rt_cpus_text} in /etc/default/irqbalance.
+: Stop irqbalance until the next restart. To keep it so, turn the service off (systemctl disable irqbalance), or set IRQBALANCE_BANNED_CPULIST={rt_cpus_text} in /etc/default/irqbalance.
+Low; interrupts stay where they are.: Low; interrupts stay where they are.
+Nothing measurable on a LinuxCNC computer.: Nothing measurable on a LinuxCNC computer.
+Interrupts stay where they are put.: Interrupts stay where they are put.
+Interrupts on the real-time CPU over a long run.: Interrupts on the real-time CPU over a long measurement.
+Scheduler tick on the real-time CPU (no nohz_full): The kernel's regular timer tick on the real-time CPU (no nohz_full)
+local timer interrupts {loc_rate:.0f}/s on CPU {rt_cpus_text}: local timer interrupts {loc_rate:.0f}/s on CPU {rt_cpus_text}
+? The scheduler tick interrupts the CPU at the kernel's HZ even when only one real-time thread runs there. nohz_full stops it while a single task runs.
+: The kernel's timer tick interrupts the CPU at a fixed rate (HZ), even when only one real-time task runs there. nohz_full stops it while a single task runs.
+Add nohz_full for the real-time CPU, run update-grub and restart.: Add nohz_full for the real-time CPU, run update-grub and restart.
+A restart; a little more work on the other CPUs.: A restart; a little more work on the other CPUs.
+Fewer local timer interrupts on the real-time CPU, a smaller spread.: Fewer timer interrupts on the real-time CPU, and less spread in the timing.
+The run's local timer rate (LOC) on the real-time CPU and the 99.99 %.: The measurement's local timer rate (LOC) on the real-time CPU and the 99.99 %.
+RCU callbacks on the real-time CPU (no rcu_nocbs): Kernel clean-up work (RCU) on the real-time CPU (no rcu_nocbs)
+rcu_nocbs does not hold CPU {rt_cpus_text}: rcu_nocbs does not include CPU {rt_cpus_text}
+? The kernel's RCU callbacks run on each CPU, the real-time one too, unless rcu_nocbs moves them to kernel threads elsewhere. A CPU in nohz_full has them moved already (the kernel adds nohz_full's CPUs to rcu_nocbs).
+: The kernel's RCU clean-up work runs on every CPU, the real-time one too, unless rcu_nocbs moves it to kernel tasks elsewhere. A CPU in nohz_full has it moved already (the kernel adds nohz_full's CPUs to rcu_nocbs).
+Add rcu_nocbs for the real-time CPU, run update-grub and restart.: Add rcu_nocbs for the real-time CPU, run update-grub and restart.
+No RCU softirqs on the real-time CPU.: No RCU clean-up work on the real-time CPU.
+The run's RCU softirq rate on the real-time CPU, the 99.99 %.: The measurement's RCU rate on the real-time CPU, the 99.99 %.
+vm.stat_interval 1 s on every CPU: vm.stat_interval 1 s on every CPU
+vm.stat_interval = 1: vm.stat_interval = 1
+Every vm.stat_interval seconds a kernel work item runs on each CPU to fold memory statistics, the isolated one too.: Every vm.stat_interval seconds the system does a small bookkeeping job for memory on every processor core, also on the one kept free for machine control.
+Gather them less often (every 10 s); to keep it, put vm.stat_interval = 10 in /etc/sysctl.d/.: Do it less often (every 10 s); to keep it that way, put vm.stat_interval = 10 in /etc/sysctl.d/.
+None for LinuxCNC; memory statistics are updated less often.: None for LinuxCNC; memory figures are updated less often.
+Fewer short interruptions of the real-time CPU, about once a second.: Fewer short interruptions of the machine control core, about once a second.
+The late maximum and the 99.99 %.: The worst delay and the 99.99 % mark.
+Timer migration on: Timers moved between cores
+kernel.timer_migration = 1: kernel.timer_migration = 1
+With timer migration the kernel may run other CPUs' timers on whichever CPU is busy, the real-time one too.: With this on, the system may run other cores' timers on whichever core is busy, the machine control core too.
+Switch it off; to keep it so, put kernel.timer_migration = 0 in /etc/sysctl.d/.: Switch it off; to keep it off, put kernel.timer_migration = 0 in /etc/sysctl.d/.
+None for LinuxCNC; a little more power use on an idle computer.: None for LinuxCNC; a little more power use when the computer is idle.
+Fewer timer softirqs on the real-time CPU.: Fewer timer interruptions on the machine control core.
+The run's TIMER softirq rate on the real-time CPU, the 99.99 %.: How often timer work (TIMER softirq) ran on the machine control core during the run, and the 99.99 % mark.
+'Transparent huge pages: always': 'Large memory pages: always'
+transparent_hugepage/enabled = always: transparent_hugepage/enabled = always
+With "always" the kernel compacts memory to make huge pages, which can hold locks that a real-time thread then waits for.: With "always" the system tidies up memory to make large pages, and machine control may have to wait while it does.
+Use huge pages only where a program asks (madvise).: Use large pages only where a program asks for them (madvise).
+None for LinuxCNC.: None for LinuxCNC.
+No compaction stalls.: No pauses while memory is tidied up.
+The late maximum under load (stress-ng's memory workers).: The worst delay under load (stress-ng's memory workers).
+Late cycles together with {item.label} (IRQs from another CPU): Late cycles together with {item.label} (signals from another core)
+'{item.with} of {item.of} spikes came with it': '{item.with} of {item.of} delays came with it'
+? 'This is not a device''s interrupt that can be moved: it is a signal from another CPU (an IPI). RES asks the real-time CPU to run a task that was woken for it, so something besides LinuxCNC''s threads runs there (a task allowed on every CPU, a per-CPU kernel thread). CAL asks it to run a function for another CPU (reading its frequency or a model-specific register from outside, as monitoring tools do, or kernel work that needs every CPU). TLB tells it that memory of a process running on it was unmapped: rtapi_app''s other threads (or anything sharing its memory) freeing or mapping memory. IWI is deferred kernel work (logging, tracing).'
+: 'This is not a device''s signal that can be moved elsewhere: it comes from another processor core (an IPI). RES asks the machine control core to run a task that was woken for it, so something besides LinuxCNC runs there (a task allowed on every core, a per-core system task). CAL asks it to run a function for another core (reading its speed or an internal register from outside, as monitoring tools do, or system work that needs every core). TLB tells it that memory of a program running on it was released: rtapi_app''s other threads (or anything sharing its memory) freeing or taking memory. IWI is postponed system work (logging, tracing).'
+? 'Find what else runs on the real-time CPU (ps -eLo pid,tid,psr,rtprio,comm | awk ''$3 == {rt_cpus_text}'') and keep it off: isolcpus with nohz_full and rcu_nocbs for that CPU, no program started with an affinity that includes it. Stop monitoring tools that read every CPU''s frequency or registers while measuring. For TLB, the memory changes are in rtapi_app''s process: tell the developers which component, with the report.'
+: 'Find what else runs on the machine control core (ps -eLo pid,tid,psr,rtprio,comm | awk ''$3 == {rt_cpus_text}'') and keep it away: isolcpus with nohz_full and rcu_nocbs for that core, and no program started so that it may use it. Stop monitoring tools that read every core''s speed or registers while measuring. For TLB the memory changes are inside rtapi_app: tell the developers which component, and send the report.'
+'Servo period {period_us:.0f} µs: too little margin': 'Control cycle {period_us:.0f} µs: too little room'
+? '{left_us:.0f} µs left of {period_us:.0f} µs after lateness ({late_max_us:.0f} µs) and the thread''s run ({thread_us:.0f} µs)'
+: '{left_us:.0f} µs left of {period_us:.0f} µs after the delay ({late_max_us:.0f} µs) and the work itself ({thread_us:.0f} µs)'
+? The thread must wake and finish its work within one period; with less than a fifth of it left, a little more delay makes a cycle late.
+: Machine control must wake up and finish its work within one cycle; with less than a fifth of it left, a little more delay makes a cycle late.
+? Remove the causes of lateness found above first; if that is not enough, use a longer SERVO_PERIOD (and for EtherCAT, check what the drives take).
+: First remove the causes of delay found above; if that is not enough, use a longer SERVO_PERIOD (and for EtherCAT, check what the motor drives accept).
+'{item.name}: {item.tmax_us:.0f} µs of the {period_us:.0f} µs period': '{item.name}: {item.tmax_us:.0f} µs of the {period_us:.0f} µs cycle'
+longest run {item.tmax_us:.1f} µs: longest run {item.tmax_us:.1f} µs
+One HAL function uses much of the period; what is left for lateness is small, and the function's own spread adds to it.: One part of LinuxCNC's wiring (HAL) takes much of the cycle; little is left for delays, and its own ups and downs add to them.
+? Look at what the function does (an I/O driver waiting for its card, a large component). For an I/O read, see the network card's findings.
+: Look at what it does (an I/O driver waiting for its card, a large component). For reading I/O, see the network card's findings.
+'Base thread {base_period_us:.0f} µs: little margin': 'Fast thread {base_period_us:.0f} µs: little room'
+late at most {base_late_max_us:.1f} µs in a {base_period_us:.0f} µs period: late by at most {base_late_max_us:.1f} µs in a {base_period_us:.0f} µs cycle
+'Software step generation in a base thread needs a small, steady lateness: a late base cycle is a late step pulse.': 'Making step pulses in software (base thread) needs a small, steady delay: a late cycle there is a late step pulse.'
+? Remove the causes of lateness found above; else use a longer BASE_PERIOD (lower maximum step rate), or step generation in hardware (a Mesa card, EtherCAT drives).
+: Remove the causes of delay found above; else use a longer BASE_PERIOD (lower top step rate), or step pulses made in hardware (a Mesa card, EtherCAT motor drives).
+Measured without load: Measured with the computer idle
+'A computer at rest hides most delays: they come with the GUI, the mouse, disks and the network.': 'An idle computer hides most delays: they come with the screen, the mouse, disks and the network.'
+Measure again under load (stress-ng), and beside LinuxCNC while the machine is used.: Measure again under load (stress-ng), and beside LinuxCNC while the machine is used.
+EtherCAT network card IRQs not on the real-time CPU: The EtherCAT network card's signals are not on the machine control core
+IRQ {item.irq} ({item.name}) on CPU {item.affinity_text}; servo thread on CPU {rt_cpus_text}: IRQ {item.irq} ({item.name}) on core {item.affinity_text}; machine control on core {rt_cpus_text}
+? With the userspace master the frame is read back in the servo thread; when the card's interrupt is handled on the CPUs that run the GUI, the mouse and the graphics, the frame's arrival can wait behind them, and a cycle is lost now and then (working counter 0) at short periods.
+: The master reads the devices' answer during the control cycle; when the card's signal is handled on the cores that run the screen, the mouse and the graphics, the answer can wait behind them, and now and then a cycle is lost (no device answered) at short cycle times.
+? 'Set master irq-cpu to the servo thread''s CPU in ethercat.yaml (master: irq-cpu: {rt_cpus_text}; EtherCAT Setup''s Master page), then restart LinuxCNC.'
+: 'Set the master''s irq-cpu to the machine control core in ethercat.yaml (master: irq-cpu: {rt_cpus_text}; EtherCAT Setup''s Master page), then restart LinuxCNC.'
+No lost cycles from the frame's interrupt waiting.: No lost cycles because the answer had to wait.
+The event log (working counter zero) and the late maximum, in use (attach), at the machine's period.: The event log (no device answered) and the worst delay, while in use (attach), at the machine's cycle time.
+'{item.name}: receive handling at normal priority ({item.driver})': '{item.name}: incoming data handled at normal priority ({item.driver})'
+? '{item.name}''s interrupt ({item.irqs_text}) has no thread of its own and NAPI is not threaded (/sys/class/net/{item.name}/threaded); no CPU is isolated for real time'
+: '{item.name}''s signal ({item.irqs_text}) has no task of its own and NAPI is not threaded (/sys/class/net/{item.name}/threaded); no core is kept free for machine control'
+? 'On a PREEMPT_RT kernel each interrupt gets a thread of its own, at real-time priority, unless the card''s driver asks for none (r8169, Realtek''s RTL8111/8168 cards, does). The card''s received frames are then handled in ksoftirqd, at normal priority, on the CPUs the desktop uses: now and then a frame is handled after the next cycle has begun, and the master reports it as skipped, unmatched or timed out (working counter zero). The servo thread itself can be on time: latency tests do not show it, as they send no frames.'
+: 'On a real-time (PREEMPT_RT) system each card signal gets a task of its own at high priority, unless the card''s driver asks for none (r8169, for Realtek''s RTL8111/8168 cards, does). The card''s incoming data is then handled in ksoftirqd, at normal priority, on the cores the desktop uses: now and then an answer is handled after the next cycle has begun, and the master reports it as skipped, unmatched or timed out (no device answered). Machine control itself can be on time: latency tests do not show this, as they send no data.'
+? 'Handle the card''s received frames in a kernel thread of their own at real-time priority (threaded NAPI, FIFO 50), for this boot. Measured on a Realtek card at 500 µs without an isolated CPU (2026-11-29): in the Workbench''s I/O test under stress-ng 10.8 bad cycles a second -> none, turn-around 2; in a bare halrun about 50 -> 0.3, turn-around 3. Also with none at all: a CPU isolated for the servo thread (the kernel findings: isolcpus, nohz_full, rcu_nocbs) with the master''s irq-cpu on it (EtherCAT Setup''s Master page); irq-cpu on a CPU that is not isolated did not help. Or a driver whose interrupt is threaded (Realtek''s own r8168, as the r8168-dkms package: its interrupt thread runs at FIFO 50, and the plasma bus at 500 µs under stress-ng had no bad cycle with it, interrupts on any CPU), or a card with an Intel chip (igb, igc). Measure beside the running HAL (LinuxCNC, or the Workbench''s I/O test): only then are the frames counted.'
+: 'Handle the card''s incoming data in a task of its own at high priority (threaded NAPI, FIFO 50), until the next restart. Measured on a Realtek card at 500 µs with no core kept free (2026-11-29): in the Workbench''s I/O test under stress-ng 10.8 bad cycles a second -> none, answer after 2 cycles; in a bare halrun about 50 -> 0.3, answer after 3 cycles. Also none at all with: a core kept free for machine control (the system findings: isolcpus, nohz_full, rcu_nocbs) with the master''s irq-cpu on it (EtherCAT Setup''s Master page); irq-cpu on a core that is not kept free did not help. Or a driver whose signal has a task of its own (Realtek''s own r8168, the r8168-dkms package: its task runs at FIFO 50, and the plasma machine''s bus at 500 µs under stress-ng had no bad cycle with it, signals on any core), or a card with an Intel chip (igb, igc). Measure beside the running LinuxCNC wiring (LinuxCNC, or the Workbench''s I/O test): only then is the data counted.'
+Low; the card's received packets are handled by another thread.: Low; the card's incoming packets are handled by another task.
+Far fewer cycles with a late frame (working counter wrong).: Far fewer cycles with a late answer (not every device counted).
+? 'Measured beside the running HAL (LinuxCNC, or the Workbench''s I/O test): the bad cycles a second before and after, and the turn-around; the event log.'
+: 'Measured beside the running LinuxCNC wiring (LinuxCNC, or the Workbench''s I/O test): bad cycles a second before and after, and the cycles until the answer; the event log.'
+Mesa network card IRQ {item.irq} not on the real-time CPU: The Mesa network card's signal IRQ {item.irq} is not on the machine control core
+? 'hm2_eth sends its request and then sleeps in the servo thread until the board''s answer comes (ppoll). The answer reaches the thread through the card''s interrupt: handled on the CPUs that run the GUI, the mouse and the graphics, it can wait behind them, and the read is late or times out. On the real-time CPU it runs while the servo thread sleeps, and wakes it there.'
+: 'hm2_eth sends its request and then waits during the control cycle until the board''s answer comes (ppoll). The answer reaches it through the network card''s signal: handled on the cores that run the screen, the mouse and the graphics, it can wait behind them, and the read is late or times out. On the machine control core it is handled while machine control waits, and wakes it there.'
+? 'Handle the card''s interrupt on the servo thread''s CPU (for this boot). Only for a card that carries the Mesa board alone: other traffic on it would then interrupt the real-time CPU too.'
+: 'Handle the card''s signal on the machine control core (until the next restart). Only for a card that carries the Mesa board alone: other traffic on it would then interrupt the machine control core too.'
+? Low. If the write is refused, the interrupt is managed by the kernel; a card with several queues can be set to one (ethtool -L {item.nic} combined 1).
+: Low. If the change is refused, the system manages that signal itself; a card with several queues can be set to one (ethtool -L {item.nic} combined 1).
+The board's answer wakes the servo thread without waiting for the other CPUs.: The board's answer wakes machine control without waiting for the other cores.
+The late maximum and hm2_eth's read time and errors, in use (attach), at the machine's period.: The worst delay and hm2_eth's read time and errors, while in use (attach), at the machine's cycle time.
+'{item.name}: interrupt coalescing (rx-usecs {item.rx_usecs})': '{item.name}: the card waits before it signals (rx-usecs {item.rx_usecs})'
+'ethtool -c {item.name}: rx-usecs {item.rx_usecs}': 'ethtool -c {item.name}: rx-usecs {item.rx_usecs}'
+? Interrupt coalescing makes the card wait up to rx-usecs microseconds before it tells the CPU about a packet. hm2_eth waits for the board's answer in every servo cycle, so that wait is added to the read each time.
+: With this, the card waits up to rx-usecs microseconds before it tells the computer about a packet. hm2_eth waits for the board's answer in every control cycle, so that wait is added to every read.
+? 'Switch coalescing off for this boot. To keep it, LinuxCNC''s documentation puts "hardware-irq-coalesce-rx-usecs 0" in /etc/network/interfaces for the card. On some Marvell cards it is harmful: measure.'
+: 'Switch the waiting off until the next restart. To keep it off, LinuxCNC''s documentation puts "hardware-irq-coalesce-rx-usecs 0" in /etc/network/interfaces for the card. On some Marvell cards it does harm: measure.'
+Low; on some Marvell chips it makes things worse (measure).: Low; on some Marvell chips it makes things worse (measure).
+More interrupts per packet (a few thousand a second).: More signals from the card (a few thousand a second).
+The hm2 read function's run time drops by about the rx-usecs value.: Reading the hm2 board takes about the rx-usecs value less time.
+The longest run of the hm2 read function and the thread.: The longest time for reading the hm2 board, and for the control cycle's work.
+I/O network card settings not read (no ethtool): The I/O network card's settings were not read (no ethtool)
+ethtool not found; I/O card {io_nics_text}: ethtool not found; I/O card {io_nics_text}
+? 'The check reads a card''s interrupt coalescing and Energy Efficient Ethernet with ethtool. Without it, the rules for them cannot say anything, either way: a quiet list does not mean the card is set right.'
+: 'The check reads with ethtool whether a card waits before it signals and whether it saves power (Energy Efficient Ethernet). Without it, those checks cannot say anything either way: an empty list does not mean the card is set right.'
+Install ethtool (sudo apt install ethtool) and measure again.: Install ethtool (sudo apt install ethtool) and measure again.
+The coalescing and EEE rules can look at the card.: The checks for waiting and power saving can look at the card.
+The Network cards line shows rx-usecs and EEE.: The Network cards line shows rx-usecs and EEE.
+'{item.name}: Energy Efficient Ethernet on': '{item.name}: power saving (Energy Efficient Ethernet) on'
+'ethtool --show-eee {item.name}: enabled': 'ethtool --show-eee {item.name}: enabled'
+? With EEE the link falls into low power between packets and needs time to wake for the next one, so the I/O's packets are delayed by a varying amount.
+: With power saving the connection dozes off between packets and needs time to wake for the next one, so the I/O's packets are delayed by varying amounts.
+Switch EEE off on the card for this boot (a NetworkManager or udev setting keeps it so).: Switch power saving off on the card until the next restart (a NetworkManager or udev setting keeps it off).
+Low; the link comes up again (a short break).: Low; the connection comes back (a short break).
+A steadier time for the I/O's packets.: A steadier time for the I/O's packets.
+The I/O function's longest run, the event log.: The longest time the I/O work takes, the event log.
+'{item.name}: I/O and network on one card (default route)': '{item.name}: I/O and the office network on one card (default route)'
+the default route goes through {item.name}: the default route goes through {item.name}
+? Other traffic on the I/O's card (updates, browsing, broadcasts) queues in front of the I/O's packets and adds interrupts at random times.
+: Other traffic on the I/O's card (updates, browsing, broadcasts) queues in front of the I/O's packets and adds interruptions at random times.
+Give the I/O a network card of its own, and the LAN another one.: Give the I/O a network card of its own, and the office network another one.
+'{item.name} possibly managed by NetworkManager': '{item.name} may be managed by NetworkManager'
+NetworkManager runs; {item.name} is the I/O's card: NetworkManager runs; {item.name} is the I/O's card
+NetworkManager may reconfigure a card it manages (DHCP retries, link checks, IPv6), which disturbs the I/O's packets.: NetworkManager may change the setup of a card it manages (DHCP retries, connection checks, IPv6), which disturbs the I/O's packets.
+Tell NetworkManager to leave the card alone for this boot (configure it statically to keep it so).: Tell NetworkManager to leave the card alone until the next restart (give the card a fixed setup to keep it so).
+Low; give the card its static address yourself if it loses it.: Low; give the card its fixed address yourself if it loses it.
+No reconfiguration of the card while the machine runs.: No changes to the card's setup while the machine runs.
+The hm2 packet error pins and the read's longest run over a long run.: The hm2 packet error signals and the longest read time over a long run.
+'{item.name}: Realtek r8169 driver for Mesa Ethernet': '{item.name}: Realtek r8169 driver for a Mesa Ethernet board'
+driver r8169: driver r8169
+? Realtek cards with r8169 are often reported on the LinuxCNC forum with larger and more varying read times for hm2_eth than Intel cards.
+: Realtek cards with r8169 are often reported on the LinuxCNC forum with longer and more varying read times for hm2_eth than Intel cards.
+If the read time is the problem, try an Intel network card (igb, igc, e1000e).: If the read time is the problem, try an Intel network card (igb, igc, e1000e).
+'{rtt_late} EtherCAT frames later than a cycle (held in the computer)': '{rtt_late} EtherCAT answers later than one cycle (held up in the computer)'
+? 'frames'' round trip: {rtt_late} of {rtt_frames} later than the {rtt_period_us} µs cycle, 99.99 % within {rtt_computer_p9999_us} µs, the longest {rtt_computer_max_us} µs; {rtt_wire_text}'
+: 'time for the data to go out and back: {rtt_late} of {rtt_frames} later than the {rtt_period_us} µs cycle, 99.99 % within {rtt_computer_p9999_us} µs, the longest {rtt_computer_max_us} µs; {rtt_wire_text}'
+? 'The master sends each frame and reads its answer in the next cycle. The slaves answer in microseconds (the time on the wire), so an answer that comes later than a cycle has waited in the computer, between the network card and the master: in the card''s interrupt or in the kernel''s receive path (ksoftirqd, at normal priority, on a PREEMPT_RT kernel when the card''s interrupt has no thread of its own, as with Realtek''s r8169). The master then counts the frame as lost or skipped and the working counter is wrong for that cycle. The servo thread itself can be on time.'
+: 'The master sends the data out and reads the answer in the next cycle. The devices answer within microseconds (the time on the cable), so an answer that comes later than a cycle has waited in the computer, between the network card and the master: in the card''s signal handling or in the system''s receive path (ksoftirqd, at normal priority, on a real-time system when the card''s signal has no task of its own, as with Realtek''s r8169). The master then counts it as lost or skipped, and not every device is counted for that cycle. Machine control itself can be on time.'
+? 'Look at the network card''s findings above (its interrupt on the real-time CPU: the master''s irq-cpu; threaded NAPI; an isolated CPU), try one, and measure the round trip again the same way: the frames later than a cycle should go to none.'
+: 'Look at the network card''s findings above (its signal on the machine control core: the master''s irq-cpu; threaded NAPI; a core kept free), try one, and measure the round trip again the same way: the answers later than a cycle should go to none.'
+None (this finding changes nothing).: None (this finding changes nothing).
+Frames back within the cycle; no cycles with a wrong working counter.: Answers back within the cycle; no cycles where a device was not counted.
+The round trip measured again the same way; the event log (working counter zero).: The round trip measured again the same way; the event log (no device answered).
+'EtherCAT bus time: {rtt_wire_median_us} µs of the {rtt_period_us} µs cycle': 'Time on the EtherCAT bus: {rtt_wire_median_us} µs of the {rtt_period_us} µs cycle'
+? 'frames'' round trip on the wire (the card''s own clock): median {rtt_wire_median_us} µs, the longest {rtt_wire_max_us} µs, at a cycle of {rtt_period_us} µs'
+: 'out-and-back time on the cable (the card''s own clock): typically {rtt_wire_median_us} µs, the longest {rtt_wire_max_us} µs, at a cycle of {rtt_period_us} µs'
+? 'The time on the wire is the slaves and the cables alone: the card stamps the frame when it leaves and the answer when it comes in. When it is a large part of the cycle, the answer, the computer''s own receive time and the next cycle''s start come close together: little room is left for the computer, and a short delay there makes a frame late. More slaves, longer cables, and long frames (many PDOs) lengthen it.'
+: 'The time on the cable is the devices and the cables alone: the card notes the time when the data leaves and when the answer comes in. When it is a large part of the cycle, the answer, the computer''s own receive time and the next cycle''s start come close together: little room is left for the computer, and a short delay there makes an answer late. More devices, longer cables, and much data exchanged every cycle make it longer.'
+? A longer servo period (the INI's SERVO_PERIOD), or fewer slaves on this card. The round trip on the wire is the bus's own and does not change with the computer.
+: A longer control cycle (the INI file's SERVO_PERIOD), or fewer devices on this card. The time on the cable belongs to the bus and does not change with the computer.
+A longer period means a slower control loop.: A longer cycle means slower control of the motors.
+Room in each cycle for the computer's part of the round trip.: Room in each cycle for the computer's part of the round trip.
+The round trip measured again at the new period.: The round trip measured again at the new cycle time.
+I/O network card link lost during the run ({io_link_lost_text}): The I/O network card lost its connection during the run ({io_link_lost_text})
+'the kernel''s count of link losses (carrier_down_count) grew during the run: {io_link_lost_text}': 'the system''s count of lost connections (carrier_down_count) grew during the run: {io_link_lost_text}'
+? 'The card lost the link to the first slave: for a few seconds (a new link is negotiated) no frame comes back, the master counts them lost, every drive is shut down, and the slaves fall back to SAFEOP. This is not the computer''s timing: a cable or plug, the card''s port, or interference that reaches the cable (it has come exactly when the drives were switched on).'
+: 'The card lost its connection to the first device: for a few seconds (a new connection is set up) nothing comes back, the master counts the data as lost, every motor drive is switched off, and the devices fall back to SAFEOP. This is not the computer''s timing: a cable or plug, the card''s port, or interference that reaches the cable (it has come exactly when the drives were switched on).'
+? 'Look at the cable and both plugs, try another cable, and another port or card if the computer has one (a second port of the same card can behave differently). Keep the cable away from motor cables. Measure again the same way: the line "Network link lost" should be gone.'
+: 'Look at the cable and both plugs, try another cable, and another port or card if the computer has one (a second port of the same card can behave differently). Keep the cable away from motor cables. Measure again the same way: the line "Network link lost" should be gone.'
+No more stops from a lost link.: No more stops from a lost connection.
+The run's line "Network link lost during the run", and the event log.: The run's line "Network link lost during the run", and the event log.
+Frames were lost or came back too late: Data was lost or came back too late
+? 'working counter zero {wc_zero} times while running; the master: {skipped} skipped, {unmatched} unmatched, {timed_out} timed-out datagrams; drives shut down for invalid process data: {drives_shut}; frames lost (sent, never came back): {frames_lost}'
+: 'no device answered {wc_zero} times while running; the master: {skipped} skipped, {unmatched} unmatched, {timed_out} timed-out messages; motor drives switched off for missing data: {drives_shut}; data lost (sent, never came back): {frames_lost}'
+? 'In those cycles the frame with the process data did not come back before the next one was sent, so no data was exchanged with the slaves. A single such cycle is held: the drives keep their last command and run on, and LinuxCNC shows a message. Two in a row shut every drive down (fault-reason 2), and it stays off until enable drops: that is why a drive reaches "Operation enabled" and falls back at once. Skipped and unmatched datagrams mean a frame came back late, not that it was broken: this is mostly timing, or a second user of the network card, and seldom the cable.'
+: 'In those cycles the data did not come back before the next was sent, so nothing was exchanged with the devices. A single such cycle is bridged: the motor drives keep their last command and run on, and LinuxCNC shows a message. Two in a row switch every drive off (fault-reason 2), and it stays off until enable drops: that is why a drive reaches "Running (enabled)" and falls back at once. Skipped and unmatched messages mean the data came back late, not that it was broken: this is mostly timing, or something else using the network card, and seldom the cable.'
+The frames came back late; none was lost: The data came back late; none was lost
+? 'the master counted every frame back ({frames_lost} lost), but {unmatched} unmatched and {skipped} skipped datagrams: they came back after the next cycle had started'
+: 'the master saw all data come back ({frames_lost} lost), but {unmatched} unmatched and {skipped} skipped messages: they came back after the next cycle had started'
+? 'The Computer tab: Measure (with load). Late frames come from this computer: the servo thread, or the network card''s interrupt and its coalescing.'
+: 'The Computer tab: Measure (with load). Late answers come from this computer: machine control running late, or the network card''s signal and its waiting.'
+? Not the cable. Work through the Computer tab's findings; the causes below about the computer and the card are the usual ones.
+: Not the cable. Work through the Computer tab's findings; the causes below about the computer and the card are the usual ones.
+Frames were lost in this computer, not on the cable: Data was lost in this computer, not on the cable
+? '{frames_lost} frames never came back, and no slave counted an error on a port during the run; the card {nic_name} has dropped received frames since the computer started: {nic_dropped_text}'
+: '{frames_lost} times the data never came back, and no device counted an error on a port during the run; the card {nic_name} has thrown away incoming data since the computer started: {nic_dropped_text}'
+ip -s link show {nic_name}; ethtool -S {nic_name} (rx_missed, rx_no_buffer, rx_dropped); the Computer tab: ip -s link show {nic_name}; ethtool -S {nic_name} (rx_missed, rx_no_buffer, rx_dropped); the Computer tab
+? 'A frame the slaves answered was dropped by the card or the system: the card''s receive queue was full (a late interrupt, coalescing, a busy CPU), or another program takes the card. Put the card''s interrupt on the real-time CPU, turn coalescing off (ethtool -C {nic_name} rx-usecs 0), give it its own card.'
+: 'An answer from the devices was thrown away by the card or the system: the card''s incoming queue was full (a late signal, the card waiting before it signals, a busy core), or another program uses the card. Put the card''s signal on the machine control core, switch the waiting off (ethtool -C {nic_name} rx-usecs 0), give EtherCAT a card of its own.'
+The IgH kernel master is loaded beside the userspace master: The IgH kernel master is loaded beside the master ecat uses
+'{kernel_master_text}': '{kernel_master_text}'
+'Save report (section EtherCAT masters), or: lsmod | grep ec_ ; systemctl status ethercat': 'Save report (section EtherCAT masters), or: lsmod | grep ec_ ; systemctl status ethercat'
+? 'Two masters on one card take each other''s frames. Stop it and keep it from starting: sudo systemctl stop ethercat; sudo systemctl disable ethercat. If ec_* modules stay loaded, restart the computer.'
+: 'Two masters on one card take each other''s data. Stop it and keep it from starting: sudo systemctl stop ethercat; sudo systemctl disable ethercat. If ec_* modules stay loaded, restart the computer.'
+The IgH kernel master starts at the next boot: The IgH kernel master starts at the next restart
+'{kernel_at_boot_text}': '{kernel_at_boot_text}'
+systemctl is-enabled ethercat: systemctl is-enabled ethercat
+'Not loaded now, but after the next start it takes the card again: sudo systemctl disable ethercat.': 'Not loaded now, but after the next start it takes the card again: sudo systemctl disable ethercat.'
+The servo thread runs late: Machine control runs late
+? ecat recorded {late} late servo cycles and {turnaround_3} times a turn-around of 3 cycles; {faults_after_late} of the {faults} faults (working counter, lost frames) came within 2 s after a late cycle
+: ecat noted {late} late control cycles and {turnaround_3} times an answer after 3 cycles; {faults_after_late} of the {faults} faults (missing answers, lost data) came within 2 s after a late cycle
+'The Computer tab: Measure (with load) shows how late the servo thread runs on this computer, and what delays it.': 'The Computer tab: Measure (with load) shows how late machine control runs on this computer, and what delays it.'
+? 'The Computer tab''s findings say what to change. A frame sent late comes back after the next cycle has started: skipped and unmatched datagrams.'
+: 'The Computer tab''s findings say what to change. Data sent late comes back after the next cycle has started: skipped and unmatched messages.'
+The kernel is not a PREEMPT_RT kernel: The system is not a real-time (PREEMPT_RT) one
+kernel without PREEMPT_RT: system kernel without PREEMPT_RT
+uname -v shows PREEMPT_RT on a real-time kernel: uname -v shows PREEMPT_RT on a real-time system
+'Install and start a PREEMPT_RT kernel (Debian: linux-image-rt-amd64); the Computer tab explains.': 'Install and start a real-time PREEMPT_RT kernel (Debian: linux-image-rt-amd64); the Computer tab explains.'
+No CPU is kept free for the real-time threads: No processor core is kept free for machine control
+no isolated CPU (isolcpus) for the servo thread: no core set aside (isolcpus) for machine control
+The Computer tab: The Computer tab
+? Other programs then share the servo thread's CPU. The Computer tab shows how late the thread runs and whether isolcpus helps on this computer.
+: Other programs then share machine control's core. The Computer tab shows how late it runs and whether isolcpus helps on this computer.
+Energy Efficient Ethernet is on on the EtherCAT card: Power saving (Energy Efficient Ethernet) is on on the EtherCAT card
+EEE is on on {nic_name}: EEE is on on {nic_name}
+sudo ethtool --show-eee <card>: sudo ethtool --show-eee <card>
+? 'The card sleeps between frames and wakes late. Switch it off: sudo ethtool --set-eee {nic_name} eee off (until the next start; the Computer tab''s list "To do yourself" makes it last).'
+: 'The card dozes off between messages and wakes late. Switch it off: sudo ethtool --set-eee {nic_name} eee off (until the next start; the Computer tab''s list "To do yourself" makes it last).'
+The EtherCAT card also carries the LAN: The EtherCAT card also carries the office network
+'{nic_name} is the computer''s default route': '{nic_name} is the computer''s default route'
+'ip route: the card named after ''default via''': 'ip route: the card named after ''default via'''
+? 'EtherCAT needs a network card of its own: other traffic and the network manager''s work on the card delay the frames. Put the LAN on another card.'
+: 'EtherCAT needs a network card of its own: other traffic and the network manager''s work on the card delay the data. Put the office network on another card.'
+The EtherCAT card's interrupt is not on the real-time CPU: The EtherCAT card's signal is not on the machine control core
+'{nic_name}''s interrupt is not on CPU {rt_cpus_text}': '{nic_name}''s signal is not on core {rt_cpus_text}'
+'While LinuxCNC runs: /proc/interrupts, the card''s line, and the Computer tab': 'While LinuxCNC is running: /proc/interrupts, the card''s line, and the Computer tab'
+? 'The received frame then waits for another CPU. Set master: irq-cpu to {rt_cpus_text} in ethercat.yaml (the Master page); the Computer tab has the rule.'
+: 'The incoming answer then waits for another core. Set master: irq-cpu to {rt_cpus_text} in ethercat.yaml (the Master page); the Computer tab has the details.'
+The EtherCAT card's received frames are handled at normal priority: The EtherCAT card's incoming data is handled at normal priority
+? '{nic_name}''s interrupt has no thread of its own ({nic.driver}) and NAPI is not threaded: its frames are received in ksoftirqd, at normal priority, behind the desktop'
+: '{nic_name}''s signal has no task of its own ({nic.driver}) and NAPI is not threaded: its data is received in ksoftirqd, at normal priority, behind the desktop'
+? 'The Computer tab (rule ethercat-nic-softirq), or: grep {nic_name} /proc/interrupts gives the IRQ, and ps -eo comm | grep irq/<that IRQ> shows no thread for it'
+: 'The Computer tab (rule ethercat-nic-softirq), or: grep {nic_name} /proc/interrupts gives the IRQ, and ps -eo comm | grep irq/<that IRQ> shows no task for it'
+? 'Measured on a Realtek card (r8169) at 500 us: about 50 bad cycles a second this way. Isolate a CPU for the servo thread and set master irq-cpu to it (the Master page): none. Without an isolated CPU, threaded NAPI at real-time priority (echo 1 > /sys/class/net/{nic_name}/threaded; chrt -f -p 50 on napi/{nic_name}-...): far fewer, with a turn-around of three cycles. Or a driver or card whose interrupt is threaded (Realtek''s r8168, a card with an Intel chip).'
+: 'Measured on a Realtek card (r8169) at 500 us: about 50 bad cycles a second this way. Keep a core free for machine control and set the master''s irq-cpu to it (the Master page): none. Without a free core, threaded NAPI at high priority (echo 1 > /sys/class/net/{nic_name}/threaded; chrt -f -p 50 on napi/{nic_name}-...): far fewer, with the answer after three cycles. Or a driver or card whose signal has a task of its own (Realtek''s r8168, a card with an Intel chip).'
+A cable, a connector or a slave's power: A cable, a plug or a device's power
+'{cable_text}': '{cable_text}'
+? 'Troubleshoot: Examine all reads every slave''s port error counters (rx and lost-link errors point at the cable between two slaves).'
+: 'Troubleshoot: Check all reads every device''s error counters per port (receive and lost-connection errors point at the cable between two devices).'
+Look at the cable and connectors at the port with the errors, and the power of the slave after it.: Look at the cable and plugs at the port with the errors, and the power of the device after it.
