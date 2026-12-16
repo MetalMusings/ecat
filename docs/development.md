@@ -5154,16 +5154,21 @@ event log and the command line stay English.
   `"slave%s"`); `N_()` marks module data (the Start page's tasks, PATH,
   STAGES) that is translated where it is shown. A language is
   `ecatsetup/lang/<code>.yaml`, English text to translation. The language is
-  `language:` in settings.yaml (File, Language) or ECATSETUP_LANG, taken when
-  the window starts.
+  chosen in the header's list (EN, EN casual, SV, DE: ISO 639-1 codes; the
+  plain English has none of its own) and applies at once: the Start page is
+  made again, the guide bar and the header's step take their texts. It is kept
+  as `language:` in settings.yaml; ECATSETUP_LANG overrides it.
 - Languages: `en`; `en-plain` (basic terms listed at the top of its file,
   exact values kept, a text without an entry stays technical); `sv` (the
-  English abbreviations and the window's tab, page, mode and card names stay).
-  German follows with Beckhoff's German terms (InfoSys) and CiA 402's.
-- So far the Start page and the guide bar (gui.py's StartPage, GuideBar,
+  English abbreviations and the window's tab, page, mode and card names stay);
+  `de` (Beckhoff's German terms, InfoSys, and CiA 402's: Antrieb, Prozessdaten,
+  Referenzfahrt, Schleppfehler, Not-Halt, Inbetriebnahme; not yet reviewed by a
+  native speaker, "Deutsch (ungeprüft)" in the list).
+- So far the Start page, the guide bar and the header's step (gui.py's StartPage, GuideBar,
   next_step, stage_texts, stage_button, guide_step; tasks.py). Card titles and
   hints go through `tr()` everywhere; a card's help topic stays its English
-  name. Not yet: the header's step button, the tabs, every other page, the
+  name. Not yet: the tabs, every other page, the
   texts from modules outside Qt (f-strings to be made templates first).
-- `tests/test_i18n.py`: Swedish has every marked text, no entry without its
-  text, the placeholders the same, the Start page in Swedish.
+- `tests/test_i18n.py`: Swedish and German have every marked text, no entry without its
+  text, the placeholders the same, the Start page in Swedish, a change of
+  language at once.

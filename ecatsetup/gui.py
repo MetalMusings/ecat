@@ -1091,6 +1091,23 @@ class Header(QFrame):
         self.menu_button.setPopupMode(QToolButton.InstantPopup)
         lay.addWidget(self.menu_button)
         lay.addWidget(self.expert)
+        # the language list: a menu of the languages, its button the current one's short text
+        self.language = QToolButton()
+        self.language.setObjectName("menu")
+        self.language.setPopupMode(QToolButton.InstantPopup)
+        self.language.setToolTip("The window's language")
+        menu = QMenu(self.language)
+        group = QActionGroup(self.language)
+        self.language_actions = {}
+        for key, short, name in i18n.LANGUAGES:
+            a = QAction("%s   %s" % (short, name), self.language, checkable=True)
+            a.triggered.connect(lambda _=False, k=key: win.set_language(k))
+            group.addAction(a)
+            menu.addAction(a)
+            self.language_actions[key] = a
+        self.language.setMenu(menu)
+        self.show_language(i18n.current())
+        lay.addWidget(self.language)
         self.save = QPushButton("Save")
         self.save.setObjectName("saveclean")
         self.save.setToolTip("Write the configuration; the old file is kept as .bak")
@@ -1102,6 +1119,13 @@ class Header(QFrame):
                              "LinuxCNC: stop watching; LinuxCNC is not touched")
         self.stop.clicked.connect(win.stop_test)
         lay.addWidget(self.stop)
+
+    def show_language(self, lang):
+        """The language list's button and tick for lang."""
+        short = {k: sh for k, sh, _ in i18n.LANGUAGES}.get(lang, "EN")
+        self.language.setText(short + " ▾")
+        for key, a in self.language_actions.items():
+            a.setChecked(key == lang)
 
 
 # -- the Bus page
@@ -11202,19 +11226,26 @@ class GuideBar(QFrame):
         self.action.setObjectName("primary")
         self.action.clicked.connect(lambda: win.go(self.action.property("target")))
         lay.addWidget(self.action, 0, Qt.AlignTop)
-        self.back = QPushButton("◂ " + tr("Back"))
+        self.back = QPushButton()
         self.back.clicked.connect(lambda: self.step(-1))
         lay.addWidget(self.back, 0, Qt.AlignTop)
-        self.next = QPushButton(tr("Next") + " ▸")
+        self.next = QPushButton()
         self.next.clicked.connect(lambda: self.step(1))
         lay.addWidget(self.next, 0, Qt.AlignTop)
-        close = QToolButton()
+        self.close_button = close = QToolButton()
         close.setText("✕")
         close.setAutoRaise(True)
-        close.setToolTip(tr("Close the guide (Start, or the step in the header, opens it again)"))
         close.clicked.connect(win.close_guide)
         lay.addWidget(close, 0, Qt.AlignTop)
+        self.retranslate()
         self.hide()
+
+    def retranslate(self):
+        """The bar's fixed texts in the current language (the step's own at show_step)."""
+        self.back.setText("◂ " + tr("Back"))
+        self.next.setText(tr("Next") + " ▸")
+        self.close_button.setToolTip(tr("Close the guide (Start, or the step in the header, opens it again)"))
+        self.show_step()
 
     def step(self, d):
         keys = [k for k, _, _ in PATH]
@@ -11416,6 +11447,12 @@ class NavTabs(QStackedWidget):
     def addTab(self, page, text):
         self.addWidget(page)
         self.bar.addTab(text)
+
+    def replace(self, old, new):
+        """Put page new where old was (its tab stays)."""
+        i = self.indexOf(old)
+        self.removeWidget(old)
+        self.insertWidget(i, new)
 
     def addGap(self):
         """A thin line between groups of tabs: a disabled tab with no text over an
@@ -11622,8 +11659,8 @@ class MainWindow(QMainWindow):
             return
         key = self.now_step()
         keys = [k for k, _, _ in PATH]
-        b.setText("Step %d of %d: %s ▸" % (keys.index(key) + 1, len(keys), PATH_TITLES[key]))
-        b.setToolTip(guide_step(self, key)[0] + "\nClick: the guide, one step at a time.")
+        b.setText(tr("Step %d of %d: %s") % (keys.index(key) + 1, len(keys), tr(PATH_TITLES[key])) + " ▸")
+        b.setToolTip(guide_step(self, key)[0] + "\n" + tr("Click: the guide, one step at a time."))
         b.show()
 
     @property
@@ -11680,16 +11717,6 @@ class MainWindow(QMainWindow):
             group.addAction(a)
             look.addAction(a)
             self.a_theme[key] = a
-        lang = menu.addMenu("Language")
-        group = QActionGroup(self)
-        self.a_lang = {}
-        for key, name in i18n.LANGUAGES:
-            a = QAction(name, self, checkable=True)
-            a.setChecked(key == i18n.current())
-            a.triggered.connect(lambda _=False, k=key: self.set_language(k))
-            group.addAction(a)
-            lang.addAction(a)
-            self.a_lang[key] = a
         menu.addSeparator()
         act("Quit", self.close, QKeySequence.Quit)
         self.header.menu_button.setMenu(menu)
@@ -11724,19 +11751,30 @@ class MainWindow(QMainWindow):
         if page is not None and isinstance(page.position, int):
             page.show_slave(page.position)
 
-    def set_language(self, lang):
-        """The window's language, kept in settings.yaml; it applies when the
-        window starts again (the trial translates the Start page and the guide)."""
+    def set_language(self, lang, save=True):
+        """The window's language, at once, and kept in settings.yaml (the trial
+        translates the Start page, the guide and the header's step)."""
         if lang not in i18n.NAMES:
             return
-        try:
-            data = settings.load()
-            data["language"] = lang
-            settings.save(data)
-        except OSError as e:
-            self.status("Could not save the language: %s" % e)
-            return
-        self.status("Language: %s, when the window starts again" % i18n.NAMES[lang])
+        i18n.use(lang)
+        if save:
+            try:
+                data = settings.load()
+                data["language"] = lang
+                settings.save(data)
+            except OSError as e:
+                self.status("Could not save the language: %s" % e)
+        self.header.show_language(lang)
+        # the Start page is made again in the language; the guide bar takes its texts
+        shown = self.tabs.currentWidget() is self.start_page
+        old = self.start_page
+        self.start_page = StartPage(self)
+        self.tabs.replace(old, self.start_page)
+        old.deleteLater()
+        if shown:
+            self.tabs.setCurrentWidget(self.start_page)
+        self.guide.retranslate()
+        self.refresh(keep_page=True)
 
     def set_theme(self, theme, save=True):
         """Light or dark mode, at once, and kept in settings.yaml."""

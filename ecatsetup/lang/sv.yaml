@@ -91,6 +91,7 @@ Steps in order, per task.: Stegen i ordning, per uppgift.
 'machine: %s': 'maskin: %s'
 'configuration: %s': 'konfiguration: %s'
 'bus: %s': 'buss: %s'
+'Click: the guide, one step at a time.': 'Klick: guiden, ett steg i taget.'
 Not written into LinuxCNC.: Inte skrivet i LinuxCNC.
 The configuration has %d error (Bus tab).: Konfigurationen har %d fel (fliken Bus).
 The configuration has %d errors (Bus tab).: Konfigurationen har %d fel (fliken Bus).
@@ -114,6 +115,7 @@ More tasks (%d): Fler uppgifter (%d)
 Steps: Steg
 none: ingen
 not read: inte läst
+'Step %d of %d: %s': 'Steg %d av %d: %s'
 'drives without a joint: %s': 'drivenheter utan led: %s'
 'still to connect: %d': 'kvar att koppla: %d'
 with this configuration.: med den här konfigurationen.

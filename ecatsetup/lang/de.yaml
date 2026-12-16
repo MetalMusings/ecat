@@ -1,0 +1,211 @@
+# German, technical (trial, not yet reviewed by a native speaker). Terms after
+# Beckhoff's German documentation (InfoSys) and CiA 402: Slave, Antrieb (drive),
+# Prozessdaten, Referenzfahrt (homing), Schleppfehler (following error), Not-Halt
+# (e-stop), End-/Referenzschalter, Inbetriebnahme (commissioning), Vorsteuerung
+# (feedforward), Inkremente pro Einheit (counts per unit), Betriebsart (mode), E/A.
+# The window's tab, page, mode and card names stay English (Bus, Run, Diagnose,
+# LinuxCNC, Real-time, Workbench, Joints, ...), and so does "Joint".
+# A name the same in both (a tab, a mode) is listed with itself.
+# Key: the English text in the code; a text missing here is shown in English.
+'Everything written. Next: LinuxCNC, or the slaves on the workbench first.': 'Alles geschrieben. Weiter: LinuxCNC, oder zuerst die Slaves in der Workbench.'
+Start LinuxCNC: LinuxCNC starten
+Bus: Bus
+the slaves, what they can do, a proposal for each: die Slaves, was sie können, ein Vorschlag für jeden
+Machine: Maschine
+'its INI file: the files are written into its folder': 'ihre INI-Datei: die Dateien werden in ihren Ordner geschrieben'
+Joints: Joints
+the drive that moves each joint, and its counts per unit: der Antrieb, der jeden Joint bewegt, und seine Inkremente pro Einheit
+Other connections: Weitere Verbindungen
+'limit and home switches, e-stop, spindle: a slave pin for each': 'End- und Referenzschalter, Not-Halt, Spindel: für jeden ein Slave-Pin'
+Writing: Schreiben
+the bus into the INI file, two HAL files beside it: der Bus in die INI-Datei, zwei HAL-Dateien daneben
+Trial: Test
+on the workbench (Bus, Run), then in LinuxCNC: in der Workbench (Bus, Run), dann in LinuxCNC
+Configuration: Konfiguration
+LinuxCNC: LinuxCNC
+The machine first.: Zuerst die Maschine.
+'The workbench runs: the slaves'' outputs and drives under Bus, Run.': 'Die Workbench läuft: Ausgänge und Antriebe der Slaves unter Bus, Run.'
+Run: Run
+'LinuxCNC watched: its pins and the bus under Bus, Run.': 'LinuxCNC wird beobachtet: seine Pins und der Bus unter Bus, Run.'
+'Next: the slaves on the bus, what they can do, and a proposal for each.': 'Weiter: die Slaves am Bus, was sie können, und ein Vorschlag für jeden.'
+Read the bus: Bus einlesen
+'Next: the machine''s INI file, or a configuration from the bus''s proposals (Update the file from the bus).': 'Weiter: die INI-Datei der Maschine, oder eine Konfiguration aus den Vorschlägen des Busses (Datei aus dem Bus aktualisieren).'
+Open the INI file...: INI-Datei öffnen...
+'Next: a configuration to try the bus in, or the machine''s INI file.': 'Weiter: eine Konfiguration zum Testen des Busses, oder die INI-Datei der Maschine.'
+Make a configuration to try...: Testkonfiguration erstellen...
+Changes not saved.: Änderungen nicht gespeichert.
+Save: Speichern
+LinuxCNC runs with this configuration; watching it shows its pins.: LinuxCNC läuft mit dieser Konfiguration; Beobachten zeigt seine Pins.
+Watch LinuxCNC: LinuxCNC beobachten
+LinuxCNC is starting; watched once ecat is loaded.: LinuxCNC startet; Beobachtung, sobald ecat geladen ist.
+'Everything written. Next: LinuxCNC (homing, then each axis jogged a little), or the drives on the workbench first.': 'Alles geschrieben. Weiter: LinuxCNC (Referenzfahrt, dann jede Achse ein Stück joggen), oder zuerst die Antriebe in der Workbench.'
+'%d slave read.': '%d Slave eingelesen.'
+'%d slaves read.': '%d Slaves eingelesen.'
+No master runs.: Kein Master läuft.
+Not read yet.: Noch nicht eingelesen.
+'%s: the bus alone, without a LinuxCNC machine.': '%s: nur der Bus, ohne LinuxCNC-Maschine.'
+No machine chosen.: Keine Maschine gewählt.
+Start the master...: Master starten...
+Workbench: Workbench
+Joints and pins: Joints und Pins
+Write...: Schreiben...
+'Written: LinuxCNC''s folder has what the configuration gives.': 'Geschrieben: der LinuxCNC-Ordner enthält, was die Konfiguration ergibt.'
+? 'Start LinuxCNC: home (nothing moves) and jog each axis a little. Is it the right axis, the right way, the right distance? Closing AXIS gives the bus back for the workbench.'
+: 'LinuxCNC starten: referenzieren (nichts bewegt sich) und jede Achse ein Stück joggen. Richtige Achse, richtige Richtung, richtiger Weg? Schließen von AXIS gibt den Bus für die Workbench frei.'
+? 'Try each slave on the workbench first (Bus, Run) if it has never run: an output, an input, a drive''s first move with someone at the machine. Then start LinuxCNC: nothing moves until the machine is switched on in its GUI, and closing the GUI gives the bus back.'
+: 'Jeden Slave, der noch nie gelaufen ist, zuerst in der Workbench testen (Bus, Run): einen Ausgang, einen Eingang, die erste Bewegung eines Antriebs mit jemandem an der Maschine. Dann LinuxCNC starten: nichts bewegt sich, bis die Maschine in seiner GUI eingeschaltet wird, und Schließen der GUI gibt den Bus frei.'
+? 'Start the workbench and try each slave: an output, an input, a drive''s first move (with someone at the machine). Then start LinuxCNC.'
+: 'Workbench starten und jeden Slave testen: einen Ausgang, einen Eingang, die erste Bewegung eines Antriebs (mit jemandem an der Maschine). Dann LinuxCNC starten.'
+Close the guide (Start, or the step in the header, opens it again): Leitfaden schließen (Start oder der Schritt in der Kopfzeile öffnet ihn wieder)
+Step-by-step guide: Leitfaden Schritt für Schritt
+'A bar under the tabs leads through the steps: what to do in each, its button, Back and Next': 'Eine Leiste unter den Reitern führt durch die Schritte: was jeweils zu tun ist, die Schaltfläche, Zurück und Weiter'
+'No master runs. Next: the free master, then the bus.': 'Kein Master läuft. Weiter: der freie Master, dann der Bus.'
+'%d error in the configuration, listed on the Bus tab.': '%d Fehler in der Konfiguration, aufgeführt im Reiter Bus.'
+'%d errors in the configuration, listed on the Bus tab.': '%d Fehler in der Konfiguration, aufgeführt im Reiter Bus.'
+LinuxCNC runs: LinuxCNC läuft
+LinuxCNC is starting.: LinuxCNC startet.
+Read the bus again: Bus erneut einlesen
+Another INI file...: Andere INI-Datei...
+'No master runs. Start it: then the bus can be read.': 'Kein Master läuft. Master starten: dann kann der Bus eingelesen werden.'
+'Read the bus: the program finds the slaves and proposes a configuration for each.': 'Bus einlesen: das Programm findet die Slaves und schlägt für jeden eine Konfiguration vor.'
+? '%d slaves read, each with a proposal. A slave''s page (Bus, choose it in the list) says what it is and whether something is left.'
+: '%d Slaves eingelesen, jeder mit einem Vorschlag. Die Seite eines Slaves (Bus, in der Liste wählen) zeigt, was er ist und ob etwas offen ist.'
+? 'Make a configuration to try the bus in: AXIS, an axis per drive, the scales guessed, to jog and put right. Or choose the INI file of the machine''s own configuration (Joints card), a copy of it.'
+: 'Eine Testkonfiguration für den Bus erstellen: AXIS, eine Achse pro Antrieb, die Skalierung geschätzt, zum Joggen und Korrigieren. Oder die INI-Datei der eigenen Konfiguration der Maschine wählen (Karte Joints), eine Kopie davon.'
+? 'Choose the INI file of the LinuxCNC configuration to run the machine: its joints are read from it, and the files are written into its folder. Work on a copy of it.'
+: 'Die INI-Datei der LinuxCNC-Konfiguration wählen, die die Maschine betreibt: ihre Joints werden daraus gelesen, und die Dateien werden in ihren Ordner geschrieben. In einer Kopie arbeiten.'
+'The machine: %s.': 'Die Maschine: %s.'
+Choose the machine first (step 2).: Zuerst die Maschine wählen (Schritt 2).
+'No drive here runs in CSP, the mode a joint needs: nothing to connect.': 'Kein Antrieb hier läuft in CSP, der Betriebsart, die ein Joint braucht: nichts zu verbinden.'
+? 'On the Joints card, choose the drive for each joint, and its counts per unit (Calculate... works them out from the screw). Not connected yet: %s.'
+: 'Auf der Karte Joints für jeden Joint den Antrieb und seine Inkremente pro Einheit wählen (Calculate... berechnet sie aus der Spindel). Noch nicht verbunden: %s.'
+'The HAL files could not be read: the LinuxCNC page says why.': 'Die HAL-Dateien konnten nicht gelesen werden: die Seite LinuxCNC nennt den Grund.'
+Everything LinuxCNC needs from the machine is connected.: Alles, was LinuxCNC von der Maschine braucht, ist verbunden.
+? 'Still to connect lists %d of LinuxCNC''s inputs and outputs that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
+: 'Still to connect listet %d Ein- und Ausgänge von LinuxCNC, die noch die Simulation oder nichts treibt: End- und Referenzschalter, Not-Halt, Spindel. Für jeden, den die Maschine hat, den Slave-Pin wählen; der Rest bleibt, wie er ist.'
+To the workbench: Zur Workbench
+Back: Zurück
+Next: Weiter
+Start: Start
+The guide at this stage, and the page where it is done: Der Leitfaden bei diesem Schritt, und die Seite, auf der er erledigt wird
+Tasks: Aufgaben
+Steps in order, per task.: Die Schritte der Reihe nach, je Aufgabe.
+'machine: %s': 'Maschine: %s'
+'configuration: %s': 'Konfiguration: %s'
+'bus: %s': 'Bus: %s'
+'Click: the guide, one step at a time.': 'Klick: der Leitfaden, Schritt für Schritt.'
+Not written into LinuxCNC.: Nicht in LinuxCNC geschrieben.
+The configuration has %d error (Bus tab).: Die Konfiguration hat %d Fehler (Reiter Bus).
+The configuration has %d errors (Bus tab).: Die Konfiguration hat %d Fehler (Reiter Bus).
+(made to try the bus in): (zum Testen des Busses erstellt)
+Joints connected.: Joints verbunden.
+Not all is written.: Nicht alles ist geschrieben.
+Not written yet.: Noch nicht geschrieben.
+'%d slaves read. Take them into a configuration.': '%d Slaves eingelesen. In eine Konfiguration übernehmen.'
+Update the file from the bus: Datei aus dem Bus aktualisieren
+'Every drive has its joint. Check the counts per unit: Calculate... works them out from the screw.': 'Jeder Antrieb hat seinen Joint. Inkremente pro Einheit prüfen: Calculate... berechnet sie aus der Spindel.'
+'Every joint has its drive. Check the counts per unit: Calculate... works them out from the screw.': 'Jeder Joint hat seinen Antrieb. Inkremente pro Einheit prüfen: Calculate... berechnet sie aus der Spindel.'
+'The file has %d error: it goes first. The slave marked red in the list says what.': 'Die Datei hat %d Fehler: er geht vor. Der rot markierte Slave in der Liste zeigt, was.'
+'The file has %d errors: they go first. The slaves marked red in the list say what.': 'Die Datei hat %d Fehler: sie gehen vor. Die rot markierten Slaves in der Liste zeigen, was.'
+Show them: Anzeigen
+'Write the files into the machine''s folder: %s': 'Die Dateien in den Ordner der Maschine schreiben: %s'
+Write into LinuxCNC...: In LinuxCNC schreiben...
+✓ %d of %d: ✓ %d von %d
+Step %d of %d: Schritt %d von %d
+Guide: Leitfaden
+More tasks (%d): Weitere Aufgaben (%d)
+Steps: Schritte
+none: keine
+not read: nicht eingelesen
+'Step %d of %d: %s': 'Schritt %d von %d: %s'
+'drives without a joint: %s': 'Antriebe ohne Joint: %s'
+'still to connect: %d': 'noch zu verbinden: %d'
+with this configuration.: mit dieser Konfiguration.
+No configuration open.: Keine Konfiguration geöffnet.
+'Written: ready to start.': 'Geschrieben: startbereit.'
+Commissioning: Inbetriebnahme
+in the machine's INI file: in der INI-Datei der Maschine
+'%d slaves read': '%d Slaves eingelesen'
+from the bus, not written yet: aus dem Bus, noch nicht geschrieben
+Bus trial in LinuxCNC: Bus-Test in LinuxCNC
+'No LinuxCNC configuration yet, or one not to touch: a configuration of its own, made from the bus.': 'Noch keine LinuxCNC-Konfiguration, oder eine, die nicht angefasst werden soll: eine eigene Konfiguration, aus dem Bus erstellt.'
+New machine from a sim configuration: Neue Maschine aus einer Sim-Konfiguration
+A LinuxCNC sim configuration copied into configs/, its axes to go on real drives.: Eine Sim-Konfiguration von LinuxCNC, nach configs/ kopiert, ihre Achsen sollen auf echte Antriebe.
+Conversion from lcec: Umstellung von lcec
+? 'The machine runs lcec (lcec_conf and an XML file) and is to run on ecat instead. Work in a copy of its configuration folder: the original is the way back.'
+: 'Die Maschine läuft mit lcec (lcec_conf und eine XML-Datei) und soll stattdessen mit ecat laufen. In einer Kopie ihres Konfigurationsordners arbeiten: das Original ist der Weg zurück.'
+Changes to a running configuration: Änderungen an einer laufenden Konfiguration
+HAL files edited, or the bus changed (a slave added, moved or replaced).: HAL-Dateien bearbeitet, oder der Bus geändert (ein Slave hinzugefügt, verschoben oder ersetzt).
+New slave bring-up: Inbetriebnahme eines neuen Slaves
+A device not used with ecat before.: Ein Gerät, das noch nicht mit ecat verwendet wurde.
+Manual slave operation: Slaves von Hand bedienen
+Reading and setting I/O, moving a drive, trying homing, with no LinuxCNC.: E/A lesen und setzen, einen Antrieb bewegen, Referenzfahrt testen, ohne LinuxCNC.
+Drive homing: Referenzfahrt im Antrieb
+? A joint that LinuxCNC homes with its own search and latch is to use the drive's homing method instead. Work in a copy of the configuration folder.
+: Ein Joint, den LinuxCNC mit eigener Suche und Latch referenziert, soll stattdessen die Referenzfahrt-Methode des Antriebs nutzen. In einer Kopie des Konfigurationsordners arbeiten.
+Servo drive tuning: Servoantrieb einstellen
+? 'A CSP drive lags or overshoots, or FERROR is to be set right: measure what its following error is made of and change one thing at a time, with no LinuxCNC.'
+: 'Ein CSP-Antrieb hinkt nach oder überschwingt, oder FERROR soll richtig gesetzt werden: messen, woraus sein Schleppfehler besteht, und eine Sache nach der anderen ändern, ohne LinuxCNC.'
+Computer timing: Echtzeitverhalten des Rechners
+? 'Before trusting a computer with a machine, or when cycles come late: measure how late the real-time threads start, see what comes with the late ones, and change one thing at a time.'
+: 'Bevor ein Rechner eine Maschine steuert, oder wenn Zyklen zu spät kommen: messen, wie spät die Echtzeit-Threads starten, sehen, was mit den späten einhergeht, und eine Sache nach der anderen ändern.'
+Faults in a running machine: Fehler an einer laufenden Maschine
+Something unexpected happens and a slave may be the cause.: Etwas Unerwartetes passiert, und ein Slave kann die Ursache sein.
+'Read the bus: the slaves and what they can do.': 'Bus einlesen: die Slaves und was sie können.'
+? 'Make a configuration to try: AXIS, an axis per drive in bus order, the scales guessed, slow and careful limits, the e-stop only in the program.'
+: 'Testkonfiguration erstellen: AXIS, eine Achse pro Antrieb in Busreihenfolge, die Skalierung geschätzt, langsame und vorsichtige Grenzen, der Not-Halt nur im Programm.'
+? 'Start LinuxCNC with it, home (it does not move) and jog each axis a little: is it the right axis, the right way, the right distance? Closing AXIS gives the bus back.'
+: 'LinuxCNC damit starten, referenzieren (nichts bewegt sich) und jede Achse ein Stück joggen: richtige Achse, richtige Richtung, richtiger Weg? Schließen von AXIS gibt den Bus frei.'
+? 'Put right what is not: the order on the Joints card (then Write), the scale in the INI file''s [JOINT_n]SCALE (negative turns the direction). Try a drive on the workbench, start LinuxCNC again: back and forth as often as needed.'
+: 'Korrigieren, was nicht stimmt: die Reihenfolge auf der Karte Joints (dann Write), die Skalierung in [JOINT_n]SCALE der INI-Datei (negativ kehrt die Richtung um). Einen Antrieb in der Workbench testen, LinuxCNC erneut starten: hin und her, so oft wie nötig.'
+Check the slaves' names, modes and pins.: Namen, Betriebsarten und Pins der Slaves prüfen.
+'Choose the INI file, connect each joint to a drive, and write: the simulation is replaced, the HAL files checked.': 'INI-Datei wählen, jeden Joint mit einem Antrieb verbinden und schreiben: die Simulation wird ersetzt, die HAL-Dateien geprüft.'
+Try the I/O and a drive's first moves without LinuxCNC.: E/A und die ersten Bewegungen eines Antriebs ohne LinuxCNC testen.
+'Start LinuxCNC with it: the window watches it, closing its GUI gives the bus back.': 'LinuxCNC damit starten: das Fenster beobachtet es, Schließen seiner GUI gibt den Bus frei.'
+'Read the bus: the slaves get ecat''s proposal, the drives the cia402 profile.': 'Bus einlesen: die Slaves bekommen den Vorschlag von ecat, die Antriebe das Profil cia402.'
+Choose the machine's INI file (in the copy).: INI-Datei der Maschine wählen (in der Kopie).
+? On the From lcec card, choose an ecat pin for every old pin (Use the suggestions), and add the lcec settings the configuration lacks.
+: Auf der Karte From lcec für jeden alten Pin einen ecat-Pin wählen (Use the suggestions) und die lcec-Einstellungen ergänzen, die der Konfiguration fehlen.
+'Write: lcec''s lines and the cia402 component are commented out, the new pins added.': 'Schreiben: die Zeilen von lcec und die Komponente cia402 werden auskommentiert, die neuen Pins hinzugefügt.'
+Try the I/O and the drives on the workbench before LinuxCNC.: E/A und Antriebe vor LinuxCNC in der Workbench testen.
+Open the machine's INI file.: INI-Datei der Maschine öffnen.
+See what changed on the bus and what depends on it.: Sehen, was sich am Bus geändert hat und was davon abhängt.
+Check the machine's HAL files against the configuration.: HAL-Dateien der Maschine gegen die Konfiguration prüfen.
+Write the files again; edits by hand are noticed first.: Die Dateien erneut schreiben; Änderungen von Hand werden zuerst erkannt.
+'Give it ESI files where there are some: they add PDO sets, DC modes and names.': 'ESI-Dateien angeben, wo es welche gibt: sie liefern PDO-Sätze, DC-Modi und Namen.'
+Choose ESI files...: ESI-Dateien wählen...
+Read the bus, and look at where the proposal comes from.: Bus einlesen und sehen, woher der Vorschlag kommt.
+? Check its process data, pins, sync and settings; for a drive the card Bring-up says what is known, what is missing and what shows only on the workbench.
+: Prozessdaten, Pins, Synchronisation und Einstellungen prüfen; für einen Antrieb zeigt die Karte Bring-up, was bekannt ist, was fehlt und was sich erst in der Workbench zeigt.
+Run it on the workbench.: In der Workbench betreiben.
+Watch the synchronisation and the slaves' state.: Synchronisation und Zustand der Slaves beobachten.
+Keep the choices and findings in its device file (Save as device file..., Notes).: Auswahl und Erkenntnisse in seiner Gerätedatei festhalten (Save as device file..., Notes).
+'If it does not work, save a capture of the bus for the developer: the device as the program sees it.': 'Wenn es nicht funktioniert: einen Mitschnitt des Busses für den Entwickler speichern, das Gerät, wie das Programm es sieht.'
+Diagnose: Diagnose
+Read the bus.: Bus einlesen.
+Start the workbench, pick the slave, set outputs or move a drive in small steps.: Workbench starten, den Slave wählen, Ausgänge setzen oder einen Antrieb in kleinen Schritten bewegen.
+On the drive's page, tick homing by the drive's own method, choose the method and the speeds on the homing card, and save.: Auf der Seite des Antriebs die Referenzfahrt mit der eigenen Methode des Antriebs ankreuzen, Methode und Geschwindigkeiten auf der Karte für die Referenzfahrt wählen und speichern.
+? 'Start the workbench: check the switches on the Switches card, then hold Home (hold) on the Move card, with the emergency stop within reach.'
+: 'Workbench starten: die Schalter auf der Karte Switches prüfen, dann Home (hold) auf der Karte Move halten, mit dem Not-Halt in Reichweite.'
+? Write into LinuxCNC; put the homing card's INI lines into the joint's section and its HAL lines (the guard) into one of the machine's own HAL files.
+: In LinuxCNC schreiben; die INI-Zeilen der Karte für die Referenzfahrt in den Abschnitt des Joints und ihre HAL-Zeilen (die Überwachung) in eine der eigenen HAL-Dateien der Maschine übernehmen.
+'Home in LinuxCNC and measure HOME_OFFSET: the guide''s step 7.': 'In LinuxCNC referenzieren und HOME_OFFSET messen: Schritt 7 des Leitfadens.'
+The guide: Der Leitfaden
+Have the drive's own following error (0x60F4) and torque (0x6077) in its process data (the Response card can add them).: Den eigenen Schleppfehler (0x60F4) und das Drehmoment (0x6077) des Antriebs in seinen Prozessdaten haben (die Karte Response kann sie hinzufügen).
+? Start the workbench, choose the drive on the Move card and write its limits; the machine must be free to move and someone at it.
+: Workbench starten, den Antrieb auf der Karte Move wählen und seine Grenzen schreiben; die Maschine muss frei fahren können und jemand muss an ihr stehen.
+Measure on the Response card and read what it points at; try one setting at a time and keep what helps.: Auf der Karte Response messen und lesen, worauf sie hinweist; eine Einstellung nach der anderen testen und behalten, was hilft.
+'For a drive with 0x60B1 / 0x60B2: try LinuxCNC''s feedforward on the same card and keep it in the configuration.': 'Für einen Antrieb mit 0x60B1 / 0x60B2: die Vorsteuerung von LinuxCNC auf derselben Karte testen und in der Konfiguration behalten.'
+Write into LinuxCNC, and set FERROR from the card's last line.: In LinuxCNC schreiben und FERROR aus der letzten Zeile der Karte setzen.
+Choose the machine's INI file (its threads and I/O).: INI-Datei der Maschine wählen (ihre Threads und E/A).
+? 'Read the computer and measure twice the same way: beside LinuxCNC while the machine is used, or the threads alone with load.'
+: 'Den Rechner auslesen und zweimal auf dieselbe Weise messen: neben LinuxCNC, während die Maschine benutzt wird, oder die Threads allein unter Last.'
+Real-time: Real-time
+? Read the findings; with Measure and change, try one run-time change, measure again, keep or undo it. Kernel parameters and the BIOS are changed by hand.
+: Die Befunde lesen; mit Measure and change eine Änderung zur Laufzeit testen, erneut messen, behalten oder rückgängig machen. Kernel-Parameter und BIOS werden von Hand geändert.
+'Save the report: what was seen, done and got.': 'Den Bericht speichern: was gesehen, getan und erreicht wurde.'
+? 'A red or amber dot on the Bus tab (Diagnose): open it; what is new is in bold in the event log, and its tooltip names the first.'
+: 'Ein roter oder gelber Punkt am Reiter Bus (Diagnose): öffnen; Neues ist im Ereignisprotokoll fett, und sein Tooltip nennt das erste.'
+Watch the pins live without touching anything.: Die Pins live beobachten, ohne etwas zu verändern.
+Read the slaves' states and error counters, the event log and the symptom guide.: Zustände und Fehlerzähler der Slaves, das Ereignisprotokoll und den Symptomleitfaden lesen.
+Save a report to attach when asking for help.: Einen Bericht speichern, der einer Bitte um Hilfe beigelegt wird.

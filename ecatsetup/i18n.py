@@ -13,11 +13,13 @@ The languages:
   naming, a few basic terms (see lang/en-plain.yaml), the exact values
   still there; a text without an entry stays technical;
 - sv: Swedish, technical; the English abbreviations and names stay (PDO,
-  SDO, Sync Manager, DC, CSP, slave = slav).
+  SDO, Sync Manager, DC, CSP, slave = slav);
+- de: German, technical, Beckhoff's and CiA 402's German terms (not yet
+  reviewed by a native speaker).
 
 Only the window: the report, the event log, the command line and the
 documentation stay English. The language is `language:` in settings.yaml,
-or ECATSETUP_LANG; it applies when the window starts.
+or ECATSETUP_LANG; the header's list changes it at once.
 """
 
 import os
@@ -26,8 +28,11 @@ import yaml
 
 from . import settings
 
-LANGUAGES = [("en", "English"), ("en-plain", "English, plain"), ("sv", "Svenska")]
-NAMES = dict(LANGUAGES)
+# (code, the language list's short text, its tooltip): ISO 639-1 codes; the plain
+# English has none of its own (BCP 47 would be a private use tag such as en-x-plain)
+LANGUAGES = [("en", "EN", "English"), ("en-plain", "EN casual", "English, for someone new to EtherCAT"),
+             ("sv", "SV", "Svenska"), ("de", "DE", "Deutsch (ungeprüft)")]
+NAMES = {k: name for k, _, name in LANGUAGES}
 DIR = os.path.join(os.path.dirname(__file__), "lang")
 
 _state = {"lang": None, "table": None}

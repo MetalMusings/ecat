@@ -28,18 +28,22 @@ class TestCatalogs(unittest.TestCase):
         self.assertIn("%d slaves read.", self.marked)
         self.assertIn("Bus trial in LinuxCNC", self.marked)      # a task (N_)
 
-    def test_swedish_has_every_text(self):
-        sv = i18n.catalog("sv")
-        missing = [t for t in self.marked if t not in sv]
-        self.assertEqual(missing, [], "texts without a Swedish entry")
+    def test_swedish_and_german_have_every_text(self):
+        for lang in ("sv", "de"):
+            table = i18n.catalog(lang)
+            missing = [t for t in self.marked if t not in table]
+            self.assertEqual(missing, [], "%s: texts without an entry" % lang)
+
+    def test_the_list_texts(self):
+        self.assertEqual([short for _k, short, _n in i18n.LANGUAGES], ["EN", "EN casual", "SV", "DE"])
 
     def test_no_entry_without_its_text(self):
-        for lang, _ in i18n.LANGUAGES:
+        for lang, _s, _n in i18n.LANGUAGES:
             stale = [t for t in i18n.catalog(lang) if t not in self.marked]
             self.assertEqual(stale, [], "%s: entries for texts no longer in the code" % lang)
 
     def test_placeholders_are_the_same(self):
-        for lang, _ in i18n.LANGUAGES:
+        for lang, _s, _n in i18n.LANGUAGES:
             for en, text in i18n.catalog(lang).items():
                 self.assertEqual(placeholders(en), placeholders(text), "%s: %r" % (lang, en))
 
@@ -102,6 +106,24 @@ class TestStartPage(WindowBase):
         # a card's help still finds its topic (the name stays English)
         card = next(c for c in w.start_page.findChildren(gui.Card) if c.name == "Bus trial in LinuxCNC")
         self.assertEqual(card.name, "Bus trial in LinuxCNC")
+
+    def test_the_language_changes_at_once(self):
+        w = self.window()
+        self.assertIn("Read the bus", self.texts(w))
+        box = w.header.language
+        self.assertEqual(box.text(), "EN ▾")
+        w.set_language("de", save=False)
+        self.assertEqual(box.text(), "DE ▾")
+        self.assertTrue(w.header.language_actions["de"].isChecked())
+        texts = self.texts(w)
+        self.assertIn("INBETRIEBNAHME", texts)
+        self.assertIn("Bus einlesen", texts)
+        self.assertNotIn("Read the bus", texts)
+        self.assertIs(w.tabs.widget(w.tabs.indexOf(w.start_page)), w.start_page)
+        self.assertEqual(w.guide.back.text(), "◂ Zurück")
+        w.set_language("en", save=False)
+        self.assertIn("Read the bus", self.texts(w))
+        self.assertEqual(w.guide.back.text(), "◂ Back")
 
     def test_english_start_page(self):
         w = self.window()

@@ -75,6 +75,7 @@ Tasks: What do you want to do?
 Steps in order, per task.: Each task, step by step.
 'configuration: %s': 'settings: %s'
 'bus: %s': 'devices: %s'
+'Click: the guide, one step at a time.': Click to be guided one step at a time.
 Not written into LinuxCNC.: Not written into LinuxCNC yet.
 The configuration has %d error (Bus tab).: The settings have %d problem (see the Bus tab).
 The configuration has %d errors (Bus tab).: The settings have %d problems (see the Bus tab).
