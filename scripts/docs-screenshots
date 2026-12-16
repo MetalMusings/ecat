@@ -166,9 +166,13 @@ class Shots:
         """The Timing page after a baseline of two runs: the recorded run of
         tests/data/rt (this N100, 30 s under stress-ng, as root), twice, in
         Improve mode. No halrun, no sudo, nothing changed."""
-        from ecatsetup import rtcheck, rtflow
+        from ecatsetup import rtcheck, rtflow, rtstate
+        page = w.timing_page
+        # ecat in the running LinuxCNC: the title row's three columns all hold
+        ecat = rtstate.State(hal=True, ecat=True, linuxcnc="QtPlasma", all_op=True, slaves=2)
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch.dict(os.environ, {"XDG_STATE_HOME": tmp}), \
+                mock.patch.object(page, "detect_state", return_value=ecat), \
                 mock.patch.object(rtflow, "can_sudo", return_value=True), \
                 mock.patch.object(rtcheck, "hal_running", return_value=True), \
                 mock.patch.object(rtcheck, "running_linuxcnc",
