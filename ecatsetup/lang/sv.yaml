@@ -1037,6 +1037,8 @@ stress-ng incl. cache: stress-ng inkl. cache
 'The last run recorded no cycles: measure again.': 'Senaste körningen registrerade inga cykler: mät igen.'
 '%.0f %% of each %s cycle left in the slowest thread (%s)': '%.0f %% av varje %s-cykel kvar i den långsammaste tråden (%s)'
 <b>Not reliable.</b> %s%s. The findings below say what to change, most to gain first.: <b>Inte tillförlitlig.</b> %s%s. Fynden nedan säger vad som ska ändras, det som ger mest först.
+? 'Needs + EtherCAT (ecat in a running HAL): Start the workbench above, or start LinuxCNC with this configuration, best with a program running.'
+: 'Kräver + EtherCAT (ecat i en körande HAL): Starta Workbench ovan, eller starta LinuxCNC med den här konfigurationen, helst med ett program som körs.'
 'Everything written. Next: LinuxCNC, or the slaves on the workbench first.': 'Allt är skrivet. Nästa: LinuxCNC, eller slavarna i Workbench först.'
 Start LinuxCNC: Starta LinuxCNC
 Bus: Bus
@@ -1949,7 +1951,6 @@ Measured: Mätt
 : En körning utan topp över en gräns säger att det är färre än %s per timme (95 %%); för att påstå färre än en per timme krävs en körning på %s.
 'How long to measure. ': 'Hur länge det mäts. '
 'sudo would ask for a password, which the window cannot give: use ecatsetup --rt-check --rt-root in a terminal': 'sudo skulle fråga efter ett lösenord, som fönstret inte kan ge: använd ecatsetup --rt-check --rt-root i en terminal'
-No LinuxCNC running. Best measured with a program running.: Ingen LinuxCNC körs. Mäts bäst med ett program igång.
 No cycles were recorded.: Inga cykler registrerades.
 'No finding: no rule applies to this run.': 'Inget fynd: ingen regel gäller för den här körningen.'
 Keep: Behåll
@@ -2406,7 +2407,6 @@ Note: Obs
 the baseline's state; New baseline to change: baslinjens tillstånd; Ny baslinje för att ändra
 Settings locked to the baseline (New baseline to change).: Inställningar låsta till baslinjen (Ny baslinje för att ändra).
 ' (locked by baseline)': ' (låst av baslinjen)'
-<b>%s</b> (%s), running.: <b>%s</b> (%s), körs.
 'halrun without LinuxCNC: less work per cycle than LinuxCNC.': 'halrun utan LinuxCNC: mindre arbete per cykel än LinuxCNC.'
 Where the check is now.: Var kontrollen är nu.
 kernel %s%s: kärna %s%s
@@ -2760,6 +2760,7 @@ Only a bit pin can be inverted: Bara en bitpinne kan inverteras
   %s'
 'Not made now (at the next start):': 'Inte gjort nu (vid nästa start):'
 'At the next start of LinuxCNC:': 'Vid nästa start av LinuxCNC:'
+<b>%s</b> (%s), running.: <b>%s</b> (%s), körs.
 Comes later; the check moves on by itself.: Kommer senare; kontrollen går vidare av sig själv.
 '%d can be tried now, no restart': '%d kan provas nu, ingen omstart'
 '%d need a restart, the BIOS or are advice': '%d kräver omstart, BIOS eller är råd'

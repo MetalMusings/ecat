@@ -4221,17 +4221,26 @@ class TestTimingPage(WindowBase):
                 mock.patch("ecatsetup.rtcheck.running_linuxcnc", return_value=None):
             tp.refresh()
             self.assertFalse(tp.period_button.isEnabled())
-            self.assertFalse(tp.period_card.isEnabled())
-            self.assertIn("No LinuxCNC running", tp.period_target.text())
-            self.assertIn("No LinuxCNC running", tp.period_button.toolTip())
+            self.assertTrue(tp.period_card.isEnabled())         # readable: it says what it needs
+            self.assertIn("Needs + EtherCAT", tp.period_target.text())
+            self.assertIn("Start the workbench", tp.period_button.toolTip())
+        # a HAL without ecat (a Mesa LinuxCNC, the free master only): nothing to measure either
+        from ecatsetup import rtstate
+        with mock.patch.object(tp, "detect_state", return_value=rtstate.State(hal=True, linuxcnc="Mill")):
+            tp.refresh()
+            self.assertFalse(tp.period_button.isEnabled())
+            self.assertIn("Needs + EtherCAT", tp.period_target.text())
         # laid out as the Measure card: the blue Measure, the loads stacked, no added load always
         self.assertEqual(tp.period_button.objectName(), "primary")
         self.assertTrue(tp.period_rest.isChecked() and not tp.period_rest.isEnabled())
         with mock.patch("ecatsetup.rtcheck.hal_running", return_value=True), \
                 mock.patch("ecatsetup.rtcheck.running_linuxcnc",
-                           return_value=("QtPlasma", "/home/u/linuxcnc/configs/QtPlasma/QtPlasma.ini")):
+                           return_value=("QtPlasma", "/home/u/linuxcnc/configs/QtPlasma/QtPlasma.ini")), \
+                mock.patch.object(tp, "detect_state", return_value=rtstate.State(
+                    hal=True, ecat=True, linuxcnc="QtPlasma", all_op=True)):
             tp.refresh()
             self.assertTrue(tp.period_card.isEnabled())
+            self.assertTrue(tp.period_button.isEnabled())
             self.assertIn("<b>QtPlasma</b> (/home/u/linuxcnc/configs/QtPlasma/QtPlasma.ini), running.",
                           tp.period_target.text())
             # LinuxCNC stops while the page is shown: the card follows

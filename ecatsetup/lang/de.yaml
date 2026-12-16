@@ -1040,6 +1040,8 @@ stress-ng incl. cache: stress-ng inkl. Cache
 'The last run recorded no cycles: measure again.': 'Der letzte Lauf hat keine Zyklen aufgezeichnet: erneut messen.'
 '%.0f %% of each %s cycle left in the slowest thread (%s)': '%.0f %% jedes %s-Zyklus bleiben im langsamsten Thread übrig (%s)'
 <b>Not reliable.</b> %s%s. The findings below say what to change, most to gain first.: <b>Nicht zuverlässig.</b> %s%s. Die Befunde unten sagen, was zu ändern ist, das Wirksamste zuerst.
+? 'Needs + EtherCAT (ecat in a running HAL): Start the workbench above, or start LinuxCNC with this configuration, best with a program running.'
+: 'Benötigt + EtherCAT (ecat in einem laufenden HAL): Workbench starten (oben) oder LinuxCNC mit dieser Konfiguration starten, am besten mit laufendem Programm.'
 'Everything written. Next: LinuxCNC, or the slaves on the workbench first.': 'Alles geschrieben. Weiter: LinuxCNC, oder zuerst die Slaves in der Workbench.'
 Start LinuxCNC: LinuxCNC starten
 Bus: Bus
@@ -1952,7 +1954,6 @@ Measured: Gemessen
 : 'Ein Lauf ohne Spitze über einer Grenze sagt: weniger als %s pro Stunde (95 %%); um weniger als eine pro Stunde zu behaupten, braucht es einen Lauf von %s.'
 'How long to measure. ': 'Wie lange gemessen wird. '
 'sudo would ask for a password, which the window cannot give: use ecatsetup --rt-check --rt-root in a terminal': 'sudo würde nach einem Passwort fragen, das das Fenster nicht geben kann: ecatsetup --rt-check --rt-root in einem Terminal verwenden'
-No LinuxCNC running. Best measured with a program running.: Kein LinuxCNC läuft. Am besten mit laufendem Programm messen.
 No cycles were recorded.: Keine Zyklen aufgezeichnet.
 'No finding: no rule applies to this run.': 'Kein Befund: keine Regel trifft auf diesen Lauf zu.'
 Keep: Behalten
@@ -2409,7 +2410,6 @@ Note: Hinweis
 the baseline's state; New baseline to change: Zustand der Baseline; Neue Baseline zum Ändern
 Settings locked to the baseline (New baseline to change).: Einstellungen an die Baseline gebunden (Neue Baseline zum Ändern).
 ' (locked by baseline)': ' (durch Baseline gebunden)'
-<b>%s</b> (%s), running.: <b>%s</b> (%s), läuft.
 'halrun without LinuxCNC: less work per cycle than LinuxCNC.': 'halrun ohne LinuxCNC: weniger Arbeit pro Zyklus als LinuxCNC.'
 Where the check is now.: Wo die Prüfung jetzt steht.
 kernel %s%s: Kernel %s%s
@@ -2763,6 +2763,7 @@ Only a bit pin can be inverted: Nur ein Bit-Pin kann invertiert werden
   %s'
 'Not made now (at the next start):': 'Jetzt nicht vorgenommen (beim nächsten Start):'
 'At the next start of LinuxCNC:': 'Beim nächsten Start von LinuxCNC:'
+<b>%s</b> (%s), running.: <b>%s</b> (%s), läuft.
 Comes later; the check moves on by itself.: Kommt später; die Prüfung geht von selbst weiter.
 '%d can be tried now, no restart': '%d können jetzt getestet werden, kein Neustart'
 '%d need a restart, the BIOS or are advice': '%d brauchen Neustart, BIOS oder sind Hinweise'

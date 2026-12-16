@@ -1036,6 +1036,8 @@ stress-ng incl. cache: stress-ng, including memory
 'The last run recorded no cycles: measure again.': 'The last run recorded nothing: measure again.'
 '%.0f %% of each %s cycle left in the slowest thread (%s)': '%.0f %% of each %s cycle is left over in the busiest task (%s)'
 <b>Not reliable.</b> %s%s. The findings below say what to change, most to gain first.: <b>Not reliable.</b> %s%s. The findings below say what to change, the biggest gain first.
+? 'Needs + EtherCAT (ecat in a running HAL): Start the workbench above, or start LinuxCNC with this configuration, best with a program running.'
+: 'Needs + EtherCAT devices (ecat running): Start the Workbench above, or start LinuxCNC with these settings, best with a program running.'
 'Everything written. Next: LinuxCNC, or the slaves on the workbench first.': Everything is written. Next, start LinuxCNC. Or first try each device on its own in the Workbench, without LinuxCNC.
 Start LinuxCNC: Start LinuxCNC
 Bus: Bus
@@ -1948,7 +1950,6 @@ Measured: Measured
 : A run with no bad moment over a limit tells you there are fewer than %s per hour (95 %% sure); to be sure of fewer than one per hour, a run of %s is needed.
 'How long to measure. ': 'How long to measure. '
 'sudo would ask for a password, which the window cannot give: use ecatsetup --rt-check --rt-root in a terminal': 'sudo would ask for a password, which this window cannot give: use ecatsetup --rt-check --rt-root in a terminal'
-No LinuxCNC running. Best measured with a program running.: LinuxCNC is not running. Best measured while a program runs.
 No cycles were recorded.: Nothing was recorded.
 'No finding: no rule applies to this run.': 'No findings: nothing to point out for this run.'
 Keep: Keep
@@ -2405,7 +2406,6 @@ Note: Note
 the baseline's state; New baseline to change: what ran for the first measurement; New baseline to change it
 Settings locked to the baseline (New baseline to change).: These choices follow the first measurement (New baseline to change them).
 ' (locked by baseline)': ' (set by the first measurement)'
-<b>%s</b> (%s), running.: <b>%s</b> (%s), running.
 'halrun without LinuxCNC: less work per cycle than LinuxCNC.': 'Running without LinuxCNC: less work per cycle than real use.'
 Where the check is now.: Where the check is now.
 kernel %s%s: system %s%s
@@ -2759,6 +2759,7 @@ Only a bit pin can be inverted: Only a single-bit signal can be turned around
   %s'
 'Not made now (at the next start):': 'Not done now (at the next start):'
 'At the next start of LinuxCNC:': 'At the next start of LinuxCNC:'
+<b>%s</b> (%s), running.: <b>%s</b> (%s), running.
 Comes later; the check moves on by itself.: Comes later; the check moves on by itself.
 '%d can be tried now, no restart': '%d can be tried now, no restart'
 '%d need a restart, the BIOS or are advice': '%d need a restart, the BIOS, or are advice'

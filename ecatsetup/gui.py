@@ -10397,20 +10397,22 @@ class TimingPage(QWidget):
         self.stop_button.setEnabled(running)
         lcnc = rtcheck_running_linuxcnc()
         self.lcnc_seen = self.lcnc_state()
-        if lcnc:
+        # the servo period is measured from ecat's send time and lost frames: it needs + EtherCAT
+        # (ecat in a running HAL); the card stays readable and says so
+        ecat_runs = st.level == rtstate.CYCLE
+        needs = tr("Needs + EtherCAT (ecat in a running HAL): Start the workbench above, or start "
+                   "LinuxCNC with this configuration, best with a program running.")
+        if not ecat_runs and not running:
+            self.period_target.setText(needs)
+        elif lcnc:
             self.period_target.setText(tr("<b>%s</b> (%s), running.") % (
                 html_escape(lcnc[0]), html_escape(lcnc[1])))
-        elif hal:
-            self.period_target.setText(tr("halrun without LinuxCNC: less work per cycle than LinuxCNC."))
         else:
-            self.period_target.setText(tr("No LinuxCNC running. Best measured with a program running."))
-        # nothing to measure beside: the whole card grey, the target line still says why
-        self.period_card.setEnabled(bool(hal) or self.period_running)
-        self.period_button.setEnabled(not running and hal)
+            self.period_target.setText(tr("halrun without LinuxCNC: less work per cycle than LinuxCNC."))
+        self.period_button.setEnabled(not running and ecat_runs)
         self.period_button.setToolTip(
             tr("The load runs on the CPUs that are not isolated. It is stopped at the first lost cycle (a single "
-            "one is held), so that it does not stop a machine that moves.") if hal or running else
-            tr("No LinuxCNC running. Best measured with a program running."))
+            "one is held), so that it does not stop a machine that moves.") if ecat_runs or running else needs)
         self.period_stop.setEnabled(running and self.period_running)
         self.period_length.setEnabled(not running)
         self.period_memory.setEnabled(not running)
