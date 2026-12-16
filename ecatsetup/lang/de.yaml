@@ -52,7 +52,7 @@ it followed its target after homing: er folgte seinem Sollwert nach der Referenz
 '%d to put right': '%d zu korrigieren'
 '%d missing': '%d fehlen'
 '%d to try on the workbench': '%d auf der Workbench zu versuchen'
-'none: the PDO choice and DC modes come from one (Choose ESI files...)': 'keine: PDO-Auswahl und DC-Betriebsarten kommen aus einer (Choose ESI files...)'
+'none: the PDO choice and DC modes come from one (Choose ESI files...)': 'keine: PDO-Auswahl und DC-Betriebsarten kommen aus einer (ESI-Dateien wählen...)'
 Velocity limit: Geschwindigkeitsgrenze
 whether the drive has a velocity limit (0x607F) shows with its dictionary: ob der Antrieb eine Geschwindigkeitsgrenze (0x607F) hat, zeigt sich mit seinem Objektverzeichnis
 seen at %s: gesehen bei %s
@@ -417,7 +417,7 @@ it is for another device (vendor %s, product %s): sie ist für ein anderes Gerä
 : 'Noch nichts Lokales zu %s: was mit dem Programm kam, ist bereits geteilt.
 
 
-  Das über das Gerät Gelernte unter Notizen oben festhalten (was sein Handbuch Wichtiges sagt: Befehle, Eingänge, Referenzfahrt, Tuning-Objekte, Fehlercodes) oder eine Einstellung auf der Karte Settings merken (Remember for the device type...), dann hier teilen.
+  Das über das Gerät Gelernte unter Notizen oben festhalten (was sein Handbuch Wichtiges sagt: Befehle, Eingänge, Referenzfahrt, Tuning-Objekte, Fehlercodes) oder eine Einstellung auf der Karte Settings merken (Für den Gerätetyp merken...), dann hier teilen.
 
 
   Pin-Namen und Skalierungen werden nie geteilt.'
@@ -579,7 +579,7 @@ From %s%s: Von %s%s
 '%d facts differ from what is in use, %d are the same.': '%d Fakten weichen vom Verwendeten ab, %d sind gleich.'
 '%d fact differs from what is in use.': '%d Fakt weicht vom Verwendeten ab.'
 '%d facts differ from what is in use.': '%d Fakten weichen vom Verwendeten ab.'
-' Tell how it went with <b>Report...</b>.': ' Mit <b>Report...</b> berichten, wie es lief.'
+' Tell how it went with <b>Report...</b>.': ' Mit <b>Berichten...</b> berichten, wie es lief.'
 'Could not put it back: %s': 'Konnte nicht zurückgesetzt werden: %s'
 This is %s.: Dies ist %s.
 kept in %s: gespeichert in %s
@@ -944,7 +944,7 @@ no slave of the configuration takes %s's place: kein Slave der Konfiguration tri
 lcec's modParam %s: modParam %s von lcec
 'lcec''s sdoConfig 0x%04X:%02X: %s': 'sdoConfig 0x%04X:%02X von lcec: %s'
 ? No ESI file for this device. It works without one; the vendor's XML file adds the PDO sets to choose from, the DC modes and the names and units of settings (Choose ESI files...).
-: Keine ESI-Datei für dieses Gerät. Es funktioniert ohne; die XML-Datei des Herstellers liefert die wählbaren PDO-Sätze, die DC-Modi und Namen und Einheiten der Einstellungen (Choose ESI files...).
+: Keine ESI-Datei für dieses Gerät. Es funktioniert ohne; die XML-Datei des Herstellers liefert die wählbaren PDO-Sätze, die DC-Modi und Namen und Einheiten der Einstellungen (ESI-Dateien wählen...).
 ? 'The expert view shows everything: process data, DC and sync, settings (SDOs), init commands, the status word, the SDO card, the event log, every pin. The simple view shows what a new machine needs; nothing in the file changes.'
 : 'Die Expertenansicht zeigt alles: Prozessdaten, DC und Sync, Einstellungen (SDOs), Init-Kommandos, das Statuswort, die SDO-Karte, das Ereignisprotokoll, jeden Pin. Die einfache Ansicht zeigt, was eine neue Maschine braucht; in der Datei ändert sich nichts.'
 Servo period check: Prüfung der Servoperiode
@@ -1229,7 +1229,7 @@ Add what the device needs: Hinzufügen, was das Gerät braucht
 : Die Einstellungen hinzufügen, die die ESI-Datei des Geräts beim Start schreibt (InitCmds), und für einen Antrieb, dessen 0x6060 nicht in den Prozessdaten ist, seine Betriebsart
 Remember for the device type...: Für den Gerätetyp merken...
 ? Keep the chosen setting in the local device file for this device type, with where it comes from, so the next one gets it and it can be shared (Device data...)
-: Die gewählte Einstellung in der lokalen Gerätedatei für diesen Gerätetyp behalten, mit Herkunft, damit das nächste Gerät sie bekommt und sie geteilt werden kann (Device data...)
+: Die gewählte Einstellung in der lokalen Gerätedatei für diesen Gerätetyp behalten, mit Herkunft, damit das nächste Gerät sie bekommt und sie geteilt werden kann (Gerätedaten...)
 Written at start by the device's description (InitCmds): Beim Start laut Gerätebeschreibung geschrieben (InitCmds)
 ? Every command of the device's ESI file, and the file's own rows, each with what happens to it. Ticked rows are written before the settings above whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
 : Jedes Kommando der ESI-Datei des Geräts und die eigenen Zeilen der Datei, jeweils mit dem, was damit geschieht. Gewählte Zeilen werden vor den Einstellungen oben geschrieben, wann immer der Master den Slave konfiguriert. Eine Zeile wählen, die nicht in der Datei ist, um sie hinzuzufügen; eine abwählen, um sie wegzulassen (sie bleibt in der Datei, damit Update sie nicht zurückbringt). Die Betriebsart folgt der des Antriebs; die Zykluszeit ist die Servoperiode.
@@ -1677,7 +1677,7 @@ for LinuxCNC: für LinuxCNC
 'Not read from the bus: Read the bus to see the slave''s own data': 'Nicht vom Bus gelesen: den Bus lesen, um die eigenen Daten des Slaves zu sehen'
 'CoE dictionary read from the slave: settings with their names and types': 'CoE-Verzeichnis vom Slave gelesen: Einstellungen mit Namen und Typen'
 'No CoE dictionary: names come from the SII': 'Kein CoE-Verzeichnis: Namen kommen aus dem SII'
-'No ESI file: predefined PDO sets, DC modes, and the units and value names of settings come from one (Choose ESI files...)': 'Keine ESI-Datei: vordefinierte PDO-Sätze, DC-Modi und Einheiten und Wertnamen der Einstellungen kommen aus einer (Choose ESI files...)'
+'No ESI file: predefined PDO sets, DC modes, and the units and value names of settings come from one (Choose ESI files...)': 'Keine ESI-Datei: vordefinierte PDO-Sätze, DC-Modi und Einheiten und Wertnamen der Einstellungen kommen aus einer (ESI-Dateien wählen...)'
 'Process data: %s': 'Prozessdaten: %s'
 'DC: %s': 'DC: %s'
 Add settings - %s: Einstellungen hinzufügen - %s
@@ -1686,6 +1686,10 @@ no pin: kein Pin
 'Invert this pin: a normally closed switch then reads 0 when it is open': 'Diesen Pin invertieren: ein Öffner liest dann 0, wenn er offen ist'
 'Give every bit without a name one: %s-0, %s-1 ...': 'Jedem Bit ohne Namen einen geben: %s-0, %s-1 ...'
 '%d of %d bits have a pin%s; mask 0x%0*X': '%d von %d Bits haben einen Pin%s; Maske 0x%0*X'
+Vendor: Hersteller
+Product: Produkt
+Revision: Revision
+Clock: Uhr
 NAME (PIN PREFIX): NAME (PIN-PRÄFIX)
 'Goal:': 'Ziel:'
 Profile: Profil
@@ -1983,7 +1987,7 @@ Another INI file...: Andere INI-Datei...
 Choose the machine first (step 2).: Zuerst die Maschine wählen (Schritt 2).
 'No drive here runs in CSP, the mode a joint needs: nothing to connect.': 'Kein Antrieb hier läuft in CSP, der Betriebsart, die ein Joint braucht: nichts zu verbinden.'
 ? 'On the Joints card, choose the drive for each joint, and its counts per unit (Calculate... works them out from the screw). Not connected yet: %s.'
-: 'Auf der Karte Joints für jeden Joint den Antrieb und seine Inkremente pro Einheit wählen (Calculate... berechnet sie aus der Spindel). Noch nicht verbunden: %s.'
+: 'Auf der Karte Joints für jeden Joint den Antrieb und seine Inkremente pro Einheit wählen (Berechnen... berechnet sie aus der Spindel). Noch nicht verbunden: %s.'
 'The HAL files could not be read: the LinuxCNC page says why.': 'Die HAL-Dateien konnten nicht gelesen werden: die Seite LinuxCNC nennt den Grund.'
 Everything LinuxCNC needs from the machine is connected.: Alles, was LinuxCNC von der Maschine braucht, ist verbunden.
 ? 'Still to connect lists %d of LinuxCNC''s inputs and outputs that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
@@ -2320,7 +2324,7 @@ LinuxCNC →: LinuxCNC →
 Signal with another writer: Signal mit einem anderen Schreiber
 'INI file: %s': 'INI-Datei: %s'
 ? '%s is the file LinuxCNC writes from %s at every start. It may be out of date (joints that were removed since), and nothing can be written into it: choose %s with INI file...'
-: '%s ist die Datei, die LinuxCNC bei jedem Start aus %s schreibt. Sie kann veraltet sein (inzwischen entfernte Joints), und es kann nichts hineingeschrieben werden: %s mit INI file... wählen'
+: '%s ist die Datei, die LinuxCNC bei jedem Start aus %s schreibt. Sie kann veraltet sein (inzwischen entfernte Joints), und es kann nichts hineingeschrieben werden: %s mit INI-Datei... wählen'
 Joints from %s. Choose the drive for each; ecatsetup.hal connects them.: Joints aus %s. Für jeden den Antrieb wählen; ecatsetup.hal verbindet sie.
 the bus: der Bus
 '✗ %d thing to settle before writing: %s': '✗ %d Punkt vor dem Schreiben zu klären: %s'
@@ -2443,8 +2447,8 @@ Joints connected.: Joints verbunden.
 Not all is written.: Nicht alles ist geschrieben.
 Not written yet.: Noch nicht geschrieben.
 '%d slaves read. Take them into a configuration.': '%d Slaves eingelesen. In eine Konfiguration übernehmen.'
-'Every drive has its joint. Check the counts per unit: Calculate... works them out from the screw.': 'Jeder Antrieb hat seinen Joint. Inkremente pro Einheit prüfen: Calculate... berechnet sie aus der Spindel.'
-'Every joint has its drive. Check the counts per unit: Calculate... works them out from the screw.': 'Jeder Joint hat seinen Antrieb. Inkremente pro Einheit prüfen: Calculate... berechnet sie aus der Spindel.'
+'Every drive has its joint. Check the counts per unit: Calculate... works them out from the screw.': 'Jeder Antrieb hat seinen Joint. Inkremente pro Einheit prüfen: Berechnen... berechnet sie aus der Spindel.'
+'Every joint has its drive. Check the counts per unit: Calculate... works them out from the screw.': 'Jeder Joint hat seinen Antrieb. Inkremente pro Einheit prüfen: Berechnen... berechnet sie aus der Spindel.'
 'The file has %d error: it goes first. The slave marked red in the list says what.': 'Die Datei hat %d Fehler: er geht vor. Der rot markierte Slave in der Liste zeigt, was.'
 'The file has %d errors: they go first. The slaves marked red in the list say what.': 'Die Datei hat %d Fehler: sie gehen vor. Die rot markierten Slaves in der Liste zeigen, was.'
 Show them: Anzeigen
@@ -3942,7 +3946,7 @@ Nothing writes its signal, it is renamed, or two signals fight over it.: Nichts 
 LinuxCNC will not start ecat, or says the slaves do not match: LinuxCNC startet ecat nicht oder meldet, dass die Slaves nicht passen
 The start check found other slaves on the bus than ethercat.yaml describes.: Die Startprüfung fand andere Slaves am Bus, als ethercat.yaml beschreibt.
 'Bus tab, Update the file from the bus: what moved, is new, or is gone, and what depends on it.': 'Reiter Bus, Datei aus dem Bus aktualisieren: was verschoben, neu oder weg ist, und was davon abhängt.'
-Save a report now (Save report...).: Jetzt einen Bericht speichern (Save report...).
+Save a report now (Save report...).: Jetzt einen Bericht speichern (Bericht speichern...).
 ? 'It holds the event log of this run and the one before, which is what happened while nobody looked. Only this run and the one before are kept: each start of LinuxCNC drops the older of the two, so save the report before restarting.'
 : 'Er enthält das Ereignisprotokoll dieses Laufs und des vorigen, also das, was geschah, während niemand hinsah. Nur dieser und der vorige Lauf werden behalten: jeder Start von LinuxCNC verwirft den älteren der beiden, daher den Bericht vor dem Neustart speichern.'
 If the fault is still there or can be repeated, keep LinuxCNC running and press Watch LinuxCNC (read only).: Wenn der Fehler noch da ist oder sich wiederholen lässt, LinuxCNC laufen lassen und LinuxCNC beobachten drücken (nur lesend).
@@ -4000,7 +4004,7 @@ Read the bus, and look at where the proposal comes from.: Bus einlesen und sehen
 : Prozessdaten, Pins, Synchronisation und Einstellungen prüfen; für einen Antrieb zeigt die Karte Bring-up, was bekannt ist, was fehlt und was sich erst in der Workbench zeigt.
 Run it on the workbench.: In der Workbench betreiben.
 Watch the synchronisation and the slaves' state.: Synchronisation und Zustand der Slaves beobachten.
-Keep the choices and findings in its device file (Save as device file..., Notes).: Auswahl und Erkenntnisse in seiner Gerätedatei festhalten (Save as device file..., Notes).
+Keep the choices and findings in its device file (Save as device file..., Notes).: Auswahl und Erkenntnisse in seiner Gerätedatei festhalten (Als Gerätedatei speichern..., Notes).
 'If it does not work, save a capture of the bus for the developer: the device as the program sees it.': 'Wenn es nicht funktioniert: einen Mitschnitt des Busses für den Entwickler speichern, das Gerät, wie das Programm es sieht.'
 Read the bus.: Bus einlesen.
 Start the workbench, pick the slave, set outputs or move a drive in small steps.: Workbench starten, den Slave wählen, Ausgänge setzen oder einen Antrieb in kleinen Schritten bewegen.

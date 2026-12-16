@@ -49,7 +49,7 @@ it followed its target after homing: den följde sitt mål efter referenskörnin
 '%d to put right': '%d att rätta'
 '%d missing': '%d saknas'
 '%d to try on the workbench': '%d att prova i Workbench'
-'none: the PDO choice and DC modes come from one (Choose ESI files...)': 'ingen: PDO-valet och DC-moderna kommer från en (Choose ESI files...)'
+'none: the PDO choice and DC modes come from one (Choose ESI files...)': 'ingen: PDO-valet och DC-moderna kommer från en (Välj ESI-filer...)'
 Velocity limit: Hastighetsgräns
 whether the drive has a velocity limit (0x607F) shows with its dictionary: om drivenheten har en hastighetsgräns (0x607F) syns med dess objektkatalog
 seen at %s: sett vid %s
@@ -414,7 +414,7 @@ it is for another device (vendor %s, product %s): den är för en annan enhet (t
 : 'Inget lokalt om %s än: det som följde med programmet är redan delat.
 
 
-  Skriv vad som lärts om enheten under Anteckningar ovan (det dess manual säger som spelar roll: kommandon, ingångar, referenskörning, trimningsobjekt, felkoder), eller kom ihåg en inställning på Settings-kortet (Remember for the device type...), och dela det sedan här.
+  Skriv vad som lärts om enheten under Anteckningar ovan (det dess manual säger som spelar roll: kommandon, ingångar, referenskörning, trimningsobjekt, felkoder), eller kom ihåg en inställning på Settings-kortet (Kom ihåg för enhetstypen...), och dela det sedan här.
 
 
   Pinnamn och skalor delas aldrig.'
@@ -576,7 +576,7 @@ From %s%s: Från %s%s
 '%d facts differ from what is in use, %d are the same.': '%d fakta skiljer sig från det som används, %d är samma.'
 '%d fact differs from what is in use.': '%d faktum skiljer sig från det som används.'
 '%d facts differ from what is in use.': '%d fakta skiljer sig från det som används.'
-' Tell how it went with <b>Report...</b>.': ' Berätta hur det gick med <b>Report...</b>.'
+' Tell how it went with <b>Report...</b>.': ' Berätta hur det gick med <b>Rapportera...</b>.'
 'Could not put it back: %s': 'Kunde inte sätta tillbaka det: %s'
 This is %s.: Det här är %s.
 kept in %s: sparat i %s
@@ -941,7 +941,7 @@ no slave of the configuration takes %s's place: ingen slav i konfigurationen tar
 lcec's modParam %s: lcec:s modParam %s
 'lcec''s sdoConfig 0x%04X:%02X: %s': 'lcec:s sdoConfig 0x%04X:%02X: %s'
 ? No ESI file for this device. It works without one; the vendor's XML file adds the PDO sets to choose from, the DC modes and the names and units of settings (Choose ESI files...).
-: Ingen ESI-fil för den här enheten. Den fungerar utan; tillverkarens XML-fil ger PDO-uppsättningar att välja bland, DC-lägen och namn och enheter för inställningar (Choose ESI files...).
+: Ingen ESI-fil för den här enheten. Den fungerar utan; tillverkarens XML-fil ger PDO-uppsättningar att välja bland, DC-lägen och namn och enheter för inställningar (Välj ESI-filer...).
 ? 'The expert view shows everything: process data, DC and sync, settings (SDOs), init commands, the status word, the SDO card, the event log, every pin. The simple view shows what a new machine needs; nothing in the file changes.'
 : 'Expertvyn visar allt: processdata, DC och synk, inställningar (SDO), init-kommandon, statusordet, SDO-kortet, händelseloggen, varje pinne. Den enkla vyn visar det en ny maskin behöver; inget i filen ändras.'
 Servo period check: Kontroll av servoperioden
@@ -1226,7 +1226,7 @@ Add what the device needs: Lägg till det enheten behöver
 : Lägg till inställningarna som enhetens ESI-fil skriver vid start (dess InitCmds) och, för en drivenhet vars 0x6060 inte finns i processdata, dess läge
 Remember for the device type...: Kom ihåg för enhetstypen...
 ? Keep the chosen setting in the local device file for this device type, with where it comes from, so the next one gets it and it can be shared (Device data...)
-: Behåll den valda inställningen i den lokala enhetsfilen för den här enhetstypen, med var den kommer ifrån, så att nästa får den och den kan delas (Device data...)
+: Behåll den valda inställningen i den lokala enhetsfilen för den här enhetstypen, med var den kommer ifrån, så att nästa får den och den kan delas (Enhetsdata...)
 Written at start by the device's description (InitCmds): Skrivs vid start enligt enhetens beskrivning (InitCmds)
 ? Every command of the device's ESI file, and the file's own rows, each with what happens to it. Ticked rows are written before the settings above whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
 : Varje kommando i enhetens ESI-fil, och filens egna rader, var och en med vad som händer med den. Markerade rader skrivs före inställningarna ovan varje gång mastern konfigurerar slaven. Markera en rad som inte finns i filen för att lägga till den; avmarkera en för att utelämna den (den stannar i filen, så att Update inte tar tillbaka den). Läget följer drivenhetens läge; cykeltiden är servoperioden.
@@ -1674,7 +1674,7 @@ for LinuxCNC: för LinuxCNC
 'Not read from the bus: Read the bus to see the slave''s own data': 'Inte läst från bussen: läs bussen för att se slavens egna data'
 'CoE dictionary read from the slave: settings with their names and types': 'CoE-katalog läst från slaven: inställningar med namn och typer'
 'No CoE dictionary: names come from the SII': 'Ingen CoE-katalog: namnen kommer från SII'
-'No ESI file: predefined PDO sets, DC modes, and the units and value names of settings come from one (Choose ESI files...)': 'Ingen ESI-fil: fördefinierade PDO-uppsättningar, DC-lägen och enheter och värdenamn för inställningar kommer från en (Choose ESI files...)'
+'No ESI file: predefined PDO sets, DC modes, and the units and value names of settings come from one (Choose ESI files...)': 'Ingen ESI-fil: fördefinierade PDO-uppsättningar, DC-lägen och enheter och värdenamn för inställningar kommer från en (Välj ESI-filer...)'
 'Process data: %s': 'Processdata: %s'
 'DC: %s': 'DC: %s'
 Add settings - %s: Lägg till inställningar - %s
@@ -1683,6 +1683,10 @@ no pin: ingen pinne
 'Invert this pin: a normally closed switch then reads 0 when it is open': 'Invertera den här pinnen: en normalt sluten givare läser då 0 när den är öppen'
 'Give every bit without a name one: %s-0, %s-1 ...': 'Ge varje bit utan namn ett: %s-0, %s-1 ...'
 '%d of %d bits have a pin%s; mask 0x%0*X': '%d av %d bitar har en pinne%s; mask 0x%0*X'
+Vendor: Tillverkare
+Product: Produkt
+Revision: Revision
+Clock: Klocka
 NAME (PIN PREFIX): NAMN (PINPREFIX)
 'Goal:': 'Mål:'
 Profile: Profil
@@ -1980,7 +1984,7 @@ Another INI file...: En annan INI-fil...
 Choose the machine first (step 2).: Välj maskinen först (steg 2).
 'No drive here runs in CSP, the mode a joint needs: nothing to connect.': 'Ingen drivenhet här kör i CSP, läget en led behöver: inget att koppla.'
 ? 'On the Joints card, choose the drive for each joint, and its counts per unit (Calculate... works them out from the screw). Not connected yet: %s.'
-: 'På kortet Joints väljs drivenheten för varje led och dess pulser per enhet (Calculate... räknar ut dem från skruven). Inte kopplade än: %s.'
+: 'På kortet Joints väljs drivenheten för varje led och dess pulser per enhet (Beräkna... räknar ut dem från skruven). Inte kopplade än: %s.'
 'The HAL files could not be read: the LinuxCNC page says why.': 'HAL-filerna kunde inte läsas: sidan LinuxCNC visar varför.'
 Everything LinuxCNC needs from the machine is connected.: Allt LinuxCNC behöver från maskinen är kopplat.
 ? 'Still to connect lists %d of LinuxCNC''s inputs and outputs that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
@@ -2317,7 +2321,7 @@ LinuxCNC →: LinuxCNC →
 Signal with another writer: Signal med en annan skrivare
 'INI file: %s': 'INI-fil: %s'
 ? '%s is the file LinuxCNC writes from %s at every start. It may be out of date (joints that were removed since), and nothing can be written into it: choose %s with INI file...'
-: '%s är filen LinuxCNC skriver från %s vid varje start. Den kan vara inaktuell (leder som tagits bort sedan dess), och inget kan skrivas in i den: välj %s med INI file...'
+: '%s är filen LinuxCNC skriver från %s vid varje start. Den kan vara inaktuell (leder som tagits bort sedan dess), och inget kan skrivas in i den: välj %s med INI-fil...'
 Joints from %s. Choose the drive for each; ecatsetup.hal connects them.: Leder från %s. Välj drivenhet för var och en; ecatsetup.hal ansluter dem.
 the bus: bussen
 '✗ %d thing to settle before writing: %s': '✗ %d sak att reda ut före skrivning: %s'
@@ -2440,8 +2444,8 @@ Joints connected.: Lederna kopplade.
 Not all is written.: Allt är inte skrivet.
 Not written yet.: Inte skrivet än.
 '%d slaves read. Take them into a configuration.': '%d slavar lästa. Ta in dem i en konfiguration.'
-'Every drive has its joint. Check the counts per unit: Calculate... works them out from the screw.': 'Varje drivenhet har sin led. Kontrollera pulser per enhet: Calculate... räknar ut dem från skruven.'
-'Every joint has its drive. Check the counts per unit: Calculate... works them out from the screw.': 'Varje led har sin drivenhet. Kontrollera pulser per enhet: Calculate... räknar ut dem från skruven.'
+'Every drive has its joint. Check the counts per unit: Calculate... works them out from the screw.': 'Varje drivenhet har sin led. Kontrollera pulser per enhet: Beräkna... räknar ut dem från skruven.'
+'Every joint has its drive. Check the counts per unit: Calculate... works them out from the screw.': 'Varje led har sin drivenhet. Kontrollera pulser per enhet: Beräkna... räknar ut dem från skruven.'
 'The file has %d error: it goes first. The slave marked red in the list says what.': 'Filen har %d fel: det går först. Slaven markerad röd i listan visar vad.'
 'The file has %d errors: they go first. The slaves marked red in the list say what.': 'Filen har %d fel: de går först. Slavarna markerade röda i listan visar vad.'
 Show them: Visa dem
@@ -3939,7 +3943,7 @@ Nothing writes its signal, it is renamed, or two signals fight over it.: Inget s
 LinuxCNC will not start ecat, or says the slaves do not match: LinuxCNC startar inte ecat, eller säger att slavarna inte stämmer
 The start check found other slaves on the bus than ethercat.yaml describes.: Startkontrollen hittade andra slavar på bussen än ethercat.yaml beskriver.
 'Bus tab, Update the file from the bus: what moved, is new, or is gone, and what depends on it.': 'Fliken Bus, Uppdatera filen från bussen: vad som flyttats, är nytt eller saknas, och vad som beror på det.'
-Save a report now (Save report...).: Spara en rapport nu (Save report...).
+Save a report now (Save report...).: Spara en rapport nu (Spara rapport...).
 ? 'It holds the event log of this run and the one before, which is what happened while nobody looked. Only this run and the one before are kept: each start of LinuxCNC drops the older of the two, so save the report before restarting.'
 : 'Den innehåller händelseloggen för den här körningen och den före, alltså vad som hände medan ingen tittade. Bara den här körningen och den före behålls: varje start av LinuxCNC släpper den äldre av de två, så spara rapporten före omstart.'
 If the fault is still there or can be repeated, keep LinuxCNC running and press Watch LinuxCNC (read only).: Om felet finns kvar eller kan upprepas, låt LinuxCNC köra och tryck Bevaka LinuxCNC (bara läsning).
@@ -3997,7 +4001,7 @@ Read the bus, and look at where the proposal comes from.: Läs bussen och se var
 : Kontrollera dess processdata, pinnar, synk och inställningar; för en drivenhet visar kortet Bring-up vad som är känt, vad som saknas och vad som bara syns i Workbench.
 Run it on the workbench.: Kör den i Workbench.
 Watch the synchronisation and the slaves' state.: Bevaka synkroniseringen och slavarnas tillstånd.
-Keep the choices and findings in its device file (Save as device file..., Notes).: Spara valen och iakttagelserna i dess enhetsfil (Save as device file..., Notes).
+Keep the choices and findings in its device file (Save as device file..., Notes).: Spara valen och iakttagelserna i dess enhetsfil (Spara som enhetsfil..., Notes).
 'If it does not work, save a capture of the bus for the developer: the device as the program sees it.': 'Fungerar den inte: spara en inspelning av bussen åt utvecklaren, enheten som programmet ser den.'
 Read the bus.: Läs bussen.
 Start the workbench, pick the slave, set outputs or move a drive in small steps.: Starta Workbench, välj slaven, sätt utgångar eller flytta en drivenhet i små steg.

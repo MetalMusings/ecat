@@ -48,7 +48,7 @@ it followed its target after homing: it followed its target after finding home
 '%d to put right': '%d to put right'
 '%d missing': '%d missing'
 '%d to try on the workbench': '%d to try on the Workbench'
-'none: the PDO choice and DC modes come from one (Choose ESI files...)': 'none: the choice of cyclic data and the shared-clock modes come from one (Choose ESI files...)'
+'none: the PDO choice and DC modes come from one (Choose ESI files...)': 'none: the choice of cyclic data and the shared-clock modes come from one (Choose the makers'' description files (ESI)...)'
 Velocity limit: Speed limit
 whether the drive has a velocity limit (0x607F) shows with its dictionary: whether the motor drive has a speed limit (0x607F) shows once its list of settings is read
 seen at %s: seen at %s
@@ -413,7 +413,7 @@ it is for another device (vendor %s, product %s): it is for another device (make
 : 'Nothing local about %s yet: what came with the program is shared already.
 
 
-  Write down what you have learnt about the device under Notes above (what its manual says that matters: commands, inputs, homing, tuning settings, error codes), or remember a setting on the Settings card (Remember for the device type...), then share it here.
+  Write down what you have learnt about the device under Notes above (what its manual says that matters: commands, inputs, homing, tuning settings, error codes), or remember a setting on the Settings card (Remember for this kind of device...), then share it here.
 
 
   Signal names and scales are never shared.'
@@ -940,7 +940,7 @@ no slave of the configuration takes %s's place: no device in the settings takes 
 lcec's modParam %s: lcec's modParam %s
 'lcec''s sdoConfig 0x%04X:%02X: %s': 'lcec''s sdoConfig 0x%04X:%02X: %s'
 ? No ESI file for this device. It works without one; the vendor's XML file adds the PDO sets to choose from, the DC modes and the names and units of settings (Choose ESI files...).
-: There is no description file (ESI) from the maker for this device. It works without one. With it, you get more ready-made choices for the data it exchanges, its timing modes, and the names and units of its settings (Choose ESI files...).
+: There is no description file (ESI) from the maker for this device. It works without one. With it, you get more ready-made choices for the data it exchanges, its timing modes, and the names and units of its settings (Choose the makers' description files (ESI)...).
 ? 'The expert view shows everything: process data, DC and sync, settings (SDOs), init commands, the status word, the SDO card, the event log, every pin. The simple view shows what a new machine needs; nothing in the file changes.'
 : The expert view shows every detail, including the low-level data and timing. The simple view shows only what a new machine needs. Switching between them changes nothing in your settings.
 Servo period check: Is the servo cycle time right?
@@ -1673,7 +1673,7 @@ for LinuxCNC: for LinuxCNC
 'Not read from the bus: Read the bus to see the slave''s own data': 'Not read from the device: read the devices to see what it says about itself'
 'CoE dictionary read from the slave: settings with their names and types': The device's list of settings, with names and types
 'No CoE dictionary: names come from the SII': 'No list of settings: names come from the device''s memory'
-'No ESI file: predefined PDO sets, DC modes, and the units and value names of settings come from one (Choose ESI files...)': 'No maker''s description file: ready-made data layouts, timing modes and the units and names of settings come from one (Choose ESI files...)'
+'No ESI file: predefined PDO sets, DC modes, and the units and value names of settings come from one (Choose ESI files...)': 'No maker''s description file: ready-made data layouts, timing modes and the units and names of settings come from one (Choose the makers'' description files (ESI)...)'
 'Process data: %s': 'Data every cycle: %s'
 'DC: %s': 'Clock: %s'
 Add settings - %s: Add settings - %s
@@ -1682,6 +1682,10 @@ no pin: no signal
 'Invert this pin: a normally closed switch then reads 0 when it is open': 'Turn this signal around: a switch that is normally closed then reads 0 when it opens'
 'Give every bit without a name one: %s-0, %s-1 ...': 'Give every unnamed bit a name: %s-0, %s-1 ...'
 '%d of %d bits have a pin%s; mask 0x%0*X': '%d of %d bits have a signal%s; mask 0x%0*X'
+Vendor: Maker
+Product: Product
+Revision: Version
+Clock: Clock
 NAME (PIN PREFIX): NAME (START OF SIGNAL NAMES)
 'Goal:': 'Goal:'
 Profile: Kind
@@ -2858,7 +2862,7 @@ NOT all OP: NOT all running
 : '%s is the INI file of a machine that already has EtherCAT settings. Writing these into it replaces those, with their axes and connections: these have %s.
 
 
-  Open the INI file... opens the ones it has instead.
+  Open the machine''s INI file... opens the ones it has instead.
 
 
   Write these settings into it?'

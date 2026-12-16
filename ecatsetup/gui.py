@@ -1998,7 +1998,7 @@ class SlaveView(QWidget):
         grid = QGridLayout()
         grid.setHorizontalSpacing(24)
         self.fields = {}
-        for c, name in enumerate(("Vendor", "Product", "Revision", "Clock")):
+        for c, name in enumerate((N_("Vendor"), N_("Product"), N_("Revision"), N_("Clock"))):
             head_label = label(tr(name).upper(), "fieldName")
             v = label()
             v.setFont(mono())
