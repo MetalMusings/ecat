@@ -3838,10 +3838,10 @@ Master (cyclic) · %s: Master (every cycle) · %s
 Kernel master: Kernel's EtherCAT master
 ? 'Start master
 
-  (idle)...'
+  (idle)'
 : 'Start the EtherCAT master
 
-  (idle)...'
+  (idle)'
 not while LinuxCNC runs: not while LinuxCNC is running
 '%s without ecat': '%s without ecat'
 or start LinuxCNC with this configuration: or start LinuxCNC with these settings

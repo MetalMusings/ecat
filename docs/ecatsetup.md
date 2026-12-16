@@ -4759,7 +4759,7 @@ neighbouring states show where a cause is:
 - **+ NIC**: a master holds the network card. *✓ Master (idle)* when the idle
   master runs: the IgH master's idle phase, with no program using it, the slaves in
   PREOP and only a few frames a second (not one every cycle); else the blue *Start
-  master (idle)...*. The kernel master is named instead: ecat needs the userspace
+  master (idle)*. The kernel master is named instead: ecat needs the userspace
   master (stop `ethercat.service` first).
 - **+ EtherCAT**: ecat runs in a HAL and exchanges cyclic process data, a frame
   every servo cycle; measured beside it, with the EtherCAT frames and their round

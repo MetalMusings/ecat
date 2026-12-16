@@ -143,7 +143,7 @@ def cells(s, can_workbench=None):
             "the kernel master holds the card; ecat needs the idle master (stop ethercat.service, then "
             "Start the master)"))
     else:
-        two = Cell("button", tr("Start master\n(idle)..."), "start-master", tr(WHAT[NIC]),
+        two = Cell("button", tr("Start master\n(idle)"), "start-master", tr(WHAT[NIC]),
                    enabled=not s.linuxcnc)
         if s.linuxcnc:
             two.tip = tr("not while LinuxCNC runs")

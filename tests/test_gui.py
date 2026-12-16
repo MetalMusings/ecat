@@ -4011,7 +4011,7 @@ class TestTimingPage(WindowBase):
         # no master: the blue buttons
         self.assertTrue(start_master.isVisibleTo(tp))
         self.assertFalse(two.isVisibleTo(tp))
-        self.assertEqual(start_master.text(), "Start master\n(idle)...")
+        self.assertEqual(start_master.text(), "Start master\n(idle)")
         self.assertTrue(start_wb.isVisibleTo(tp))
         self.assertEqual(start_wb.text(), "Start Workbench\n(cyclic)")
         self.assertTrue(tp.measure_button.isEnabled())

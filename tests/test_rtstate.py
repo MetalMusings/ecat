@@ -69,7 +69,7 @@ class TestCells(unittest.TestCase):
 
     def test_nothing_runs(self):
         self.assertEqual(self.kinds(rtstate.State()), [
-            ("always", "Always", None), ("button", "Start master\n(idle)...", "start-master"),
+            ("always", "Always", None), ("button", "Start master\n(idle)", "start-master"),
             ("button", "Start Workbench\n(cyclic)", "start-workbench")])
 
     def test_free_master(self):

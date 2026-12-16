@@ -3842,10 +3842,10 @@ Master (cyclic) · %s: Master (zyklisch) · %s
 Kernel master: Kernel-Master
 ? 'Start master
 
-  (idle)...'
+  (idle)'
 : 'Master starten
 
-  (idle)...'
+  (idle)'
 not while LinuxCNC runs: nicht während LinuxCNC läuft
 '%s without ecat': '%s ohne ecat'
 or start LinuxCNC with this configuration: oder LinuxCNC mit dieser Konfiguration starten
