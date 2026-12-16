@@ -795,7 +795,15 @@ class ExpertBox(QWidget):
         return False
 
     def follow(self):
-        self.setVisible(bool(self.win.expert) and not self.inner.isHidden())
+        on = bool(self.win.expert) and not self.inner.isHidden()
+        # shown before it is in a layout, the box would be a window of its own for a moment
+        # (empty windows flashing while the window is made again): without a parent it is
+        # only hidden, and shown with its parent unless hidden
+        if on and self.parentWidget() is None:
+            self.setAttribute(Qt.WA_WState_ExplicitShowHide, False)
+            self.setAttribute(Qt.WA_WState_Hidden, False)
+            return
+        self.setVisible(on)
 
 
 def expert_only(win, w, flagged=None):

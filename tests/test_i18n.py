@@ -181,6 +181,32 @@ class TestStartPage(WindowBase):
         self.assertIn("Read the bus", self.texts(w))
         self.assertEqual(w.guide.back.text(), "◂ Back")
 
+    def test_no_window_of_its_own_while_the_window_is_made_again(self):
+        # a widget shown before it has a parent is a window of its own: a language
+        # change flashed empty windows (the expert view's boxes)
+        w = self.window()
+        w.show()
+        w.set_expert(True, save=False)
+        shown = []
+
+        from PyQt5.QtCore import QObject
+
+        class Spy(QObject):
+            def eventFilter(self, obj, ev):
+                if ev.type() == gui.QEvent.Show and isinstance(obj, gui.QWidget) and obj.isWindow() \
+                        and obj is not w and not isinstance(obj, (gui.QMenu, gui.QDialog)) \
+                        and obj.windowType() not in (gui.Qt.ToolTip, gui.Qt.Popup):
+                    shown.append(type(obj).__name__)
+                return False
+        spy = Spy()
+        gui.QApplication.instance().installEventFilter(spy)
+        try:
+            w.set_language("sv", save=False)
+        finally:
+            gui.QApplication.instance().removeEventFilter(spy)
+            w.set_language("en", save=False)
+        self.assertEqual(shown, [])
+
     def test_the_whole_window_changes_on_the_page_shown(self):
         # every page is made again in the language; the tab, the Bus tab's mode
         # and the chosen slave stay
