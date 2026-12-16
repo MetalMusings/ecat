@@ -10864,7 +10864,8 @@ class TimingPage(QWidget):
         if not path:
             return
         with open(path, "w") as fh:
-            fh.write(rtflow.report(self.flow))
+            with i18n.english():
+                fh.write(rtflow.report(self.flow))
         self.win.status(tr("Wrote %s; look it through before sending it") % path)
 
 
@@ -12615,8 +12616,9 @@ class MainWindow(QMainWindow):
 
         def work(progress):
             progress(tr("Writing the report (diagnosing the bus if a master runs)..."))
-            text = report.build(cfg_path, s.ini_path if s.ini_path and os.path.exists(s.ini_path)
-                                else None)
+            with i18n.english():
+                text = report.build(cfg_path, s.ini_path if s.ini_path and os.path.exists(s.ini_path)
+                                    else None)
             with open(path, "w") as f:
                 f.write(text)
             return path

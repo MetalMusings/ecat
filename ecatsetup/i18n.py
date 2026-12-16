@@ -17,12 +17,17 @@ The languages:
 - de: German, technical, Beckhoff's and CiA 402's German terms (not yet
   reviewed by a native speaker).
 
-Only the window: the report, the event log, the command line and the
-documentation stay English. The language is `language:` in settings.yaml,
-or ECATSETUP_LANG; the header's list changes it at once.
+Only the window: the report, the files written, the command line and the
+documentation stay English. tr() gives English until the window takes the
+language (use()), so the modules' texts are English on the command line and
+in the window's language there; english() is English for a while (the
+report). The language is `language:` in settings.yaml, or ECATSETUP_LANG;
+the header's list changes it at once.
 """
 
+import contextlib
 import os
+import threading
 
 import yaml
 
@@ -35,7 +40,9 @@ LANGUAGES = [("en", "EN", "English"), ("en-plain", "EN casual", "English, for so
 NAMES = {k: name for k, _, name in LANGUAGES}
 DIR = os.path.join(os.path.dirname(__file__), "lang")
 
-_state = {"lang": None, "table": None}
+# English until the window takes its language with use()
+_state = {"lang": "en", "table": {}}
+_local = threading.local()      # english(): per thread (the report is made in a worker)
 
 
 def setting():
@@ -72,17 +79,25 @@ def use(lang=None):
 
 
 def current():
-    if _state["lang"] is None:
-        use()
     return _state["lang"]
+
+
+@contextlib.contextmanager
+def english():
+    """English in this thread for a while (a text that leaves the window: the
+    report); the window's own thread keeps its language."""
+    before = getattr(_local, "english", False)
+    _local.english = True
+    try:
+        yield
+    finally:
+        _local.english = before
 
 
 def tr(text):
     """text in the current language (as it is when there is no entry)."""
-    if not text:
+    if not text or getattr(_local, "english", False):
         return text
-    if _state["table"] is None:
-        use()
     return _state["table"].get(text, text)
 
 

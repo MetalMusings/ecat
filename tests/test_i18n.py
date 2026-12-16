@@ -74,6 +74,29 @@ class TestTr(unittest.TestCase):
         with mock.patch.dict(i18n._state["table"], clear=True):     # a text without an entry
             self.assertEqual(i18n.tr("Read the bus"), "Read the bus")
 
+    def test_english_until_the_window_takes_its_language(self):
+        """The command line never calls use(): its texts stay English even
+        with a language in the settings."""
+        i18n._state.update(lang="en", table={})
+        with mock.patch.dict(os.environ, {"ECATSETUP_LANG": "sv"}):
+            self.assertEqual(i18n.tr("Read the bus"), "Read the bus")
+            self.assertEqual(i18n.current(), "en")
+
+    def test_english_for_a_while(self):
+        i18n.use("sv")
+        with i18n.english():
+            self.assertEqual(i18n.tr("Read the bus"), "Read the bus")
+        self.assertEqual(i18n.tr("Read the bus"), "Läs bussen")
+
+    def test_english_only_in_its_thread(self):
+        import threading
+        i18n.use("sv")
+        seen = []
+        with i18n.english():
+            t = threading.Thread(target=lambda: seen.append(i18n.tr("Read the bus")))
+            t.start(); t.join()
+        self.assertEqual(seen, ["Läs bussen"])
+
     def test_setting(self):
         with mock.patch.dict(os.environ, {"ECATSETUP_LANG": "sv"}):
             self.assertEqual(i18n.setting(), "sv")
