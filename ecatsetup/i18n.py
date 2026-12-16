@@ -131,9 +131,26 @@ def marked(paths):
     return out
 
 
-# the files whose texts are translated so far (the trial: the Start page, the guide)
-SOURCES = ["gui.py", "tasks.py"]
+def texts():
+    """Every text the window's languages translate: those marked in the
+    program's files, then the real-time rules' and the symptoms' prose (YAML)."""
+    from . import explain, rtrules
+    out = marked(sources())
+    seen = set(out)
+    for t in rtrules.prose_texts() + explain.prose_texts():
+        if t not in seen:
+            seen.add(t)
+            out.append(t)
+    return out
 
 
 def sources():
-    return [os.path.join(os.path.dirname(__file__), x) for x in SOURCES]
+    """The program's files whose texts are translated: those that import tr()."""
+    here = os.path.dirname(__file__)
+    out = []
+    for name in sorted(os.listdir(here)):
+        if name.endswith(".py") and name != "i18n.py":
+            with open(os.path.join(here, name), encoding="utf-8") as f:
+                if "from .i18n import" in f.read():
+                    out.append(os.path.join(here, name))
+    return out

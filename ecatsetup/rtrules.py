@@ -190,6 +190,39 @@ def fill_keep(keep, ctx):
     return out
 
 
+def prose(template):
+    """A rule's prose (title, evidence, cause, ...) in the window's language: the
+    YAML text as it is when the language has no entry for it (the catalogs hold
+    it with its white space made single, as prose_texts() gives it)."""
+    if template is None:
+        return None
+    key = " ".join(str(template).split())
+    text = tr(key)
+    return template if text == key else text
+
+
+# the prose fields of a rule (data otherwise: commands, kernel-param, keys)
+PROSE = (("title",), ("evidence",), ("cause",), ("action", "text"), ("action", "risk"),
+         ("action", "cost"), ("effect",), ("check",), ("undo", "text"))
+
+
+def prose_texts(paths=None):
+    """The rules' prose, for the window's languages (tests/test_i18n.py)."""
+    out = []
+    for path in paths or sorted(glob.glob(os.path.join(os.path.dirname(__file__), "rtrules", "*.yaml"))):
+        with open(path, encoding="utf-8") as f:
+            for d in yaml.safe_load(f) or []:
+                for keys in PROSE:
+                    v = d
+                    for k in keys:
+                        v = v.get(k) if isinstance(v, dict) else None
+                    if isinstance(v, str) and v.strip():
+                        t = " ".join(v.split())
+                        if t not in out:
+                            out.append(t)
+    return out
+
+
 def fill(template, ctx):
     """A template with {name}, {item.field} and {x:.1f} filled from ctx;
     an unknown name stays as "?"."""
@@ -581,23 +614,23 @@ class Finding:
         a = rule["action"] or {}
         u = rule["undo"] or {}
         self.id = rule.id
-        self.title = fill(rule["title"], c)
-        self.evidence = fill(rule["evidence"], c)
-        self.cause = fill(rule["cause"], c)
+        self.title = fill(prose(rule["title"]), c)
+        self.evidence = fill(prose(rule["evidence"]), c)
+        self.cause = fill(prose(rule["cause"]), c)
         self.kind = a.get("kind")
         self.gain = rule["gain"]
-        self.action = fill(a.get("text"), c)
+        self.action = fill(prose(a.get("text")), c)
         self.commands = [fill(x, c) for x in a.get("commands") or []]
         self.kernel_param = fill(a.get("kernel-param"), c)
         self.keep = fill_keep(a.get("keep"), c)
         if self.keep is None and self.kind == "runtime" and self.commands and not self.kernel_param:
             # kept after a restart by running the same commands at each start
             self.keep = {"boot": True}
-        self.risk = fill(a.get("risk"), c)
-        self.cost = fill(a.get("cost"), c)
-        self.effect = fill(rule["effect"], c)
-        self.check = fill(rule["check"], c)
-        self.undo = fill(u.get("text"), c)
+        self.risk = fill(prose(a.get("risk")), c)
+        self.cost = fill(prose(a.get("cost")), c)
+        self.effect = fill(prose(rule["effect"]), c)
+        self.check = fill(prose(rule["check"]), c)
+        self.undo = fill(prose(u.get("text")), c)
         self.undo_commands = [fill(x, c) for x in u.get("commands") or []]
         self.keys = [fill(x, c) for x in rule["keys"] or []]
         self.source = rule["source"] or []

@@ -12,7 +12,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 from ecatsetup import i18n  # noqa: E402
 
-PLACEHOLDER = re.compile(r"%[-#0 +]*\d*(?:\.\d+)?[sdifgxX%]")
+# %-templates of the code, {name}/{x.y:.1f} fields of the rules' prose
+PLACEHOLDER = re.compile(r"%[-#0 +]*\d*(?:\.\d+)?[sdifgxX%]|\{[^{}]*\}")
 
 
 def placeholders(text):
@@ -21,12 +22,13 @@ def placeholders(text):
 
 class TestCatalogs(unittest.TestCase):
     def setUp(self):
-        self.marked = i18n.marked(i18n.sources())
+        self.marked = i18n.texts()
 
     def test_texts_are_marked(self):
         self.assertIn("Read the bus", self.marked)
         self.assertIn("%d slaves read.", self.marked)
         self.assertIn("Bus trial in LinuxCNC", self.marked)      # a task (N_)
+        self.assertIn("Deep C-states on the real-time CPU", self.marked)     # a rule's title (YAML)
 
     def test_every_language_has_every_text(self):
         for lang in ("sv", "de", "en-plain"):

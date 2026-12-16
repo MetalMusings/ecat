@@ -72,7 +72,7 @@ class Cause:
             x = self.exprs.get(key)
             if x is not None and rtrules.evaluate(x, ctx):
                 # the evidence says what was found; a ruled-out cause needs none
-                return state, rtrules.fill(self.d.get("evidence"), ctx) if state != "ruled out" else None
+                return state, rtrules.fill(rtrules.prose(self.d.get("evidence")), ctx) if state != "ruled out" else None
         return "not checked", None
 
 
@@ -270,19 +270,19 @@ class Finding:
     def __init__(self, symptom, ctx):
         self.symptom = symptom
         self.id = symptom.id
-        self.title = rtrules.fill(symptom["title"], ctx)
-        self.evidence = " ".join(rtrules.fill(symptom["evidence"], ctx).split()) if symptom["evidence"] else ""
-        self.meaning = " ".join(str(symptom["meaning"]).split())
+        self.title = rtrules.fill(rtrules.prose(symptom["title"]), ctx)
+        self.evidence = " ".join(rtrules.fill(rtrules.prose(symptom["evidence"]), ctx).split()) if symptom["evidence"] else ""
+        self.meaning = " ".join(str(rtrules.prose(symptom["meaning"])).split())
         self.causes = []
         for c in symptom.causes:
             state, ev = c.judge(ctx)
             if c.d.get("silent") and state not in ("likely", "possible"):
                 continue        # named only when this computer has it
             self.causes.append({
-                "id": c.id, "title": rtrules.fill(c.d["title"], ctx), "state": state,
+                "id": c.id, "title": rtrules.fill(rtrules.prose(c.d["title"]), ctx), "state": state,
                 "evidence": " ".join((ev or "").split()),
-                "check": " ".join(str(rtrules.fill(c.d.get("check"), ctx) or "").split()),
-                "fix": " ".join(str(rtrules.fill(c.d.get("fix"), ctx) or "").split()),
+                "check": " ".join(str(rtrules.fill(rtrules.prose(c.d.get("check")), ctx) or "").split()),
+                "fix": " ".join(str(rtrules.fill(rtrules.prose(c.d.get("fix")), ctx) or "").split()),
                 "look": c.d.get("look")})
         # the likely ones first, then possible, then not checked, ruled out last
         order = {"likely": 0, "possible": 1, "not checked": 2, "ruled out": 3}
@@ -347,3 +347,20 @@ def html(found, colours=None):
                 if more else ""))
         out.append("</table>")
     return "".join(out)
+
+
+def prose_texts(paths=None):
+    """The symptoms' prose, for the window's languages (tests/test_i18n.py)."""
+    out = []
+    for path in paths or sorted(glob.glob(os.path.join(os.path.dirname(__file__), "explain", "*.yaml"))):
+        with open(path, encoding="utf-8") as f:
+            for d in yaml.safe_load(f) or []:
+                items = [d.get(k) for k in ("title", "evidence", "meaning")]
+                for c in d.get("causes") or []:
+                    items += [c.get(k) for k in ("title", "evidence", "check", "fix")]
+                for v in items:
+                    if isinstance(v, str) and v.strip():
+                        t = " ".join(v.split())
+                        if t not in out:
+                            out.append(t)
+    return out
