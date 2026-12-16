@@ -10067,8 +10067,8 @@ class TimingPage(QWidget):
         # below answers (timing_answer).
         self.period_card = Card(
             PERIOD_CARD,
-            tr("Estimated minimum period; lost cycles at the configured servo period, beside the running "
-            "LinuxCNC with ecat, per load. Read-only."))
+            tr("Estimated minimum period and lost cycles, measured on the workbench (basic) or on LinuxCNC "
+            "(real). Read-only."))
         self.answer_card = self.period_card
         self.answer = label("", wrap=True)
         self.answer.setTextFormat(Qt.RichText)
