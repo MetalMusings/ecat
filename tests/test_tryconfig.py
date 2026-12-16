@@ -444,7 +444,6 @@ class TestStart(Dir):
             self.assertIn("a HAL session runs already", lcncstart.why_not(ini))
 
 
-@unittest.skipIf(gui is None, "PyQt5 is not installed")
 class TestWatchWhen(unittest.TestCase):
     """The window watches only once ecat.read-all has run: while LinuxCNC still
     reads its HAL files, halcmd calls from the window delay the threads' start."""
@@ -466,6 +465,7 @@ class TestWatchWhen(unittest.TestCase):
         self.assertEqual(h.call_args[0], ("-s", "getp", "ecat.read-all.tmax"))
 
 
+@unittest.skipIf(gui is None, "PyQt5 is not installed")
 class TestWindowBackAndForth(Dir):
     @classmethod
     def setUpClass(cls):
