@@ -115,13 +115,13 @@ class TestStartPage(WindowBase):
         box = w.header.language
         self.assertEqual(box.text(), "EN ▾")
         w.set_language("de", save=False)
+        box = w.header.language                     # the window was made again
         self.assertEqual(box.text(), "DE ▾")
         self.assertTrue(w.header.language_actions["de"].isChecked())
         texts = self.texts(w)
         self.assertIn("INBETRIEBNAHME", texts)
         self.assertIn("Bus einlesen", texts)
         self.assertNotIn("Read the bus", texts)
-        self.assertIs(w.tabs.widget(w.tabs.indexOf(w.start_page)), w.start_page)
         self.assertEqual(w.guide.back.text(), "◂ Zurück")
         # the Start page is still the one shown (it was made again)
         self.assertIs(gui.QStackedWidget.currentWidget(w.tabs), w.start_page)
@@ -129,6 +129,63 @@ class TestStartPage(WindowBase):
         w.set_language("en", save=False)
         self.assertIn("Read the bus", self.texts(w))
         self.assertEqual(w.guide.back.text(), "◂ Back")
+
+    def test_the_whole_window_changes_on_the_page_shown(self):
+        # every page is made again in the language; the tab, the Bus tab's mode
+        # and the chosen slave stay
+        w = self.window()
+        w.select_slave(1)
+        w.show_tab(w.trouble_page)          # Bus, Diagnose
+        old_bus, old_hal = w.bus_page, w.hal_page
+        w.set_language("sv", save=False)
+        self.assertIsNot(w.bus_page, old_bus)
+        self.assertIsNot(w.hal_page, old_hal)
+        self.assertIs(gui.QStackedWidget.currentWidget(w.tabs), w.bus_page)
+        self.assertEqual(w.bus_page.mode, "diagnose")
+        self.assertIs(w.tabs.currentWidget(), w.trouble_page)
+        self.assertEqual(w.current, 1)
+        w.bus_page.set_mode("configure")
+        self.assertEqual(w.slave_page.title.text(), "Slav 1 · MetalMusings EaserCAT 7000")
+        self.assertEqual(w.a_read.text(), "Läs bussen")             # the menu
+        self.assertEqual(w.tabs.bar.tabText(w.tabs.indexOf(w.hal_page)), "LinuxCNC")
+        # one shortcut per key: the old menu's actions are gone from the window
+        keys = [a.shortcut().toString() for a in w.actions() if not a.shortcut().isEmpty()]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertIn("Språk: Svenska", w.statusBar().currentMessage())
+
+    def test_a_language_chosen_while_the_bus_is_in_use_waits(self):
+        w = self.window()
+        w.select_slave(1)
+        page = w.bus_page
+        w.test = mock.Mock(watching=False)
+        w.set_language("de", save=False)
+        self.assertIs(w.bus_page, page)                         # nothing made again yet
+        self.assertEqual(i18n.current(), "en")
+        self.assertEqual(w.statusBar().currentMessage(),
+                         "The language changes when the workbench ends.")
+        self.assertEqual(w.header.language.text(), "DE ▾")      # the choice is shown
+        w.check_news()                                          # still in use
+        self.assertIs(w.bus_page, page)
+        w.test = None
+        w.check_news()                                          # its end: taken now
+        self.assertIsNot(w.bus_page, page)
+        self.assertEqual(i18n.current(), "de")
+        self.assertEqual(w.current, 1)
+        self.assertEqual(w.slave_page.title.text(), "Slave 1 · MetalMusings EaserCAT 7000")
+        self.assertEqual(w.a_read.text(), "Bus einlesen")
+
+    def test_the_help_section_and_the_guide_stay(self):
+        w = self.window()
+        w.open_guide("bus")
+        w.show_help("tab:hal")
+        section = w.help_page.current
+        w.set_language("de", save=False)
+        self.assertIs(w.tabs.currentWidget(), w.help_page)
+        self.assertEqual(w.help_page.current, section)
+        self.assertEqual(w.guide.key, "bus")
+        self.assertFalse(w.guide.isHidden())
+        w.help_back()                       # Back still goes to the page F1 came from
+        self.assertIs(gui.QStackedWidget.currentWidget(w.tabs), w.bus_page)
 
     def test_english_start_page(self):
         w = self.window()

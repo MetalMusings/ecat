@@ -681,6 +681,10 @@ Watch LinuxCNC that runs: Bevaka LinuxCNC som körs
 Stop the workbench or the watching: Stoppa Workbench eller bevakningen
 Expert view: Expertvy
 Appearance: Utseende
+the tuning program: trimningsprogrammet
+the drive test: drivenhetstestet
+the measurement: mätningen
+the work under way: arbetet som pågår
 'No master running: Start the master (sudo ethercat-uspace start), then Read the bus.': 'Ingen master körs: starta mastern (sudo ethercat-uspace start), läs sedan bussen.'
 the saved configuration: den sparade konfigurationen
 the configuration: konfigurationen
@@ -1060,6 +1064,9 @@ Steps in order, per task.: Stegen i ordning, per uppgift.
 'LinuxCNC: ': 'LinuxCNC: '
 The LinuxCNC the tests (halrun) and the HAL files' library come from; set `linuxcnc:` in %s: Den LinuxCNC som testerna (halrun) och HAL-filernas bibliotek kommer från; sätt `linuxcnc:` i %s
 'Click: the guide, one step at a time.': 'Klick: guiden, ett steg i taget.'
+the watching: bevakningen
+the workbench: Workbench
+'Language: %s': 'Språk: %s'
 not in file: inte i filen
 not on bus: inte på bussen
 '%d slaves on the bus.': '%d slavar på bussen.'
@@ -1495,6 +1502,7 @@ none: ingen
 not read: inte läst
 'LinuxCNC: %s: ecat does not load in it': 'LinuxCNC: %s: ecat laddas inte i den'
 'Step %d of %d: %s': 'Steg %d av %d: %s'
+The language changes when %s ends.: Språket byts när %s slutar.
 '%d problem': '%d problem'
 '%d problems': '%d problem'
 '%s now in the running HAL%s': '%s nu i den körande HAL%s'
@@ -1718,13 +1726,13 @@ No configuration open.: Ingen konfiguration öppen.
 Commissioning: Driftsättning
 in the machine's INI file: i maskinens INI-fil
 '%d slaves read': '%d slavar lästa'
+← Back to %s: ← Tillbaka till %s
 'Invert not changed in the running HAL: %s': 'Invertering inte ändrad i den körande HAL: %s'
 ● Workbench: ● Workbench
 ● Watching: ● Bevakar
 '%d slave needs attention': '%d slav behöver åtgärd'
 '%d slaves need attention': '%d slavar behöver åtgärd'
 slave %s (%s), %s: slav %s (%s), %s
-← Back to %s: ← Tillbaka till %s
 The workbench did not start.: Workbench startade inte.
 no link: ingen länk
 'moved: %s (%s), position %d -> %d; keeps its name and pins': 'flyttad: %s (%s), position %d -> %d; behåller sitt namn och sina pinnar'

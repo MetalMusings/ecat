@@ -11556,39 +11556,11 @@ class MainWindow(QMainWindow):
         apply_theme(self.theme)
         self.setStyleSheet(style(self.theme))
 
-        central = QWidget()
-        lay = QVBoxLayout(central)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(0)
         self.hex_values = False     # SDO values shown in hex (Settings and the SDO card)
         # the simple view (a new user's) or the expert view: ExpertBox follows it
         self.expert = expert_setting()
-        self.expert_boxes = []
-        self.header = Header(self)
-        lay.addWidget(self.header)
-        self.tabs = NavTabs()
-        self.start_page = StartPage(self)
-        self.bus_page = BusPage(self)
-        self.trouble_page = TroubleshootPage(self)
-        self.live_page = LivePage(self)
-        self.test_page = TestPage(self)
-        self.hal_page = HalPage(self)
-        self.timing_page = TimingPage(self)
-        from .helpview import HelpView
-        self.help_page = HelpView(helpdocs.Docs())
-        self.help_page.back.connect(self.help_back)
         self.help_from = None   # the page F1 or a ? came from, for Back
-        # Run and Diagnose of the chosen slave (or the master) are modes of the
-        # Bus tab, not tabs of their own
-        for p in (self.test_page, self.live_page, self.trouble_page):
-            self.bus_page.modes.addWidget(p)
-        self.tabs.redirect = self.show_tab
-        self.tabs.inner = self.inner_page
-        self.tabs.addTab(self.start_page, tr("Start"))
-        self.tabs.addTab(self.bus_page, tr("Bus"))
-        self.tabs.addTab(self.hal_page, tr("LinuxCNC"))
-        self.tabs.addTab(self.timing_page, tr("Real-time"))
-        self.tabs.addTab(self.help_page, tr("Help"))
+        self.pending_language = None    # chosen while the bus was in use: taken at its end
         # The master's messages: the free master's from the system journal
         # (masterlog.py), and a mark on the Bus tab (Diagnose) for errors and
         # warnings that came while another tab was shown.
@@ -11605,10 +11577,48 @@ class MainWindow(QMainWindow):
         self.disk_timer.timeout.connect(self.check_disk)
         self.disk_timer.start()
         self.disk_asking = False
+        QShortcut(QKeySequence(Qt.Key_F1), self, self.f1)
+        self._build_ui()
+        # the start page when there is nothing yet, else where the work is
+        if session.cfg is not None or session.bus:
+            self.tabs.setCurrentWidget(self.bus_page)
+        self.refresh()
+
+    def _build_ui(self):
+        """The window's widgets: the header, the pages, the guide, the menu. Made
+        again, in the new language, by set_language; the state is MainWindow's."""
+        central = QWidget()
+        lay = QVBoxLayout(central)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
+        self.expert_boxes = []
+        self.header = Header(self)
+        lay.addWidget(self.header)
+        self.tabs = NavTabs()
+        self.start_page = StartPage(self)
+        self.bus_page = BusPage(self)
+        self.trouble_page = TroubleshootPage(self)
+        self.live_page = LivePage(self)
+        self.test_page = TestPage(self)
+        self.hal_page = HalPage(self)
+        self.timing_page = TimingPage(self)
+        from .helpview import HelpView
+        self.help_page = HelpView(helpdocs.Docs())
+        self.help_page.back.connect(self.help_back)
+        # Run and Diagnose of the chosen slave (or the master) are modes of the
+        # Bus tab, not tabs of their own
+        for p in (self.test_page, self.live_page, self.trouble_page):
+            self.bus_page.modes.addWidget(p)
+        self.tabs.redirect = self.show_tab
+        self.tabs.inner = self.inner_page
+        self.tabs.addTab(self.start_page, tr("Start"))
+        self.tabs.addTab(self.bus_page, tr("Bus"))
+        self.tabs.addTab(self.hal_page, tr("LinuxCNC"))
+        self.tabs.addTab(self.timing_page, tr("Real-time"))
+        self.tabs.addTab(self.help_page, tr("Help"))
         self.tabs.currentChanged.connect(
             lambda _: self.open_news() if self.tabs.currentWidget() is self.trouble_page
             else setattr(self.trouble_page, "new_since", None))     # seen: no longer bold
-        QShortcut(QKeySequence(Qt.Key_F1), self, self.f1)
         QShortcut(QKeySequence(Qt.Key_Escape), self.help_page, self.help_back)
         self.tabs.currentChanged.connect(lambda _: self.show_current())
         lay.addWidget(self.tabs.strip)
@@ -11626,10 +11636,6 @@ class MainWindow(QMainWindow):
             self.lcnc_label.setToolTip(bad)
         self.statusBar().addPermanentWidget(self.lcnc_label)
         self._actions()
-        # the start page when there is nothing yet, else where the work is
-        if session.cfg is not None or session.bus:
-            self.tabs.setCurrentWidget(self.bus_page)
-        self.refresh()
 
     def go(self, target):
         """A start page button: a page or an action."""
@@ -11706,6 +11712,7 @@ class MainWindow(QMainWindow):
 
     def _actions(self):
         menu = QMenu(self)
+        self.shortcut_actions = []      # on the window: taken off when the menu is made again
 
         def act(text, slot, key=None):
             a = QAction(text, self)
@@ -11713,6 +11720,7 @@ class MainWindow(QMainWindow):
             if key:
                 a.setShortcut(key)
                 self.addAction(a)
+                self.shortcut_actions.append(a)
             menu.addAction(a)
             return a
 
@@ -11781,11 +11789,12 @@ class MainWindow(QMainWindow):
             page.show_slave(page.position)
 
     def set_language(self, lang, save=True):
-        """The window's language, at once, and kept in settings.yaml (the trial
-        translates the Start page, the guide and the header's step)."""
+        """The window's language, kept in settings.yaml: the whole window is made
+        again in it at once, on the page it showed. While the bus is in use (the
+        workbench, watching, a measurement, a tuning program) or a worker runs,
+        the change waits for its end (the status line says so)."""
         if lang not in i18n.NAMES:
             return
-        i18n.use(lang)
         if save:
             try:
                 data = settings.load()
@@ -11794,16 +11803,82 @@ class MainWindow(QMainWindow):
             except OSError as e:
                 self.status(tr("Could not save the language: %s") % e)
         self.header.show_language(lang)
-        # the Start page is made again in the language; the guide bar takes its texts
-        shown = self.tabs.currentWidget() is self.start_page
-        old = self.start_page
-        self.start_page = StartPage(self)
-        self.tabs.replace(old, self.start_page)
+        if lang == i18n.current() and self.pending_language is None:
+            return
+        self.pending_language = lang
+        why = self.language_waits_for()
+        if why:
+            self.status(tr("The language changes when %s ends.") % why)
+            return
+        self.take_language()
+
+    def language_waits_for(self):
+        """What a language change waits for (the window's own text), or None."""
+        if self.test is not None:
+            return tr("the watching") if getattr(self.test, "watching", False) else tr("the workbench")
+        if self.external is not None:
+            return tr("the tuning program")
+        if self.drive_tests:
+            return tr("the drive test")
+        if getattr(self.timing_page, "worker", None) is not None:
+            return tr("the measurement")
+        if self.worker is not None:
+            return tr("the work under way")
+        return None
+
+    def take_language(self):
+        """Make the window again in pending_language, keeping what it showed: the
+        tab, the Bus tab's mode, the chosen slave, the help section, the guide."""
+        lang, self.pending_language = self.pending_language, None
+        if lang is None:
+            return
+        i18n.use(lang)
+        names = ("start_page", "bus_page", "test_page", "live_page", "trouble_page",
+                 "hal_page", "timing_page", "help_page")
+        page_name = lambda page: next((n for n in names if getattr(self, n, None) is page), None)
+        shown = page_name(QStackedWidget.currentWidget(self.tabs))
+        mode = self.bus_page.mode
+        help_from = page_name(self.help_from)
+        last_page = page_name(getattr(self, "last_page", None))
+        section = self.help_page.current
+        guide = self.guide.key
+        old_timing, old_trouble = self.timing_page, self.trouble_page
+        for a in getattr(self, "shortcut_actions", []):
+            self.removeAction(a)
+        self.statusBar().removeWidget(self.lcnc_label)
+        self.lcnc_label.deleteLater()
+        old = self.centralWidget()
+        self._build_ui()
         old.deleteLater()
-        if shown:
-            self.tabs.setCurrentWidget(self.start_page)
-        self.guide.retranslate()
+        # the Real-time tab's work (runs, the change on trial) and Diagnose's scope
+        tp = self.timing_page
+        tp.flow, tp.last_result, tp.sudo_ok = old_timing.flow, old_timing.last_result, old_timing.sudo_ok
+        self.trouble_page.new_since = old_trouble.new_since
+        self.help_from = getattr(self, help_from) if help_from else None
+        if last_page:
+            self.last_page = getattr(self, last_page)
+        if section is not None:
+            self.help_page.show_section(section, remember=False)
+        if self.help_from is not None:
+            name = next((tr(t) for a, t, _ in self.TAB_NAMES if a == help_from), "")
+            self.help_page.set_back(tr("\u2190 Back to %s") % name if name else None)
+        self.bus_page.mode = mode
+        for k, b in self.bus_page.mode_buttons.items():
+            b.setChecked(k == mode)
+        if self.current is not None:
+            self.bus_page.list.select(self.current)
+        self.tabs.bar.setCurrentIndex(self.tabs.indexOf(getattr(self, shown or "start_page")))
+        if guide is not None:
+            self.guide.key = guide
+            self.guide.show()
+            self.guide.show_step()
+        self.news_mark = None
+        if getattr(self, "news_shown", None):
+            self.show_news(*self.news_shown)
+        self.header.show_language(lang)
         self.refresh(keep_page=True)
+        self.show_current()
+        self.status(tr("Language: %s") % i18n.NAMES[lang])
 
     def set_theme(self, theme, save=True):
         """Light or dark mode, at once, and kept in settings.yaml."""
@@ -13575,6 +13650,8 @@ class MainWindow(QMainWindow):
     def check_news(self):
         """Every 2 s: follow the free master, see who drives the bus, and
         mark the Bus, Diagnose."""
+        if self.pending_language is not None and self.language_waits_for() is None:
+            self.take_language()
         self.master_log.poll()
         self.update_owner()
         if self.tabs.currentWidget() is self.trouble_page:
@@ -13598,6 +13675,7 @@ class MainWindow(QMainWindow):
     def show_news(self, errors, warnings, first=None):
         """A red (errors) or amber (warnings only) dot on the Bus tab and its
         Diagnose mode."""
+        self.news_shown = (errors, warnings, first)     # made again with the window (language)
         i = self.tabs.indexOf(self.bus_page)
         bar = self.tabs.bar
         if not errors and not warnings:

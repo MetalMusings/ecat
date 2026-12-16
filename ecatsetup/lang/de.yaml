@@ -683,6 +683,10 @@ Watch LinuxCNC that runs: Laufendes LinuxCNC beobachten
 Stop the workbench or the watching: Workbench oder Beobachten stoppen
 Expert view: Expertenansicht
 Appearance: Darstellung
+the tuning program: das Einstellprogramm
+the drive test: der Antriebstest
+the measurement: die Messung
+the work under way: die laufende Arbeit
 'No master running: Start the master (sudo ethercat-uspace start), then Read the bus.': 'Kein Master läuft: den Master starten (sudo ethercat-uspace start), dann den Bus lesen.'
 the saved configuration: die gespeicherte Konfiguration
 the configuration: die Konfiguration
@@ -1062,6 +1066,9 @@ Steps in order, per task.: Die Schritte der Reihe nach, je Aufgabe.
 'LinuxCNC: ': 'LinuxCNC: '
 The LinuxCNC the tests (halrun) and the HAL files' library come from; set `linuxcnc:` in %s: Das LinuxCNC, aus dem die Tests (halrun) und die Bibliothek der HAL-Dateien kommen; `linuxcnc:` in %s setzen
 'Click: the guide, one step at a time.': 'Klick: der Leitfaden, Schritt für Schritt.'
+the watching: die Beobachtung
+the workbench: die Workbench
+'Language: %s': 'Sprache: %s'
 not in file: nicht in der Datei
 not on bus: nicht am Bus
 '%d slaves on the bus.': '%d Slaves am Bus.'
@@ -1497,6 +1504,7 @@ none: keine
 not read: nicht eingelesen
 'LinuxCNC: %s: ecat does not load in it': 'LinuxCNC: %s: ecat lädt darin nicht'
 'Step %d of %d: %s': 'Schritt %d von %d: %s'
+The language changes when %s ends.: Die Sprache wechselt, wenn %s endet.
 '%d problem': '%d Problem'
 '%d problems': '%d Probleme'
 '%s now in the running HAL%s': '%s jetzt im laufenden HAL%s'
@@ -1720,13 +1728,13 @@ No configuration open.: Keine Konfiguration geöffnet.
 Commissioning: Inbetriebnahme
 in the machine's INI file: in der INI-Datei der Maschine
 '%d slaves read': '%d Slaves eingelesen'
+← Back to %s: ← Zurück zu %s
 'Invert not changed in the running HAL: %s': 'Invertierung im laufenden HAL nicht geändert: %s'
 ● Workbench: ● Workbench
 ● Watching: ● Beobachtung
 '%d slave needs attention': '%d Slave braucht Aufmerksamkeit'
 '%d slaves need attention': '%d Slaves brauchen Aufmerksamkeit'
 slave %s (%s), %s: Slave %s (%s), %s
-← Back to %s: ← Zurück zu %s
 The workbench did not start.: Die Workbench ist nicht gestartet.
 no link: kein Link
 'moved: %s (%s), position %d -> %d; keeps its name and pins': 'verschoben: %s (%s), Position %d -> %d; behält Namen und Pins'

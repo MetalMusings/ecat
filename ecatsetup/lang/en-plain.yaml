@@ -680,6 +680,10 @@ Watch LinuxCNC that runs: Watch LinuxCNC while it runs
 Stop the workbench or the watching: Stop the Workbench or the watching
 Expert view: Expert view
 Appearance: Appearance
+the tuning program: the tuning program
+the drive test: the drive test
+the measurement: the measurement
+the work under way: what is running now
 'No master running: Start the master (sudo ethercat-uspace start), then Read the bus.': 'The EtherCAT master is not running: start it (sudo ethercat-uspace start), then read the devices.'
 the saved configuration: the saved settings
 the configuration: the settings
@@ -1059,6 +1063,9 @@ Steps in order, per task.: Each task, step by step.
 'LinuxCNC: ': 'LinuxCNC: '
 The LinuxCNC the tests (halrun) and the HAL files' library come from; set `linuxcnc:` in %s: The LinuxCNC that the tests and the HAL files use; set `linuxcnc:` in %s
 'Click: the guide, one step at a time.': Click to be guided one step at a time.
+the watching: watching LinuxCNC
+the workbench: the Workbench
+'Language: %s': 'Language: %s'
 not in file: not in the settings
 not on bus: not connected
 '%d slaves on the bus.': '%d devices connected.'
@@ -1494,6 +1501,7 @@ none: none
 not read: not searched
 'LinuxCNC: %s: ecat does not load in it': 'LinuxCNC: %s: ecat does not work with this version'
 'Step %d of %d: %s': 'Step %d of %d: %s'
+The language changes when %s ends.: The language changes when %s is over.
 '%d problem': '%d problem'
 '%d problems': '%d problems'
 '%s now in the running HAL%s': '%s now in the running LinuxCNC%s'
@@ -1717,13 +1725,13 @@ No configuration open.: No settings open.
 Commissioning: Getting the machine running
 in the machine's INI file: in the machine's INI file
 '%d slaves read': '%d found'
+← Back to %s: ← Back to %s
 'Invert not changed in the running HAL: %s': 'Turning around not changed in the running LinuxCNC: %s'
 ● Workbench: ● Workbench
 ● Watching: ● Watching
 '%d slave needs attention': '%d device needs attention'
 '%d slaves need attention': '%d devices need attention'
 slave %s (%s), %s: device %s (%s), %s
-← Back to %s: ← Back to %s
 The workbench did not start.: The Workbench did not start.
 no link: no connection
 'moved: %s (%s), position %d -> %d; keeps its name and pins': 'moved: %s (%s), position %d -> %d; keeps its name and signals'
