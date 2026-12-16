@@ -2043,6 +2043,7 @@ class Run:
         self.roundtrip = None       # roundtrip_stop() (or {"error": ...}), when asked for
         self.links = {}             # links_lost(): {card: times its link went down}
         self.hal_stopped = None     # beside a HAL: s into the run when it stopped or started again
+        self.state = None           # rtstate's level that held (no-master, master-nic, op-cycle)
 
     def budgets(self):
         return [b for b in (budget(s, self.times) for s in self.stats) if b]
@@ -2052,8 +2053,10 @@ class Run:
         return c["per_s"] if c else 0.0
 
     def text(self):
-        out = ["%s, %s, %s%s%s" % (
+        from . import rtstate
+        out = ["%s%s, %s, %s%s%s" % (
             tr({"threads": N_("Threads only (halrun, no I/O)"), "attach": N_("Beside the running HAL")}[self.way]),
+            " (%s)" % tr(rtstate.TITLES[self.state]) if self.state in rtstate.TITLES else "",
             load_text(self.load), duration_text(self.stats[0].seconds) if self.stats else "-",
             "" if not self.started else ", " + time.strftime("%Y-%m-%d %H:%M", time.localtime(self.started)),
             tr(", as root") if self.root else "")]
@@ -2113,7 +2116,7 @@ class Run:
                 "times_before": self.times_before, "rt_cpus": self.rt_cpus, "poll": self.poll,
                 "correlations": self.correlations, "rtla": self.rtla, "smi_measured": self.smi_measured,
                 "gpe_rates": self.gpe_rates, "bus": self.bus, "roundtrip": self.roundtrip, "links": self.links,
-                "hal_stopped": self.hal_stopped,
+                "hal_stopped": self.hal_stopped, "state": self.state,
                 "summary": [s.summary() for s in self.stats],
                 "budgets": [b.to_json() for b in self.budgets()]}
 
@@ -2136,6 +2139,7 @@ class Run:
         r.roundtrip = d.get("roundtrip")
         r.links = d.get("links") or {}
         r.hal_stopped = d.get("hal_stopped")
+        r.state = d.get("state")
         return r
 
     def save(self, path=None):

@@ -4001,6 +4001,73 @@ class TestTimingPage(WindowBase):
             m.start()
             self.addCleanup(m.stop)
 
+    def test_measuring_state_rows(self):
+        from ecatsetup import rtcheck, rtstate
+        w = self.window()
+        tp = self.page(w)
+        tp.refresh()
+        rb, mark, detail, act = tp.state_rows[rtstate.NONE]
+        self.assertTrue(rb.isChecked())
+        self.assertEqual(mark.text(), "\u2713")
+        self.assertTrue(tp.measure_button.isEnabled())
+        # the master asked for: its row offers to start it, Measure waits
+        nic = tp.state_rows[rtstate.NIC]
+        nic[0].click()
+        self.assertTrue(nic[0].isChecked())
+        self.assertTrue(nic[3].isVisibleTo(tp))
+        self.assertEqual(nic[3].text(), "Start the master...")
+        self.assertFalse(tp.measure_button.isEnabled())
+        self.assertIn("does not hold", tp.measure_button.toolTip())
+        with mock.patch.object(w, "offer_master_start") as start:
+            nic[3].click()
+        start.assert_called_once_with(force=True)
+        # it runs: measured as Master + NIC, the run says so
+        with mock.patch.object(tp, "detect_state", return_value=rtstate.State(free_master=True)):
+            tp.refresh()
+            self.assertFalse(nic[3].isVisibleTo(tp))
+            self.assertTrue(tp.measure_button.isEnabled())
+            self.assertFalse(tp.state_rows[rtstate.NONE][0].isEnabled())
+            # the servo cycle: the workbench, never LinuxCNC
+            cyc = tp.state_rows[rtstate.CYCLE]
+            cyc[0].click()
+            self.assertEqual(cyc[3].text(), "Start the workbench")
+            with mock.patch.object(w, "start_test") as start:
+                cyc[3].click()
+            start.assert_called_once_with()
+            tp.state_rows[rtstate.NIC][0].click()
+            with mock.patch.object(rtcheck, "measure_threads",
+                                   side_effect=lambda *a: rtcheck.Run("threads", "rest", 1)), \
+                    mock.patch.object(gui, "Worker", FakeWorker):
+                tp.measure()
+            run = tp.worker.result
+            tp.worker = None
+        self.assertEqual(run.state, rtstate.NIC)
+        # ecat in a running LinuxCNC: beside it, the lower states not chosen
+        ecat = rtstate.State(hal=True, ecat=True, linuxcnc="Turner", all_op=True, slaves=6)
+        with mock.patch.object(tp, "detect_state", return_value=ecat):
+            tp.refresh()
+            self.assertTrue(tp.state_rows[rtstate.CYCLE][0].isChecked())
+            self.assertEqual(tp.way.currentData(), "attach")
+            self.assertIn("ecat in Turner, 6 slaves in OP", tp.state_rows[rtstate.CYCLE][2].text())
+            self.assertFalse(tp.state_rows[rtstate.NIC][0].isEnabled())
+
+    def test_a_baseline_locks_the_state(self):
+        from ecatsetup import rtstate
+        w = self.window()
+        tp = self.page(w)
+        self.add_run(tp, 30, "base.json")
+        base = tp.flow.run(tp.flow.latest)
+        base.state = rtstate.NIC
+        tp.flow.baseline = [tp.flow.latest]
+        tp.refresh()
+        self.assertTrue(tp.state_rows[rtstate.NIC][0].isChecked())
+        self.assertFalse(tp.state_rows[rtstate.CYCLE][0].isEnabled())
+        self.assertFalse(tp.measure_button.isEnabled())
+        self.assertIn("New baseline", tp.measure_button.toolTip())
+        with mock.patch.object(tp, "detect_state", return_value=rtstate.State(free_master=True)):
+            tp.refresh()
+            self.assertTrue(tp.measure_button.isEnabled())
+
     def page(self, w):
         from ecatsetup import rtflow
         tp = w.timing_page

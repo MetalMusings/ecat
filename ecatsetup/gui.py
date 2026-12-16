@@ -43,7 +43,7 @@ from PyQt5.QtWidgets import (QLayout,
     QListWidgetItem, QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
     QScrollArea,
     QProxyStyle, QSizePolicy, QSpinBox, QStackedWidget, QStyle, QStyledItemDelegate, QTabBar, QTableWidget,
-    QTableWidgetItem, QToolButton, QVBoxLayout, QWidget, QCompleter, QShortcut)
+    QTableWidgetItem, QToolButton, QVBoxLayout, QWidget, QCompleter, QShortcut, QButtonGroup, QRadioButton)
 
 from . import i18n
 from .i18n import N_, ntr, tr
@@ -203,6 +203,7 @@ QHeaderView::section {{ background: {surface}; border: none; border-bottom: 1px 
 QPlainTextEdit#code {{ background: {head}; color: {headtext}; border-radius: 8px; padding: 6px; }}
 QFrame#rule {{ color: {rule}; }}
 QLabel#warnText {{ color: {ambertext}; }}
+QLabel#okText {{ color: {greentext}; font-weight: 600; }}
 """
 
 
@@ -10033,6 +10034,37 @@ class TimingPage(QWidget):
         row.addWidget(self.save_report)
         lay.addLayout(row)
 
+        # what runs for a measurement: three states, each adding one thing (rtstate); the window
+        # starts only what a chosen state lacks and it may start (the master, the workbench)
+        from . import rtstate
+        self.state_card = Card(N_("Measuring state"),
+                               tr("What runs during a measurement; each state adds one thing. Only what is "
+                                  "missing is started; nothing is stopped."))
+        self.state = rtstate.State()
+        self.state_chosen = None        # the level asked for; None: what runs
+        self.state_group = QButtonGroup(self)
+        self.state_rows = {}
+        sgrid = QGridLayout()
+        sgrid.setHorizontalSpacing(12)
+        for i, lv in enumerate(rtstate.LEVELS):
+            rb = QRadioButton(tr(rtstate.TITLES[lv]))
+            rb.setToolTip(tr(rtstate.WHAT[lv]))
+            self.state_group.addButton(rb, i)
+            mark = label("", "okText")
+            detail = label("", "hint", wrap=True)
+            act = QPushButton("")
+            act.clicked.connect(lambda _=False, lv=lv: self.state_action(lv))
+            act.hide()
+            sgrid.addWidget(rb, i, 0)
+            sgrid.addWidget(mark, i, 1)
+            sgrid.addWidget(detail, i, 2)
+            sgrid.addWidget(act, i, 3)
+            self.state_rows[lv] = (rb, mark, detail, act)
+        sgrid.setColumnStretch(2, 1)
+        self.state_group.buttonClicked.connect(self.state_clicked)
+        self.state_card.add(sgrid)
+        lay.addWidget(self.state_card)
+
         # the answer first: does the servo period suit this computer. "Fast enough" is always for a
         # period, and a longer period is the plain cure for most of what makes a computer too slow, so
         # the question is asked of the period (2026-12-05, the user). With ecat running, Measure here
@@ -10150,6 +10182,9 @@ class TimingPage(QWidget):
             text = tr(text)
             self.way.addItem(text, key)
         form.addRow(tr("Method"), self.way)
+        # the method follows the measuring state (beside a running HAL, or the threads in halrun)
+        self.way.hide()
+        form.labelForField(self.way).hide()
         self.load = QuietCombo()
         for key, text in RT_LOADS:
             text = tr(text)
@@ -10325,29 +10360,33 @@ class TimingPage(QWidget):
 
     def refresh(self):
         from . import rtcheck, rtflow
+        from . import rtstate
         f = self.flow
         running = self.worker is not None
-        hal = rtcheck.hal_running() if not running else True
-        # beside LinuxCNC when it runs, else the threads only
         if not running:
-            self.way.model().item(0).setEnabled(hal)
-            if not hal and self.way.currentData() == "attach":
-                self.way.setCurrentIndex(1)
-            elif hal and not f.baseline and self.way.currentData() != "attach":
-                self.way.setCurrentIndex(0)
+            self.state = self.detect_state()
+        st = self.state
+        hal = st.hal or running
         lock = bool(f.baseline) and not running
         for w in (self.way, self.load, self.length):
             w.setEnabled(not running and not lock)
-        blocked = False         # locked to a baseline beside a HAL that does not run
+        ref = f.run(f.baseline[0]) if lock else None
+        chosen = self.chosen_state(ref)
+        # the method follows what runs: beside a running HAL, else the threads in halrun
+        if not running:
+            self.way.setCurrentIndex(max(0, self.way.findData(st.way)))
+        why = None if running else rtstate.blocked(st, chosen)
+        blocked = why is not None
+        if blocked and lock:
+            why = "%s (%s)" % (why, tr("the baseline's state; New baseline to change"))
         if lock:
-            ref = f.run(f.baseline[0])
-            blocked = ref.way == "attach" and not hal
-            self.way.setCurrentIndex(max(0, self.way.findData(ref.way)))
             self.load.setCurrentIndex(max(0, self.load.findData(ref.load)))
             i = min(range(len(RT_LENGTHS)), key=lambda k: abs(RT_LENGTHS[k][0] - ref.seconds))
             self.length.setCurrentIndex(i)
-            self.measure_card.hint.setText(tr(NO_HAL_BASELINE) if blocked else
-                                           tr("Settings locked to the baseline (New baseline to change)."))
+            self.measure_card.hint.setText(
+                tr(NO_HAL_BASELINE) if blocked and ref.way == "attach" and not st.hal else
+                tr("Settings locked to the baseline (New baseline to change)."))
+        self.show_state(st, chosen, running, lock)
         if self.sudo_ok is None:
             self.sudo_ok = rtflow.can_sudo()
         self.root.setEnabled(bool(self.sudo_ok) and not running and not lock)
@@ -10359,7 +10398,7 @@ class TimingPage(QWidget):
             self.root.setToolTip(tr("sudo would ask for a password, which the window cannot give: "
                                  "use ecatsetup --rt-check --rt-root in a terminal"))
         self.measure_button.setEnabled(not running and f.inventory is not None and not blocked)
-        self.measure_button.setToolTip(tr(NO_HAL_BASELINE) if blocked else "")
+        self.measure_button.setToolTip(why or "")
         self.stop_button.setEnabled(running)
         lcnc = rtcheck_running_linuxcnc()
         self.lcnc_seen = self.lcnc_state()
@@ -10614,6 +10653,72 @@ class TimingPage(QWidget):
         th = (f.inventory.data.get("threads") if f.inventory else None) or []
         return th or [("servo-thread", 1000000)]
 
+    def detect_state(self):
+        """What runs (rtstate.State), from this window's view of the bus owner."""
+        from . import rtstate
+        lc = rtcheck_running_linuxcnc()
+        pid, _ = self.win.processes()
+        log = getattr(self.win, "master_log", None)
+        return rtstate.detect(
+            workbench=self.win.owner == busowner.WORKBENCH,
+            free_master=(log.pid if log else None) or pid or 0, linuxcnc=lc[0] if lc else "")
+
+    def chosen_state(self, ref=None):
+        """The level to measure: the baseline's (ref), else the one asked for, never below
+        what runs (nothing is stopped)."""
+        from . import rtstate
+        have = self.state.level
+        if ref is not None:
+            locked = getattr(ref, "state", None)
+            if locked is None:      # a baseline from before the states: its method only
+                if ref.way == self.state.way:
+                    return have
+                return rtstate.CYCLE if ref.way == "attach" else rtstate.NIC
+            return locked
+        c = self.state_chosen
+        if c is None or rtstate.LEVELS.index(c) < rtstate.LEVELS.index(have):
+            return have
+        return c
+
+    def workbench_block(self):
+        """None when the workbench can start from here, else why not."""
+        if self.win.session.cfg is None:
+            return tr("no configuration")
+        if self.win.test is not None:
+            return tr("a test runs")
+        return busowner.why_not("workbench", self.win.owner)
+
+    def show_state(self, st, chosen, running, lock):
+        from . import rtstate
+        for r in rtstate.rows(st, chosen, self.workbench_block()):
+            rb, mark, detail, act = self.state_rows[r.level]
+            rb.setChecked(r.level == chosen)
+            rb.setEnabled(not running and not lock and r.selectable)
+            mark.setText("\u2713" if r.holds else "")
+            detail.setText(r.detail + ("; " + r.warn if r.warn else ""))
+            detail.setObjectName("warnText" if r.warn or (r.level == chosen and not r.holds) else "hint")
+            restyle(detail)
+            act.setText(r.action_text)
+            act.setVisible(bool(r.action) and r.level == chosen and not r.holds)
+            act.setEnabled(not running)
+            act.setProperty("action", r.action)
+            act.setObjectName("primary" if act.isVisible() else "")
+            restyle(act)
+
+    def state_clicked(self, button):
+        from . import rtstate
+        self.state_chosen = rtstate.LEVELS[self.state_group.id(button)]
+        self.refresh()
+
+    def state_action(self, level):
+        """The chosen row's button: start what the state lacks (never LinuxCNC)."""
+        act = self.state_rows[level][3].property("action")
+        if act == "start-master":
+            self.win.offer_master_start(force=True)
+        elif act == "start-workbench":
+            self.win.start_test()
+        self.refresh()
+
     def measure(self):
         import threading
         from . import rtcheck
@@ -10629,10 +10734,15 @@ class TimingPage(QWidget):
         self.cancel = threading.Event()
         cancel = self.cancel
 
+        level = self.state.level
+
         def work(progress):
             if way == "attach":
-                return rtcheck.measure_attach(secs, load, inv, progress, root, cancel, rt)
-            return rtcheck.measure_threads(threads, secs, load, inv, progress, root, cancel)
+                r = rtcheck.measure_attach(secs, load, inv, progress, root, cancel, rt)
+            else:
+                r = rtcheck.measure_threads(threads, secs, load, inv, progress, root, cancel)
+            r.state = level
+            return r
         self.worker = Worker(work, self)
         self.worker.progress.connect(self.progress.setText)
         self.worker.done.connect(self.measured)

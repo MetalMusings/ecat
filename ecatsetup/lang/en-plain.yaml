@@ -1507,6 +1507,8 @@ Reads and measures; changes nothing on this computer.: Reads and measures; chang
 ? Also allows Try on a finding's run-time change (asks first, with the command). No restart needed; Undo takes it back, and a restart does too.
 : Also lets you try a finding's change now (it asks first and shows the command). No restart is needed; Undo takes it back, and so does a restart.
 'One file with the computer, every run, the changes and what is left: what was seen, done and got. Only reads.': 'One file with the computer, every run, the changes and what is left: what was seen, done and achieved. Only reads.'
+Measuring state: What runs while measuring
+What runs during a measurement; each state adds one thing. Only what is missing is started; nothing is stopped.: What is running while the computer is measured. Each step down the list adds one more thing, so comparing two steps shows where a problem comes from. Only what is missing gets started; nothing is stopped.
 ? Lost cycles at the configured servo period, beside the running LinuxCNC with ecat, per load; estimated minimum period. Read-only.
 : Lost cycles at the set cycle time, alongside the running LinuxCNC, under different loads; and the shortest cycle time that would work. Only reads.
 Target: Target
@@ -1554,6 +1556,8 @@ Show all: Show all
 Re-read: Read again
 Read what the computer is again (after a change made elsewhere).: Read the computer's details again (after a change made elsewhere).
 No run yet.: No run yet.
+no configuration: no settings loaded
+a test runs: a test is running
 Starting...: Starting...
 Done.: Done.
 Report (*.md);;All files (*): Report (*.md);;All files (*)
@@ -2400,6 +2404,7 @@ LinuxCNC does not run with %s.: LinuxCNC is not running with %s.
 no restart: no restart
 <b>Source:</b> %s &nbsp; <b>Seen where ecat is developed:</b> %s: <b>Source:</b> %s &nbsp; <b>Seen where ecat is developed:</b> %s
 Note: Note
+the baseline's state; New baseline to change: what ran for the first measurement; New baseline to change it
 Settings locked to the baseline (New baseline to change).: These choices follow the first measurement (New baseline to change them).
 ' (locked by baseline)': ' (set by the first measurement)'
 <b>%s</b> (%s), running.: <b>%s</b> (%s), running.
@@ -3804,6 +3809,30 @@ Spikes came with %s, and no rule knows it: The delays came together with %s, and
 move that interrupt off the real-time CPU (the general action), and look up its driver: move that interrupt off the CPU kept for real time (the general fix), and look up its driver
 'No rule applies: nothing the check knows of stands in the way at this period.': 'No rule applies: nothing the check knows of stands in the way at this period.'
 No rule applies to the inventory alone; measure to see more.: No rule applies to what the computer has alone; measure to see more.
+Master + NIC: EtherCAT master + network card
+Master, slaves in OP, servo cycle: Master, devices running, machine cycle
+the computer alone: the computer on its own
+adds the master's threads and the network card's interrupts (idle frames only): adds the EtherCAT master's work and the network card's interrupts (only an occasional message, not every cycle)
+adds ecat's work in the servo thread and a frame every cycle: adds ecat's work in the machine's main task and a message to the devices every cycle
+nothing runs: nothing is running
+'%s does not hold: %s': '%s is not there yet: %s'
+ecat in %s, %s: ecat in %s, %s
+'%s runs: measured as %s': '%s is running: measured as %s'
+a HAL (halrun): a HAL (halrun)
+slaves in OP: devices running
+not all slaves in OP: not all devices running
+kernel master (%s): kernel's EtherCAT master (%s)
+'beside %s, no ecat: with its load': 'beside %s, without ecat: with the work it does'
+'not all slaves in OP: the working counter and the sync are not judged': 'not all devices running: their answers and their timing are not judged'
+included in what runs: already part of what is running
+'%d slaves in OP': '%d devices running'
+'%d slaves, not all in OP': '%d devices, not all running'
+needs a master (no HAL): needs the EtherCAT master (without a machine running)
+the kernel master holds the card; ecat needs the free master (stop ethercat.service, then Start the master): the kernel's EtherCAT master has the network card; ecat needs the other master (stop ethercat.service, then Start the EtherCAT master)
+needs a master, then ecat in a running HAL (the workbench, or LinuxCNC with this configuration): needs the EtherCAT master first, then ecat running (the Workbench, or LinuxCNC with these settings)
+'%s runs without ecat: close it, then Start the workbench': '%s is running without ecat: close it, then Start the Workbench'
+'needs ecat in a running HAL: the workbench, or start LinuxCNC with this configuration': 'needs ecat running: the Workbench, or start LinuxCNC with these settings'
+'needs ecat in a running HAL: start LinuxCNC with this configuration (workbench: %s)': 'needs ecat running: start LinuxCNC with these settings (Workbench: %s)'
 found: found
 '# Real-time settings to make by hand': '# Real-time settings to make by hand'
 ? EtherCAT Setup changes nothing that lasts after a restart. These are the real-time check's changes in the forms that do last, to make by hand. Make one group at a time and measure again afterwards, the same way as before (the Computer tab, or ecatsetup --rt-check). Lines that start with sudo need an administrator. Each group says how to take it back.

@@ -1508,6 +1508,8 @@ Reads and measures; changes nothing on this computer.: Läser och mäter; ändra
 ? Also allows Try on a finding's run-time change (asks first, with the command). No restart needed; Undo takes it back, and a restart does too.
 : Tillåter också Try på ett fynds ändring vid körning (frågar först, med kommandot). Ingen omstart behövs; Undo tar tillbaka den, och en omstart gör det också.
 'One file with the computer, every run, the changes and what is left: what was seen, done and got. Only reads.': 'En fil med datorn, varje körning, ändringarna och vad som återstår: vad som setts, gjorts och uppnåtts. Läser bara.'
+Measuring state: Mättillstånd
+What runs during a measurement; each state adds one thing. Only what is missing is started; nothing is stopped.: Det som körs under en mätning; varje tillstånd lägger till en sak. Bara det som saknas startas; inget stoppas.
 ? Lost cycles at the configured servo period, beside the running LinuxCNC with ecat, per load; estimated minimum period. Read-only.
 : Förlorade cykler vid den konfigurerade servoperioden, bredvid den körande LinuxCNC med ecat, per last; uppskattad minsta period. Läser bara.
 Target: Mål
@@ -1555,6 +1557,8 @@ Show all: Visa alla
 Re-read: Läs igen
 Read what the computer is again (after a change made elsewhere).: Läs vad datorn är igen (efter en ändring gjord någon annanstans).
 No run yet.: Ingen körning än.
+no configuration: ingen konfiguration
+a test runs: ett test körs
 Starting...: Startar...
 Done.: Klart.
 Report (*.md);;All files (*): Rapport (*.md);;Alla filer (*)
@@ -2401,6 +2405,7 @@ LinuxCNC does not run with %s.: LinuxCNC körs inte med %s.
 no restart: ingen omstart
 <b>Source:</b> %s &nbsp; <b>Seen where ecat is developed:</b> %s: <b>Källa:</b> %s &nbsp; <b>Sett där ecat utvecklas:</b> %s
 Note: Obs
+the baseline's state; New baseline to change: baslinjens tillstånd; Ny baslinje för att ändra
 Settings locked to the baseline (New baseline to change).: Inställningar låsta till baslinjen (Ny baslinje för att ändra).
 ' (locked by baseline)': ' (låst av baslinjen)'
 <b>%s</b> (%s), running.: <b>%s</b> (%s), körs.
@@ -3805,6 +3810,30 @@ Spikes came with %s, and no rule knows it: Topparna kom med %s, och ingen regel 
 move that interrupt off the real-time CPU (the general action), and look up its driver: flytta det avbrottet från realtids-CPU:n (den allmänna åtgärden), och slå upp dess drivrutin
 'No rule applies: nothing the check knows of stands in the way at this period.': 'Ingen regel gäller: inget som kontrollen känner till står i vägen vid den här perioden.'
 No rule applies to the inventory alone; measure to see more.: Ingen regel gäller för enbart inventeringen; mät för att se mer.
+Master + NIC: Master + nätverkskort
+Master, slaves in OP, servo cycle: Master, slavar i OP, servocykel
+the computer alone: datorn ensam
+adds the master's threads and the network card's interrupts (idle frames only): lägger till masterns trådar och nätverkskortets avbrott (bara tomgångsramar)
+adds ecat's work in the servo thread and a frame every cycle: lägger till ecats arbete i servotråden och en ram varje cykel
+nothing runs: inget körs
+'%s does not hold: %s': '%s gäller inte: %s'
+ecat in %s, %s: ecat i %s, %s
+'%s runs: measured as %s': '%s körs: mäts som %s'
+a HAL (halrun): en HAL (halrun)
+slaves in OP: slavar i OP
+not all slaves in OP: inte alla slavar i OP
+kernel master (%s): kärnmaster (%s)
+'beside %s, no ecat: with its load': 'bredvid %s, utan ecat: med dess last'
+'not all slaves in OP: the working counter and the sync are not judged': 'inte alla slavar i OP: working counter och synk bedöms inte'
+included in what runs: ingår i det som körs
+'%d slaves in OP': '%d slavar i OP'
+'%d slaves, not all in OP': '%d slavar, inte alla i OP'
+needs a master (no HAL): kräver en master (ingen HAL)
+the kernel master holds the card; ecat needs the free master (stop ethercat.service, then Start the master): kärnmastern håller kortet; ecat kräver den fria mastern (stoppa ethercat.service, sedan Starta mastern)
+needs a master, then ecat in a running HAL (the workbench, or LinuxCNC with this configuration): kräver en master, sedan ecat i en körande HAL (Workbench, eller LinuxCNC med den här konfigurationen)
+'%s runs without ecat: close it, then Start the workbench': '%s körs utan ecat: stäng det, sedan Starta Workbench'
+'needs ecat in a running HAL: the workbench, or start LinuxCNC with this configuration': 'kräver ecat i en körande HAL: Workbench, eller starta LinuxCNC med den här konfigurationen'
+'needs ecat in a running HAL: start LinuxCNC with this configuration (workbench: %s)': 'kräver ecat i en körande HAL: starta LinuxCNC med den här konfigurationen (Workbench: %s)'
 found: hittad
 '# Real-time settings to make by hand': '# Realtidsinställningar att göra för hand'
 ? EtherCAT Setup changes nothing that lasts after a restart. These are the real-time check's changes in the forms that do last, to make by hand. Make one group at a time and measure again afterwards, the same way as before (the Computer tab, or ecatsetup --rt-check). Lines that start with sudo need an administrator. Each group says how to take it back.

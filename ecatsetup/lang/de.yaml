@@ -1511,6 +1511,8 @@ Reads and measures; changes nothing on this computer.: Liest und misst; ändert 
 ? Also allows Try on a finding's run-time change (asks first, with the command). No restart needed; Undo takes it back, and a restart does too.
 : Erlaubt auch Try für die Laufzeitänderung eines Befunds (fragt vorher, mit dem Befehl). Kein Neustart nötig; Undo nimmt sie zurück, ein Neustart auch.
 'One file with the computer, every run, the changes and what is left: what was seen, done and got. Only reads.': 'Eine Datei mit dem Rechner, jedem Lauf, den Änderungen und dem, was bleibt: was gesehen, getan und erreicht wurde. Liest nur.'
+Measuring state: Messzustand
+What runs during a measurement; each state adds one thing. Only what is missing is started; nothing is stopped.: Was während einer Messung läuft; jeder Zustand fügt eine Sache hinzu. Nur Fehlendes wird gestartet; nichts wird gestoppt.
 ? Lost cycles at the configured servo period, beside the running LinuxCNC with ecat, per load; estimated minimum period. Read-only.
 : Verlorene Zyklen bei der eingestellten Servoperiode, neben dem laufenden LinuxCNC mit ecat, je Last; geschätzte kleinste Periode. Nur lesend.
 Target: Ziel
@@ -1558,6 +1560,8 @@ Show all: Alle zeigen
 Re-read: Neu lesen
 Read what the computer is again (after a change made elsewhere).: Erneut lesen, was der Rechner ist (nach einer Änderung an anderer Stelle).
 No run yet.: Noch kein Lauf.
+no configuration: keine Konfiguration
+a test runs: ein Test läuft
 Starting...: Startet...
 Done.: Fertig.
 Report (*.md);;All files (*): Bericht (*.md);;Alle Dateien (*)
@@ -2404,6 +2408,7 @@ LinuxCNC does not run with %s.: LinuxCNC läuft nicht mit %s.
 no restart: kein Neustart
 <b>Source:</b> %s &nbsp; <b>Seen where ecat is developed:</b> %s: <b>Quelle:</b> %s &nbsp; <b>Gesehen, wo ecat entwickelt wird:</b> %s
 Note: Hinweis
+the baseline's state; New baseline to change: Zustand der Baseline; Neue Baseline zum Ändern
 Settings locked to the baseline (New baseline to change).: Einstellungen an die Baseline gebunden (Neue Baseline zum Ändern).
 ' (locked by baseline)': ' (durch Baseline gebunden)'
 <b>%s</b> (%s), running.: <b>%s</b> (%s), läuft.
@@ -3808,6 +3813,30 @@ Spikes came with %s, and no rule knows it: Die Ausreißer kamen mit %s, und kein
 move that interrupt off the real-time CPU (the general action), and look up its driver: diesen Interrupt von der Echtzeit-CPU wegverlagern (die allgemeine Maßnahme) und seinen Treiber nachschlagen
 'No rule applies: nothing the check knows of stands in the way at this period.': 'Keine Regel trifft zu: nichts, was die Prüfung kennt, steht bei dieser Periode im Weg.'
 No rule applies to the inventory alone; measure to see more.: Keine Regel trifft allein auf die Bestandsaufnahme zu; messen, um mehr zu sehen.
+Master + NIC: Master + Netzwerkkarte
+Master, slaves in OP, servo cycle: Master, Slaves in OP, Servozyklus
+the computer alone: der Rechner allein
+adds the master's threads and the network card's interrupts (idle frames only): fügt die Threads des Masters und die Interrupts der Netzwerkkarte hinzu (nur Leerlauf-Frames)
+adds ecat's work in the servo thread and a frame every cycle: fügt die Arbeit von ecat im Servo-Thread und einen Frame je Zyklus hinzu
+nothing runs: nichts läuft
+'%s does not hold: %s': '%s liegt nicht vor: %s'
+ecat in %s, %s: ecat in %s, %s
+'%s runs: measured as %s': '%s läuft: gemessen als %s'
+a HAL (halrun): ein HAL (halrun)
+slaves in OP: Slaves in OP
+not all slaves in OP: nicht alle Slaves in OP
+kernel master (%s): Kernel-Master (%s)
+'beside %s, no ecat: with its load': 'neben %s, ohne ecat: mit dessen Last'
+'not all slaves in OP: the working counter and the sync are not judged': 'nicht alle Slaves in OP: Working Counter und Sync werden nicht bewertet'
+included in what runs: im Laufenden enthalten
+'%d slaves in OP': '%d Slaves in OP'
+'%d slaves, not all in OP': '%d Slaves, nicht alle in OP'
+needs a master (no HAL): benötigt einen Master (kein HAL)
+the kernel master holds the card; ecat needs the free master (stop ethercat.service, then Start the master): der Kernel-Master belegt die Karte; ecat benötigt den freien Master (ethercat.service stoppen, dann Master starten)
+needs a master, then ecat in a running HAL (the workbench, or LinuxCNC with this configuration): benötigt einen Master, dann ecat in einem laufenden HAL (die Workbench oder LinuxCNC mit dieser Konfiguration)
+'%s runs without ecat: close it, then Start the workbench': '%s läuft ohne ecat: beenden, dann Workbench starten'
+'needs ecat in a running HAL: the workbench, or start LinuxCNC with this configuration': 'benötigt ecat in einem laufenden HAL: die Workbench, oder LinuxCNC mit dieser Konfiguration starten'
+'needs ecat in a running HAL: start LinuxCNC with this configuration (workbench: %s)': 'benötigt ecat in einem laufenden HAL: LinuxCNC mit dieser Konfiguration starten (Workbench: %s)'
 found: gefunden
 '# Real-time settings to make by hand': '# Echtzeit-Einstellungen von Hand'
 ? EtherCAT Setup changes nothing that lasts after a restart. These are the real-time check's changes in the forms that do last, to make by hand. Make one group at a time and measure again afterwards, the same way as before (the Computer tab, or ecatsetup --rt-check). Lines that start with sudo need an administrator. Each group says how to take it back.

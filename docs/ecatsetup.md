@@ -4679,8 +4679,10 @@ shows which.
    fact: the kernel, isolated CPUs, frequency, idle states, where every
    interrupt goes, the network cards, the graphics, the BIOS, the INI's
    threads and the I/O. Hover over a value to see where it was read. *Re-read* after a change made elsewhere.
-2. **Baseline: measure twice the same way.** *Method*: *Attached to running HAL*, beside LinuxCNC while it runs (offered first then: run the machine as usual meanwhile; nothing that
-   talks to your I/O card is loaded), or *Threads only*: the INI's threads alone in halrun.
+2. **Baseline: measure twice the same way.** What runs meanwhile is the
+   *Measuring state* card at the top ([The measuring state](#the-measuring-state)): beside a
+   running HAL (LinuxCNC or the workbench: run the machine as usual meanwhile; nothing that
+   talks to your I/O card is loaded), or the INI's threads alone in halrun when no HAL runs.
    *Load*: *Current use*, *Idle*, *stress-ng* (`stress-ng` keeping
    the CPUs, memory and disk busy), or *stress-ng incl. cache* (the same and `stress-ng`'s cache stressor, which empties the caches the cores share: a
    worst case that ordinary use hardly reaches; on our N100 it alone made 20
@@ -4701,7 +4703,7 @@ shows which.
    takes to come back ([The frames' round trip](#the-frames-round-trip)).
    The two runs show how much the numbers move by chance: a
    later change counts as better or worse only by more than that. From then
-   on the way, load and length stay the baseline's (*New baseline* to change them; *Root (sudo)* then says *locked by baseline*).
+   on the state, load and length stay the baseline's (*New baseline* to change them; *Root (sudo)* then says *locked by baseline*).
 3. **Findings**, most to gain first, each with what was seen, why it
    matters, what to do, the risk and cost, how to check it, how to undo it,
    where the knowledge comes from and whether we have seen it on our own
@@ -4745,6 +4747,34 @@ the undo commands of what is still in force, newest first, to read and run
 after a restart anyway. *Save report...* writes one file with the computer,
 every run, the changes and their measurements, the findings and what was
 done in order: what to send when asking for help with timing.
+
+### The measuring state
+
+The card at the top of the *Real-time* tab says what runs while the computer is
+measured, as three states, each adding one thing to the one above, so that
+two runs in neighbouring states show where a cause is:
+
+- **No master**: the computer alone; the INI's threads are measured in halrun.
+- **Master + NIC**: a master holds the network card (the free master, or the
+  kernel's) and no HAL with ecat runs: its threads and the card's interrupts
+  come in, but only idle frames (the free master sends one every few
+  milliseconds, not every cycle). The threads are measured in halrun.
+- **Master, slaves in OP, servo cycle**: ecat runs in a HAL (LinuxCNC or the
+  workbench) and sends a frame every cycle: measured beside it, with the
+  EtherCAT frames and their round trip.
+
+The state that holds has a ✓ and what runs (the free master or the kernel
+master; LinuxCNC's name or the workbench, and how many slaves are in OP; not
+all in OP is a warning, since the working counter and the sync are then not
+judged). Choosing a higher state shows what it lacks: *Start the master...*
+or *Start the workbench* when the window can start it, otherwise a line to
+do it by hand (start LinuxCNC with this configuration; a LinuxCNC without
+ecat closed first; the kernel master's `ethercat.service` stopped). The window
+never starts LinuxCNC and never stops anything: a lower state cannot be chosen
+while a higher one runs. *Measure* runs only when the chosen state holds.
+
+Every run records its state (shown in its first line), and a baseline keeps
+it: later runs are measured in the same state, or *New baseline*.
 
 ### What the check looks at
 
