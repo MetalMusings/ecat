@@ -1510,7 +1510,8 @@ Reads and measures; changes nothing on this computer.: Läser och mäter; ändra
 ? Also allows Try on a finding's run-time change (asks first, with the command). No restart needed; Undo takes it back, and a restart does too.
 : Tillåter också Try på ett fynds ändring vid körning (frågar först, med kommandot). Ingen omstart behövs; Undo tar tillbaka den, och en omstart gör det också.
 'One file with the computer, every run, the changes and what is left: what was seen, done and got. Only reads.': 'En fil med datorn, varje körning, ändringarna och vad som återstår: vad som setts, gjorts och uppnåtts. Läser bara.'
-Estimated minimum period and lost cycles, measured on the workbench (basic) or on LinuxCNC (real). Read-only.: Uppskattad minsta period och förlorade cykler, mätt på Workbench (grundläggande) eller på LinuxCNC (verkligt). Läser bara.
+? Estimated minimum period and lost cycles, measured on the master with this configuration (cyclic) or beside the running LinuxCNC. Read-only.
+: Uppskattad minsta period och förlorade cykler, mätt på mastern med den här konfigurationen (cyklisk) eller bredvid det körande LinuxCNC. Läser bara.
 None (always measured): Ingen (mäts alltid)
 'Memory: stress-ng on non-isolated CPUs': 'Minne: stress-ng på icke isolerade CPU:er'
 stress-ng --stream on the CPUs that are not isolated, for one step.: stress-ng --stream på CPU:erna som inte är isolerade, under ett steg.
