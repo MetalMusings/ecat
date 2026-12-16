@@ -203,6 +203,7 @@ QHeaderView::section {{ background: {surface}; border: none; border-bottom: 1px 
 QPlainTextEdit#code {{ background: {head}; color: {headtext}; border-radius: 8px; padding: 6px; }}
 QFrame#rule {{ color: {rule}; }}
 QLabel#warnText {{ color: {ambertext}; }}
+QFrame#stateColumn {{ border: 1px solid {border}; border-radius: 8px; background: {surface}; }}
 """
 
 
@@ -10029,18 +10030,24 @@ class TimingPage(QWidget):
         # status or the button that starts it (the master, the workbench; never LinuxCNC, nothing stopped)
         from . import rtstate
         self.state = rtstate.State()
-        sgrid = QGridLayout()
-        sgrid.setHorizontalSpacing(16)
-        sgrid.setVerticalSpacing(2)
+        sgrid = QHBoxLayout()
+        sgrid.setSpacing(6)
         self.state_cells = []
         for c, (lv, head) in enumerate(rtstate.COLUMNS):
-            sgrid.addWidget(label(tr(head), "fieldName"), 0, c)
+            # a framed column: its heading over its status or button, both centred
+            box = QFrame()
+            box.setObjectName("stateColumn")
+            col = QVBoxLayout(box)
+            col.setContentsMargins(10, 4, 10, 6)
+            col.setSpacing(3)
+            col.addWidget(label(tr(head), "fieldName"), 0, Qt.AlignHCenter)
             pill = label("")
             act = QPushButton("")
             act.setObjectName("primary")
             act.clicked.connect(lambda _=False, c=c: self.state_action(c))
-            sgrid.addWidget(pill, 1, c, Qt.AlignLeft | Qt.AlignVCenter)
-            sgrid.addWidget(act, 1, c)
+            col.addWidget(pill, 0, Qt.AlignHCenter)
+            col.addWidget(act, 0, Qt.AlignHCenter)
+            sgrid.addWidget(box)
             self.state_cells.append((pill, act))
         row.addSpacing(24)
         row.addLayout(sgrid)
