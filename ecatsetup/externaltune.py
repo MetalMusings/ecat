@@ -6,13 +6,13 @@ master: it needs the network card, so nothing else may run the bus while it
 does. The Response card offers it for a drive it knows:
 
 1. the workbench is stopped (the window does that first), so that neither
-   halrun nor the free master holds the card;
+   halrun nor the idle master holds the card;
 2. the program is started (`<command> serve`, its own window) and given the
    drive's axis (`PUT /api/setup`): slave position, scale, velocity,
    acceleration, travel and cycle, from the workbench and the INI file;
 3. the user tunes in the program and closes it; the program keeps the
    result in the drive (the A6 stores every SDO write in its EEPROM);
-4. the free master is started again, and the workbench can measure the
+4. the idle master is started again, and the workbench can measure the
    drive once more.
 
 ethercat.yaml settings of the objects the program tunes are named: ecat
@@ -147,7 +147,7 @@ def conflicts(slave, tuner):
 
 class Handover:
     """One session of the program: start it, give it the drive, wait until it
-    is closed. The window has stopped the workbench first; the free master
+    is closed. The window has stopped the workbench first; the idle master
     is started again by the caller after `ended`."""
 
     def __init__(self, tuner, program, machine, clock=time.monotonic,
@@ -168,7 +168,7 @@ class Handover:
             raise testmode.TestError(tr("A HAL session (LinuxCNC or the workbench) runs: it holds the "
                                         "network card. Stop it first."))
         if self.master_running():
-            raise testmode.TestError(tr("The free master runs: %s needs the network card for itself. "
+            raise testmode.TestError(tr("The idle master runs: %s needs the network card for itself. "
                                         "Stop it first (sudo ethercat-uspace stop).") % self.tuner.name)
         self.proc = self.popen([self.program, "serve", "--host", HOST, "--port", str(PORT)],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

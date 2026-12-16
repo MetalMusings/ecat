@@ -99,7 +99,7 @@ class Text:
     time: float         # seconds since the epoch
     level: int          # syslog level: 3 error, 4 warning, 6 info
     text: str
-    source: str = ""    # "" from the recorder (ecat), else e.g. "free master" (masterlog.py)
+    source: str = ""    # "" from the recorder (ecat), else e.g. "idle master" (masterlog.py)
 
     @property
     def slave(self):
@@ -495,7 +495,7 @@ def at_stop(e, began):
     if began is None or e.time < began:
         return False
     if isinstance(e, Text):
-        return not e.source         # the free master's are its own
+        return not e.source         # the idle master's are its own
     return _stop_like(e)
 
 

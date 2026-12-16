@@ -4,14 +4,14 @@ One master drives the bus at a time, and what the window can do follows
 from which one:
 
 - nothing runs: files only; reading the bus needs a master first;
-- the free master (`ethercat-uspace start`, ec_master): the slaves wait in
+- the idle master (`ethercat-uspace start`, ec_master): the slaves wait in
   PREOP; the bus is read, SDOs read and written, slaves examined;
 - the workbench (ecat in halrun, started from this window): the slaves in OP;
   outputs, drives, SDOs, live values;
 - LinuxCNC (with ecat): the slaves in OP, owned by the machine; it can be
   watched (read only), its bus read and examined.
 
-The free master hands the bus over to the workbench or LinuxCNC by itself,
+The idle master hands the bus over to the workbench or LinuxCNC by itself,
 and does not come back when they stop.
 """
 
@@ -23,7 +23,7 @@ STATES = (NONE, MASTER, WORKBENCH, WATCHING, LINUXCNC)
 # the header's words for each state, and its colour (pill kind)
 LABELS = {
     NONE: (N_("No master"), "grey"),
-    MASTER: (N_("Free master"), "green"),
+    MASTER: (N_("Master (idle)"), "green"),
     WORKBENCH: (N_("Workbench"), "amber"),
     WATCHING: (N_("Watching LinuxCNC"), "blue"),
     LINUXCNC: (N_("LinuxCNC runs"), "blue"),
@@ -31,9 +31,9 @@ LABELS = {
 
 # one sentence per state: what it means for the user
 EXPLAIN = {
-    NONE: N_("No master runs: the files can be edited; reading the bus needs the free master "
+    NONE: N_("No master runs: the files can be edited; reading the bus needs the idle master "
           "(Start the master) or LinuxCNC."),
-    MASTER: N_("The free master runs: the slaves wait in PREOP. The bus is read, slaves are "
+    MASTER: N_("The idle master runs: the slaves wait in PREOP. The bus is read, slaves are "
             "examined and SDOs read and written; the workbench takes the bus over from it."),
     WORKBENCH: N_("The workbench runs: this window drives the bus (ecat in halrun, slaves in OP). "
                "Outputs and drives are set in each slave's Run; LinuxCNC cannot start meanwhile."),
@@ -46,11 +46,11 @@ EXPLAIN = {
 
 # what an action needs: the states it works in, and what to say otherwise
 NEEDS = {
-    "read": ({MASTER, WORKBENCH, WATCHING, LINUXCNC}, N_("needs a master: start the free master")),
-    "examine": ({MASTER, WORKBENCH, WATCHING, LINUXCNC}, N_("needs a master: start the free master")),
+    "read": ({MASTER, WORKBENCH, WATCHING, LINUXCNC}, N_("needs a master: start the idle master")),
+    "examine": ({MASTER, WORKBENCH, WATCHING, LINUXCNC}, N_("needs a master: start the idle master")),
     # through the master's socket, also LinuxCNC's (the user, 2026-12-14: no reason to stop it)
     "sdo": ({MASTER, WORKBENCH, WATCHING, LINUXCNC},
-            N_("needs a master: start the free master, the workbench or LinuxCNC")),
+            N_("needs a master: start the idle master, the workbench or LinuxCNC")),
     "workbench": ({NONE, MASTER}, N_("not while LinuxCNC runs: stop LinuxCNC first")),
     "watch": ({LINUXCNC}, {
         NONE: N_("LinuxCNC does not run"), MASTER: N_("LinuxCNC does not run"),
@@ -61,7 +61,7 @@ NEEDS = {
 
 def owner(test=None, master_pid=None, linuxcnc=False):
     """The state from what runs: test is the window's TestRun or WatchRun
-    (None), master_pid the free master's pid (None), linuxcnc whether a
+    (None), master_pid the idle master's pid (None), linuxcnc whether a
     LinuxCNC process runs."""
     if test is not None and getattr(test, "running", False):
         return WATCHING if getattr(test, "watching", False) else WORKBENCH
@@ -83,7 +83,7 @@ def why_not(action, state):
 
 
 def label(state, detail=""):
-    """The header's text: "● Free master · 4 slaves"."""
+    """The header's text: "● Master (idle) · 4 slaves"."""
     text, _ = LABELS[state]
     return "● %s%s" % (tr(text), " · " + detail if detail else "")
 

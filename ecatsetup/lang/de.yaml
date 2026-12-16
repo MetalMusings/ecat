@@ -99,9 +99,9 @@ followed a move of %.2f mm: folgte einer Bewegung von %.2f mm
 '%s: Diagnose shows its AL status code and what it means': '%s: Diagnose zeigt seinen AL-Statuscode und was er bedeutet'
 '%s, seen in the drive''s status: the drive must be in it already': '%s, gesehen im Status des Antriebs: der Antrieb muss schon darin sein'
 DC; the period %g us is shorter than any measured on this device (%s): DC; die Periode %g us ist kürzer als jede an diesem Gerät gemessene (%s)
-'No master runs: the files can be edited; reading the bus needs the free master (Start the master) or LinuxCNC.': 'Kein Master läuft: die Dateien können bearbeitet werden; das Lesen des Busses braucht den freien Master (Start the master) oder LinuxCNC.'
-? 'The free master runs: the slaves wait in PREOP. The bus is read, slaves are examined and SDOs read and written; the workbench takes the bus over from it.'
-: 'Der freie Master läuft: die Slaves warten in PREOP. Der Bus wird gelesen, Slaves werden untersucht und SDOs gelesen und geschrieben; die Workbench übernimmt den Bus von ihm.'
+'No master runs: the files can be edited; reading the bus needs the idle master (Start the master) or LinuxCNC.': 'Kein Master läuft: die Dateien können bearbeitet werden; das Lesen des Busses braucht den Idle-Master (Start the master) oder LinuxCNC.'
+? 'The idle master runs: the slaves wait in PREOP. The bus is read, slaves are examined and SDOs read and written; the workbench takes the bus over from it.'
+: 'Der Idle-Master läuft: die Slaves warten in PREOP. Der Bus wird gelesen, Slaves werden untersucht und SDOs gelesen und geschrieben; die Workbench übernimmt den Bus von ihm.'
 ? 'The workbench runs: this window drives the bus (ecat in halrun, slaves in OP). Outputs and drives are set in each slave''s Run; LinuxCNC cannot start meanwhile.'
 : 'Die Workbench läuft: dieses Fenster betreibt den Bus (ecat in halrun, Slaves in OP). Ausgänge und Antriebe werden im Run jedes Slaves gesetzt; LinuxCNC kann währenddessen nicht starten.'
 ? LinuxCNC runs and owns the bus; this window shows its pins (each slave's Run), sets the inputs of ecat LinuxCNC does not connect, and reads and writes SDOs. Nothing moves from here.
@@ -109,12 +109,12 @@ DC; the period %g us is shorter than any measured on this device (%s): DC; die P
 ? LinuxCNC runs and owns the bus. Watch it to see and set its pins; SDOs are read and written through its master. The workbench cannot start while it runs.
 : LinuxCNC läuft und besitzt den Bus. Beobachten, um seine Pins zu sehen und zu setzen; SDOs werden über seinen Master gelesen und geschrieben. Die Workbench kann nicht starten, solange es läuft.
 No master: Kein Master
-Free master: Freier Master
+Master (idle): Master (idle)
 Workbench: Workbench
 Watching LinuxCNC: Beobachte LinuxCNC
 LinuxCNC runs: LinuxCNC läuft
-'needs a master: start the free master': 'braucht einen Master: den freien Master starten'
-'needs a master: start the free master, the workbench or LinuxCNC': 'braucht einen Master: den freien Master, die Workbench oder LinuxCNC starten'
+'needs a master: start the idle master': 'braucht einen Master: den Idle-Master starten'
+'needs a master: start the idle master, the workbench or LinuxCNC': 'braucht einen Master: den Idle-Master, die Workbench oder LinuxCNC starten'
 'not while LinuxCNC runs: stop LinuxCNC first': 'nicht, solange LinuxCNC läuft: LinuxCNC zuerst beenden'
 a master runs already: ein Master läuft schon
 LinuxCNC does not run: LinuxCNC läuft nicht
@@ -907,7 +907,7 @@ a HAL parameter: ein HAL-Parameter
 'A HAL session (LinuxCNC or the workbench) runs: it holds the network card. Stop it first.': 'Eine HAL-Sitzung (LinuxCNC oder die Workbench) läuft: sie belegt die Netzwerkkarte. Zuerst beenden.'
 '%s is tuning': '%s optimiert gerade'
 '%s has %s armed': '%s hat %s scharfgeschaltet'
-'The free master runs: %s needs the network card for itself. Stop it first (sudo ethercat-uspace stop).': 'Der freie Master läuft: %s braucht die Netzwerkkarte für sich. Zuerst beenden (sudo ethercat-uspace stop).'
+'The idle master runs: %s needs the network card for itself. Stop it first (sudo ethercat-uspace stop).': 'Der Idle-Master läuft: %s braucht die Netzwerkkarte für sich. Zuerst beenden (sudo ethercat-uspace stop).'
 '%s ended before it was ready (exit %s)': '%s wurde beendet, bevor es bereit war (exit %s)'
 '%s refused the drive''s setup: %s': '%s hat die Einrichtung des Antriebs abgelehnt: %s'
 '%s: the setup was not taken: %s': '%s: die Einrichtung wurde nicht übernommen: %s'
@@ -1308,8 +1308,8 @@ The slave's own processor: Eigener Prozessor des Slaves
 Messages from the slave (0x10F3): Meldungen vom Slave (0x10F3)
 Newest first, from the slave's diagnosis history.: Neueste zuerst, aus der Diagnosehistorie des Slaves.
 Messages from the master: Meldungen vom Master
-? 'Oldest first: what the master said about this slave while ecat ran (the workbench or LinuxCNC), from the event log, and while the free master ran (reading the bus, SDOs), from the system journal.'
-: 'Älteste zuerst: was der Master über diesen Slave sagte, während ecat lief (Workbench oder LinuxCNC), aus dem Ereignisprotokoll, und während der freie Master lief (Lesen des Busses, SDOs), aus dem Systemjournal.'
+? 'Oldest first: what the master said about this slave while ecat ran (the workbench or LinuxCNC), from the event log, and while the idle master ran (reading the bus, SDOs), from the system journal.'
+: 'Älteste zuerst: was der Master über diesen Slave sagte, während ecat lief (Workbench oder LinuxCNC), aus dem Ereignisprotokoll, und während der Idle-Master lief (Lesen des Busses, SDOs), aus dem Systemjournal.'
 Long-term (the chosen slave): Langzeit (der gewählte Slave)
 Event log: Ereignisprotokoll
 ? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages ("master: ..."). It is kept after LinuxCNC stops; the run before is kept too.'
@@ -1389,14 +1389,14 @@ Being tried in the drive (RAM). Measure again to see the difference; keep a valu
 ? 'Tune %s with %s?
 
 
-  The workbench stops first (the drive''s own limits are written back). Then %s starts in its own window and runs the bus, with this drive as axis %s: %g counts per mm, up to %g mm either way from where it stands, at most %g mm/s and %g mm/s². Tune there and close it; the free master then starts again, and the workbench can measure the drive once more.
+  The workbench stops first (the drive''s own limits are written back). Then %s starts in its own window and runs the bus, with this drive as axis %s: %g counts per mm, up to %g mm either way from where it stands, at most %g mm/s and %g mm/s². Tune there and close it; the idle master then starts again, and the workbench can measure the drive once more.
 
 
   %s keeps what it tunes in the drive (its EEPROM), not in this configuration.'
 : '%s mit %s einstellen?
 
 
-  Die Workbench stoppt zuerst (die eigenen Grenzen des Antriebs werden zurückgeschrieben). Dann startet %s in einem eigenen Fenster und betreibt den Bus, mit diesem Antrieb als Achse %s: %g Inkremente pro mm, bis zu %g mm in jede Richtung vom Standort, höchstens %g mm/s und %g mm/s². Dort einstellen und schließen; der freie Master startet dann wieder, und die Workbench kann den Antrieb erneut messen.
+  Die Workbench stoppt zuerst (die eigenen Grenzen des Antriebs werden zurückgeschrieben). Dann startet %s in einem eigenen Fenster und betreibt den Bus, mit diesem Antrieb als Achse %s: %g Inkremente pro mm, bis zu %g mm in jede Richtung vom Standort, höchstens %g mm/s und %g mm/s². Dort einstellen und schließen; der Idle-Master startet dann wieder, und die Workbench kann den Antrieb erneut messen.
 
 
   %s behält, was es einstellt, im Antrieb (seinem EEPROM), nicht in dieser Konfiguration.'
@@ -1420,7 +1420,7 @@ Live.: Live.
 All pins: Alle Pins
 As the component shows them; a drive's pins are not set on the workbench.: Wie die Komponente sie zeigt; die Pins eines Antriebs werden in der Workbench nicht gesetzt.
 SDO (CoE object): SDO (CoE-Objekt)
-'Read and write whenever a master runs: the workbench, or the free master.': 'Lesen und schreiben, wann immer ein Master läuft: die Workbench oder der freie Master.'
+'Read and write whenever a master runs: the workbench, or the idle master.': 'Lesen und schreiben, wann immer ein Master läuft: die Workbench oder der Idle-Master.'
 type from the slave: Typ vom Slave
 Read: Lesen
 Watch: Beobachten
@@ -1650,8 +1650,8 @@ ecat configuration (*.ini): ecat-Konfiguration (*.ini)
 LinuxCNC INI file (*.ini): LinuxCNC-INI-Datei (*.ini)
 Not now: Nicht jetzt
 Write would change %s in %s.: Write würde %s in %s ändern.
-Start the free master again after the workbench: Den freien Master nach der Workbench wieder starten
-Starting the free master again...: Der freie Master startet wieder...
+Start the idle master again after the workbench: Den Idle-Master nach der Workbench wieder starten
+Starting the idle master again...: Der Idle-Master startet wieder...
 ? 'New since last looked at: %s from the master or the event log%s.
 
   Bus, the master, Diagnose: the event log card shows them in bold.'
@@ -1766,8 +1766,8 @@ No error counter grew.: Kein Fehlerzähler ist gestiegen.
 'The bus: event log and symptoms': 'Der Bus: Ereignisprotokoll und Symptome'
 The slave keeps no diagnosis history (0x10F3).: Der Slave führt keine Diagnosehistorie (0x10F3).
 PDI running: PDI läuft
-? The master said nothing about this slave in the last two runs of ecat (its messages are recorded by ecat 0.16 and later), nor while the free master ran with this window open.
-: Der Master sagte nichts über diesen Slave in den letzten zwei Läufen von ecat (seine Meldungen zeichnet ecat ab 0.16 auf), auch nicht, während der freie Master mit diesem Fenster offen lief.
+? The master said nothing about this slave in the last two runs of ecat (its messages are recorded by ecat 0.16 and later), nor while the idle master ran with this window open.
+: Der Master sagte nichts über diesen Slave in den letzten zwei Läufen von ecat (seine Meldungen zeichnet ecat ab 0.16 auf), auch nicht, während der Idle-Master mit diesem Fenster offen lief.
 one cycle (%s µs): ein Zyklus (%s µs)
 ? 'Every button here enables the drive only while it is held; release to stop. Use one at a time: the jog buttons enable the drive by themselves.'
 : 'Jede Schaltfläche hier gibt den Antrieb nur frei, solange sie gehalten wird; loslassen zum Stoppen. Eine nach der anderen verwenden: die Jog-Schaltflächen geben den Antrieb selbst frei.'
@@ -1852,7 +1852,7 @@ Show the object each pin is in the process data (0x60FD:00, 0x6041:00 bit 2 ...)
 ? 'Watch reads the object again about once a second, from whatever master runs (nothing is written): for what the process data does not carry, such as the drive''s physical inputs. A value that changed is marked for a moment.'
 : 'Watch liest das Objekt etwa einmal pro Sekunde erneut, über den laufenden Master (nichts wird geschrieben): für das, was die Prozessdaten nicht tragen, etwa die physischen Eingänge des Antriebs. Ein geänderter Wert wird kurz markiert.'
 Bits on: Gesetzte Bits
-'Read and write while a master runs: the free master, the workbench or LinuxCNC''s.': 'Lesen und schreiben, solange ein Master läuft: der freie Master, die Workbench oder der von LinuxCNC.'
+'Read and write while a master runs: the idle master, the workbench or LinuxCNC''s.': 'Lesen und schreiben, solange ein Master läuft: der Idle-Master, die Workbench oder der von LinuxCNC.'
 ? '<b>LinuxCNC runs and owns the bus</b> &nbsp; Its live values are under Bus, Run, where the inputs of ecat it does not connect can be set; SDOs are read and written below. Nothing moves from here: move in AXIS. STOP (top right) ends the watching only, and puts the pins set here back to 0.'
 : '<b>LinuxCNC läuft und hat den Bus</b> &nbsp; Seine Live-Werte stehen unter Bus, Run, wo Eingänge von ecat gesetzt werden können, die es nicht verbindet; SDOs werden unten gelesen und geschrieben. Von hier bewegt sich nichts: in AXIS bewegen. STOP (oben rechts) beendet nur das Beobachten und setzt die hier gesetzten Pins auf 0 zurück.'
 Slave %d · %s · %s: Slave %d · %s · %s
@@ -1970,7 +1970,7 @@ To do by hand - %s: Von Hand zu tun - %s
 ? EtherCAT Setup changes nothing that lasts after a restart. These are the changes in the forms that do last, to make by hand one group at a time, measuring again after each. Save the list or copy it.
 : EtherCAT Setup ändert nichts, das einen Neustart überdauert. Dies sind die Änderungen in dauerhafter Form, von Hand gruppenweise zu machen, nach jeder erneut messen. Liste speichern oder kopieren.
 Markdown (*.md);;Text (*.txt);;All files (*): Markdown (*.md);;Text (*.txt);;Alle Dateien (*)
-'No master runs. Next: the free master, then the bus.': 'Kein Master läuft. Weiter: der freie Master, dann der Bus.'
+'No master runs. Next: the idle master, then the bus.': 'Kein Master läuft. Weiter: der Idle-Master, dann der Bus.'
 '%d error in the configuration, listed on the Bus tab.': '%d Fehler in der Konfiguration, aufgeführt im Reiter Bus.'
 '%d errors in the configuration, listed on the Bus tab.': '%d Fehler in der Konfiguration, aufgeführt im Reiter Bus.'
 LinuxCNC is starting.: LinuxCNC startet.
@@ -2072,7 +2072,7 @@ Into the INI file - %s: In die INI-Datei - %s
   Die Änderungen:'
 Move into %s: In %s verschieben
 'Moved into %s: %s': 'In %s verschoben: %s'
-'The free master runs again: the slaves wait in PREOP': 'Der freie Master läuft wieder: die Slaves warten in PREOP'
+'The idle master runs again: the slaves wait in PREOP': 'Der Idle-Master läuft wieder: die Slaves warten in PREOP'
 ? 'EtherCAT Setup: reading %d ESI files (%d MB) for the first time.
 
   This takes about %d s once; later starts take them from a cache.'
@@ -2242,8 +2242,8 @@ torque: Drehmoment
 ? 'A box changes colour (green) while the drive sees that switch pressed: press the home switch and the Home switch box lights up, let go and it turns grey again.%s If it stays grey, the drive''s settings decide which input is the home switch (its manual, under digital inputs; set it under Settings).'
 : 'Ein Feld wechselt die Farbe (grün), solange der Antrieb diesen Schalter gedrückt sieht: den Referenzschalter drücken und das Feld Home switch leuchtet, loslassen und es wird wieder grau.%s Bleibt es grau, legen die Einstellungen des Antriebs fest, welcher Eingang der Referenzschalter ist (sein Handbuch, unter digitalen Eingängen; unter Settings setzen).'
 Tune with %s...: Mit %s einstellen...
-? '%s is made for this drive: the workbench stops, it runs the bus in its own window with this drive as its axis, and the free master comes back when it is closed'
-: '%s ist für diesen Antrieb gemacht: die Workbench stoppt, es betreibt den Bus in seinem eigenen Fenster mit diesem Antrieb als Achse, und der freie Master kommt nach dem Schließen zurück'
+? '%s is made for this drive: the workbench stops, it runs the bus in its own window with this drive as its axis, and the idle master comes back when it is closed'
+: '%s ist für diesen Antrieb gemacht: die Workbench stoppt, es betreibt den Bus in seinem eigenen Fenster mit diesem Antrieb als Achse, und der Idle-Master kommt nach dem Schließen zurück'
 'Feedforward: the velocity share is 0 to 2 (1.0 for all of it)': 'Vorsteuerung: der Geschwindigkeitsanteil ist 0 bis 2 (1.0 für alles)'
 'Feedforward: the limit is 0 to 300 % of rated torque': 'Vorsteuerung: die Grenze ist 0 bis 300 % vom Nenndrehmoment'
 Reading %s's settings...: Lese die Einstellungen von %s...
@@ -3031,8 +3031,8 @@ the cycle time: die Zykluszeit
 'state timeout ': 'Zustands-Timeout '
 ; beyond the limit %d times, the last at %s: ; %d-mal über der Grenze, zuletzt um %s
 ' + ERROR': ' + FEHLER'
-? 'The slave waits in PREOP: normal while only the free master runs (ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.'
-: 'Der Slave wartet in PREOP: normal, solange nur der freie Master läuft (ethercat-uspace start). LinuxCNC oder die Workbench bringt ihn in OP.'
+? 'The slave waits in PREOP: normal while only the idle master runs (ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.'
+: 'Der Slave wartet in PREOP: normal, solange nur der Idle-Master läuft (ethercat-uspace start). LinuxCNC oder die Workbench bringt ihn in OP.'
 ? '
 
   in PDO 0x%04X'
@@ -3098,7 +3098,7 @@ that both sides drive (such as an encoder channel's index-enable): den beide Sei
 
 
   %s'
-'The free master could not be started again by itself:': 'Der freie Master konnte nicht von selbst wieder gestartet werden:'
+'The idle master could not be started again by itself:': 'Der Idle-Master konnte nicht von selbst wieder gestartet werden:'
 Only bit pins can be inverted: Nur Bit-Pins können invertiert werden
 'slave %s:': 'Slave %s:'
 'slave %s ': 'Slave %s '
@@ -3327,12 +3327,12 @@ the machine is on: die Maschine ist eingeschaltet
 '%s: %s is on %s, the file has %s': '%s: %s liegt an %s, die Datei hat %s'
 '%s: %s is %s, the file has %s': '%s: %s ist %s, die Datei hat %s'
 no signal: kein Signal
-free master: freier Master
-? 'the free master''s messages are in the system journal, which this user cannot read: add the user to the group systemd-journal (sudo usermod -aG systemd-journal $USER, then log in again)'
-: 'die Meldungen des freien Masters stehen im Systemjournal, das dieser Benutzer nicht lesen kann: den Benutzer der Gruppe systemd-journal hinzufügen (sudo usermod -aG systemd-journal $USER, dann neu anmelden)'
-the free master (ec_master, pid %d) runs; its messages come from the system journal: der freie Master (ec_master, PID %d) läuft; seine Meldungen kommen aus dem Systemjournal
+idle master: Idle-Master
+? 'the idle master''s messages are in the system journal, which this user cannot read: add the user to the group systemd-journal (sudo usermod -aG systemd-journal $USER, then log in again)'
+: 'die Meldungen des Idle-Masters stehen im Systemjournal, das dieser Benutzer nicht lesen kann: den Benutzer der Gruppe systemd-journal hinzufügen (sudo usermod -aG systemd-journal $USER, dann neu anmelden)'
+the idle master (ec_master, pid %d) runs; its messages come from the system journal: der Idle-Master (ec_master, PID %d) läuft; seine Meldungen kommen aus dem Systemjournal
 'the system journal cannot be read: %s': 'das Systemjournal kann nicht gelesen werden: %s'
-the free master (ec_master) runs; %s: der freie Master (ec_master) läuft; %s
+the idle master (ec_master) runs; %s: der Idle-Master (ec_master) läuft; %s
 has no link on its network card: hat keinen Link an seiner Netzwerkkarte
 sees no slaves: sieht keine Slaves
 The master is running.: Der Master läuft.
@@ -3829,17 +3829,27 @@ slaves in OP: Slaves in OP
 not all slaves in OP: nicht alle Slaves in OP
 kernel master (%s): Kernel-Master (%s)
 'beside %s, no ecat: with its load': 'neben %s, ohne ecat: mit dessen Last'
-Kernel master: Kernel-Master
-not while LinuxCNC runs: nicht während LinuxCNC läuft
-Workbench master runs: Workbench-Master läuft
+the master runs cyclic: der Master läuft zyklisch
+Master (cyclic) · %s: Master (zyklisch) · %s
+? 'Start Workbench
+
+  (cyclic)'
+: 'Workbench starten
+
+  (zyklisch)'
 '%d slaves in OP': '%d Slaves in OP'
 '%d slaves, not all in OP': '%d Slaves, nicht alle in OP'
-the kernel master holds the card; ecat needs the free master (stop ethercat.service, then Start the master): der Kernel-Master belegt die Karte; ecat benötigt den freien Master (ethercat.service stoppen, dann Master starten)
-LinuxCNC master runs: LinuxCNC-Master läuft
-ecat runs in halrun: ecat läuft in halrun
+Kernel master: Kernel-Master
+? 'Start master
+
+  (idle)...'
+: 'Master starten
+
+  (idle)...'
+not while LinuxCNC runs: nicht während LinuxCNC läuft
 '%s without ecat': '%s ohne ecat'
 or start LinuxCNC with this configuration: oder LinuxCNC mit dieser Konfiguration starten
-ecat's master: Master von ecat
+the kernel master holds the card; ecat needs the idle master (stop ethercat.service, then Start the master): der Kernel-Master belegt die Karte; ecat benötigt den Idle-Master (ethercat.service stoppen, dann Master starten)
 '%s runs without ecat: close it, then Start the workbench': '%s läuft ohne ecat: beenden, dann Workbench starten'
 start LinuxCNC with this configuration: LinuxCNC mit dieser Konfiguration starten
 found: gefunden

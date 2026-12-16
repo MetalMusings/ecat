@@ -96,9 +96,9 @@ followed a move of %.2f mm: följde en rörelse på %.2f mm
 '%s: Diagnose shows its AL status code and what it means': '%s: Diagnose visar dess AL-statuskod och vad den betyder'
 '%s, seen in the drive''s status: the drive must be in it already': '%s, sedd i drivenhetens status: drivenheten måste redan vara i den'
 DC; the period %g us is shorter than any measured on this device (%s): DC; perioden %g us är kortare än någon uppmätt på den här enheten (%s)
-'No master runs: the files can be edited; reading the bus needs the free master (Start the master) or LinuxCNC.': 'Ingen master körs: filerna kan redigeras; att läsa bussen kräver den fria mastern (Start the master) eller LinuxCNC.'
-? 'The free master runs: the slaves wait in PREOP. The bus is read, slaves are examined and SDOs read and written; the workbench takes the bus over from it.'
-: 'Den fria mastern körs: slavarna väntar i PREOP. Bussen läses, slavar undersöks och SDO:er läses och skrivs; Workbench tar över bussen från den.'
+'No master runs: the files can be edited; reading the bus needs the idle master (Start the master) or LinuxCNC.': 'Ingen master körs: filerna kan redigeras; att läsa bussen kräver idle-mastern (Start the master) eller LinuxCNC.'
+? 'The idle master runs: the slaves wait in PREOP. The bus is read, slaves are examined and SDOs read and written; the workbench takes the bus over from it.'
+: 'Idle-mastern körs: slavarna väntar i PREOP. Bussen läses, slavar undersöks och SDO:er läses och skrivs; Workbench tar över bussen från den.'
 ? 'The workbench runs: this window drives the bus (ecat in halrun, slaves in OP). Outputs and drives are set in each slave''s Run; LinuxCNC cannot start meanwhile.'
 : 'Workbench körs: det här fönstret driver bussen (ecat i halrun, slavar i OP). Utgångar och drivenheter ställs i varje slavs Run; LinuxCNC kan inte starta under tiden.'
 ? LinuxCNC runs and owns the bus; this window shows its pins (each slave's Run), sets the inputs of ecat LinuxCNC does not connect, and reads and writes SDOs. Nothing moves from here.
@@ -106,12 +106,12 @@ DC; the period %g us is shorter than any measured on this device (%s): DC; perio
 ? LinuxCNC runs and owns the bus. Watch it to see and set its pins; SDOs are read and written through its master. The workbench cannot start while it runs.
 : LinuxCNC körs och äger bussen. Övervaka den för att se och sätta dess pinnar; SDO:er läses och skrivs genom dess master. Workbench kan inte starta medan den körs.
 No master: Ingen master
-Free master: Fri master
+Master (idle): Master (idle)
 Workbench: Workbench
 Watching LinuxCNC: Bevakar LinuxCNC
 LinuxCNC runs: LinuxCNC körs
-'needs a master: start the free master': 'behöver en master: starta den fria mastern'
-'needs a master: start the free master, the workbench or LinuxCNC': 'behöver en master: starta den fria mastern, Workbench eller LinuxCNC'
+'needs a master: start the idle master': 'behöver en master: starta idle-mastern'
+'needs a master: start the idle master, the workbench or LinuxCNC': 'behöver en master: starta idle-mastern, Workbench eller LinuxCNC'
 'not while LinuxCNC runs: stop LinuxCNC first': 'inte medan LinuxCNC körs: stoppa LinuxCNC först'
 a master runs already: en master körs redan
 LinuxCNC does not run: LinuxCNC körs inte
@@ -904,7 +904,7 @@ a HAL parameter: en HAL-parameter
 'A HAL session (LinuxCNC or the workbench) runs: it holds the network card. Stop it first.': 'En HAL-session (LinuxCNC eller workbenchen) kör: den håller nätverkskortet. Stoppa den först.'
 '%s is tuning': '%s trimmar'
 '%s has %s armed': '%s har %s armerad'
-'The free master runs: %s needs the network card for itself. Stop it first (sudo ethercat-uspace stop).': 'Den fria mastern kör: %s behöver nätverkskortet för sig själv. Stoppa den först (sudo ethercat-uspace stop).'
+'The idle master runs: %s needs the network card for itself. Stop it first (sudo ethercat-uspace stop).': 'Idle-mastern kör: %s behöver nätverkskortet för sig själv. Stoppa den först (sudo ethercat-uspace stop).'
 '%s ended before it was ready (exit %s)': '%s avslutades innan den var klar (exit %s)'
 '%s refused the drive''s setup: %s': '%s vägrade drivenhetens inställning: %s'
 '%s: the setup was not taken: %s': '%s: inställningen togs inte emot: %s'
@@ -1305,8 +1305,8 @@ The slave's own processor: Slavens egen processor
 Messages from the slave (0x10F3): Meddelanden från slaven (0x10F3)
 Newest first, from the slave's diagnosis history.: Nyast först, från slavens diagnoshistorik.
 Messages from the master: Meddelanden från mastern
-? 'Oldest first: what the master said about this slave while ecat ran (the workbench or LinuxCNC), from the event log, and while the free master ran (reading the bus, SDOs), from the system journal.'
-: 'Äldst först: vad mastern sa om den här slaven medan ecat körde (Workbench eller LinuxCNC), från händelseloggen, och medan den fria mastern körde (läsning av bussen, SDO:er), från systemjournalen.'
+? 'Oldest first: what the master said about this slave while ecat ran (the workbench or LinuxCNC), from the event log, and while the idle master ran (reading the bus, SDOs), from the system journal.'
+: 'Äldst först: vad mastern sa om den här slaven medan ecat körde (Workbench eller LinuxCNC), från händelseloggen, och medan idle-mastern körde (läsning av bussen, SDO:er), från systemjournalen.'
 Long-term (the chosen slave): Långsiktigt (den valda slaven)
 Event log: Händelselogg
 ? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages ("master: ..."). It is kept after LinuxCNC stops; the run before is kept too.'
@@ -1386,14 +1386,14 @@ Being tried in the drive (RAM). Measure again to see the difference; keep a valu
 ? 'Tune %s with %s?
 
 
-  The workbench stops first (the drive''s own limits are written back). Then %s starts in its own window and runs the bus, with this drive as axis %s: %g counts per mm, up to %g mm either way from where it stands, at most %g mm/s and %g mm/s². Tune there and close it; the free master then starts again, and the workbench can measure the drive once more.
+  The workbench stops first (the drive''s own limits are written back). Then %s starts in its own window and runs the bus, with this drive as axis %s: %g counts per mm, up to %g mm either way from where it stands, at most %g mm/s and %g mm/s². Tune there and close it; the idle master then starts again, and the workbench can measure the drive once more.
 
 
   %s keeps what it tunes in the drive (its EEPROM), not in this configuration.'
 : 'Trimma %s med %s?
 
 
-  Workbench stoppar först (drivenhetens egna gränser skrivs tillbaka). Sedan startar %s i sitt eget fönster och kör bussen, med den här drivenheten som axel %s: %g pulser per mm, upp till %g mm åt båda håll från där den står, högst %g mm/s och %g mm/s². Trimma där och stäng det; den fria mastern startar då igen, och Workbench kan mäta drivenheten en gång till.
+  Workbench stoppar först (drivenhetens egna gränser skrivs tillbaka). Sedan startar %s i sitt eget fönster och kör bussen, med den här drivenheten som axel %s: %g pulser per mm, upp till %g mm åt båda håll från där den står, högst %g mm/s och %g mm/s². Trimma där och stäng det; idle-mastern startar då igen, och Workbench kan mäta drivenheten en gång till.
 
 
   %s behåller det den trimmar i drivenheten (dess EEPROM), inte i den här konfigurationen.'
@@ -1417,7 +1417,7 @@ Live.: Live.
 All pins: Alla pinnar
 As the component shows them; a drive's pins are not set on the workbench.: Som komponenten visar dem; en drivenhets pinnar sätts inte i Workbench.
 SDO (CoE object): SDO (CoE-objekt)
-'Read and write whenever a master runs: the workbench, or the free master.': 'Läs och skriv när en master körs: Workbench eller den fria mastern.'
+'Read and write whenever a master runs: the workbench, or the idle master.': 'Läs och skriv när en master körs: Workbench eller idle-mastern.'
 type from the slave: typ från slaven
 Read: Läs
 Watch: Bevaka
@@ -1647,8 +1647,8 @@ ecat configuration (*.ini): ecat-konfiguration (*.ini)
 LinuxCNC INI file (*.ini): LinuxCNC INI-fil (*.ini)
 Not now: Inte nu
 Write would change %s in %s.: Write skulle ändra %s i %s.
-Start the free master again after the workbench: Starta den fria mastern igen efter Workbench
-Starting the free master again...: Startar den fria mastern igen...
+Start the idle master again after the workbench: Starta idle-mastern igen efter Workbench
+Starting the idle master again...: Startar idle-mastern igen...
 ? 'New since last looked at: %s from the master or the event log%s.
 
   Bus, the master, Diagnose: the event log card shows them in bold.'
@@ -1763,8 +1763,8 @@ No error counter grew.: Ingen felräknare ökade.
 'The bus: event log and symptoms': 'Bussen: händelselogg och symptom'
 The slave keeps no diagnosis history (0x10F3).: Slaven har ingen diagnoshistorik (0x10F3).
 PDI running: PDI körs
-? The master said nothing about this slave in the last two runs of ecat (its messages are recorded by ecat 0.16 and later), nor while the free master ran with this window open.
-: Mastern sa inget om den här slaven under ecats två senaste körningar (dess meddelanden registreras av ecat 0.16 och senare), inte heller medan den fria mastern körde med det här fönstret öppet.
+? The master said nothing about this slave in the last two runs of ecat (its messages are recorded by ecat 0.16 and later), nor while the idle master ran with this window open.
+: Mastern sa inget om den här slaven under ecats två senaste körningar (dess meddelanden registreras av ecat 0.16 och senare), inte heller medan idle-mastern körde med det här fönstret öppet.
 one cycle (%s µs): en cykel (%s µs)
 ? 'Every button here enables the drive only while it is held; release to stop. Use one at a time: the jog buttons enable the drive by themselves.'
 : 'Varje knapp här aktiverar drivenheten bara medan den hålls; släpp för att stoppa. Använd en i taget: joggknapparna aktiverar drivenheten själva.'
@@ -1849,7 +1849,7 @@ Show the object each pin is in the process data (0x60FD:00, 0x6041:00 bit 2 ...)
 ? 'Watch reads the object again about once a second, from whatever master runs (nothing is written): for what the process data does not carry, such as the drive''s physical inputs. A value that changed is marked for a moment.'
 : 'Watch läser objektet igen ungefär en gång i sekunden, från vilken master som körs (inget skrivs): för det processdata inte bär, som drivenhetens fysiska ingångar. Ett värde som ändrats markeras en stund.'
 Bits on: Bitar på
-'Read and write while a master runs: the free master, the workbench or LinuxCNC''s.': 'Läs och skriv medan en master körs: den fria mastern, Workbench eller LinuxCNC:s.'
+'Read and write while a master runs: the idle master, the workbench or LinuxCNC''s.': 'Läs och skriv medan en master körs: idle-mastern, Workbench eller LinuxCNC:s.'
 ? '<b>LinuxCNC runs and owns the bus</b> &nbsp; Its live values are under Bus, Run, where the inputs of ecat it does not connect can be set; SDOs are read and written below. Nothing moves from here: move in AXIS. STOP (top right) ends the watching only, and puts the pins set here back to 0.'
 : '<b>LinuxCNC körs och äger bussen</b> &nbsp; Dess livevärden finns under Bus, Run, där ecats ingångar som den inte ansluter kan sättas; SDO:er läses och skrivs nedan. Inget rör sig härifrån: rör i AXIS. STOP (uppe till höger) avslutar bara bevakningen, och sätter pinnarna som satts här tillbaka till 0.'
 Slave %d · %s · %s: Slav %d · %s · %s
@@ -1967,7 +1967,7 @@ To do by hand - %s: Att göra för hand - %s
 ? EtherCAT Setup changes nothing that lasts after a restart. These are the changes in the forms that do last, to make by hand one group at a time, measuring again after each. Save the list or copy it.
 : EtherCAT Setup ändrar inget som består efter en omstart. Detta är ändringarna i de former som består, att göra för hand en grupp i taget, med ny mätning efter varje. Spara listan eller kopiera den.
 Markdown (*.md);;Text (*.txt);;All files (*): Markdown (*.md);;Text (*.txt);;Alla filer (*)
-'No master runs. Next: the free master, then the bus.': 'Ingen master körs. Nästa: den fria mastern, sedan bussen.'
+'No master runs. Next: the idle master, then the bus.': 'Ingen master körs. Nästa: idle-mastern, sedan bussen.'
 '%d error in the configuration, listed on the Bus tab.': '%d fel i konfigurationen, listat på fliken Bus.'
 '%d errors in the configuration, listed on the Bus tab.': '%d fel i konfigurationen, listade på fliken Bus.'
 LinuxCNC is starting.: LinuxCNC startar.
@@ -2069,7 +2069,7 @@ Into the INI file - %s: In i INI-filen - %s
   Ändringarna:'
 Move into %s: Flytta in i %s
 'Moved into %s: %s': 'Flyttat in i %s: %s'
-'The free master runs again: the slaves wait in PREOP': 'Den fria mastern körs igen: slavarna väntar i PREOP'
+'The idle master runs again: the slaves wait in PREOP': 'Idle-mastern körs igen: slavarna väntar i PREOP'
 ? 'EtherCAT Setup: reading %d ESI files (%d MB) for the first time.
 
   This takes about %d s once; later starts take them from a cache.'
@@ -2239,8 +2239,8 @@ torque: moment
 ? 'A box changes colour (green) while the drive sees that switch pressed: press the home switch and the Home switch box lights up, let go and it turns grey again.%s If it stays grey, the drive''s settings decide which input is the home switch (its manual, under digital inputs; set it under Settings).'
 : 'En ruta byter färg (grön) medan drivenheten ser den givaren intryckt: tryck på referensgivaren och rutan Home switch tänds, släpp och den blir grå igen.%s Om den förblir grå avgör drivenhetens inställningar vilken ingång som är referensgivaren (dess manual, under digitala ingångar; sätt det under Settings).'
 Tune with %s...: Trimma med %s...
-? '%s is made for this drive: the workbench stops, it runs the bus in its own window with this drive as its axis, and the free master comes back when it is closed'
-: '%s är gjort för den här drivenheten: Workbench stoppar, det kör bussen i sitt eget fönster med den här drivenheten som sin axel, och den fria mastern kommer tillbaka när det stängs'
+? '%s is made for this drive: the workbench stops, it runs the bus in its own window with this drive as its axis, and the idle master comes back when it is closed'
+: '%s är gjort för den här drivenheten: Workbench stoppar, det kör bussen i sitt eget fönster med den här drivenheten som sin axel, och idle-mastern kommer tillbaka när det stängs'
 'Feedforward: the velocity share is 0 to 2 (1.0 for all of it)': 'Feedforward: hastighetsandelen är 0 till 2 (1.0 för hela)'
 'Feedforward: the limit is 0 to 300 % of rated torque': 'Feedforward: gränsen är 0 till 300 % av nominellt moment'
 Reading %s's settings...: Läser %s inställningar...
@@ -3028,8 +3028,8 @@ the cycle time: cykeltiden
 'state timeout ': 'tillståndstimeout '
 ; beyond the limit %d times, the last at %s: ; över gränsen %d gånger, senast vid %s
 ' + ERROR': ' + FEL'
-? 'The slave waits in PREOP: normal while only the free master runs (ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.'
-: 'Slaven väntar i PREOP: normalt när bara den fria mastern körs (ethercat-uspace start). LinuxCNC, eller Workbench, tar den till OP.'
+? 'The slave waits in PREOP: normal while only the idle master runs (ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.'
+: 'Slaven väntar i PREOP: normalt när bara idle-mastern körs (ethercat-uspace start). LinuxCNC, eller Workbench, tar den till OP.'
 ? '
 
   in PDO 0x%04X'
@@ -3095,7 +3095,7 @@ that both sides drive (such as an encoder channel's index-enable): som båda sid
 
 
   %s'
-'The free master could not be started again by itself:': 'Den fria mastern kunde inte startas igen av sig själv:'
+'The idle master could not be started again by itself:': 'Idle-mastern kunde inte startas igen av sig själv:'
 Only bit pins can be inverted: Bara bitpinnar kan inverteras
 'slave %s:': 'slav %s:'
 'slave %s ': 'slav %s '
@@ -3324,12 +3324,12 @@ the machine is on: maskinen är på
 '%s: %s is on %s, the file has %s': '%s: %s ligger på %s, filen har %s'
 '%s: %s is %s, the file has %s': '%s: %s är %s, filen har %s'
 no signal: ingen signal
-free master: fri master
-? 'the free master''s messages are in the system journal, which this user cannot read: add the user to the group systemd-journal (sudo usermod -aG systemd-journal $USER, then log in again)'
-: 'den fria masterns meddelanden finns i systemjournalen, som den här användaren inte kan läsa: lägg till användaren i gruppen systemd-journal (sudo usermod -aG systemd-journal $USER, logga sedan in igen)'
-the free master (ec_master, pid %d) runs; its messages come from the system journal: den fria mastern (ec_master, pid %d) körs; dess meddelanden kommer från systemjournalen
+idle master: idle-master
+? 'the idle master''s messages are in the system journal, which this user cannot read: add the user to the group systemd-journal (sudo usermod -aG systemd-journal $USER, then log in again)'
+: 'idle-masterns meddelanden finns i systemjournalen, som den här användaren inte kan läsa: lägg till användaren i gruppen systemd-journal (sudo usermod -aG systemd-journal $USER, logga sedan in igen)'
+the idle master (ec_master, pid %d) runs; its messages come from the system journal: idle-mastern (ec_master, pid %d) körs; dess meddelanden kommer från systemjournalen
 'the system journal cannot be read: %s': 'systemjournalen kan inte läsas: %s'
-the free master (ec_master) runs; %s: den fria mastern (ec_master) körs; %s
+the idle master (ec_master) runs; %s: idle-mastern (ec_master) körs; %s
 has no link on its network card: har ingen länk på sitt nätverkskort
 sees no slaves: ser inga slavar
 The master is running.: Mastern körs.
@@ -3826,17 +3826,27 @@ slaves in OP: slavar i OP
 not all slaves in OP: inte alla slavar i OP
 kernel master (%s): kärnmaster (%s)
 'beside %s, no ecat: with its load': 'bredvid %s, utan ecat: med dess last'
-Kernel master: Kärnmaster
-not while LinuxCNC runs: inte medan LinuxCNC körs
-Workbench master runs: Workbench-master körs
+the master runs cyclic: mastern körs cykliskt
+Master (cyclic) · %s: Master (cyklisk) · %s
+? 'Start Workbench
+
+  (cyclic)'
+: 'Starta Workbench
+
+  (cyklisk)'
 '%d slaves in OP': '%d slavar i OP'
 '%d slaves, not all in OP': '%d slavar, inte alla i OP'
-the kernel master holds the card; ecat needs the free master (stop ethercat.service, then Start the master): kärnmastern håller kortet; ecat kräver den fria mastern (stoppa ethercat.service, sedan Starta mastern)
-LinuxCNC master runs: LinuxCNC-master körs
-ecat runs in halrun: ecat körs i halrun
+Kernel master: Kärnmaster
+? 'Start master
+
+  (idle)...'
+: 'Starta master
+
+  (idle)...'
+not while LinuxCNC runs: inte medan LinuxCNC körs
 '%s without ecat': '%s utan ecat'
 or start LinuxCNC with this configuration: eller starta LinuxCNC med den här konfigurationen
-ecat's master: ecats master
+the kernel master holds the card; ecat needs the idle master (stop ethercat.service, then Start the master): kärnmastern håller kortet; ecat kräver idle-mastern (stoppa ethercat.service, sedan Starta mastern)
 '%s runs without ecat: close it, then Start the workbench': '%s körs utan ecat: stäng det, sedan Starta Workbench'
 start LinuxCNC with this configuration: starta LinuxCNC med den här konfigurationen
 found: hittad

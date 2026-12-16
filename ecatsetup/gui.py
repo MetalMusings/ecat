@@ -217,7 +217,7 @@ _current = {"theme": "light"}
 
 
 def master_back_wanted():
-    """settings.yaml `master-after-workbench` (default on): start the free
+    """settings.yaml `master-after-workbench` (default on): start the idle
     master again when the workbench stops."""
     try:
         return settings.load().get("master-after-workbench", True) is not False
@@ -396,7 +396,7 @@ def period_text(ns):
 
 
 def state_kind(state, owner=None):
-    """A slave state's colour. PREOP is where the free master leaves every slave:
+    """A slave state's colour. PREOP is where the idle master leaves every slave:
     grey (waiting, nothing wrong) while only it runs; amber once something should
     have taken the slave further (the workbench, LinuxCNC)."""
     state = (state or "").split("+")[0].strip()
@@ -407,7 +407,7 @@ def state_kind(state, owner=None):
 
 def waits_in_preop(r, owner):
     """An examined slave that only waits in PREOP for the workbench or LinuxCNC:
-    the free master leaves it there, nothing is wrong."""
+    the idle master leaves it there, nothing is wrong."""
     return (r.state == 2 and not r.error and not r.last_code
             and owner in (busowner.NONE, busowner.MASTER))
 
@@ -4795,7 +4795,7 @@ class BusPage(QWidget):
 # -- the Live page
 
 class LivePage(QWidget):
-    """What runs and what the bus does now, read only: the free master, the
+    """What runs and what the bus does now, read only: the idle master, the
     workbench or a LinuxCNC being watched; the Synchronisation card, every
     slave's state, and the chosen slave's pins."""
 
@@ -4960,7 +4960,7 @@ class LivePage(QWidget):
         self.overview.setVisible(bool(rows))
 
     def show_source(self):
-        """The What runs card: the free master, the workbench or LinuxCNC watched."""
+        """The What runs card: the idle master, the workbench or LinuxCNC watched."""
         win, run = self.win, self.win.test
         running = run is not None and run.running
         watching = running and run.watching
@@ -5074,7 +5074,7 @@ class StepCard(Card):
 
 
 def free_master_line(status, stats, free_texts):
-    """What the event log says about a free master (ec_master) that runs:
+    """What the event log says about a idle master (ec_master) that runs:
     status (MasterLog.status()), its frame counts (tool.frame_stats()) and
     its messages. ec_master runs without real-time priority by default, so
     late datagrams there say little about LinuxCNC's timing."""
@@ -5269,7 +5269,7 @@ class TroubleshootPage(QWidget):
         body.addWidget(expert_only(win, self.history))
         self.master_says = Card(N_("Messages from the master"), tr("Oldest first: what the master said "
                                 "about this slave while ecat ran (the workbench or LinuxCNC), "
-                                "from the event log, and while the free master ran (reading "
+                                "from the event log, and while the idle master ran (reading "
                                 "the bus, SDOs), from the system journal."))
         self.master_table = table(["Time", "Message"], 1)
         self.master_says.add(self.master_table)
@@ -5361,10 +5361,10 @@ class TroubleshootPage(QWidget):
 
     def show_events(self):
         """Fill the event log card, newest first: the recorder's run, and with
-        the latest run the free master's messages of this session too. Also
+        the latest run the idle master's messages of this session too. Also
         refreshes the master's messages about the chosen slave."""
         path = self.events_run.currentData()
-        # the free master's messages and what a LinuxCNC started here said about EtherCAT
+        # the idle master's messages and what a LinuxCNC started here said about EtherCAT
         free = sorted(self.win.master_log.texts() + self.win.lcnc_texts,
                       key=lambda t: t.time) if path == events.PATH else []
         free_status = free_master_line(
@@ -5378,7 +5378,7 @@ class TroubleshootPage(QWidget):
                 self.events_info.setText("; ".join(x for x in (str(e), free_status) if x))
                 put_rows(self.events_table, [])
                 return
-            # only the free master's messages: ecat has not run
+            # only the idle master's messages: ecat has not run
             log, info, recorded = events.Log(path, 0.0, 0, 0, "", 0, [], []), str(e), False
         else:
             recorded = True
@@ -5600,7 +5600,7 @@ class TroubleshootPage(QWidget):
         for card, (value, step, desc) in zip(self.steps, STEPS):
             card.show_step(tr(step), tr(desc), step_status(r, value))
         self.step_note.setText("\n".join(x for x in (
-            tr("The slave waits in PREOP: normal while only the free master runs "
+            tr("The slave waits in PREOP: normal while only the idle master runs "
             "(ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.")
             if r.state == 2 and not r.error and not r.last_code else "",
             diagnose.mailbox_note(r) + "." if r.mailbox_pdos else "") if x))
@@ -5714,7 +5714,7 @@ class TroubleshootPage(QWidget):
 
     def fill_master_says(self):
         """The master's messages about the chosen slave: from the recorder (the
-        latest run of ecat that has any) and from the free master of this
+        latest run of ecat that has any) and from the idle master of this
         session, in time order."""
         pos = self.win.current
         if not isinstance(pos, int) or pos < 0:
@@ -5734,7 +5734,7 @@ class TroubleshootPage(QWidget):
             notes.append(tr("From the run before (%s).") % path)
         if not rows:
             notes.append(tr("The master said nothing about this slave in the last two runs of ecat "
-                         "(its messages are recorded by ecat 0.16 and later), nor while the free "
+                         "(its messages are recorded by ecat 0.16 and later), nor while the idle "
                          "master ran with this window open."))
         if self.win.master_log.note:
             notes.append(tr("The %s.") % self.win.master_log.note)
@@ -6911,7 +6911,7 @@ class ResponseCard(Card):
             self.external.setText(tr("Tune with %s...") % tuner.name)
             self.external.setToolTip(tr("%s is made for this drive: the workbench stops, it runs the bus "
                                      "in its own window with this drive as its axis, and the "
-                                     "free master comes back when it is closed") % tuner.name)
+                                     "idle master comes back when it is closed") % tuner.name)
 
     def external_tune(self):
         dt = self.drive()
@@ -6929,7 +6929,7 @@ class ResponseCard(Card):
         text = (tr("Tune %s with %s?\n\nThe workbench stops first (the drive's own limits are "
                 "written back). Then %s starts in its own window and runs the bus, with this drive "
                 "as axis %s: %g counts per mm, up to %g mm either way from where it stands, at "
-                "most %g mm/s and %g mm/s². Tune there and close it; the free master then starts "
+                "most %g mm/s and %g mm/s². Tune there and close it; the idle master then starts "
                 "again, and the workbench can measure the drive once more.\n\n%s keeps what it "
                 "tunes in the drive (its EEPROM), not in this configuration.")
                 % (dt.name, tuner.name, tuner.name, a["name"], a["counts_per_unit"],
@@ -7832,7 +7832,7 @@ class TestPage(QWidget):
 
         # SDOs
         sdo = self.sdo_card = Card(N_("SDO (CoE object)"), tr("Read and write whenever a master runs: "
-                                   "the workbench, or the free master."))
+                                   "the workbench, or the idle master."))
         form = FlowRow(8)
         first, second = QWidget(), QWidget()
         f1, f2 = QHBoxLayout(first), QHBoxLayout(second)
@@ -7982,7 +7982,7 @@ class TestPage(QWidget):
         why = busowner.why_not("sdo", win.owner)
         self.sdo_card.setEnabled(why is None)
         self.sdo_card.hint.setText(tr("Not now: %s.") % why if why else
-                                   tr("Read and write while a master runs: the free master, the "
+                                   tr("Read and write while a master runs: the idle master, the "
                                    "workbench or LinuxCNC's."))
         if running and run.watching:
             self.banner_text.setText(
@@ -11038,7 +11038,7 @@ def next_step(win):
         return (tr("LinuxCNC watched: its pins and the bus under Bus, Run."), tr("Run"), "live")
     if not s.bus and s.cfg is None:
         if win.owner == busowner.NONE:
-            return (tr("No master runs. Next: the free master, then the bus."),
+            return (tr("No master runs. Next: the idle master, then the bus."),
                     tr("Start the master..."), "master")
         return (tr("Next: the slaves on the bus, what they can do, and a proposal for each."),
                 tr("Read the bus"), "scan")
@@ -11670,7 +11670,7 @@ class MainWindow(QMainWindow):
         self.expert = expert_setting()
         self.help_from = None   # the page F1 or a ? came from, for Back
         self.pending_language = None    # chosen while the bus was in use: taken at its end
-        # The master's messages: the free master's from the system journal
+        # The master's messages: the idle master's from the system journal
         # (masterlog.py), and a mark on the Bus tab (Diagnose) for errors and
         # warnings that came while another tab was shown.
         self.master_log = masterlog.MasterLog()
@@ -12867,7 +12867,7 @@ class MainWindow(QMainWindow):
 
     def stop_test(self, then=None):
         """Stop the workbench; then(), if given, runs once it has stopped, in
-        place of starting the free master again. (A button's clicked passes its
+        place of starting the idle master again. (A button's clicked passes its
         checked state, False, here: only a callable counts.)"""
         if not callable(then):
             then = None
@@ -12943,7 +12943,7 @@ class MainWindow(QMainWindow):
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             return False
         h.close()
-        # the workbench takes the bus next: the free master is not started again
+        # the workbench takes the bus next: the idle master is not started again
         self.external_timer.stop()
         self.external = None
         return True
@@ -13614,7 +13614,7 @@ class MainWindow(QMainWindow):
 
     def news(self):
         """(errors, warnings) among the recorder's events and the master's
-        messages (the recorder's and the free master's) since the Diagnose
+        messages (the recorder's and the idle master's) since the Diagnose
         tab was last shown."""
         return self.news_lines()[:2]
 
@@ -13646,7 +13646,7 @@ class MainWindow(QMainWindow):
         pid = (log.pid if log else None) or pid
         if not pid and not lcnc and self.test is None and not self.busy:
             # another master that answers (the kernel's, or one this process
-            # cannot see) counts as the free master
+            # cannot see) counts as the idle master
             try:
                 tool.master_mac()
                 pid = -1
@@ -13697,7 +13697,7 @@ class MainWindow(QMainWindow):
 
     @staticmethod
     def processes():
-        """(the free master's pid or None, whether LinuxCNC runs): what
+        """(the idle master's pid or None, whether LinuxCNC runs): what
         update_owner sees of this computer (the tests give their own)."""
         return masterlog.free_master_pid(), masterstart.linuxcnc_running()
 
@@ -13729,14 +13729,14 @@ class MainWindow(QMainWindow):
             item(tr("Watch LinuxCNC"), self.start_watch, "watch",
                  enabled=self.session.cfg is not None)
         menu.addSeparator()
-        again = menu.addAction(tr("Start the free master again after the workbench"))
+        again = menu.addAction(tr("Start the idle master again after the workbench"))
         again.setCheckable(True)
         again.setChecked(master_back_wanted())
         again.toggled.connect(set_master_back)
         menu.exec_(where)
 
     def master_back(self):
-        """After the workbench: the free master does not come back by itself.
+        """After the workbench: the idle master does not come back by itself.
         Start it again without asking when that is wanted and sudo needs no
         password; otherwise offer it."""
         if not master_back_wanted() or masterstart.linuxcnc_running():
@@ -13748,22 +13748,22 @@ class MainWindow(QMainWindow):
             return
 
         def work(progress):
-            progress(tr("Starting the free master again..."))
+            progress(tr("Starting the idle master again..."))
             return masterstart.run(p, noninteractive=True)
 
         def done(result):
             ok, message = result
             if not ok:
-                self.set_messages([(AMBER, "", [tr("The free master could not be started again "
+                self.set_messages([(AMBER, "", [tr("The idle master could not be started again "
                                                 "by itself:")] + message.splitlines())])
                 QTimer.singleShot(0, lambda: self.offer_master_start(force=True))
                 return
-            self.status(tr("The free master runs again: the slaves wait in PREOP"))
+            self.status(tr("The idle master runs again: the slaves wait in PREOP"))
             self.update_owner()
-        self.run(tr("Starting the free master again..."), work, done)
+        self.run(tr("Starting the idle master again..."), work, done)
 
     def check_news(self):
-        """Every 2 s: follow the free master, see who drives the bus, and
+        """Every 2 s: follow the idle master, see who drives the bus, and
         mark the Bus, Diagnose."""
         if self.pending_language is not None and self.language_waits_for() is None:
             self.take_language()

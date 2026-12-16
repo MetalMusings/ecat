@@ -69,19 +69,19 @@ class TestCells(unittest.TestCase):
 
     def test_nothing_runs(self):
         self.assertEqual(self.kinds(rtstate.State()), [
-            ("always", "Always", None), ("button", "Start the master...", "start-master"),
-            ("button", "Start the workbench", "start-workbench")])
+            ("always", "Always", None), ("button", "Start master\n(idle)...", "start-master"),
+            ("button", "Start Workbench\n(cyclic)", "start-workbench")])
 
     def test_free_master(self):
         k = self.kinds(rtstate.State(free_master=True))
-        self.assertEqual(k[1], ("ok", "OK", None))
+        self.assertEqual(k[1], ("ok", "Master (idle)", None))
         self.assertEqual(k[2][2], "start-workbench")
 
     def test_workbench_and_linuxcnc(self):
         wb = rtstate.State(hal=True, ecat=True, workbench=True, all_op=True)
-        self.assertEqual(self.kinds(wb)[1:], [("ok", "OK", None), ("ok", "Workbench master runs", None)])
+        self.assertEqual(self.kinds(wb)[1:], [("ok", "OK", None), ("ok", "Master (cyclic) · Workbench", None)])
         lc = rtstate.State(hal=True, ecat=True, linuxcnc="Turner", all_op=True)
-        self.assertEqual(self.kinds(lc)[2], ("ok", "LinuxCNC master runs", None))
+        self.assertEqual(self.kinds(lc)[2], ("ok", "Master (cyclic) · LinuxCNC", None))
         lc.all_op = False
         self.assertEqual(rtstate.cells(lc)[2].kind, "warn")
 

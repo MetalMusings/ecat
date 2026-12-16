@@ -217,7 +217,7 @@ writing the mapping by hand.
 
 The program uses two parts that already exist, depending on the task:
 
-- **Scan, inspect, SDOs and diagnosis**: a free-running master
+- **Scan, inspect, SDOs and diagnosis**: a idle master
   (`ethercat-uspace start`), reached over its IPC socket with the
   `ethercat-uspace` tool's interface. The same works against the master
   inside a running LinuxCNC, for diagnosis while the machine runs.
@@ -2082,10 +2082,10 @@ the bus over to it from the Response card:
   one drive: slave position, scale, travel, the joint's `MAX_VELOCITY`,
   `MAX_ACCELERATION`, `FERROR` (INI first, else the workbench's), interface,
   servo period.
-- `Handover`: refuses while a HAL session or the free master holds the card;
+- `Handover`: refuses while a HAL session or the idle master holds the card;
   starts `<program> serve`, waits for `/api/status`, puts the setup, waits
   until the program is closed. The window stops the workbench first
-  (`stop_test(then=...)`) and starts the free master again afterwards
+  (`stop_test(then=...)`) and starts the idle master again afterwards
   (`master_back`).
 - `conflicts()`: the slave's settings of objects the program tunes, named
   before it starts (ecat would write them over the tuning at every start).
@@ -2128,7 +2128,7 @@ significant digits). The card's model step takes up to 0.6 ms: 1 ms works
 
 **Tried from the window (2026-12-10).** The button started the program in its
 own window (pywebview with Qt, `--system-site-packages` so the venv uses
-Debian's PyQt5 WebEngine); closing that window ended it and the free master
+Debian's PyQt5 WebEngine); closing that window ended it and the idle master
 came back. A balanced run that started from the already tuned gains failed
 once for a reason worth knowing: the scale had been typed as 100000 counts/mm
 instead of the axis's 838860.8. The program then saw the model's rest noise
@@ -2220,7 +2220,7 @@ EaserCAT 7000; no drive was enabled. The PC is the N100 with the igc card,
 `xdp-native`, 1 ms servo period, the servo thread following the reference
 clock. The slave's mailboxes are 512 bytes.
 
-With the free master: the address set with `ethercat ip`, ping with every
+With the idle master: the address set with `ethercat ip`, ping with every
 size up to a full frame (1472 bytes of data, four fragments each way), the
 web page.
 
@@ -2365,9 +2365,9 @@ master package 1.3+git20261115.3ee80d27 installed:
 
 | | here before | here after | turner before | turner after |
 |---|---|---|---|---|
-| free master start (here: to the end of the bus scan; turner: the tool's `start` until it reports the slaves) | 3.45 s | 0.37 s | 2.93 s | 0.82 s |
-| halrun start to OP (free master running before, so with the handover) | 4.4 s from `ecat` loaded | 1.47 s | 3.82 s | 1.58-1.60 s |
-| free master again after halrun (the window's restart question) | ~3.5 s | 0.42 s | 2.92 s | 0.82 s |
+| idle master start (here: to the end of the bus scan; turner: the tool's `start` until it reports the slaves) | 3.45 s | 0.37 s | 2.93 s | 0.82 s |
+| halrun start to OP (idle master running before, so with the handover) | 4.4 s from `ecat` loaded | 1.47 s | 3.82 s | 1.58-1.60 s |
+| idle master again after halrun (the window's restart question) | ~3.5 s | 0.42 s | 2.92 s | 0.82 s |
 
 Turner: i3-7100, igb, six slaves, a copy of its own `ethercat.yaml`, halrun
 without motion, before = master 1.3, after = 1.3+git20261115.3ee80d27 (the
@@ -2376,7 +2376,7 @@ first start after the install attaches the program: 2.92 s once).
 The raw transport works with the program on the card. `sudo ip link set
 dev <if> xdp off` removes it (a reboot does too). The restart question
 after an I/O test stays for now (decided with the user); a service that
-keeps the free master running was discussed and put off.
+keeps the idle master running was discussed and put off.
 
 ## LinuxCNC 2.10
 
@@ -3397,7 +3397,7 @@ needs the interrupts put where a fresh start has them.
 **turner** (i3-7100, 2 CPUs, 1 ms + 100 us base thread, threads only under
 stress-ng, as root, 3 min each; the user allowed the restarts). Its working
 set taken away one at a time, a restart each, then put back (/proc/cmdline
-compared with the original: the same; the free master started again):
+compared with the original: the same; the idle master started again):
 
 | Taken away | Late max / 99.99 % (us) | What the check said |
 |---|---|---|
@@ -5078,7 +5078,7 @@ How it is built, so that nothing is checked twice:
   `TWOPASS = verbose`): `linuxcnc` starts task before the HAL files, and task's first
   motion command (`EMCMOT_SET_NUM_JOINTS`, 33) waits `[EMCMOT]COMM_TIMEOUT` (1 s
   default) from about 0.39 s in. ecat's `loadrt` took 0.75 s (0.85 s when it stopped
-  the free master first): 0.04 s margin, and none with the free master. Two
+  the idle master first): 0.04 s margin, and none with the idle master. Two
   changes: the start check polls every 10 ms and takes the scan as done after 50 ms
   the same (was 100 ms polls, twice), and `integrate.ini_texts` writes
   `COMM_TIMEOUT` at least `MIN_COMM_TIMEOUT` (3 s). The window's own halcmd calls

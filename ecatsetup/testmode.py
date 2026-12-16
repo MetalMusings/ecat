@@ -22,7 +22,7 @@ drivetest.py sets (the mux2's in1).
 Before the test stops, every drive is disabled, pins set during the test
 go back to 0, and the slaves are taken to PREOP (ecat.take-down).
 
-The free-running master (ethercat-uspace start) hands the bus over to the
+The idle master (ethercat-uspace start) hands the bus over to the
 component by itself; it does not come back when the test stops.
 
 Only one test runs at a time, also with several windows open: a test

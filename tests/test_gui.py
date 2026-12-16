@@ -37,7 +37,7 @@ from ecatsetup import coe, config, guidance, session, tool  # noqa: E402
 DATA = os.path.join(os.path.dirname(__file__), "data")
 
 # who drives the bus is read from this computer's processes: the tests see none
-# (a LinuxCNC or free master running beside them must not change the window)
+# (a LinuxCNC or idle master running beside them must not change the window)
 try:
     from ecatsetup import gui as _gui
     _gui.MainWindow.processes = staticmethod(lambda: (None, False))
@@ -295,7 +295,7 @@ class WindowBase(BusTest):
         cls.app = QApplication.instance() or QApplication([])
 
     def window(self):
-        # never follow a real free master's journal from a test
+        # never follow a real idle master's journal from a test
         from ecatsetup import masterlog
         p = mock.patch.object(masterlog, "free_master_pid", lambda proc="/proc": None)
         p.start()
@@ -423,7 +423,7 @@ class TestWindow(WindowBase):
         self.assertGreater(w.slave_page.pd.rowCount(), 0)
         self.assertEqual(w.slave_page.title.text(), "Slave 1 · MetalMusings EaserCAT 7000")
         self.assertIn("io-1", w.session.dumps())
-        self.assertIn("Free master · 2 slaves read", w.header.status.text())
+        self.assertIn("Master (idle) · 2 slaves read", w.header.status.text())
 
     def test_pdo_assignment_box(self):
         # the box shows the ESI's predefined assignment the file uses, and choosing
@@ -1220,7 +1220,7 @@ class TestWindow(WindowBase):
         self.assertTrue(live.source_stop.isHidden())
         w.master_log.pid = 7
         live.show_source()
-        self.assertIn("The free master runs", live.source_text.text())
+        self.assertIn("The idle master runs", live.source_text.text())
         w.test = mock.Mock(running=True, watching=False)
         try:
             live.show_source()
@@ -1588,7 +1588,7 @@ class TestWindow(WindowBase):
         # the header's label follows the bus owner; the SDO card and the
         # workbench say why they cannot work in a state that does not fit
         w = self.window()
-        self.assertTrue(w.header.status.text().startswith("● Free master"))
+        self.assertTrue(w.header.status.text().startswith("● Master (idle)"))
         with mock.patch.object(gui.MainWindow, "processes", staticmethod(lambda: (None, True))):
             w.update_owner()
             self.assertEqual(w.owner, "linuxcnc")
@@ -2147,7 +2147,7 @@ class TestWindow(WindowBase):
             self.assertFalse(gui.PinTable.objects_wanted())
 
     def test_a_slave_waiting_in_preop_looks_normal(self):
-        # the free master leaves every slave in PREOP: nothing wrong (newbie review 2026-12-01)
+        # the idle master leaves every slave in PREOP: nothing wrong (newbie review 2026-12-01)
         from ecatsetup import busowner, diagnose
         self.assertEqual(gui.state_kind("PREOP", busowner.MASTER), "grey")
         self.assertEqual(gui.state_kind("PREOP", busowner.NONE), "grey")
@@ -2759,11 +2759,11 @@ class TestWindow(WindowBase):
             self.assertIs(w.tabs.currentWidget(), w.timing_page)
 
     class FakeMasterLog:
-        """The free master's messages without a journal."""
+        """The idle master's messages without a journal."""
 
         def __init__(self, texts=(), status="", note=""):
             self.items, self.line, self.note = list(texts), status, note
-            self.pid = None         # no free master: its frame counts are not read
+            self.pid = None         # no idle master: its frame counts are not read
 
         def poll(self):
             pass
@@ -2778,18 +2778,18 @@ class TestWindow(WindowBase):
             pass
 
     def test_free_master_messages_on_slave_status(self):
-        """The free master's messages (from the journal) are in the event log
+        """The idle master's messages (from the journal) are in the event log
         and, for the chosen slave, under Messages from the master, marked as
-        the free master's; a journal that cannot be read is explained."""
+        the idle master's; a journal that cannot be read is explained."""
         from ecatsetup import diagnose, events
         T = events.Text
         now = time.time()
-        free = [T(0, now, 3, "EtherCAT ERROR 0-0: Failed to set SAFEOP state.", "free master"),
-                T(1, now, 6, "EtherCAT 0-1: other slave", "free master")]
+        free = [T(0, now, 3, "EtherCAT ERROR 0-0: Failed to set SAFEOP state.", "idle master"),
+                T(1, now, 6, "EtherCAT 0-1: other slave", "idle master")]
         d = tempfile.mkdtemp()
         with mock.patch.object(events, "PATH", os.path.join(d, "none")):
             w = self.window()
-            w.master_log = self.FakeMasterLog(free, "the free master (ec_master, pid 7) runs; its "
+            w.master_log = self.FakeMasterLog(free, "the idle master (ec_master, pid 7) runs; its "
                                               "messages come from the system journal")
             w.select_slave(0)
             w.reports[0] = diagnose.Report(0, "io", True, 2, True, 0)
@@ -2799,13 +2799,13 @@ class TestWindow(WindowBase):
             page.show_events()
             self.assertIn("pid 7", page.events_info.text())
             rows = [page.events_table.item(r, 2).text() for r in range(page.events_table.rowCount())]
-            self.assertIn("free master: EtherCAT ERROR 0-0: Failed to set SAFEOP state.", rows)
+            self.assertIn("idle master: EtherCAT ERROR 0-0: Failed to set SAFEOP state.", rows)
             self.assertEqual(page.events_table.item(rows.index(
-                "free master: EtherCAT ERROR 0-0: Failed to set SAFEOP state."), 1).text(), "ERROR")
+                "idle master: EtherCAT ERROR 0-0: Failed to set SAFEOP state."), 1).text(), "ERROR")
             said = [page.master_table.item(r, 1).text() for r in range(page.master_table.rowCount())]
-            self.assertEqual(said, ["free master: EtherCAT ERROR 0-0: Failed to set SAFEOP state."])
+            self.assertEqual(said, ["idle master: EtherCAT ERROR 0-0: Failed to set SAFEOP state."])
             # the journal cannot be read: said under the card
-            w.master_log = self.FakeMasterLog(note="free master's messages are in the system journal, "
+            w.master_log = self.FakeMasterLog(note="idle master's messages are in the system journal, "
                                                    "which this user cannot read")
             page.show_events()
             self.assertIn("cannot read", page.master_none.text())
@@ -2966,10 +2966,10 @@ class TestFreeMasterLine(unittest.TestCase):
     def test_line(self):
         from ecatsetup import events
         self.assertEqual(gui.free_master_line("", {"tx": 5}, []), "")
-        st = "the free master (ec_master, pid 7) runs; its messages come from the system journal"
+        st = "the idle master (ec_master, pid 7) runs; its messages come from the system journal"
         line = gui.free_master_line(st, {"tx": 1000, "rx": 997, "lost": 3, "loss_rate": 1}, [])
         self.assertEqual(line, st + "; it has lost 3 of 1000 frames since it started, 1 in the last second")
-        late = [events.Text(0, 0, 4, "EtherCAT WARNING 0: 2 datagrams UNMATCHED!", "free master")]
+        late = [events.Text(0, 0, 4, "EtherCAT WARNING 0: 2 datagrams UNMATCHED!", "idle master")]
         self.assertIn("without real-time priority", gui.free_master_line(st, None, late))
 
 
@@ -4011,9 +4011,9 @@ class TestTimingPage(WindowBase):
         # no master: the blue buttons
         self.assertTrue(start_master.isVisibleTo(tp))
         self.assertFalse(two.isVisibleTo(tp))
-        self.assertEqual(start_master.text(), "Start the master...")
+        self.assertEqual(start_master.text(), "Start master\n(idle)...")
         self.assertTrue(start_wb.isVisibleTo(tp))
-        self.assertEqual(start_wb.text(), "Start the workbench")
+        self.assertEqual(start_wb.text(), "Start Workbench\n(cyclic)")
         self.assertTrue(tp.measure_button.isEnabled())
         with mock.patch.object(w, "offer_master_start") as start:
             start_master.click()
@@ -4021,11 +4021,11 @@ class TestTimingPage(WindowBase):
         with mock.patch.object(w, "start_test") as start:
             start_wb.click()
         start.assert_called_once_with(stay=True)
-        # the free master: OK, the workbench still a button; the run records the state
+        # the idle master: OK, the workbench still a button; the run records the state
         with mock.patch.object(tp, "detect_state", return_value=rtstate.State(free_master=True)):
             tp.refresh()
             self.assertTrue(two.isVisibleTo(tp))
-            self.assertIn("OK", two.text())
+            self.assertIn("Master (idle)", two.text())
             self.assertFalse(start_master.isVisibleTo(tp))
             self.assertTrue(start_wb.isVisibleTo(tp))
             with mock.patch.object(rtcheck, "measure_threads",
@@ -4040,13 +4040,13 @@ class TestTimingPage(WindowBase):
         with mock.patch.object(tp, "detect_state", return_value=ecat):
             tp.refresh()
             self.assertIn("OK", two.text())
-            self.assertIn("LinuxCNC master runs", three.text())
+            self.assertIn("Master (cyclic) · LinuxCNC", three.text())
             self.assertFalse(start_wb.isVisibleTo(tp))
             self.assertEqual(tp.way.currentData(), "attach")
         wb = rtstate.State(hal=True, ecat=True, workbench=True, free_master=True, all_op=True)
         with mock.patch.object(tp, "detect_state", return_value=wb):
             tp.refresh()
-            self.assertIn("Workbench master runs", three.text())
+            self.assertIn("Master (cyclic) · Workbench", three.text())
 
     def test_the_workbench_started_here_keeps_the_tab(self):
         from ecatsetup import testmode
@@ -4250,7 +4250,7 @@ class TestTimingPage(WindowBase):
             self.assertTrue(tp.period_card.isEnabled())         # readable: it says what it needs
             self.assertEqual(tp.period_target.text(), "")
             self.assertIn("Start the workbench", tp.period_button.toolTip())
-        # a HAL without ecat (a Mesa LinuxCNC, the free master only): nothing to measure either
+        # a HAL without ecat (a Mesa LinuxCNC, the idle master only): nothing to measure either
         from ecatsetup import rtstate
         with mock.patch.object(tp, "detect_state", return_value=rtstate.State(hal=True, linuxcnc="Mill")):
             tp.refresh()

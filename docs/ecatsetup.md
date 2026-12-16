@@ -78,14 +78,14 @@ window can do follows from it:
 | Label | What runs | What works |
 |---|---|---|
 | *No master* | nothing | the files; reading the bus needs a master first |
-| *Free master* | `ethercat-uspace start` (the slaves wait in PREOP) | reading the bus, Examine, SDOs; the workbench takes the bus over |
+| *Master (idle)* | `ethercat-uspace start` (the slaves wait in PREOP) | reading the bus, Examine, SDOs; the workbench takes the bus over |
 | *Workbench* | ecat in halrun, started from this window (OP) | outputs, drives, SDOs, live values; LinuxCNC cannot start |
 | *LinuxCNC runs* / *Watching LinuxCNC* | LinuxCNC with ecat (OP) | reading the bus, Examine, SDOs (through LinuxCNC's master), watching its pins and setting the inputs of ecat LinuxCNC does not connect; nothing moves, no workbench |
 
 After it comes what was read from the bus (`4 slaves read`, or how many
 need attention). A click on the label opens a menu with what can be started
 or stopped from here (the master, the workbench, watching), each with the
-reason when it cannot be now, and *Start the free master again after the
+reason when it cannot be now, and *Start the idle master again after the
 workbench*. A button elsewhere that cannot work in this state says why.
 To the right: the **File** menu, **Expert** ([the simple and the expert
 view](#the-simple-and-the-expert-view)), the language (*EN ▾*, [the window's
@@ -581,7 +581,7 @@ slave's state show in the master's Run. For the chosen slave:
   Outputs are set
   here and go back to 0 when the workbench stops;
 - **SDO**: read and write a CoE object while a master runs (the workbench, the
-  free master, or LinuxCNC's while it runs), and *Watch* objects live;
+  idle master, or LinuxCNC's while it runs), and *Watch* objects live;
 - for a drive: the **CiA 402 state chain**, live values, the status word,
   and **Move**, which can move the axis. It writes limits to the drive,
   needs *Hold to enable* held down (a heartbeat shuts the drive down if
@@ -602,7 +602,7 @@ The master's **Run** mode: what runs and what the bus does now; nothing
 here changes the machine. (While LinuxCNC is watched, a slave's Run shows
 its pins, and the inputs of ecat that LinuxCNC does not connect can be set.)
 
-- **What runs**: the free master (slaves in PREOP: they can be examined),
+- **What runs**: the idle master (slaves in PREOP: they can be examined),
   the workbench or a LinuxCNC being watched, or
   nothing. *Watch LinuxCNC* starts watching a LinuxCNC that
   runs; *Stop watching* (or *Stop the workbench*) ends it. LinuxCNC cannot run
@@ -640,7 +640,7 @@ goes wrong in a running machine*, the **Event log**, the **Symptoms**,
 *Examine all*, *Save report...* and *Save capture...*. With a slave chosen
 it is examined by itself the first time (only reads, about 2 s, when a
 master answers); *Examine again* reads again. A slave in PREOP while only
-the free master runs is where it should be: the title says it *waits in
+the idle master runs is where it should be: the title says it *waits in
 PREOP*, its badge here and in the bus list is grey, and it is not counted
 as needing attention (amber once the workbench or LinuxCNC should have
 taken it to OP). The page shows a series of steps (each ok, warning or
@@ -654,8 +654,8 @@ still there, so the diagnosis says to write the counter (0x0300 for rx and phy
 errors, 0x0310 for lost links) or power the slave off, and run it again.
 **Messages from the master**: what the master said about this slave while
 `ecat` ran (the workbench or LinuxCNC), such as "Slave seems not to support
-distributed clocks!", and while the free master ran (reading the bus, SDOs,
-the SII; marked "free master:"), and the **Event log**: what the `ecat`
+distributed clocks!", and while the idle master ran (reading the bus, SDOs,
+the SII; marked "idle master:"), and the **Event log**: what the `ecat`
 component recorded while LinuxCNC ran ([event log](#event-log-and-report)),
 optionally only for this slave and the master. Both are refreshed every 2 s
 while the page is shown.
@@ -674,9 +674,9 @@ Opening the tab clears the dot, puts the *Event log* card at the top and
 shows what is new in bold (until you leave the tab). What comes with a stop
 is no news: see [the event log](#the-event-log).
 
-The free master (`ec_master`, started with `ethercat-uspace start`) logs to
+The idle master (`ec_master`, started with `ethercat-uspace start`) logs to
 the system journal, not to the event log. While the window is open it
-follows the journal of each free master that runs (one `journalctl` for each,
+follows the journal of each idle master that runs (one `journalctl` for each,
 up to level info) and keeps those messages until it closes. `ec_master` runs as
 root: a user in the group `systemd-journal` (or `adm`) reads its entries
 directly; otherwise the window uses `sudo -n journalctl` when sudo needs no
@@ -1461,7 +1461,7 @@ EtherCAT Setup's workbench runs the configuration being edited, saved or
 not, in `halrun` with the `ecat` component and a servo thread, without
 LinuxCNC. It is the same code that runs the machine.
 
-Before starting it, stop LinuxCNC. The free master
+Before starting it, stop LinuxCNC. The idle master
 (`ethercat-uspace start`) hands the bus over to the workbench by itself and
 does not come back when the workbench stops.
 
@@ -1495,7 +1495,7 @@ value is the one typed.
 
 *Watch* on the SDO card puts the object typed into a list under it, read
 again about once a second from whatever master runs (the workbench or the
-free master). Nothing is written. Each row shows the slave, the object, its
+idle master). Nothing is written. Each row shows the slave, the object, its
 name, the value (in hex with the card's *Hex* box) and which bits are on; a
 value that changed is marked for a moment, so that you can press a switch
 and see which bit it is. It is for what the process data does not carry:
@@ -1937,7 +1937,7 @@ first part of tuning, the measuring.
   one axis: the slave position, the workbench's scale and travel (either way
   from where the drive stands), the joint's `MAX_VELOCITY`,
   `MAX_ACCELERATION` and `FERROR` from the INI file (else the workbench's),
-  and the servo period. Tune there and close it; the free master then starts
+  and the servo period. Tune there and close it; the idle master then starts
   again, and the workbench can measure the drive once more to see what the
   tuning did. The program keeps what it tunes in the drive (its EEPROM), not
   in the configuration; settings in the configuration of the objects it tunes
@@ -2114,9 +2114,9 @@ not running), EtherCAT Setup offers to start one:
 
 - the window asks at start, and when you press *Start the master...* on
   the Bus card or in the menu of the label at the top right. When the
-  workbench stops, the free master (which does not come back by itself) is
+  workbench stops, the idle master (which does not come back by itself) is
   started again without a question if sudo needs no password here; untick
-  *Start the free master again after the workbench* in that menu to be asked
+  *Start the idle master again after the workbench* in that menu to be asked
   instead (kept in `~/.config/ecatsetup/settings.yaml` as
   `master-after-workbench: false`). With `xdp-skb` or `xdp-native` and master package
   1.3+git20261115 or later the master is back in under half a second: the
@@ -2250,7 +2250,7 @@ LinuxCNC starts its task before it reads the HAL files, and task's first
 command to motion waits only `[EMCMOT]COMM_TIMEOUT` (1 s when not set) for
 an answer; motion answers once the servo thread runs, after the last HAL
 file. ecat's load scans the bus first (about 0.75 s with four slaves, more
-with a larger bus, or when the free master has to be stopped first), so 1 s
+with a larger bus, or when the idle master has to be stopped first), so 1 s
 leaves almost nothing. Too short, LinuxCNC prints `USRMOT: ERROR: command 33
 timeout` and `emcTrajInit failed` at the start and runs without its
 trajectory settings: close it and start it again. Write therefore sets
@@ -4756,17 +4756,18 @@ neighbouring states show where a cause is:
 
 - **Computer + LinuxCNC**: always there; with nothing else, the INI's threads are
   measured alone in halrun.
-- **+ NIC**: a master holds the network card. *✓ OK* when a suitable master runs
-  (the free master, or the one in the workbench or LinuxCNC), else the blue *Start
-  the master...*. Only idle frames go out (the free master sends one every few
-  milliseconds, not every cycle). The kernel master is named instead: ecat needs
-  the free master (stop `ethercat.service` first).
-- **+ EtherCAT**: ecat runs in a HAL and sends a frame every cycle; measured beside
-  it, with the EtherCAT frames and their round trip. *✓ Workbench master runs* or
-  *✓ LinuxCNC master runs* (amber when not all slaves are in OP: the working
-  counter and the sync are then not judged), else the blue *Start the workbench*.
-  LinuxCNC is never started from here: start it with this configuration yourself.
-  A LinuxCNC without ecat is named; close it for the workbench.
+- **+ NIC**: a master holds the network card. *✓ Master (idle)* when the idle
+  master runs: the IgH master's idle phase, with no program using it, the slaves in
+  PREOP and only a few frames a second (not one every cycle); else the blue *Start
+  master (idle)...*. The kernel master is named instead: ecat needs the userspace
+  master (stop `ethercat.service` first).
+- **+ EtherCAT**: ecat runs in a HAL and exchanges cyclic process data, a frame
+  every servo cycle; measured beside it, with the EtherCAT frames and their round
+  trip. *✓ Master (cyclic) · Workbench* or *· LinuxCNC* (amber when not all slaves
+  are in OP: the working counter and the sync are then not judged), else the blue
+  *Start Workbench (cyclic)*. LinuxCNC is never started from here: start it with
+  this configuration yourself. A LinuxCNC without ecat is named; close it for the
+  workbench.
 
 Nothing is stopped. Every run records its state (shown in its first line), and
 a baseline keeps it: *Measure* waits until the same state holds again, or
@@ -5087,8 +5088,8 @@ To see it:
 
 - in the window: the *Diagnose* tab, *Event log*, newest first,
   refreshed every 2 s; *This run* or *The run before*, and *Only this
-  slave*. *This run* also has the free master's messages of the window's
-  session ("free master: ...", see [Diagnose](#diagnose));
+  slave*. *This run* also has the idle master's messages of the window's
+  session ("idle master: ...", see [Diagnose](#diagnose));
 - on the command line: `ecatsetup --events` (this or the last run),
   `ecatsetup --events prev`; `ecatsetup --diagnose` shows each slave's
   messages from the master (from the latest run that has any) and ends with
@@ -5146,7 +5147,7 @@ counter, lost frames) came within 2 s after a late servo cycle. A run of an
 ecat or a master without these counters leaves the first two causes *not
 checked*.
 
-The free master (`ec_master`, reading the bus without LinuxCNC) runs without
+The idle master (`ec_master`, reading the bus without LinuxCNC) runs without
 real-time priority: the event log's line on it gives its lost frames
 (`ethercat-uspace master`), and says that its unmatched or timed-out
 datagrams say little about LinuxCNC's timing: the workbench, with ecat in
@@ -5247,13 +5248,13 @@ ecat](development.md#build-and-test)).
 
 ### Tried (event log and report)
 
-Capture on the plasma cutter's bus (2026-11-14, free master,
+Capture on the plasma cutter's bus (2026-11-14, idle master,
 PREOP, ESI folder given, no tcpdump): 4 slaves, 1029 tool calls in 73 s,
 42 kB; 21 of each ECT60's 271 readable objects refused an upload. Read back
 with `--from-capture`, the proposal, `--diagnose` and `--check` gave what
 they give against the bus; the window (offscreen) read the four slaves
 from it. Frames, with tcpdump installed and the master on `raw`: 497 frames
-sent and 497 back in 3 s from the free master, 76 kB. In OP (ecat in
+sent and 497 back in 3 s from the idle master, 76 kB. In OP (ecat in
 halrun with the plasma cutter's configuration on `raw`, drives not
 enabled): 1029 calls, 1.2 MB of frames in 3 s, decoded into each slave's
 process data per cycle. *Save capture...* in the window (offscreen, the

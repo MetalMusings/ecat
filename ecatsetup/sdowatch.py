@@ -1,5 +1,5 @@
 """SDO values watched live: the Workbench's SDO card reads each watched object
-again about once a second, whatever master runs (the workbench, the free master,
+again about once a second, whatever master runs (the workbench, the idle master,
 or LinuxCNC's), and shows its value and which bits are on. For anything the
 process data does not carry, such as a drive's physical inputs (0x60FD bits 16
 and up) or a maker's own status object. Nothing is written.

@@ -3,16 +3,16 @@ measuring state, a ladder of three, each adding one thing, so that two runs
 in neighbouring states point at where a cause is (the user, 2026-12-16):
 
 1. NONE  "No master": the computer alone; the threads measured in halrun.
-2. NIC   "Master + NIC": a master holds the network card (the free master,
+2. NIC   "Master + NIC": a master holds the network card (the idle master,
    or the kernel's), no HAL with ecat: its threads and the card's interrupts,
-   idle frames only (the free master sends every 4 ms, not every cycle);
+   idle frames only (the idle master sends every 4 ms, not every cycle);
    the threads measured in halrun.
 3. CYCLE "Master, slaves in OP, servo cycle": ecat in a running HAL (the
    workbench, or LinuxCNC), a frame every cycle: measured beside it, with
    the frames' round trip.
 
 The window detects which holds and offers only to START what a chosen
-state lacks, and only what it may start itself (the free master, the
+state lacks, and only what it may start itself (the idle master, the
 workbench); LinuxCNC is never started from here, the row says so instead.
 Nothing is stopped: a lower state while a higher one runs is not chosen,
 and a run is marked with the state that held (Run.state).
@@ -39,7 +39,7 @@ class State:
     ecat: bool = False              # ecat is loaded in it
     linuxcnc: str = None            # the running LinuxCNC's name
     workbench: bool = False         # this window's workbench (or watching) runs the HAL
-    free_master: bool = False       # the free master (ec_master) runs
+    free_master: bool = False       # the idle master (ec_master) runs
     kernel_master: bool = False     # the IgH kernel master holds a card
     all_op: bool = None             # ecat.all-op (with ecat)
     slaves: int = None              # ecat.slaves-responding
@@ -108,7 +108,7 @@ def held_text(s):
         return tr("ecat in %s, %s") % (who, ops)
     parts = []
     if s.free_master:
-        parts.append(tr("free master"))
+        parts.append(tr("idle master"))
     if s.kernel_master:
         parts.append(tr("kernel master (%s)") % KERNEL_MASTER_DEVICE)
     if s.hal:
@@ -134,22 +134,22 @@ def cells(s, can_workbench=None):
     can_workbench: None when the workbench can start, else why not. Only
     the master and the workbench are started from here; LinuxCNC never."""
     one = Cell("always", tr("Always"), tip=tr(WHAT[NONE]))
-    if s.free_master or s.level == CYCLE:
-        two = Cell("ok", tr("OK"), tip=held_text(s) if s.level != CYCLE else tr("free master") if
-                   s.free_master else tr("ecat's master"))
+    if s.level == CYCLE:
+        two = Cell("ok", tr("OK"), tip=tr("the master runs cyclic"))
+    elif s.free_master:
+        two = Cell("ok", tr("Master (idle)"), tip=held_text(s))
     elif s.kernel_master:
         two = Cell("warn", tr("Kernel master"), tip=tr(
-            "the kernel master holds the card; ecat needs the free master (stop ethercat.service, then "
+            "the kernel master holds the card; ecat needs the idle master (stop ethercat.service, then "
             "Start the master)"))
     else:
-        two = Cell("button", tr("Start the master..."), "start-master", tr(WHAT[NIC]),
+        two = Cell("button", tr("Start master\n(idle)..."), "start-master", tr(WHAT[NIC]),
                    enabled=not s.linuxcnc)
         if s.linuxcnc:
             two.tip = tr("not while LinuxCNC runs")
     if s.level == CYCLE:
-        three = Cell("ok", tr("Workbench master runs") if s.workbench else
-                     tr("LinuxCNC master runs") if s.linuxcnc else tr("ecat runs in halrun"),
-                     tip=held_text(s))
+        three = Cell("ok", tr("Master (cyclic) · %s") % (
+            tr("Workbench") if s.workbench else "LinuxCNC" if s.linuxcnc else "halrun"), tip=held_text(s))
         if s.all_op is False:
             three.kind = "warn"
             three.tip = tr("not all slaves in OP: the working counter and the sync are not judged")
@@ -158,7 +158,7 @@ def cells(s, can_workbench=None):
                      tip=tr("%s runs without ecat: close it, then Start the workbench") % (
                          s.linuxcnc or tr("a HAL (halrun)")))
     else:
-        three = Cell("button", tr("Start the workbench"), "start-workbench",
+        three = Cell("button", tr("Start Workbench\n(cyclic)"), "start-workbench",
                      tr(WHAT[CYCLE]) + "; " + tr("or start LinuxCNC with this configuration"),
                      enabled=can_workbench is None)
         if can_workbench is not None:

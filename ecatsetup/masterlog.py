@@ -1,8 +1,8 @@
-"""The free-running master's messages, from the system journal.
+"""The idle master's messages, from the system journal.
 
 While the `ecat` component is the master (the workbench, LinuxCNC), the
 master's messages are in the component's flight recorder (events.py). The
-free-running master that `ethercat-uspace start` starts (`ec_master`, for
+idle master that `ethercat-uspace start` starts (`ec_master`, for
 reading the bus, SDOs, the SII) logs to syslog instead, that is the system
 journal. This module follows that journal while such a master runs, so that
 the window can show its messages beside the recorder's.
@@ -26,12 +26,12 @@ from .i18n import N_, tr
 
 PROCESS = "ec_master"
 JOURNAL_GROUPS = ("systemd-journal", "adm", "wheel")
-SOURCE = N_("free master")
+SOURCE = N_("idle master")
 KEEP = 2000     # messages kept per window session
 
 
 def free_master_pid(proc="/proc"):
-    """The pid of a running free master (ec_master), or None."""
+    """The pid of a running idle master (ec_master), or None."""
     try:
         pids = sorted((p for p in os.listdir(proc) if p.isdigit()), key=int)
     except OSError:
@@ -47,7 +47,7 @@ def free_master_pid(proc="/proc"):
 
 
 def free_master_transport(proc="/proc"):
-    """The transport the running free master was started with (its -t,
+    """The transport the running idle master was started with (its -t,
     "raw" without one), or None without a master or a readable command line."""
     pid = free_master_pid(proc)
     if pid is None:
@@ -96,7 +96,7 @@ def journal_access(euid=None, groups=None, sudo_works=None):
         return [], None
     if (_sudo_works() if sudo_works is None else sudo_works()):
         return ["sudo", "-n"], None
-    return None, (tr("the free master's messages are in the system journal, which this user "
+    return None, (tr("the idle master's messages are in the system journal, which this user "
                   "cannot read: add the user to the group systemd-journal "
                   "(sudo usermod -aG systemd-journal $USER, then log in again)"))
 
@@ -161,8 +161,8 @@ class Follower:
 
 
 class MasterLog:
-    """The free master's messages of this window session: follows the
-    journal of each free master that runs while the window is open; the
+    """The idle master's messages of this window session: follows the
+    journal of each idle master that runs while the window is open; the
     messages of one that stopped are kept."""
 
     def __init__(self, find=None, access=None, popen=None):
@@ -170,7 +170,7 @@ class MasterLog:
         self.find = find or (lambda: free_master_pid())
         self.access = access or (lambda: journal_access())
         self.popen = popen or (lambda *a, **k: subprocess.Popen(*a, **k))
-        self.pid = None             # the free master followed now, or None
+        self.pid = None             # the idle master followed now, or None
         self.follower = None
         self.kept = []              # messages of masters that stopped
         self.note = ""              # why the messages cannot be shown, or ""
@@ -178,7 +178,7 @@ class MasterLog:
         self.decided = False        # prefix and note are decided once per window
 
     def poll(self):
-        """Follow the free master that runs now (call it every few seconds)."""
+        """Follow the idle master that runs now (call it every few seconds)."""
         pid = self.find()
         if pid == self.pid:
             return
@@ -209,12 +209,12 @@ class MasterLog:
         return self.kept + (self.follower.snapshot() if self.follower is not None else [])
 
     def status(self):
-        """One line on the free master, or "" when none ran."""
+        """One line on the idle master, or "" when none ran."""
         if self.pid is None:
             return ""
         if self.follower is None:
-            return tr("the free master (ec_master) runs; %s") % self.note if self.note else ""
-        return tr("the free master (ec_master, pid %d) runs; its messages come from the system " \
+            return tr("the idle master (ec_master) runs; %s") % self.note if self.note else ""
+        return tr("the idle master (ec_master, pid %d) runs; its messages come from the system " \
                "journal") % self.pid
 
     def close(self):

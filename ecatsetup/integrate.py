@@ -390,7 +390,7 @@ def basic_sim_file(ini_path):
 # [EMCMOT]COMM_TIMEOUT (s) written at least: LinuxCNC starts task before it reads the
 # HAL files, and task's first command to motion waits only this long (1 s when not
 # set) for the servo thread, which runs once every HAL file is read; ecat's load
-# scans the bus (0.75 s with 4 slaves here, more with a larger bus or when the free
+# scans the bus (0.75 s with 4 slaves here, more with a larger bus or when the idle
 # master is stopped first). Too short: "USRMOT: ERROR: command 33 timeout",
 # "emcTrajInit failed", and LinuxCNC runs without its trajectory settings
 # (2026-12-15, QtPlasma).

@@ -361,7 +361,7 @@ class TestWindow(unittest.TestCase):
         w.step_external()
         w.step_external()
         self.assertEqual(back, [])
-        w.step_external()                   # closed: the free master comes back
+        w.step_external()                   # closed: the idle master comes back
         self.assertEqual(back, [True])
         self.assertIsNone(w.external)
         self.assertFalse(w.external_timer.isActive())
@@ -426,7 +426,7 @@ class TestWindow(unittest.TestCase):
             self.assertEqual(closed, [])
             self.assertIs(w.external, h)
             self.assertTrue(w.end_external())
-        # ended, and the workbench takes the bus: no free master in between
+        # ended, and the workbench takes the bus: no idle master in between
         self.assertEqual(closed, [True])
         self.assertIsNone(w.external)
         self.assertFalse(w.external_timer.isActive())

@@ -95,9 +95,9 @@ followed a move of %.2f mm: followed a move of %.2f mm
 '%s: Diagnose shows its AL status code and what it means': '%s: Diagnose shows the device''s error code (AL status) and what it means'
 '%s, seen in the drive''s status: the drive must be in it already': '%s, seen in the motor drive''s status: the drive must be in it already'
 DC; the period %g us is shorter than any measured on this device (%s): shared clock (DC); the period %g us is shorter than any measured on this device (%s)
-'No master runs: the files can be edited; reading the bus needs the free master (Start the master) or LinuxCNC.': 'No master runs: the files can be edited; reading the bus needs the free master (Start the master) or LinuxCNC.'
-? 'The free master runs: the slaves wait in PREOP. The bus is read, slaves are examined and SDOs read and written; the workbench takes the bus over from it.'
-: 'The free master runs: the devices wait (PREOP). The bus is read, devices are examined and their settings read and written; the Workbench takes the bus over from it.'
+'No master runs: the files can be edited; reading the bus needs the idle master (Start the master) or LinuxCNC.': 'No master runs: the files can be edited; reading the bus needs the idle master (Start the master) or LinuxCNC.'
+? 'The idle master runs: the slaves wait in PREOP. The bus is read, slaves are examined and SDOs read and written; the workbench takes the bus over from it.'
+: 'The idle master runs: the devices wait (PREOP). The bus is read, devices are examined and their settings read and written; the Workbench takes the bus over from it.'
 ? 'The workbench runs: this window drives the bus (ecat in halrun, slaves in OP). Outputs and drives are set in each slave''s Run; LinuxCNC cannot start meanwhile.'
 : 'The Workbench runs: this window drives the bus (ecat in halrun, devices running in OP). Outputs and motor drives are set in each device''s Run; LinuxCNC cannot start meanwhile.'
 ? LinuxCNC runs and owns the bus; this window shows its pins (each slave's Run), sets the inputs of ecat LinuxCNC does not connect, and reads and writes SDOs. Nothing moves from here.
@@ -105,12 +105,12 @@ DC; the period %g us is shorter than any measured on this device (%s): shared cl
 ? LinuxCNC runs and owns the bus. Watch it to see and set its pins; SDOs are read and written through its master. The workbench cannot start while it runs.
 : LinuxCNC is running and owns the bus. Watch it to see and set its signals; the devices' settings are read and written through its master. The Workbench cannot start while it runs.
 No master: No master
-Free master: Free master
+Master (idle): EtherCAT master (idle)
 Workbench: Workbench
 Watching LinuxCNC: Watching LinuxCNC
 LinuxCNC runs: LinuxCNC is running
-'needs a master: start the free master': 'needs a master: start the free master'
-'needs a master: start the free master, the workbench or LinuxCNC': 'needs a master: start the free master, the Workbench or LinuxCNC'
+'needs a master: start the idle master': 'needs a master: start the idle master'
+'needs a master: start the idle master, the workbench or LinuxCNC': 'needs a master: start the idle master, the Workbench or LinuxCNC'
 'not while LinuxCNC runs: stop LinuxCNC first': 'not while LinuxCNC is running: stop LinuxCNC first'
 a master runs already: a master runs already
 LinuxCNC does not run: LinuxCNC does not run
@@ -903,7 +903,7 @@ a HAL parameter: a LinuxCNC parameter
 'A HAL session (LinuxCNC or the workbench) runs: it holds the network card. Stop it first.': 'LinuxCNC''s wiring (HAL) is running, from LinuxCNC or the Workbench: it holds the network card. Stop it first.'
 '%s is tuning': '%s is tuning'
 '%s has %s armed': '%s has %s armed'
-'The free master runs: %s needs the network card for itself. Stop it first (sudo ethercat-uspace stop).': 'The free master runs: %s needs the network card for itself. Stop it first (sudo ethercat-uspace stop).'
+'The idle master runs: %s needs the network card for itself. Stop it first (sudo ethercat-uspace stop).': 'The idle master runs: %s needs the network card for itself. Stop it first (sudo ethercat-uspace stop).'
 '%s ended before it was ready (exit %s)': '%s ended before it was ready (exit %s)'
 '%s refused the drive''s setup: %s': '%s refused the motor drive''s setup: %s'
 '%s: the setup was not taken: %s': '%s: the setup was not taken: %s'
@@ -1304,7 +1304,7 @@ The slave's own processor: The device's own processor
 Messages from the slave (0x10F3): Messages from the device (0x10F3)
 Newest first, from the slave's diagnosis history.: Newest first, from the device's own history.
 Messages from the master: Messages from the master
-? 'Oldest first: what the master said about this slave while ecat ran (the workbench or LinuxCNC), from the event log, and while the free master ran (reading the bus, SDOs), from the system journal.'
+? 'Oldest first: what the master said about this slave while ecat ran (the workbench or LinuxCNC), from the event log, and while the idle master ran (reading the bus, SDOs), from the system journal.'
 : 'Oldest first: what the master said about this device while ecat ran (Workbench or LinuxCNC), and while the master ran on its own (reading the devices), from the system log.'
 Long-term (the chosen slave): Over a longer time (the chosen device)
 Event log: Event log
@@ -1385,7 +1385,7 @@ Being tried in the drive (RAM). Measure again to see the difference; keep a valu
 ? 'Tune %s with %s?
 
 
-  The workbench stops first (the drive''s own limits are written back). Then %s starts in its own window and runs the bus, with this drive as axis %s: %g counts per mm, up to %g mm either way from where it stands, at most %g mm/s and %g mm/s². Tune there and close it; the free master then starts again, and the workbench can measure the drive once more.
+  The workbench stops first (the drive''s own limits are written back). Then %s starts in its own window and runs the bus, with this drive as axis %s: %g counts per mm, up to %g mm either way from where it stands, at most %g mm/s and %g mm/s². Tune there and close it; the idle master then starts again, and the workbench can measure the drive once more.
 
 
   %s keeps what it tunes in the drive (its EEPROM), not in this configuration.'
@@ -1416,7 +1416,7 @@ Live.: Live.
 All pins: All signals
 As the component shows them; a drive's pins are not set on the workbench.: As ecat shows them; a drive's signals are not set on the Workbench.
 SDO (CoE object): A setting by number
-'Read and write whenever a master runs: the workbench, or the free master.': 'Read and write it whenever the master runs: the Workbench, or the master on its own.'
+'Read and write whenever a master runs: the workbench, or the idle master.': 'Read and write it whenever the master runs: the Workbench, or the idle master.'
 type from the slave: type from the device
 Read: Read
 Watch: Watch
@@ -1646,8 +1646,8 @@ ecat configuration (*.ini): ecat settings (*.ini)
 LinuxCNC INI file (*.ini): LinuxCNC INI file (*.ini)
 Not now: Not now
 Write would change %s in %s.: Write would change %s in %s.
-Start the free master again after the workbench: Start the master on its own again after the Workbench
-Starting the free master again...: Starting the master on its own again...
+Start the idle master again after the workbench: Start the idle master again after the Workbench
+Starting the idle master again...: Starting the idle master again...
 ? 'New since last looked at: %s from the master or the event log%s.
 
   Bus, the master, Diagnose: the event log card shows them in bold.'
@@ -1762,7 +1762,7 @@ No error counter grew.: No error count grew.
 'The bus: event log and symptoms': 'The devices: event log and symptoms'
 The slave keeps no diagnosis history (0x10F3).: This device keeps no fault history of its own.
 PDI running: Its processor runs
-? The master said nothing about this slave in the last two runs of ecat (its messages are recorded by ecat 0.16 and later), nor while the free master ran with this window open.
+? The master said nothing about this slave in the last two runs of ecat (its messages are recorded by ecat 0.16 and later), nor while the idle master ran with this window open.
 : The master said nothing about this device in ecat's last two runs, nor while it ran on its own with this window open.
 one cycle (%s µs): one cycle (%s µs)
 ? 'Every button here enables the drive only while it is held; release to stop. Use one at a time: the jog buttons enable the drive by themselves.'
@@ -1848,7 +1848,7 @@ Show the object each pin is in the process data (0x60FD:00, 0x6041:00 bit 2 ...)
 ? 'Watch reads the object again about once a second, from whatever master runs (nothing is written): for what the process data does not carry, such as the drive''s physical inputs. A value that changed is marked for a moment.'
 : 'Watch reads the setting again about once a second (nothing is written): for what is not exchanged every cycle, such as the drive''s own inputs. A value that changed is marked for a moment.'
 Bits on: Bits on
-'Read and write while a master runs: the free master, the workbench or LinuxCNC''s.': 'Read and write while the master runs: on its own, in the Workbench, or in LinuxCNC.'
+'Read and write while a master runs: the idle master, the workbench or LinuxCNC''s.': 'Read and write while the master runs: on its own, in the Workbench, or in LinuxCNC.'
 ? '<b>LinuxCNC runs and owns the bus</b> &nbsp; Its live values are under Bus, Run, where the inputs of ecat it does not connect can be set; SDOs are read and written below. Nothing moves from here: move in AXIS. STOP (top right) ends the watching only, and puts the pins set here back to 0.'
 : '<b>LinuxCNC is running and in charge of the devices</b> &nbsp; Its live values are under Bus, Run, where signals it does not use can be set; settings are read and written below. Nothing moves from here: move in AXIS. STOP (top right) only ends the watching, and puts the signals set here back to 0.'
 Slave %d · %s · %s: Device %d · %s · %s
@@ -1966,7 +1966,7 @@ To do by hand - %s: To do by hand - %s
 ? EtherCAT Setup changes nothing that lasts after a restart. These are the changes in the forms that do last, to make by hand one group at a time, measuring again after each. Save the list or copy it.
 : EtherCAT Setup changes nothing that lasts past a restart. These are the changes in their lasting form, to make by hand one group at a time, measuring again after each. Save the list or copy it.
 Markdown (*.md);;Text (*.txt);;All files (*): Markdown (*.md);;Text (*.txt);;All files (*)
-'No master runs. Next: the free master, then the bus.': 'The EtherCAT master (the program that talks to the cable) is not running. Next: start it, then find the devices.'
+'No master runs. Next: the idle master, then the bus.': 'The EtherCAT master (the program that talks to the cable) is not running. Next: start it, then find the devices.'
 '%d error in the configuration, listed on the Bus tab.': There is %d problem in the settings. The Bus tab shows it.
 '%d errors in the configuration, listed on the Bus tab.': There are %d problems in the settings. The Bus tab shows them.
 LinuxCNC is starting.: LinuxCNC is starting.
@@ -2068,7 +2068,7 @@ Into the INI file - %s: Into the INI file - %s
   The changes:'
 Move into %s: Move into %s
 'Moved into %s: %s': 'Moved into %s: %s'
-'The free master runs again: the slaves wait in PREOP': 'The master runs on its own again: the devices are waiting'
+'The idle master runs again: the slaves wait in PREOP': 'The master runs on its own again: the devices are waiting'
 ? 'EtherCAT Setup: reading %d ESI files (%d MB) for the first time.
 
   This takes about %d s once; later starts take them from a cache.'
@@ -2238,7 +2238,7 @@ torque: torque
 ? 'A box changes colour (green) while the drive sees that switch pressed: press the home switch and the Home switch box lights up, let go and it turns grey again.%s If it stays grey, the drive''s settings decide which input is the home switch (its manual, under digital inputs; set it under Settings).'
 : 'A box turns green while the drive sees that switch pressed: press the home switch and the Home switch box lights up; let go and it turns grey again.%s If it stays grey, the drive''s settings decide which input is the home switch (see its manual under digital inputs; set it under Settings).'
 Tune with %s...: Tune with %s...
-? '%s is made for this drive: the workbench stops, it runs the bus in its own window with this drive as its axis, and the free master comes back when it is closed'
+? '%s is made for this drive: the workbench stops, it runs the bus in its own window with this drive as its axis, and the idle master comes back when it is closed'
 : '%s is made for this drive: the Workbench stops, it runs the devices in its own window with this drive as its axis, and the master comes back when it is closed'
 'Feedforward: the velocity share is 0 to 2 (1.0 for all of it)': 'Head start: the speed share is 0 to 2 (1.0 for all of it)'
 'Feedforward: the limit is 0 to 300 % of rated torque': 'Head start: the limit is 0 to 300 % of rated torque'
@@ -3027,7 +3027,7 @@ the cycle time: the cycle time
 'state timeout ': 'time to wait for a state '
 ; beyond the limit %d times, the last at %s: ; over the limit %d times, the last at %s
 ' + ERROR': ' + ERROR'
-? 'The slave waits in PREOP: normal while only the free master runs (ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.'
+? 'The slave waits in PREOP: normal while only the idle master runs (ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.'
 : 'The device is waiting to start: normal while only the master runs on its own. LinuxCNC, or the Workbench, starts it.'
 ? '
 
@@ -3094,7 +3094,7 @@ that both sides drive (such as an encoder channel's index-enable): that both sid
 
 
   %s'
-'The free master could not be started again by itself:': 'The master on its own could not be started again by itself:'
+'The idle master could not be started again by itself:': 'The idle master could not be started again by itself:'
 Only bit pins can be inverted: Only single-bit signals can be turned around
 'slave %s:': 'device %s:'
 'slave %s ': 'device %s '
@@ -3323,12 +3323,12 @@ the machine is on: the machine is on
 '%s: %s is on %s, the file has %s': '%s: %s is on %s, the file has %s'
 '%s: %s is %s, the file has %s': '%s: %s is %s, the file has %s'
 no signal: no signal
-free master: master on its own
-? 'the free master''s messages are in the system journal, which this user cannot read: add the user to the group systemd-journal (sudo usermod -aG systemd-journal $USER, then log in again)'
-: 'the messages of the master on its own are in the system journal, which this user cannot read: add the user to the group systemd-journal (sudo usermod -aG systemd-journal $USER, then log in again)'
-the free master (ec_master, pid %d) runs; its messages come from the system journal: the master on its own (ec_master, pid %d) runs; its messages come from the system journal
+idle master: idle master
+? 'the idle master''s messages are in the system journal, which this user cannot read: add the user to the group systemd-journal (sudo usermod -aG systemd-journal $USER, then log in again)'
+: 'the messages of the idle master are in the system journal, which this user cannot read: add the user to the group systemd-journal (sudo usermod -aG systemd-journal $USER, then log in again)'
+the idle master (ec_master, pid %d) runs; its messages come from the system journal: the idle master (ec_master, pid %d) runs; its messages come from the system journal
 'the system journal cannot be read: %s': 'the system journal cannot be read: %s'
-the free master (ec_master) runs; %s: the master on its own (ec_master) runs; %s
+the idle master (ec_master) runs; %s: the idle master (ec_master) runs; %s
 has no link on its network card: has no link on its network card (cable not connected?)
 sees no slaves: sees no devices
 The master is running.: The master is running.
@@ -3825,17 +3825,27 @@ slaves in OP: devices running
 not all slaves in OP: not all devices running
 kernel master (%s): kernel's EtherCAT master (%s)
 'beside %s, no ecat: with its load': 'beside %s, without ecat: with the work it does'
-Kernel master: Kernel's EtherCAT master
-not while LinuxCNC runs: not while LinuxCNC is running
-Workbench master runs: Workbench's master is running
+the master runs cyclic: the EtherCAT master is exchanging data every cycle
+Master (cyclic) · %s: Master (every cycle) · %s
+? 'Start Workbench
+
+  (cyclic)'
+: 'Start the Workbench
+
+  (every cycle)'
 '%d slaves in OP': '%d devices running'
 '%d slaves, not all in OP': '%d devices, not all running'
-the kernel master holds the card; ecat needs the free master (stop ethercat.service, then Start the master): the kernel's EtherCAT master has the network card; ecat needs the other master (stop ethercat.service, then Start the EtherCAT master)
-LinuxCNC master runs: LinuxCNC's master is running
-ecat runs in halrun: ecat is running in halrun
+Kernel master: Kernel's EtherCAT master
+? 'Start master
+
+  (idle)...'
+: 'Start the EtherCAT master
+
+  (idle)...'
+not while LinuxCNC runs: not while LinuxCNC is running
 '%s without ecat': '%s without ecat'
 or start LinuxCNC with this configuration: or start LinuxCNC with these settings
-ecat's master: ecat's EtherCAT master
+the kernel master holds the card; ecat needs the idle master (stop ethercat.service, then Start the master): the kernel's EtherCAT master has the network card; ecat needs the other master (stop ethercat.service, then Start the EtherCAT master)
 '%s runs without ecat: close it, then Start the workbench': '%s is running without ecat: close it, then Start the Workbench'
 start LinuxCNC with this configuration: start LinuxCNC with these settings
 found: found

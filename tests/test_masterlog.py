@@ -1,4 +1,4 @@
-"""masterlog.py: the free master's messages from the system journal."""
+"""masterlog.py: the idle master's messages from the system journal."""
 
 import json
 import os
@@ -92,7 +92,7 @@ class TestParse(unittest.TestCase):
     def test_entry(self):
         t = masterlog.parse(entry("EtherCAT ERROR 0-4: Failed to set SAFEOP state.", 3), 5)
         self.assertEqual((t.index, t.level, t.severity, t.slave, t.source),
-                         (5, 3, "error", 4, "free master"))
+                         (5, 3, "error", 4, "idle master"))
         self.assertEqual(t.time, 1_700_000_000.0)
         self.assertEqual(t.text, "EtherCAT ERROR 0-4: Failed to set SAFEOP state.")
 
@@ -141,7 +141,7 @@ class TestMasterLog(unittest.TestCase):
 
         def access():
             asked.append(1)
-            return None, "the free master's messages are in the system journal, which ..."
+            return None, "the idle master's messages are in the system journal, which ..."
         pids = [230, None, 231]
         log = masterlog.MasterLog(find=lambda: pids.pop(0), access=access, popen=popen_with([]))
         log.poll()

@@ -218,8 +218,8 @@ class TestStop(unittest.TestCase):
         self.assertEqual(events.text_shown(err, 1, began),
                          ("info", "master: EtherCAT ERROR 0-2: Failed to receive AL state datagram (at the stop)"))
         self.assertEqual(events.text_shown(T(1, 5.0, 3, "EtherCAT ERROR 0-2: x"), 1, began)[0], "error")
-        # the free master's are its own, also after the stop
-        free = T(2, 31.0, 3, "EtherCAT ERROR 0-2: y", source="free master")
+        # the idle master's are its own, also after the stop
+        free = T(2, 31.0, 3, "EtherCAT ERROR 0-2: y", source="idle master")
         self.assertEqual(events.text_shown(free, 1, began)[0], "error")
         log = events.Log("/x", 0.0, 1000000, 1, "", len(evs), evs, [err], 1)
         (t, n), = events.slave_texts(log, 2)
@@ -319,8 +319,8 @@ class TestMasterMessages(unittest.TestCase):
     def test_text_line_names_the_source(self):
         T = events.Text
         self.assertEqual(events.text_line(T(0, 0, 4, "EtherCAT 0-1: x")), "master: EtherCAT 0-1: x")
-        self.assertEqual(events.text_line(T(0, 0, 4, "EtherCAT 0-1: x", "free master"), 2),
-                         "free master: EtherCAT 0-1: x (2 times)")
+        self.assertEqual(events.text_line(T(0, 0, 4, "EtherCAT 0-1: x", "idle master"), 2),
+                         "idle master: EtherCAT 0-1: x (2 times)")
 
     def test_long_term_monitoring(self):
         """The monitoring's events: their text, and the history per slave

@@ -3,7 +3,7 @@ or connector has errors, what the slave says about itself, and what a
 CiA 402 drive is missing to run.
 
 Everything here only reads (ESC registers, SDO uploads), so it can run
-against a free-running master or against the master inside a running
+against a idle master or against the master inside a running
 LinuxCNC.
 """
 
