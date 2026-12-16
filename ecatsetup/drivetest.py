@@ -66,13 +66,28 @@ def mode_of(slave):
     return ((slave or {}).get("cia402") or {}).get("mode")
 
 
+# opmode-cmd's values for the modes a drive can switch to (0: its Mode of operation)
+OPMODE = {"pp": 1, "pv": 3, "csp": 8}
+
+
+def move_modes(slave):
+    """The modes the workbench can move a drive in: its Mode of operation, then PP and PV
+    where they are ticked under Can also switch to (the profile switches with opmode-cmd;
+    the process data already hold their objects). CSP only as the Mode of operation: the
+    workbench's limit3 chain is made for those drives."""
+    c = (slave or {}).get("cia402") or {}
+    main = c.get("mode")
+    out = [main] if main in MOVABLE else []
+    return out + [m for m in ("pp", "pv") if m in (c.get("modes") or []) and m != main]
+
+
 def can_home(slave):
     return "hm" in (((slave or {}).get("cia402") or {}).get("modes") or [])
 
 
 def testable(slave):
     """Whether the drive test can move or home this slave."""
-    return (slave or {}).get("profile") == "cia402" and (mode_of(slave) in MOVABLE
+    return (slave or {}).get("profile") == "cia402" and (bool(move_modes(slave))
                                                          or can_home(slave))
 
 
@@ -126,7 +141,7 @@ def _limit(name, index, subindex, dtype, value, template, args):
 identity = q.identity
 
 
-def plan_limits(slave, has_object, scale, start_counts, settings, axis=0):
+def plan_limits(slave, has_object, scale, start_counts, settings, axis=0, mode=None):
     """The limits to write to a drive, and notes on those it cannot take.
 
     has_object(index, subindex): whether the drive's dictionary has it;
@@ -138,7 +153,7 @@ def plan_limits(slave, has_object, scale, start_counts, settings, axis=0):
         # planned as axis 0, then moved to the axis's objects
         limits, notes = plan_limits(
             slave, lambda i, sub: has_object(i + off if 0x6000 <= i < 0x6800 else i, sub),
-            scale, start_counts, settings)
+            scale, start_counts, settings, mode=mode)
         for lim in limits:
             if 0x6000 <= lim.index < 0x6800:
                 lim.text = lim.text.replace("0x%04X" % lim.index, "0x%04X" % (lim.index + off))
@@ -147,7 +162,7 @@ def plan_limits(slave, has_object, scale, start_counts, settings, axis=0):
                 lim.index += off
         return limits, notes
     limits, notes = [], []
-    mode = mode_of(slave) or "csp"
+    mode = mode or mode_of(slave) or "csp"
     travel = int(round(abs(settings["travel"] * scale)))
     if mode == "pv":
         notes.append(tr("PV runs while a button is held: there is no travel limit"))
@@ -253,7 +268,7 @@ def restore_pending():
 class DriveTest:
     """One drive, prepared for moving: limits written, HAL set up."""
 
-    def __init__(self, run, slave, coe=None, settings=None, axis=0, home_hold=False):
+    def __init__(self, run, slave, coe=None, settings=None, axis=0, home_hold=False, mode=None):
         if not testable(slave):
             raise testmode.TestError(tr("%s cannot be moved in the test: only cia402 drives in "
                                         "CSP, PP or PV, or with hm in their modes") % slave["name"])
@@ -265,7 +280,11 @@ class DriveTest:
         self.axis = axis
         self.name = names[axis]         # the axis's pin prefix
         self.position = slave["position"]
-        self.mode = mode_of(slave)
+        self.mode = mode or mode_of(slave)
+        if mode is not None and mode not in move_modes(slave):
+            raise testmode.TestError(tr("%s cannot be moved in %s on the workbench") % (slave["name"], mode))
+        # another mode than the Mode of operation: switched to with opmode-cmd while disabled
+        self.opmode = OPMODE[self.mode] if self.mode != mode_of(slave) else 0
         self.homes = can_home(slave)
         # homing as through cia402_homecomp in LinuxCNC: home held while the
         # button is, a failure only stops the homing (the profile's home-hold)
@@ -284,6 +303,11 @@ class DriveTest:
         self.pending = None     # ("move", target), ("run", velocity) or ("home",)
         self.check = None       # after a homing: does the drive follow? (follow_step)
         self.prepared = False
+
+    def _switches(self):
+        """Whether the axis has the pin opmode-cmd (modes to switch to)."""
+        c = self.slave.get("cia402") or {}
+        return bool(set(c.get("modes") or []) - {"hm", c.get("mode")})
 
     @property
     def moves(self):
@@ -336,6 +360,8 @@ class DriveTest:
             raise testmode.TestError(tr("the scale (counts per mm) cannot be 0"))
         first = {"%s.enable" % self.name: "FALSE",
                  "%s.pos-scale" % self.name: repr(float(s["scale"]))}
+        if self.opmode or self._switches():
+            first["%s.opmode-cmd" % self.name] = str(self.opmode)
         if self.mode in ("pp", "pv", "csp"):
             # the drive's velocity units taken as counts per second (in CSP for
             # velocity-fb and the feedforward's 0x60B1)
@@ -352,7 +378,10 @@ class DriveTest:
         self.run.setp_many(first)
         counts = int(self.pin("drv-actual-position"))
         self.limits, self.notes = plan_limits(self.slave, self._has, s["scale"], counts, s,
-                                              self.axis)
+                                              self.axis, self.mode)
+        if self.opmode:
+            self.notes.insert(0, tr("in %s: switched to with opmode-cmd %d; back to %s at Done")
+                              % (self.mode.upper(), self.opmode, mode_of(self.slave).upper()))
         if self.homes:
             self.limits += self._homing_limits()
         # the drive's own values first, kept in a file until put back
@@ -583,6 +612,8 @@ class DriveTest:
                 values["%s.maxv" % self.limit3] = "0"
             if self.mode == "pv":
                 values["%s.velocity-cmd" % self.name] = "0"
+            if self.opmode:
+                values["%s.opmode-cmd" % self.name] = "0"
             self.pending = None
             self.run.setp_many(values)
         except (testmode.TestError, OSError):

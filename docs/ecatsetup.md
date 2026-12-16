@@ -1577,6 +1577,15 @@ limited in HAL, and its following error by the workbench's own check.
 In PP and PV the drive plans the motion itself; there is no `limit3` in
 front of it. The layers 1 to 3 are the same, and instead of layer 4:
 
+- **Mode** (shown for a drive with PP or PV ticked under *Can also switch
+  to*): the mode to move it in, chosen before *Write limits to the drive*.
+  A CSP drive can so be jogged in PP or run in PV without changing its
+  process data: the workbench sets `opmode-cmd` while the drive is
+  disabled (the profile switches at once, and enables it only once it
+  reports the mode), writes that mode's limits, and sets `opmode-cmd` back
+  to 0 at *Done*. CSP is offered only as the drive's own *Mode of
+  operation*.
+
 - **PP** (*Jog −*, *Jog +*): each step is a move to the drive's present
   position ± the step, never past the travel around the start;
   `pp-velocity` is the workbench's maximum velocity, and the maximum profile

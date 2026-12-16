@@ -273,6 +273,31 @@ class TestDriveTest(TestTestMode):
         self.assertEqual(dt.restore(), [])
         self.assertEqual(self.drive.sdos[(0x6081, 0)], 10000)
 
+    def test_a_csp_drive_moved_in_pp_switches_with_opmode_cmd(self):
+        run = self.started()
+        drive = dict(ECT60, cia402={"mode": "csp", "modes": ["pp", "pv"]})
+        self.assertEqual(drivetest.move_modes(drive), ["csp", "pp", "pv"])
+        self.assertEqual(drivetest.move_modes(dict(ECT60, cia402={"mode": "pp", "modes": ["csp"]})), ["pp"])
+        with self.assertRaises(testmode.TestError):
+            drivetest.DriveTest(run, dict(ECT60, cia402={"mode": "csp"}), mode="pp")
+        self.add_fake_pin("x.opmode-cmd", "sint")
+        dt = drivetest.DriveTest(run, drive, self.coe(), {"scale": 100.0}, mode="pp")
+        self.assertEqual((dt.mode, dt.limit3), ("pp", None))
+        dt.prepare()
+        log = self.setp_log()
+        self.assertIn("x.opmode-cmd 1", log)
+        self.assertIn("x.pp-start FALSE", log)
+        self.assertTrue(any("opmode-cmd 1" in n for n in dt.notes))
+        self.assertFalse(any("limited in HAL" in n for n in dt.notes))    # PP's limits, not CSP's
+        dt.enable(True)
+        dt.jog(1.0)
+        self.assertEqual(dt.tick(True), "move")
+        self.assertEqual(dt.restore(), [])
+        self.assertIn("x.opmode-cmd 0", self.setp_log())
+        # in its Mode of operation: opmode-cmd 0, written in case it was left otherwise
+        dt = drivetest.DriveTest(run, drive, self.coe(), {"scale": 100.0})
+        self.assertEqual((dt.mode, dt.opmode), ("csp", 0))
+
     def test_pp_moves_once_enabled(self):
         run = self.started()
         pp = dict(OTHER, cia402={"mode": "pp"})
@@ -521,6 +546,16 @@ class TestMoveCard(unittest.TestCase):
         card.home_state("", "Home (hold)")
         self.assertEqual(card.home_button.text(), "Home (hold)")
         del card.test
+        self.assertFalse(shown(card.mode))          # one mode: no choice
+        # a CSP drive that can also switch to PP and PV: the mode to move it in
+        card.show_drive(dict(OTHER, cia402={"mode": "csp", "modes": ["pp", "pv", "hm"]}))
+        self.assertTrue(shown(card.mode))
+        self.assertEqual([card.mode.itemData(i) for i in range(card.mode.count())], ["csp", "pp", "pv"])
+        card.mode.setCurrentIndex(2)
+        self.assertEqual((shown(card.jog_row), shown(card.run_row)), (False, True))
+        card.mode.setCurrentIndex(1)
+        self.assertEqual((shown(card.jog_row), shown(card.run_row)), (True, False))
+        self.assertIn("plans the step itself", card.jog_plus.toolTip())
         card.show_drive(dict(OTHER, cia402={"mode": "pv"}))
         self.assertEqual((shown(card.jog_row), shown(card.run_row), shown(card.home_button)),
                          (False, True, False))

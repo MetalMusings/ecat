@@ -783,7 +783,9 @@ max profile velocity %g mm/s (0x%04X:%02X): max profile velocity %g mm/s (0x%04X
 slave %d 0x%04X:%02X = %d: device %d 0x%04X:%02X = %d
 '%s cannot be moved in the test: only cia402 drives in CSP, PP or PV, or with hm in their modes': '%s cannot be moved in the test: only motor drives (cia402) in CSP, PP or PV, or with hm (homing by the drive) in their modes'
 '%s has no axis %d': '%s has no axis %d'
+'%s cannot be moved in %s on the workbench': '%s can''t be moved in %s on the workbench'
 '%s.%s: no such pin': '%s.%s: no such signal'
+'in %s: switched to with opmode-cmd %d; back to %s at Done': 'in %s: the drive is switched there with opmode-cmd %d, and back to %s when you press Done'
 '%s is not in PV': '%s is not in velocity mode (PV)'
 'slave %d 0x%04X:%02X: %s': 'device %d 0x%04X:%02X: %s'
 'homing: 0x%04X:%02X is not in the drive (or has a type this program does not write): left as it is': 'homing: 0x%04X:%02X is not in the motor drive (or has a type this program does not write): left as it is'
@@ -1331,6 +1333,8 @@ Max acceleration (mm/s²): Top acceleration (mm/s²)
 Travel from start (± mm): How far from the start (± mm)
 Stop at following error (mm): Stop if it lags this much (mm)
 'The drive has several axes: the one to move': 'This drive has several axes: the one to move'
+? 'The mode to move the drive in: its Mode of operation, or one it can also switch to (opmode-cmd; the process data stay as they are). Switched while the drive is disabled, and back at Done.'
+: 'Which mode the drive moves in here: its normal Mode of operation, or another one it may switch to (with opmode-cmd, so the process data don''t change). The switch happens while the drive is off, and it goes back when you press Done.'
 Write limits to the drive: Set safe limits in the drive
 ? Reads the drive's own values, writes the workbench's limits to it, and sets velocity, acceleration and travel in HAL. The drive stays disabled; its values are written back at the end.
 : Reads the drive's own values, writes the Workbench's careful limits to it, and limits speed, acceleration and travel. The drive stays off. Its own values are put back at the end.
@@ -2959,6 +2963,7 @@ No errors grew in %g s; counts since power-on can be old.: No errors grew in %g 
 ? ' The counts at their limit (255+: port %s) cannot show whether the fault is still there: write to the counter''s register (0x0300, 0x0310 for lost links) or power the slave off, then look again.'
 : ' The counts are at their limit (255+: port %s), so they cannot show whether the fault is still there: reset the counter (register 0x0300, 0x0310 for lost connections) or power the device off, then look again.'
 not available: not available
+'%s (Mode of operation)': '%s (its normal mode)'
 ; the drive follows its target, the position is the homed one and the drive is disabled: ; the drive follows its target, the position is the homed one and the drive is off
 ; the position is the homed one and the drive is disabled: ; the position is the homed one and the drive is off
 not homed: not homed

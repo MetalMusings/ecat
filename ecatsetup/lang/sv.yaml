@@ -784,7 +784,9 @@ max profile velocity %g mm/s (0x%04X:%02X): max profilhastighet %g mm/s (0x%04X:
 slave %d 0x%04X:%02X = %d: slav %d 0x%04X:%02X = %d
 '%s cannot be moved in the test: only cia402 drives in CSP, PP or PV, or with hm in their modes': '%s kan inte flyttas i testet: bara cia402-drivenheter i CSP, PP eller PV, eller med hm bland sina lägen'
 '%s has no axis %d': '%s har ingen axel %d'
+'%s cannot be moved in %s on the workbench': '%s kan inte köras i %s i workbench'
 '%s.%s: no such pin': '%s.%s: ingen sådan pinne'
+'in %s: switched to with opmode-cmd %d; back to %s at Done': 'i %s: växlat dit med opmode-cmd %d; tillbaka till %s vid Klar'
 '%s is not in PV': '%s är inte i PV'
 'slave %d 0x%04X:%02X: %s': 'slav %d 0x%04X:%02X: %s'
 'homing: 0x%04X:%02X is not in the drive (or has a type this program does not write): left as it is': 'referenskörning: 0x%04X:%02X finns inte i drivenheten (eller har en typ som det här programmet inte skriver): lämnas som den är'
@@ -1332,6 +1334,8 @@ Max acceleration (mm/s²): Max acceleration (mm/s²)
 Travel from start (± mm): Rörelse från start (± mm)
 Stop at following error (mm): Stoppa vid följefel (mm)
 'The drive has several axes: the one to move': 'Drivenheten har flera axlar: den som ska röras'
+? 'The mode to move the drive in: its Mode of operation, or one it can also switch to (opmode-cmd; the process data stay as they are). Switched while the drive is disabled, and back at Done.'
+: 'Läget som driven körs i: dess Mode of operation, eller ett den också kan växla till (opmode-cmd; process data är oförändrade). Växlas medan driven är avslagen, och tillbaka vid Klar.'
 Write limits to the drive: Skriv gränser till drivenheten
 ? Reads the drive's own values, writes the workbench's limits to it, and sets velocity, acceleration and travel in HAL. The drive stays disabled; its values are written back at the end.
 : Läser drivenhetens egna värden, skriver Workbenchs gränser till den och sätter hastighet, acceleration och rörelseväg i HAL. Drivenheten förblir avaktiverad; dess värden skrivs tillbaka i slutet.
@@ -2960,6 +2964,7 @@ No errors grew in %g s; counts since power-on can be old.: Inga fel ökade på %
 ? ' The counts at their limit (255+: port %s) cannot show whether the fault is still there: write to the counter''s register (0x0300, 0x0310 for lost links) or power the slave off, then look again.'
 : ' Räknarna vid sin gräns (255+: port %s) kan inte visa om felet finns kvar: skriv till räknarens register (0x0300, 0x0310 för förlorade länkar) eller slå av slaven, titta sedan igen.'
 not available: inte tillgänglig
+'%s (Mode of operation)': '%s (Mode of operation)'
 ; the drive follows its target, the position is the homed one and the drive is disabled: ; drivenheten följer sitt mål, positionen är den referenskörda och drivenheten är avaktiverad
 ; the position is the homed one and the drive is disabled: ; positionen är den referenskörda och drivenheten är avaktiverad
 not homed: inte referenskörd

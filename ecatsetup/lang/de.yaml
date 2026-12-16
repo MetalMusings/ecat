@@ -787,7 +787,9 @@ max profile velocity %g mm/s (0x%04X:%02X): maximale Profilgeschwindigkeit %g mm
 slave %d 0x%04X:%02X = %d: Slave %d 0x%04X:%02X = %d
 '%s cannot be moved in the test: only cia402 drives in CSP, PP or PV, or with hm in their modes': '%s kann im Test nicht bewegt werden: nur cia402-Antriebe in CSP, PP oder PV, oder mit hm in ihren Betriebsarten'
 '%s has no axis %d': '%s hat keine Achse %d'
+'%s cannot be moved in %s on the workbench': '%s kann auf der Werkbank nicht in %s bewegt werden'
 '%s.%s: no such pin': '%s.%s: kein solcher Pin'
+'in %s: switched to with opmode-cmd %d; back to %s at Done': 'in %s: dorthin gewechselt mit opmode-cmd %d; zurück zu %s bei Fertig'
 '%s is not in PV': '%s ist nicht in PV'
 'slave %d 0x%04X:%02X: %s': 'Slave %d 0x%04X:%02X: %s'
 'homing: 0x%04X:%02X is not in the drive (or has a type this program does not write): left as it is': 'Referenzfahrt: 0x%04X:%02X ist nicht im Antrieb (oder hat einen Typ, den dieses Programm nicht schreibt): bleibt unverändert'
@@ -1335,6 +1337,8 @@ Max acceleration (mm/s²): Max. Beschleunigung (mm/s²)
 Travel from start (± mm): Weg ab Start (± mm)
 Stop at following error (mm): Stopp bei Schleppfehler (mm)
 'The drive has several axes: the one to move': 'Der Antrieb hat mehrere Achsen: die zu bewegende'
+? 'The mode to move the drive in: its Mode of operation, or one it can also switch to (opmode-cmd; the process data stay as they are). Switched while the drive is disabled, and back at Done.'
+: 'Die Betriebsart, in der der Antrieb bewegt wird: seine Mode of operation oder eine, in die er auch wechseln kann (opmode-cmd; die Prozessdaten bleiben, wie sie sind). Gewechselt bei abgeschaltetem Antrieb, zurück bei Fertig.'
 Write limits to the drive: Grenzen in den Antrieb schreiben
 ? Reads the drive's own values, writes the workbench's limits to it, and sets velocity, acceleration and travel in HAL. The drive stays disabled; its values are written back at the end.
 : Liest die eigenen Werte des Antriebs, schreibt die Grenzen der Workbench hinein und setzt Geschwindigkeit, Beschleunigung und Weg in HAL. Der Antrieb bleibt gesperrt; seine Werte werden am Ende zurückgeschrieben.
@@ -2963,6 +2967,7 @@ No errors grew in %g s; counts since power-on can be old.: In %g s sind keine Fe
 ? ' The counts at their limit (255+: port %s) cannot show whether the fault is still there: write to the counter''s register (0x0300, 0x0310 for lost links) or power the slave off, then look again.'
 : ' Die Zähler an ihrer Grenze (255+: Port %s) können nicht zeigen, ob der Fehler noch besteht: das Register des Zählers beschreiben (0x0300, 0x0310 für verlorene Links) oder den Slave ausschalten, dann erneut nachsehen.'
 not available: nicht verfügbar
+'%s (Mode of operation)': '%s (Mode of operation)'
 ; the drive follows its target, the position is the homed one and the drive is disabled: ; der Antrieb folgt seinem Ziel, die Position ist die referenzierte und der Antrieb ist gesperrt
 ; the position is the homed one and the drive is disabled: ; die Position ist die referenzierte und der Antrieb ist gesperrt
 not homed: nicht referenziert

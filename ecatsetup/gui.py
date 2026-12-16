@@ -6156,6 +6156,12 @@ class MoveCard(Card):
         self.axis.currentIndexChanged.connect(lambda _i: self.slave and self.show_drive(self.slave))
         form.addRow(tr("Axis"), self.axis)
         self.axis_row = form
+        self.mode = QuietCombo()
+        self.mode.setToolTip(tr("The mode to move the drive in: its Mode of operation, or one it can also "
+                             "switch to (opmode-cmd; the process data stay as they are). Switched "
+                             "while the drive is disabled, and back at Done."))
+        self.mode.currentIndexChanged.connect(lambda _i: self.slave and self.show_drive(self.slave))
+        form.addRow(tr("Mode"), self.mode)
         for key, text, lo, hi, dec in self.SETTINGS:
             text = tr(text)
             box = QDoubleSpinBox()
@@ -6278,7 +6284,16 @@ class MoveCard(Card):
         run = self.win.test
         ok = run is not None and not run.watching and drivetest.testable(slave)
         dt = self.test()
-        mode = drivetest.mode_of(slave)
+        modes = drivetest.move_modes(slave)
+        if [self.mode.itemData(i) for i in range(self.mode.count())] != modes:
+            self.mode.blockSignals(True)
+            self.mode.clear()
+            for i, m in enumerate(modes):
+                self.mode.addItem(m.upper() if i else tr("%s (Mode of operation)") % m.upper(), m)
+            self.mode.blockSignals(False)
+        self.mode.setVisible(len(modes) > 1)
+        self.axis_row.labelForField(self.mode).setVisible(len(modes) > 1)
+        mode = dt.mode if dt is not None and dt.prepared else self.mode.currentData()
         self.setup.setVisible(ok and (dt is None or not dt.prepared))
         self.moving.setVisible(dt is not None and dt.prepared)
         homes = dt is not None and dt.prepared and dt.homes
@@ -6350,7 +6365,7 @@ class MoveCard(Card):
         # a joint that homes through cia402_homecomp: the test homes as it would
         hold = joint is not None and integrate.joint_homing(self.win.session.cfg, joint) == "homecomp"
         dt = drivetest.DriveTest(run, s, b.coe if b else None, self.settings(),
-                                 axis=axis, home_hold=hold)
+                                 axis=axis, home_hold=hold, mode=self.mode.currentData())
         try:
             dt.prepare()
         except (testmode.TestError, tool.ToolError) as e:
