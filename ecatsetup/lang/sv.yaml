@@ -1,0 +1,207 @@
+# Swedish, technical (trial). The English abbreviations and names stay: PDO, SDO,
+# Sync Manager, DC, CSP; the window's tab, page, mode and card names stay English
+# (Bus, Run, Diagnose, LinuxCNC, Real-time, Workbench, Joints, ...).
+# slave = slav, drive = drivenhet, joint = led, axis = axel, homing = referenskörning,
+# pin = pinne, counts per unit = pulser per enhet, following error = följefel.
+# Key: the English text in the code; a text missing here is shown in English.
+# A name the same in both (a tab, a mode) is listed with itself.
+'Everything written. Next: LinuxCNC, or the slaves on the workbench first.': 'Allt är skrivet. Nästa: LinuxCNC, eller slavarna i Workbench först.'
+Start LinuxCNC: Starta LinuxCNC
+Bus: Bus
+the slaves, what they can do, a proposal for each: slavarna, vad de kan, ett förslag för var och en
+Machine: Maskin
+'its INI file: the files are written into its folder': 'dess INI-fil: filerna skrivs i dess mapp'
+Joints: Leder
+the drive that moves each joint, and its counts per unit: drivenheten som flyttar varje led, och dess pulser per enhet
+Other connections: Övriga kopplingar
+'limit and home switches, e-stop, spindle: a slave pin for each': 'gräns- och referensbrytare, nödstopp, spindel: en slavpinne för varje'
+Writing: Skrivning
+the bus into the INI file, two HAL files beside it: bussen i INI-filen, två HAL-filer bredvid
+Trial: Prov
+on the workbench (Bus, Run), then in LinuxCNC: i Workbench (Bus, Run), sedan i LinuxCNC
+Configuration: Konfiguration
+LinuxCNC: LinuxCNC
+The machine first.: Maskinen först.
+'The workbench runs: the slaves'' outputs and drives under Bus, Run.': 'Workbench körs: slavarnas utgångar och drivenheter under Bus, Run.'
+Run: Run
+'LinuxCNC watched: its pins and the bus under Bus, Run.': 'LinuxCNC bevakas: dess pinnar och bussen under Bus, Run.'
+'Next: the slaves on the bus, what they can do, and a proposal for each.': 'Nästa: slavarna på bussen, vad de kan, och ett förslag för var och en.'
+Read the bus: Läs bussen
+'Next: the machine''s INI file, or a configuration from the bus''s proposals (Update the file from the bus).': 'Nästa: maskinens INI-fil, eller en konfiguration av bussens förslag (Uppdatera filen från bussen).'
+Open the INI file...: Öppna INI-filen...
+'Next: a configuration to try the bus in, or the machine''s INI file.': 'Nästa: en konfiguration att prova bussen i, eller maskinens INI-fil.'
+Make a configuration to try...: Gör en konfiguration att prova...
+Changes not saved.: Ändringar inte sparade.
+Save: Spara
+LinuxCNC runs with this configuration; watching it shows its pins.: LinuxCNC körs med den här konfigurationen; bevakning visar dess pinnar.
+Watch LinuxCNC: Bevaka LinuxCNC
+LinuxCNC is starting; watched once ecat is loaded.: LinuxCNC startar; bevakas när ecat är laddad.
+'Everything written. Next: LinuxCNC (homing, then each axis jogged a little), or the drives on the workbench first.': 'Allt är skrivet. Nästa: LinuxCNC (referenskörning, sedan varje axel joggad en bit), eller drivenheterna i Workbench först.'
+'%d slave read.': '%d slav läst.'
+'%d slaves read.': '%d slavar lästa.'
+No master runs.: Ingen master körs.
+Not read yet.: Inte läst än.
+'%s: the bus alone, without a LinuxCNC machine.': '%s: bara bussen, utan LinuxCNC-maskin.'
+No machine chosen.: Ingen maskin vald.
+Start the master...: Starta mastern...
+Workbench: Workbench
+Joints and pins: Leder och pinnar
+Write...: Skriv...
+'Written: LinuxCNC''s folder has what the configuration gives.': 'Skrivet: LinuxCNC:s mapp har det konfigurationen ger.'
+? 'Start LinuxCNC: home (nothing moves) and jog each axis a little. Is it the right axis, the right way, the right distance? Closing AXIS gives the bus back for the workbench.'
+: 'Starta LinuxCNC: referenskör (inget rör sig) och jogga varje axel en bit. Rätt axel, rätt håll, rätt sträcka? När AXIS stängs får Workbench bussen igen.'
+? 'Try each slave on the workbench first (Bus, Run) if it has never run: an output, an input, a drive''s first move with someone at the machine. Then start LinuxCNC: nothing moves until the machine is switched on in its GUI, and closing the GUI gives the bus back.'
+: 'Prova varje slav i Workbench först (Bus, Run) om den aldrig har körts: en utgång, en ingång, en drivenhets första rörelse med någon vid maskinen. Starta sedan LinuxCNC: inget rör sig förrän maskinen slås på i dess GUI, och när GUI:t stängs lämnas bussen tillbaka.'
+? 'Start the workbench and try each slave: an output, an input, a drive''s first move (with someone at the machine). Then start LinuxCNC.'
+: 'Starta Workbench och prova varje slav: en utgång, en ingång, en drivenhets första rörelse (med någon vid maskinen). Starta sedan LinuxCNC.'
+Close the guide (Start, or the step in the header, opens it again): Stäng guiden (Start, eller steget i rubrikraden, öppnar den igen)
+Step-by-step guide: Guide steg för steg
+'A bar under the tabs leads through the steps: what to do in each, its button, Back and Next': 'En list under flikarna leder genom stegen: vad som görs i varje, dess knapp, Bakåt och Nästa'
+'No master runs. Next: the free master, then the bus.': 'Ingen master körs. Nästa: den fria mastern, sedan bussen.'
+'%d error in the configuration, listed on the Bus tab.': '%d fel i konfigurationen, listat på fliken Bus.'
+'%d errors in the configuration, listed on the Bus tab.': '%d fel i konfigurationen, listade på fliken Bus.'
+LinuxCNC runs: LinuxCNC körs
+LinuxCNC is starting.: LinuxCNC startar.
+Read the bus again: Läs bussen igen
+Another INI file...: En annan INI-fil...
+'No master runs. Start it: then the bus can be read.': 'Ingen master körs. Starta den: då kan bussen läsas.'
+'Read the bus: the program finds the slaves and proposes a configuration for each.': 'Läs bussen: programmet hittar slavarna och föreslår en konfiguration för var och en.'
+? '%d slaves read, each with a proposal. A slave''s page (Bus, choose it in the list) says what it is and whether something is left.'
+: '%d slavar lästa, var och en med ett förslag. En slavs sida (Bus, välj den i listan) visar vad den är och om något återstår.'
+? 'Make a configuration to try the bus in: AXIS, an axis per drive, the scales guessed, to jog and put right. Or choose the INI file of the machine''s own configuration (Joints card), a copy of it.'
+: 'Gör en konfiguration att prova bussen i: AXIS, en axel per drivenhet, skalorna gissade, att jogga och rätta. Eller välj INI-filen i maskinens egen konfiguration (kortet Joints), en kopia av den.'
+? 'Choose the INI file of the LinuxCNC configuration to run the machine: its joints are read from it, and the files are written into its folder. Work on a copy of it.'
+: 'Välj INI-filen i den LinuxCNC-konfiguration som ska köra maskinen: dess leder läses därifrån och filerna skrivs i dess mapp. Arbeta i en kopia.'
+'The machine: %s.': 'Maskinen: %s.'
+Choose the machine first (step 2).: Välj maskinen först (steg 2).
+'No drive here runs in CSP, the mode a joint needs: nothing to connect.': 'Ingen drivenhet här kör i CSP, läget en led behöver: inget att koppla.'
+? 'On the Joints card, choose the drive for each joint, and its counts per unit (Calculate... works them out from the screw). Not connected yet: %s.'
+: 'På kortet Joints väljs drivenheten för varje led och dess pulser per enhet (Calculate... räknar ut dem från skruven). Inte kopplade än: %s.'
+'The HAL files could not be read: the LinuxCNC page says why.': 'HAL-filerna kunde inte läsas: sidan LinuxCNC visar varför.'
+Everything LinuxCNC needs from the machine is connected.: Allt LinuxCNC behöver från maskinen är kopplat.
+? 'Still to connect lists %d of LinuxCNC''s inputs and outputs that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
+: 'Still to connect listar %d av LinuxCNC:s in- och utgångar som simuleringen fortfarande driver eller som inget driver: gräns- och referensbrytare, nödstopp, spindel. Välj slavpinnen för varje som maskinen har; resten blir som de är.'
+To the workbench: Till Workbench
+Back: Bakåt
+Next: Nästa
+Start: Start
+The guide at this stage, and the page where it is done: Guiden vid det här steget, och sidan där det görs
+Tasks: Uppgifter
+Steps in order, per task.: Stegen i ordning, per uppgift.
+'machine: %s': 'maskin: %s'
+'configuration: %s': 'konfiguration: %s'
+'bus: %s': 'buss: %s'
+Not written into LinuxCNC.: Inte skrivet i LinuxCNC.
+The configuration has %d error (Bus tab).: Konfigurationen har %d fel (fliken Bus).
+The configuration has %d errors (Bus tab).: Konfigurationen har %d fel (fliken Bus).
+(made to try the bus in): (gjord för att prova bussen i)
+Joints connected.: Lederna kopplade.
+Not all is written.: Allt är inte skrivet.
+Not written yet.: Inte skrivet än.
+'%d slaves read. Take them into a configuration.': '%d slavar lästa. Ta in dem i en konfiguration.'
+Update the file from the bus: Uppdatera filen från bussen
+'Every drive has its joint. Check the counts per unit: Calculate... works them out from the screw.': 'Varje drivenhet har sin led. Kontrollera pulser per enhet: Calculate... räknar ut dem från skruven.'
+'Every joint has its drive. Check the counts per unit: Calculate... works them out from the screw.': 'Varje led har sin drivenhet. Kontrollera pulser per enhet: Calculate... räknar ut dem från skruven.'
+'The file has %d error: it goes first. The slave marked red in the list says what.': 'Filen har %d fel: det går först. Slaven markerad röd i listan visar vad.'
+'The file has %d errors: they go first. The slaves marked red in the list say what.': 'Filen har %d fel: de går först. Slavarna markerade röda i listan visar vad.'
+Show them: Visa dem
+'Write the files into the machine''s folder: %s': 'Skriv filerna i maskinens mapp: %s'
+Write into LinuxCNC...: Skriv i LinuxCNC...
+✓ %d of %d: ✓ %d av %d
+Step %d of %d: Steg %d av %d
+Guide: Guide
+More tasks (%d): Fler uppgifter (%d)
+Steps: Steg
+none: ingen
+not read: inte läst
+'drives without a joint: %s': 'drivenheter utan led: %s'
+'still to connect: %d': 'kvar att koppla: %d'
+with this configuration.: med den här konfigurationen.
+No configuration open.: Ingen konfiguration öppen.
+'Written: ready to start.': 'Skrivet: klart att starta.'
+Commissioning: Driftsättning
+in the machine's INI file: i maskinens INI-fil
+'%d slaves read': '%d slavar lästa'
+from the bus, not written yet: från bussen, inte skriven än
+Bus trial in LinuxCNC: Prova bussen i LinuxCNC
+'No LinuxCNC configuration yet, or one not to touch: a configuration of its own, made from the bus.': 'Ingen LinuxCNC-konfiguration än, eller en som inte ska röras: en egen konfiguration, gjord av bussen.'
+New machine from a sim configuration: Ny maskin från en sim-konfiguration
+A LinuxCNC sim configuration copied into configs/, its axes to go on real drives.: En sim-konfiguration från LinuxCNC kopierad till configs/, dess axlar ska gå på riktiga drivenheter.
+Conversion from lcec: Konvertering från lcec
+? 'The machine runs lcec (lcec_conf and an XML file) and is to run on ecat instead. Work in a copy of its configuration folder: the original is the way back.'
+: 'Maskinen kör lcec (lcec_conf och en XML-fil) och ska köra ecat i stället. Arbeta i en kopia av dess konfigurationsmapp: originalet är vägen tillbaka.'
+Changes to a running configuration: Ändringar i en konfiguration i drift
+HAL files edited, or the bus changed (a slave added, moved or replaced).: HAL-filer ändrade, eller bussen ändrad (en slav tillagd, flyttad eller utbytt).
+New slave bring-up: Driftsättning av en ny slav
+A device not used with ecat before.: En enhet som inte har använts med ecat förut.
+Manual slave operation: Manuell körning av slavar
+Reading and setting I/O, moving a drive, trying homing, with no LinuxCNC.: Läsa och sätta I/O, flytta en drivenhet, prova referenskörning, utan LinuxCNC.
+Drive homing: Referenskörning i drivenheten
+? A joint that LinuxCNC homes with its own search and latch is to use the drive's homing method instead. Work in a copy of the configuration folder.
+: En led som LinuxCNC referenskör med egen sökning och latch ska använda drivenhetens referensmetod i stället. Arbeta i en kopia av konfigurationsmappen.
+Servo drive tuning: Inställning av servodrivenhet
+? 'A CSP drive lags or overshoots, or FERROR is to be set right: measure what its following error is made of and change one thing at a time, with no LinuxCNC.'
+: 'En CSP-drivenhet släpar eller översvänger, eller FERROR ska sättas rätt: mät vad följefelet består av och ändra en sak i taget, utan LinuxCNC.'
+Computer timing: Datorns tidhållning
+? 'Before trusting a computer with a machine, or when cycles come late: measure how late the real-time threads start, see what comes with the late ones, and change one thing at a time.'
+: 'Innan en dator får styra en maskin, eller när cykler kommer sent: mät hur sent realtidstrådarna startar, se vad som följer med de sena, och ändra en sak i taget.'
+Faults in a running machine: Fel i en maskin i drift
+Something unexpected happens and a slave may be the cause.: Något oväntat händer och en slav kan vara orsaken.
+'Read the bus: the slaves and what they can do.': 'Läs bussen: slavarna och vad de kan.'
+? 'Make a configuration to try: AXIS, an axis per drive in bus order, the scales guessed, slow and careful limits, the e-stop only in the program.'
+: 'Gör en konfiguration att prova: AXIS, en axel per drivenhet i bussordning, skalorna gissade, långsamma och försiktiga gränser, nödstoppet bara i programmet.'
+? 'Start LinuxCNC with it, home (it does not move) and jog each axis a little: is it the right axis, the right way, the right distance? Closing AXIS gives the bus back.'
+: 'Starta LinuxCNC med den, referenskör (inget rör sig) och jogga varje axel en bit: rätt axel, rätt håll, rätt sträcka? När AXIS stängs lämnas bussen tillbaka.'
+? 'Put right what is not: the order on the Joints card (then Write), the scale in the INI file''s [JOINT_n]SCALE (negative turns the direction). Try a drive on the workbench, start LinuxCNC again: back and forth as often as needed.'
+: 'Rätta det som inte stämmer: ordningen på kortet Joints (sedan Write), skalan i INI-filens [JOINT_n]SCALE (negativ vänder riktningen). Prova en drivenhet i Workbench, starta LinuxCNC igen: fram och tillbaka så ofta som behövs.'
+Check the slaves' names, modes and pins.: Kontrollera slavarnas namn, lägen och pinnar.
+'Choose the INI file, connect each joint to a drive, and write: the simulation is replaced, the HAL files checked.': 'Välj INI-filen, koppla varje led till en drivenhet och skriv: simuleringen ersätts, HAL-filerna kontrolleras.'
+Try the I/O and a drive's first moves without LinuxCNC.: Prova I/O och en drivenhets första rörelser utan LinuxCNC.
+'Start LinuxCNC with it: the window watches it, closing its GUI gives the bus back.': 'Starta LinuxCNC med den: fönstret bevakar den, när dess GUI stängs lämnas bussen tillbaka.'
+'Read the bus: the slaves get ecat''s proposal, the drives the cia402 profile.': 'Läs bussen: slavarna får ecat:s förslag, drivenheterna profilen cia402.'
+Choose the machine's INI file (in the copy).: Välj maskinens INI-fil (i kopian).
+? On the From lcec card, choose an ecat pin for every old pin (Use the suggestions), and add the lcec settings the configuration lacks.
+: På kortet From lcec väljs en ecat-pinne för varje gammal pinne (Use the suggestions), och de lcec-inställningar som konfigurationen saknar läggs till.
+'Write: lcec''s lines and the cia402 component are commented out, the new pins added.': 'Skriv: lcec:s rader och cia402-komponenten kommenteras bort, de nya pinnarna läggs till.'
+Try the I/O and the drives on the workbench before LinuxCNC.: Prova I/O och drivenheterna i Workbench före LinuxCNC.
+Open the machine's INI file.: Öppna maskinens INI-fil.
+See what changed on the bus and what depends on it.: Se vad som ändrats på bussen och vad som beror av det.
+Check the machine's HAL files against the configuration.: Kontrollera maskinens HAL-filer mot konfigurationen.
+Write the files again; edits by hand are noticed first.: Skriv filerna igen; ändringar för hand upptäcks först.
+'Give it ESI files where there are some: they add PDO sets, DC modes and names.': 'Ge den ESI-filer där sådana finns: de ger PDO-uppsättningar, DC-lägen och namn.'
+Choose ESI files...: Välj ESI-filer...
+Read the bus, and look at where the proposal comes from.: Läs bussen och se var förslaget kommer ifrån.
+? Check its process data, pins, sync and settings; for a drive the card Bring-up says what is known, what is missing and what shows only on the workbench.
+: Kontrollera dess processdata, pinnar, synk och inställningar; för en drivenhet visar kortet Bring-up vad som är känt, vad som saknas och vad som bara syns i Workbench.
+Run it on the workbench.: Kör den i Workbench.
+Watch the synchronisation and the slaves' state.: Bevaka synkroniseringen och slavarnas tillstånd.
+Keep the choices and findings in its device file (Save as device file..., Notes).: Spara valen och iakttagelserna i dess enhetsfil (Save as device file..., Notes).
+'If it does not work, save a capture of the bus for the developer: the device as the program sees it.': 'Fungerar den inte: spara en inspelning av bussen åt utvecklaren, enheten som programmet ser den.'
+Diagnose: Diagnose
+Read the bus.: Läs bussen.
+Start the workbench, pick the slave, set outputs or move a drive in small steps.: Starta Workbench, välj slaven, sätt utgångar eller flytta en drivenhet i små steg.
+On the drive's page, tick homing by the drive's own method, choose the method and the speeds on the homing card, and save.: 'På drivenhetens sida: kryssa i referenskörning med drivenhetens egen metod, välj metod och hastigheter på referenskortet och spara.'
+? 'Start the workbench: check the switches on the Switches card, then hold Home (hold) on the Move card, with the emergency stop within reach.'
+: 'Starta Workbench: kontrollera brytarna på kortet Switches, håll sedan Home (hold) på kortet Move, med nödstoppet inom räckhåll.'
+? Write into LinuxCNC; put the homing card's INI lines into the joint's section and its HAL lines (the guard) into one of the machine's own HAL files.
+: Skriv i LinuxCNC; lägg referenskortets INI-rader i ledens avsnitt och dess HAL-rader (vakten) i en av maskinens egna HAL-filer.
+'Home in LinuxCNC and measure HOME_OFFSET: the guide''s step 7.': 'Referenskör i LinuxCNC och mät HOME_OFFSET: guidens steg 7.'
+The guide: Guiden
+Have the drive's own following error (0x60F4) and torque (0x6077) in its process data (the Response card can add them).: Ha drivenhetens eget följefel (0x60F4) och moment (0x6077) i dess processdata (kortet Response kan lägga till dem).
+? Start the workbench, choose the drive on the Move card and write its limits; the machine must be free to move and someone at it.
+: Starta Workbench, välj drivenheten på kortet Move och skriv dess gränser; maskinen måste kunna röra sig fritt och någon vara vid den.
+Measure on the Response card and read what it points at; try one setting at a time and keep what helps.: Mät på kortet Response och läs vad det pekar på; prova en inställning i taget och behåll det som hjälper.
+'For a drive with 0x60B1 / 0x60B2: try LinuxCNC''s feedforward on the same card and keep it in the configuration.': 'För en drivenhet med 0x60B1 / 0x60B2: prova LinuxCNC:s framkoppling på samma kort och behåll den i konfigurationen.'
+Write into LinuxCNC, and set FERROR from the card's last line.: Skriv i LinuxCNC och sätt FERROR från kortets sista rad.
+Choose the machine's INI file (its threads and I/O).: Välj maskinens INI-fil (dess trådar och I/O).
+? 'Read the computer and measure twice the same way: beside LinuxCNC while the machine is used, or the threads alone with load.'
+: 'Läs av datorn och mät två gånger på samma sätt: bredvid LinuxCNC medan maskinen används, eller trådarna ensamma med last.'
+Real-time: Real-time
+? Read the findings; with Measure and change, try one run-time change, measure again, keep or undo it. Kernel parameters and the BIOS are changed by hand.
+: 'Läs fynden; med Measure and change: prova en ändring under drift, mät igen, behåll eller ångra. Kärnparametrar och BIOS ändras för hand.'
+'Save the report: what was seen, done and got.': 'Spara rapporten: vad som sågs, gjordes och blev.'
+? 'A red or amber dot on the Bus tab (Diagnose): open it; what is new is in bold in the event log, and its tooltip names the first.'
+: 'En röd eller gul prick på fliken Bus (Diagnose): öppna den; det nya är i fetstil i händelseloggen, och dess verktygstips namnger det första.'
+Watch the pins live without touching anything.: Bevaka pinnarna live utan att röra något.
+Read the slaves' states and error counters, the event log and the symptom guide.: Läs slavarnas tillstånd och felräknare, händelseloggen och symptomguiden.
+Save a report to attach when asking for help.: Spara en rapport att bifoga till en fråga om hjälp.

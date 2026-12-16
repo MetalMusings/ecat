@@ -1,0 +1,119 @@
+"""The window's languages (trial, branch i18n-trial).
+
+English is the source: every text is written in English in the code, and
+tr() gives it in the chosen language, or as it is when the language has no
+entry for it. A language is a file ecatsetup/lang/<code>.yaml mapping the
+English text (a %-format template) to its translation; the placeholders
+must be the same (tests/test_i18n.py).
+
+The languages:
+
+- en: English, technical (the source);
+- en-plain: English for someone new to EtherCAT: explaining instead of
+  naming, a few basic terms (see lang/en-plain.yaml), the exact values
+  still there; a text without an entry stays technical;
+- sv: Swedish, technical; the English abbreviations and names stay (PDO,
+  SDO, Sync Manager, DC, CSP, slave = slav).
+
+Only the window: the report, the event log, the command line and the
+documentation stay English. The language is `language:` in settings.yaml,
+or ECATSETUP_LANG; it applies when the window starts.
+"""
+
+import os
+
+import yaml
+
+from . import settings
+
+LANGUAGES = [("en", "English"), ("en-plain", "English, plain"), ("sv", "Svenska")]
+NAMES = dict(LANGUAGES)
+DIR = os.path.join(os.path.dirname(__file__), "lang")
+
+_state = {"lang": None, "table": None}
+
+
+def setting():
+    """The language asked for: ECATSETUP_LANG, else settings.yaml's
+    `language:`, else English."""
+    v = os.environ.get("ECATSETUP_LANG")
+    if not v:
+        try:
+            v = settings.load().get("language")
+        except Exception:
+            v = None
+    return v if v in NAMES else "en"
+
+
+def catalog(lang):
+    """{English: translation} of a language ({} for English or no file)."""
+    if lang == "en":
+        return {}
+    path = os.path.join(DIR, lang + ".yaml")
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = yaml.safe_load(f) or {}
+    except OSError:
+        return {}
+    return {str(k): str(v) for k, v in data.items() if v is not None and str(v).strip()}
+
+
+def use(lang=None):
+    """Take a language for tr() (None: the setting)."""
+    lang = lang if lang in NAMES else setting()
+    _state["lang"] = lang
+    _state["table"] = catalog(lang)
+    return lang
+
+
+def current():
+    if _state["lang"] is None:
+        use()
+    return _state["lang"]
+
+
+def tr(text):
+    """text in the current language (as it is when there is no entry)."""
+    if not text:
+        return text
+    if _state["table"] is None:
+        use()
+    return _state["table"].get(text, text)
+
+
+def N_(text):
+    """A text marked for translation where it is defined (module data such as
+    the Start page's tasks), translated with tr() where it is shown."""
+    return text
+
+
+def ntr(one, many, n):
+    """The singular or plural template for n, translated (English, Swedish
+    and German share the rule: one for 1, many otherwise)."""
+    return tr(one if n == 1 else many)
+
+
+def marked(paths):
+    """The English texts marked in the source files paths: the literal
+    arguments of tr(), ntr() and N_(), in order, once each."""
+    import ast
+    out = []
+    for path in paths:
+        with open(path, encoding="utf-8") as f:
+            tree = ast.parse(f.read(), path)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
+                    and node.func.id in ("tr", "ntr", "N_"):
+                n = 2 if node.func.id == "ntr" else 1
+                for a in node.args[:n]:
+                    if isinstance(a, ast.Constant) and isinstance(a.value, str) and a.value not in out:
+                        out.append(a.value)
+    return out
+
+
+# the files whose texts are translated so far (the trial: the Start page, the guide)
+SOURCES = ["gui.py", "tasks.py"]
+
+
+def sources():
+    return [os.path.join(os.path.dirname(__file__), x) for x in SOURCES]

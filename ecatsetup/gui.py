@@ -45,6 +45,8 @@ from PyQt5.QtWidgets import (QLayout,
     QProxyStyle, QSizePolicy, QSpinBox, QStackedWidget, QStyle, QStyledItemDelegate, QTabBar, QTableWidget,
     QTableWidgetItem, QToolButton, QVBoxLayout, QWidget, QCompleter, QShortcut)
 
+from . import i18n
+from .i18n import N_, ntr, tr
 from . import (busowner, config, dcinfo, externaltune, helpdocs, diagnose, drivetest, esi, events, explain, fromlcec, guidance, halcheck, halpins, iniconfig, pdoedit, pdoreq,
                homing,
                integrate, lcnc_env, lcncstart, livehal, masterlog, masterstart, measured,
@@ -695,9 +697,9 @@ class Card(QFrame):
         self.lay.setContentsMargins(16, 14, 16, 14)
         self.lay.setSpacing(8)
         self.head = QHBoxLayout()
-        self.title = label(title.upper() if title else "", "cardTitle")
+        self.title = label(tr(title).upper() if title else "", "cardTitle")
         self.head.addWidget(self.title)
-        self.hint = CardHint(hint or "")
+        self.hint = CardHint(tr(hint or ""))
         self.head.addWidget(self.hint, 1)
         self.help_button = None
         topic = topic or title
@@ -10874,61 +10876,62 @@ def next_step(win):
     s = win.session
     win.update_owner(refresh=False)
     if win.owner == busowner.WORKBENCH:
-        return ("The workbench runs: the slaves' outputs and drives under Bus, Run.", "Run", "test")
+        return (tr("The workbench runs: the slaves' outputs and drives under Bus, Run."), tr("Run"), "test")
     if win.owner == busowner.WATCHING:
-        return ("LinuxCNC watched: its pins and the bus under Bus, Run.", "Run", "live")
+        return (tr("LinuxCNC watched: its pins and the bus under Bus, Run."), tr("Run"), "live")
     if not s.bus and s.cfg is None:
         if win.owner == busowner.NONE:
-            return ("No master runs. Next: the free master, then the bus.",
-                    "Start the master...", "master")
-        return ("Next: the slaves on the bus, what they can do, and a proposal for each.",
-                "Read the bus", "scan")
+            return (tr("No master runs. Next: the free master, then the bus."),
+                    tr("Start the master..."), "master")
+        return (tr("Next: the slaves on the bus, what they can do, and a proposal for each."),
+                tr("Read the bus"), "scan")
     if s.cfg is None:
-        return ("Next: the machine's INI file, or a configuration from the bus's proposals "
-                "(Update the file from the bus).", "Open the INI file...", "open")
+        return (tr("Next: the machine's INI file, or a configuration from the bus's proposals "
+                "(Update the file from the bus)."), tr("Open the INI file..."), "open")
     errors, problems, _notes = s.check()
     if errors or problems:
-        return ("%d error%s in the configuration, listed on the Bus tab."
-                % (len(errors + problems), "" if len(errors + problems) == 1 else "s"),
-                "Bus", "bus")
+        n = len(errors + problems)
+        return (ntr("%d error in the configuration, listed on the Bus tab.",
+                    "%d errors in the configuration, listed on the Bus tab.", n) % n,
+                tr("Bus"), "bus")
     if not s.ini_path:
-        return ("Next: a configuration to try the bus in, or the machine's INI file.",
-                "Make a configuration to try...", "tryconfig")
+        return (tr("Next: a configuration to try the bus in, or the machine's INI file."),
+                tr("Make a configuration to try..."), "tryconfig")
     if s.dirty and s.path and not win.machine_ini():
-        return ("Changes not saved.", "Save", "save")
+        return (tr("Changes not saved."), tr("Save"), "save")
     stale = win.linuxcnc_stale()
     if stale:
-        return ("Not written into LinuxCNC. " + stale, "LinuxCNC", "write")
+        return (tr("Not written into LinuxCNC.") + " " + stale, tr("LinuxCNC"), "write")
     if win.owner == busowner.LINUXCNC:
-        return ("LinuxCNC runs with this configuration; watching it shows its pins.",
-                "Watch LinuxCNC", "watch")
+        return (tr("LinuxCNC runs with this configuration; watching it shows its pins."),
+                tr("Watch LinuxCNC"), "watch")
     if win.lcnc_started is not None:
-        return ("LinuxCNC is starting; watched once ecat is loaded.", "", None)
+        return (tr("LinuxCNC is starting; watched once ecat is loaded."), "", None)
     if tryconfig.is_try(s.ini_path):
-        return ("Everything written. Next: LinuxCNC (homing, then each axis jogged a little), "
-                "or the drives on the workbench first.", "Start LinuxCNC", "startlcnc")
-    return ("Everything written. Next: LinuxCNC, or the slaves on the workbench first.",
-            "Start LinuxCNC", "startlcnc")
+        return (tr("Everything written. Next: LinuxCNC (homing, then each axis jogged a little), "
+                "or the drives on the workbench first."), tr("Start LinuxCNC"), "startlcnc")
+    return (tr("Everything written. Next: LinuxCNC, or the slaves on the workbench first."),
+            tr("Start LinuxCNC"), "startlcnc")
 
 
 # the way to a running machine, as the Start page shows it
-PATH = [("bus", "Bus", "the slaves, what they can do, a proposal for each"),
-        ("ini", "Machine", "its INI file: the files are written into its folder"),
-        ("joints", "Joints", "the drive that moves each joint, and its counts per unit"),
-        ("connect", "Other connections", "limit and home switches, e-stop, spindle: a slave pin for each"),
-        ("write", "Writing", "the bus into the INI file, two HAL files beside it"),
-        ("try", "Trial", "on the workbench (Bus, Run), then in LinuxCNC")]
+PATH = [("bus", N_("Bus"), N_("the slaves, what they can do, a proposal for each")),
+        ("ini", N_("Machine"), N_("its INI file: the files are written into its folder")),
+        ("joints", N_("Joints"), N_("the drive that moves each joint, and its counts per unit")),
+        ("connect", N_("Other connections"), N_("limit and home switches, e-stop, spindle: a slave pin for each")),
+        ("write", N_("Writing"), N_("the bus into the INI file, two HAL files beside it")),
+        ("try", N_("Trial"), N_("on the workbench (Bus, Run), then in LinuxCNC"))]
 PATH_TITLES = {k: title for k, title, _ in PATH}
 
 # the Start page's three stages: (key, card title, the PATH steps in it, its buttons as
 # (go target, text)); every button is there all the time, enabled when it can be used
-STAGES = [("bus", "Bus", ("bus",),
-           [("master", "Start the master..."), ("scan", "Read the bus"), ("test", "Workbench")]),
-          ("config", "Configuration", ("ini", "joints", "connect"),
-           [("tryconfig", "Make a configuration to try..."), ("ini", "Open the INI file..."),
-            ("hal", "Joints and pins")]),
-          ("linuxcnc", "LinuxCNC", ("write", "try"),
-           [("write", "Write..."), ("startlcnc", "Start LinuxCNC"), ("watch", "Watch LinuxCNC")])]
+STAGES = [("bus", N_("Bus"), ("bus",),
+           [("master", N_("Start the master...")), ("scan", N_("Read the bus")), ("test", N_("Workbench"))]),
+          ("config", N_("Configuration"), ("ini", "joints", "connect"),
+           [("tryconfig", N_("Make a configuration to try...")), ("ini", N_("Open the INI file...")),
+            ("hal", N_("Joints and pins"))]),
+          ("linuxcnc", N_("LinuxCNC"), ("write", "try"),
+           [("write", N_("Write...")), ("startlcnc", N_("Start LinuxCNC")), ("watch", N_("Watch LinuxCNC"))])]
 
 
 def stage_step(win, key):
@@ -10943,45 +10946,46 @@ def stage_texts(win):
     s = win.session
     ini = s.ini_path if s.ini_path and os.path.exists(s.ini_path) else None
     if s.bus:
-        bus = "%d slave%s read." % (len(s.bus), "" if len(s.bus) == 1 else "s")
+        bus = ntr("%d slave read.", "%d slaves read.", len(s.bus)) % len(s.bus)
     elif win.owner == busowner.NONE:
-        bus = "No master runs."
+        bus = tr("No master runs.")
     else:
-        bus = "Not read yet."
+        bus = tr("Not read yet.")
     if s.cfg is not None:
         errors, problems, _ = s.check()
         if errors or problems:
-            bus += " The configuration has %d error%s (Bus tab)." % (
-                len(errors + problems), "" if len(errors + problems) == 1 else "s")
+            n = len(errors + problems)
+            bus += " " + ntr("The configuration has %d error (Bus tab).",
+                             "The configuration has %d errors (Bus tab).", n) % n
     if ini is None and s.path and iniconfig.is_ini(s.path):
-        conf = "%s: the bus alone, without a LinuxCNC machine." % os.path.basename(s.path)
+        conf = tr("%s: the bus alone, without a LinuxCNC machine.") % os.path.basename(s.path)
     if ini is None:
-        conf = conf if s.path and iniconfig.is_ini(s.path) else "No machine chosen."
-        lcnc = "The machine first."
+        conf = conf if s.path and iniconfig.is_ini(s.path) else tr("No machine chosen.")
+        lcnc = tr("The machine first.")
     else:
-        conf = os.path.basename(ini) + (" (made to try the bus in)" if tryconfig.is_try(ini) else "")
+        conf = os.path.basename(ini) + (" " + tr("(made to try the bus in)") if tryconfig.is_try(ini) else "")
         if s.cfg is not None:
             free, empty = joints_left(win, ini)
             left = wiring_left(win, ini)
             parts = []
             if free and empty:
-                parts.append("drives without a joint: %s" % ", ".join(free))
+                parts.append(tr("drives without a joint: %s") % ", ".join(free))
             if left:
-                parts.append("still to connect: %d" % left)
-            conf += ". " + ("; ".join(parts).capitalize() + "." if parts else "Joints connected.")
+                parts.append(tr("still to connect: %d") % left)
+            conf += ". " + ("; ".join(parts).capitalize() + "." if parts else tr("Joints connected."))
         stale = win.linuxcnc_stale()
         if win.owner == busowner.LINUXCNC:
-            lcnc = "LinuxCNC runs" + (" with this configuration." if win.lcnc_started else ".")
+            lcnc = tr("LinuxCNC runs") + (" " + tr("with this configuration.") if win.lcnc_started else ".")
             if stale:
-                lcnc += " Not all is written."
+                lcnc += " " + tr("Not all is written.")
         elif win.lcnc_started is not None:
-            lcnc = "LinuxCNC is starting."
+            lcnc = tr("LinuxCNC is starting.")
         elif stale:
-            lcnc = "Not written yet."
+            lcnc = tr("Not written yet.")
         elif s.cfg is None:
-            lcnc = "No configuration open."
+            lcnc = tr("No configuration open.")
         else:
-            lcnc = "Written: ready to start."
+            lcnc = tr("Written: ready to start.")
     return {"bus": bus, "config": conf, "linuxcnc": lcnc}
 
 
@@ -10990,26 +10994,26 @@ def stage_button(win, target):
     s = win.session
     ini = s.ini_path if s.ini_path and os.path.exists(s.ini_path) else None
     if target == "master":
-        return ("Start the master...", True, win.owner == busowner.NONE and not s.bus)
+        return (tr("Start the master..."), True, win.owner == busowner.NONE and not s.bus)
     if target == "scan":
-        return ("Read the bus again" if s.bus else "Read the bus",
+        return (tr("Read the bus again") if s.bus else tr("Read the bus"),
                 win.owner != busowner.NONE, not (win.owner == busowner.NONE and not s.bus))
     if target == "test":
-        return ("Workbench", bool(s.bus) or s.cfg is not None, True)
+        return (tr("Workbench"), bool(s.bus) or s.cfg is not None, True)
     if target == "tryconfig":
-        return ("Make a configuration to try...", s.cfg is not None, True)
+        return (tr("Make a configuration to try..."), s.cfg is not None, True)
     if target == "ini":
-        return ("Another INI file..." if ini else "Open the INI file...", True, True)
+        return (tr("Another INI file...") if ini else tr("Open the INI file..."), True, True)
     if target == "hal":
-        return ("Joints and pins", ini is not None and s.cfg is not None, True)
+        return (tr("Joints and pins"), ini is not None and s.cfg is not None, True)
     if target == "write":
-        return ("Write...", ini is not None and win.linuxcnc_stale() is not None, True)
+        return (tr("Write..."), ini is not None and win.linuxcnc_stale() is not None, True)
     if target == "startlcnc":
-        return ("Start LinuxCNC", win.can_start_linuxcnc(),
+        return (tr("Start LinuxCNC"), win.can_start_linuxcnc(),
                 win.owner != busowner.LINUXCNC and win.lcnc_started is None)
     if target == "watch":
         watching = win.test is not None and win.test.watching
-        return ("Watch LinuxCNC", not watching,
+        return (tr("Watch LinuxCNC"), not watching,
                 win.owner == busowner.LINUXCNC or win.lcnc_started is not None)
     return ("", False, False)
 
@@ -11097,77 +11101,80 @@ def guide_step(win, key):
     ini = s.ini_path if s.ini_path and os.path.exists(s.ini_path) else None
     if key == "bus":
         if not s.bus and win.owner == busowner.NONE:
-            return ("No master runs. Start it: then the bus can be read.",
-                    ("Start the master...", "master"))
+            return (tr("No master runs. Start it: then the bus can be read."),
+                    (tr("Start the master..."), "master"))
         if not s.bus:
-            return ("Read the bus: the program finds the slaves and proposes a configuration for "
-                    "each.", ("Read the bus", "scan"))
+            return (tr("Read the bus: the program finds the slaves and proposes a configuration for "
+                    "each."), (tr("Read the bus"), "scan"))
         if s.cfg is None:
-            return ("%d slaves read. Take them into a configuration." % len(s.bus),
-                    ("Update the file from the bus", "update"))
-        return ("%d slaves read, each with a proposal. A slave's page (Bus, choose it in the "
-                "list) says what it is and whether something is left." % len(s.bus), None)
+            return (tr("%d slaves read. Take them into a configuration.") % len(s.bus),
+                    (tr("Update the file from the bus"), "update"))
+        return (tr("%d slaves read, each with a proposal. A slave's page (Bus, choose it in the "
+                "list) says what it is and whether something is left.") % len(s.bus), None)
     if key == "ini":
         if ini is None and s.cfg is not None:
-            return ("Make a configuration to try the bus in: AXIS, an axis per drive, the "
+            return (tr("Make a configuration to try the bus in: AXIS, an axis per drive, the "
                     "scales guessed, to jog and put right. Or choose the INI file of the "
-                    "machine's own configuration (Joints card), a copy of it.",
-                    ("Make a configuration to try...", "tryconfig"))
+                    "machine's own configuration (Joints card), a copy of it."),
+                    (tr("Make a configuration to try..."), "tryconfig"))
         if ini is None:
-            return ("Choose the INI file of the LinuxCNC configuration to run the machine: its "
+            return (tr("Choose the INI file of the LinuxCNC configuration to run the machine: its "
                     "joints are read from it, and the files are written into its folder. Work "
-                    "on a copy of it.", ("Open the INI file...", "ini"))
-        return ("The machine: %s." % ini, ("Another INI file...", "ini"))
+                    "on a copy of it."), (tr("Open the INI file..."), "ini"))
+        return (tr("The machine: %s.") % ini, (tr("Another INI file..."), "ini"))
     if key == "joints":
         if ini is None or s.cfg is None:
-            return ("Choose the machine first (step 2).", None)
+            return (tr("Choose the machine first (step 2)."), None)
         free, empty = joints_left(win, ini)
         drives = integrate.drives(s.cfg)
         if not drives:
-            return ("No drive here runs in CSP, the mode a joint needs: nothing to connect.", None)
+            return (tr("No drive here runs in CSP, the mode a joint needs: nothing to connect."), None)
         if not free or not empty:
-            return ("Every %s has its %s. Check the counts per unit: Calculate... works them "
-                    "out from the screw." % (("drive", "joint") if not free else ("joint", "drive")), None)
-        return ("On the Joints card, choose the drive for each joint, and its counts per unit "
-                "(Calculate... works them out from the screw). Not connected yet: %s."
+            return (tr("Every drive has its joint. Check the counts per unit: Calculate... works "
+                       "them out from the screw.") if not free else
+                    tr("Every joint has its drive. Check the counts per unit: Calculate... works "
+                       "them out from the screw."), None)
+        return (tr("On the Joints card, choose the drive for each joint, and its counts per unit "
+                "(Calculate... works them out from the screw). Not connected yet: %s.")
                 % ", ".join(free), None)
     if key == "connect":
         if ini is None or s.cfg is None:
-            return ("Choose the machine first (step 2).", None)
+            return (tr("Choose the machine first (step 2)."), None)
         left = wiring_left(win, ini)
         if left is None:
-            return ("The HAL files could not be read: the LinuxCNC page says why.", None)
+            return (tr("The HAL files could not be read: the LinuxCNC page says why."), None)
         if left == 0:
-            return ("Everything LinuxCNC needs from the machine is connected.", None)
-        return ("Still to connect lists %d of LinuxCNC's inputs and outputs that the simulation "
+            return (tr("Everything LinuxCNC needs from the machine is connected."), None)
+        return (tr("Still to connect lists %d of LinuxCNC's inputs and outputs that the simulation "
                 "still drives or that nothing drives: limit and home switches, e-stop, spindle. "
-                "Choose the slave pin for each the machine has; the rest stay as they are."
+                "Choose the slave pin for each the machine has; the rest stay as they are.")
                 % left, None)
     if key == "write":
         if ini is None or s.cfg is None:
-            return ("Choose the machine first (step 2).", None)
+            return (tr("Choose the machine first (step 2)."), None)
         errors, problems, _ = s.check()
         n = len(errors) + len(problems)
         if n:
-            return ("The file has %d error%s: they go first. The slaves marked red in the list "
-                    "say what." % (n, "" if n == 1 else "s"), ("Show them", "bus"))
+            return (ntr("The file has %d error: it goes first. The slave marked red in the list "
+                        "says what.", "The file has %d errors: they go first. The slaves marked red "
+                        "in the list say what.", n) % n, (tr("Show them"), "bus"))
         stale = win.linuxcnc_stale()
         if stale:
-            return ("Write the files into the machine's folder: %s" % stale,
-                    ("Write into LinuxCNC...", "write"))
-        return ("Written: LinuxCNC's folder has what the configuration gives.", None)
+            return (tr("Write the files into the machine's folder: %s") % stale,
+                    (tr("Write into LinuxCNC..."), "write"))
+        return (tr("Written: LinuxCNC's folder has what the configuration gives."), None)
     if key == "try" and ini and tryconfig.is_try(ini):
-        return ("Start LinuxCNC: home (nothing moves) and jog each axis a little. Is it the "
+        return (tr("Start LinuxCNC: home (nothing moves) and jog each axis a little. Is it the "
                 "right axis, the right way, the right distance? Closing AXIS gives the bus back "
-                "for the workbench.", ("Start LinuxCNC", "startlcnc"))
+                "for the workbench."), (tr("Start LinuxCNC"), "startlcnc"))
     if key == "try" and ini:
-        return ("Try each slave on the workbench first (Bus, Run) if it has never run: an "
+        return (tr("Try each slave on the workbench first (Bus, Run) if it has never run: an "
                 "output, an input, a drive's first move with someone at the machine. Then start "
                 "LinuxCNC: nothing moves until the machine is switched on in its GUI, and "
-                "closing the GUI gives the bus back.", ("Start LinuxCNC", "startlcnc"))
+                "closing the GUI gives the bus back."), (tr("Start LinuxCNC"), "startlcnc"))
     if key == "try":
-        return ("Start the workbench and try each slave: an output, an input, a drive's first "
-                "move (with someone at the machine). Then start LinuxCNC.", ("To the workbench", "test"))
+        return (tr("Start the workbench and try each slave: an output, an input, a drive's first "
+                "move (with someone at the machine). Then start LinuxCNC."), (tr("To the workbench"), "test"))
     return ("", None)
 
 
@@ -11195,16 +11202,16 @@ class GuideBar(QFrame):
         self.action.setObjectName("primary")
         self.action.clicked.connect(lambda: win.go(self.action.property("target")))
         lay.addWidget(self.action, 0, Qt.AlignTop)
-        self.back = QPushButton("◂ Back")
+        self.back = QPushButton("◂ " + tr("Back"))
         self.back.clicked.connect(lambda: self.step(-1))
         lay.addWidget(self.back, 0, Qt.AlignTop)
-        self.next = QPushButton("Next ▸")
+        self.next = QPushButton(tr("Next") + " ▸")
         self.next.clicked.connect(lambda: self.step(1))
         lay.addWidget(self.next, 0, Qt.AlignTop)
         close = QToolButton()
         close.setText("✕")
         close.setAutoRaise(True)
-        close.setToolTip("Close the guide (Start, or the step in the header, opens it again)")
+        close.setToolTip(tr("Close the guide (Start, or the step in the header, opens it again)"))
         close.clicked.connect(win.close_guide)
         lay.addWidget(close, 0, Qt.AlignTop)
         self.hide()
@@ -11221,9 +11228,9 @@ class GuideBar(QFrame):
         keys = [k for k, _, _ in PATH]
         i = keys.index(self.key)
         status = path_steps(self.win)[self.key]
-        set_pill(self.number, "✓ %d of %d" % (i + 1, len(keys)) if status == "done" else
-                 "Step %d of %d" % (i + 1, len(keys)), "green" if status == "done" else "blue")
-        self.title.setText(PATH_TITLES[self.key])
+        set_pill(self.number, tr("✓ %d of %d") % (i + 1, len(keys)) if status == "done" else
+                 tr("Step %d of %d") % (i + 1, len(keys)), "green" if status == "done" else "blue")
+        self.title.setText(tr(PATH_TITLES[self.key]))
         text, todo = guide_step(self.win, self.key)
         self.text.setText(text)
         self.action.setVisible(todo is not None)
@@ -11246,18 +11253,18 @@ class StartPage(QWidget):
         content = QWidget()
         lay = page_layout(content)
         outer.addWidget(scroll(content))
-        lay.addWidget(label("Start", "bigTitle"))
+        lay.addWidget(label(tr("Start"), "bigTitle"))
         self.state = label("", "hint", wrap=True)
         lay.addWidget(self.state)
         # the way to a running machine in three stages (STAGES), each a card with its
         # buttons always there; the button of the next step is the blue one (the user,
         # 2026-12-14: the way from the bus to LinuxCNC easy to see and to reach)
         head = QHBoxLayout()
-        head.addWidget(label("Commissioning".upper(), "cardTitle"))
+        head.addWidget(label(tr("Commissioning").upper(), "cardTitle"))
         head.addStretch(1)
-        self.guide_button = QPushButton("Step-by-step guide")
-        self.guide_button.setToolTip("A bar under the tabs leads through the steps: what to do "
-                                     "in each, its button, Back and Next")
+        self.guide_button = QPushButton(tr("Step-by-step guide"))
+        self.guide_button.setToolTip(tr("A bar under the tabs leads through the steps: what to do "
+                                     "in each, its button, Back and Next"))
         self.guide_button.clicked.connect(lambda: win.open_guide())
         head.addWidget(self.guide_button)
         lay.addLayout(head)
@@ -11277,15 +11284,15 @@ class StartPage(QWidget):
             state = label("", wrap=True)
             card.add(state)
             for target, text in buttons:
-                b = QPushButton(text)
+                b = QPushButton(tr(text))
                 b.clicked.connect(lambda _=False, t=target: win.go(t))
                 card.add(b)
                 self.stage_buttons[target] = b
             card.lay.addStretch(1)
-            more = QPushButton("Guide ▸")
+            more = QPushButton(tr("Guide") + " ▸")
             more.setObjectName("link")
             more.setFlat(True)
-            more.setToolTip("The guide at this stage, and the page where it is done")
+            more.setToolTip(tr("The guide at this stage, and the page where it is done"))
             more.clicked.connect(lambda _=False, k=key: win.open_guide(stage_step(win, k)))
             card.add(more)
             cards.addWidget(card, 1)
@@ -11301,8 +11308,8 @@ class StartPage(QWidget):
         row.addWidget(self.next_button)
         lay.addLayout(row)
         self.next_target = None
-        lay.addWidget(label("Tasks", "bigTitle"))
-        lay.addWidget(label("Steps in order, per task.", "hint"))
+        lay.addWidget(label(tr("Tasks"), "bigTitle"))
+        lay.addWidget(label(tr("Steps in order, per task."), "hint"))
         self.buttons = []
         self.task_cards = []
         more_box = QWidget()
@@ -11315,13 +11322,13 @@ class StartPage(QWidget):
         self.more_tasks.setCheckable(True)
         self.more_box = more_box
         n_more = sum(1 for t in tasks.TASKS if t[0] not in FIRST_TASKS)
-        self.more_tasks.setText("More tasks (%d) ▸" % n_more)
+        self.more_tasks.setText(tr("More tasks (%d)") % n_more + " ▸")
         self.more_tasks.toggled.connect(lambda on: (more_box.setVisible(on), self.more_tasks.setText(
-            ("More tasks (%d) " % n_more) + ("▾" if on else "▸"))))
+            (tr("More tasks (%d)") % n_more) + " " + ("▾" if on else "▸"))))
         for title, when, steps in tasks.TASKS:
             card = Card(title, when)
             more = QToolButton()
-            more.setText("Steps ▸")
+            more.setText(tr("Steps") + " ▸")
             more.setAutoRaise(True)
             more.setCheckable(True)
             card.head.insertWidget(card.head.count() - (1 if card.help_button else 0), more)
@@ -11330,7 +11337,7 @@ class StartPage(QWidget):
             bl.setContentsMargins(0, 0, 0, 0)
             body.hide()
             more.toggled.connect(lambda on, b=body, m=more: (b.setVisible(on),
-                                                             m.setText("Steps ▾" if on else "Steps ▸")))
+                                                             m.setText(tr("Steps") + (" ▾" if on else " ▸"))))
             card.add(body)
             self.task_cards.append((card, more))
             for n, (text, target, button) in enumerate(steps, 1):
@@ -11339,9 +11346,9 @@ class StartPage(QWidget):
                 num.setFixedWidth(26)
                 num.setAlignment(Qt.AlignCenter)
                 row.addWidget(num)
-                row.addWidget(label(text, wrap=True), 1)
+                row.addWidget(label(tr(text), wrap=True), 1)
                 if button:      # a step done outside the window (in LinuxCNC) has none
-                    b = QPushButton(button)
+                    b = QPushButton(tr(button))
                     b.clicked.connect(lambda _c=False, t=target: win.go(t))
                     row.addWidget(b)
                     self.buttons.append((target, b))
@@ -11354,13 +11361,13 @@ class StartPage(QWidget):
     def show_state(self, win):
         s = win.session
         machine = win.machine_ini()
-        parts = ["machine: %s" % (os.path.basename(machine) if machine else "none"),
-                 "configuration: %s" % (
-                     "none" if s.cfg is None else
-                     "in the machine's INI file" if machine and s.path and
+        parts = [tr("machine: %s") % (os.path.basename(machine) if machine else tr("none")),
+                 tr("configuration: %s") % (
+                     tr("none") if s.cfg is None else
+                     tr("in the machine's INI file") if machine and s.path and
                      os.path.abspath(s.path) == os.path.abspath(machine) else
-                     "from the bus, not written yet" if not s.path else os.path.basename(s.path)),
-                 "bus: %s" % ("%d slaves read" % len(s.bus) if s.bus else "not read")]
+                     tr("from the bus, not written yet") if not s.path else os.path.basename(s.path)),
+                 tr("bus: %s") % (tr("%d slaves read") % len(s.bus) if s.bus else tr("not read"))]
         self.state.setText("   ·   ".join(parts))
         steps = path_steps(win)
         texts = stage_texts(win)
@@ -11440,6 +11447,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self, session):
         use_point()
+        i18n.use()
         super().__init__()
         self.session = session
         self.reports = {}       # position -> diagnose.Report
@@ -11672,6 +11680,16 @@ class MainWindow(QMainWindow):
             group.addAction(a)
             look.addAction(a)
             self.a_theme[key] = a
+        lang = menu.addMenu("Language")
+        group = QActionGroup(self)
+        self.a_lang = {}
+        for key, name in i18n.LANGUAGES:
+            a = QAction(name, self, checkable=True)
+            a.setChecked(key == i18n.current())
+            a.triggered.connect(lambda _=False, k=key: self.set_language(k))
+            group.addAction(a)
+            lang.addAction(a)
+            self.a_lang[key] = a
         menu.addSeparator()
         act("Quit", self.close, QKeySequence.Quit)
         self.header.menu_button.setMenu(menu)
@@ -11705,6 +11723,20 @@ class MainWindow(QMainWindow):
         page = getattr(self, "slave_page", None)
         if page is not None and isinstance(page.position, int):
             page.show_slave(page.position)
+
+    def set_language(self, lang):
+        """The window's language, kept in settings.yaml; it applies when the
+        window starts again (the trial translates the Start page and the guide)."""
+        if lang not in i18n.NAMES:
+            return
+        try:
+            data = settings.load()
+            data["language"] = lang
+            settings.save(data)
+        except OSError as e:
+            self.status("Could not save the language: %s" % e)
+            return
+        self.status("Language: %s, when the window starts again" % i18n.NAMES[lang])
 
     def set_theme(self, theme, save=True):
         """Light or dark mode, at once, and kept in settings.yaml."""

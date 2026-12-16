@@ -1,0 +1,130 @@
+# English for someone new to EtherCAT (trial): explain instead of naming.
+# Basic terms, used without explaining: EtherCAT, device (a slave), motor drive (a
+# drive), axis (a joint), master, LinuxCNC, INI file, Workbench, settings (the
+# configuration), signal (a pin). Everything else is said in words; exact values
+# (object numbers, AL codes) stay where the technical text has them.
+# Key: the English text in the code; a text missing here is shown as it is.
+'Everything written. Next: LinuxCNC, or the slaves on the workbench first.': Everything is written. Next, start LinuxCNC. Or first try each device on its own in the Workbench, without LinuxCNC.
+the slaves, what they can do, a proposal for each: find the devices on the EtherCAT cable and suggest settings for each
+'its INI file: the files are written into its folder': pick the machine's LinuxCNC configuration; the new files go into its folder
+Joints: Motors
+the drive that moves each joint, and its counts per unit: which motor drive moves which axis, and how far one motor step takes it
+Other connections: Switches and the rest
+'limit and home switches, e-stop, spindle: a slave pin for each': 'limit and home switches, emergency stop, spindle: say which device input or output each one uses'
+Writing: Save to LinuxCNC
+the bus into the INI file, two HAL files beside it: write everything into the LinuxCNC configuration
+Trial: Try it
+on the workbench (Bus, Run), then in LinuxCNC: first each device on its own (Workbench), then the whole machine in LinuxCNC
+The machine first.: Pick the machine first.
+'The workbench runs: the slaves'' outputs and drives under Bus, Run.': 'The Workbench is on: you can switch outputs and move drives by hand under Bus, Run.'
+'LinuxCNC watched: its pins and the bus under Bus, Run.': 'LinuxCNC is running and this window is watching it: see its signals under Bus, Run.'
+'Next: the slaves on the bus, what they can do, and a proposal for each.': 'Next: look for the devices on the EtherCAT cable. The program suggests settings for each one.'
+Read the bus: Find devices
+'Next: the machine''s INI file, or a configuration from the bus''s proposals (Update the file from the bus).': 'Next: open the machine''s LinuxCNC configuration (its INI file), or start from the suggested settings (Update the file from the bus).'
+Open the INI file...: Open the machine's INI file...
+'Next: a configuration to try the bus in, or the machine''s INI file.': 'Next: make a test machine to try the devices in, or open your machine''s INI file.'
+Make a configuration to try...: Make a test machine...
+Changes not saved.: There are changes that are not saved yet.
+LinuxCNC runs with this configuration; watching it shows its pins.: LinuxCNC is running with these settings. Watch it to see its signals live.
+LinuxCNC is starting; watched once ecat is loaded.: LinuxCNC is starting. The window starts watching once the EtherCAT part has loaded.
+'Everything written. Next: LinuxCNC (homing, then each axis jogged a little), or the drives on the workbench first.': 'Everything is written. Next, start LinuxCNC: home the machine, then move each axis a little. Or first try the motor drives on their own in the Workbench.'
+'%d slave read.': Found %d device.
+'%d slaves read.': Found %d devices.
+No master runs.: The EtherCAT master (the program that talks to the cable) is not running.
+Not read yet.: Not searched yet.
+'%s: the bus alone, without a LinuxCNC machine.': '%s: only the devices, no LinuxCNC machine yet.'
+No machine chosen.: No machine picked yet.
+Start the master...: Start the EtherCAT master...
+Joints and pins: Motors and signals
+'Written: LinuxCNC''s folder has what the configuration gives.': 'Done: the LinuxCNC configuration has everything.'
+? 'Start LinuxCNC: home (nothing moves) and jog each axis a little. Is it the right axis, the right way, the right distance? Closing AXIS gives the bus back for the workbench.'
+: 'Start LinuxCNC. Home the machine (nothing moves), then jog each axis a little. Check three things: the right axis moves, in the right direction, by the right distance. When you close the LinuxCNC window, the Workbench can use the devices again.'
+? 'Try each slave on the workbench first (Bus, Run) if it has never run: an output, an input, a drive''s first move with someone at the machine. Then start LinuxCNC: nothing moves until the machine is switched on in its GUI, and closing the GUI gives the bus back.'
+: 'If a device has never been used, try it on its own first in the Workbench (Bus, Run): switch an output, look at an input, make a motor''s first small move with someone at the machine. Then start LinuxCNC. Nothing moves until you switch the machine on in LinuxCNC''s window.'
+? 'Start the workbench and try each slave: an output, an input, a drive''s first move (with someone at the machine). Then start LinuxCNC.'
+: 'Open the Workbench and try each device on its own: switch an output, look at an input, make a motor''s first small move (with someone at the machine). Then start LinuxCNC.'
+Close the guide (Start, or the step in the header, opens it again): Close the guide (open it again from Start)
+Step-by-step guide: Guide me step by step
+'A bar under the tabs leads through the steps: what to do in each, its button, Back and Next': A bar under the tabs takes you through the steps one at a time
+'No master runs. Next: the free master, then the bus.': 'The EtherCAT master (the program that talks to the cable) is not running. Next: start it, then find the devices.'
+'%d error in the configuration, listed on the Bus tab.': There is %d problem in the settings. The Bus tab shows it.
+'%d errors in the configuration, listed on the Bus tab.': There are %d problems in the settings. The Bus tab shows them.
+LinuxCNC runs: LinuxCNC is running
+Read the bus again: Find devices again
+Another INI file...: Another machine...
+'No master runs. Start it: then the bus can be read.': The EtherCAT master (the program that talks to the cable) is not running. Start it first; then the program can find the devices.
+'Read the bus: the program finds the slaves and proposes a configuration for each.': Find the devices on the EtherCAT cable. The program looks at each one and suggests settings.
+? '%d slaves read, each with a proposal. A slave''s page (Bus, choose it in the list) says what it is and whether something is left.'
+: Found %d devices, each with suggested settings. Click a device in the list on the Bus tab to see what it is and whether anything still needs doing.
+? 'Make a configuration to try the bus in: AXIS, an axis per drive, the scales guessed, to jog and put right. Or choose the INI file of the machine''s own configuration (Joints card), a copy of it.'
+: 'Make a test machine: a simple LinuxCNC setup with one axis per motor drive and guessed distances, to try and correct. Or open your own machine''s INI file (best a copy of it).'
+? 'Choose the INI file of the LinuxCNC configuration to run the machine: its joints are read from it, and the files are written into its folder. Work on a copy of it.'
+: Open the INI file of the LinuxCNC configuration that runs the machine. The program reads its axes from it and writes its files next to it. Work on a copy, so the original stays as it was.
+'The machine: %s.': 'Machine: %s.'
+Choose the machine first (step 2).: Pick the machine first (step 2).
+'No drive here runs in CSP, the mode a joint needs: nothing to connect.': None of the motor drives here can follow LinuxCNC's position commands (CSP mode), so there is no motor to connect.
+? 'On the Joints card, choose the drive for each joint, and its counts per unit (Calculate... works them out from the screw). Not connected yet: %s.'
+: 'On the Joints card, pick the motor drive for each axis, and how many motor counts make one millimetre or inch (Calculate... works it out from the screw). Not connected yet: %s.'
+'The HAL files could not be read: the LinuxCNC page says why.': The machine's wiring files (HAL files) could not be read. The LinuxCNC tab says why.
+Everything LinuxCNC needs from the machine is connected.: Every signal LinuxCNC needs from the machine is connected.
+? 'Still to connect lists %d of LinuxCNC''s inputs and outputs that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
+: '%d of LinuxCNC''s signals are not connected to a real device yet: limit and home switches, emergency stop, spindle. For each one your machine has, pick the device input or output it is wired to. Leave the rest as they are.'
+To the workbench: Open the Workbench
+The guide at this stage, and the page where it is done: Open the guide at this step
+Tasks: What do you want to do?
+Steps in order, per task.: Each task, step by step.
+'configuration: %s': 'settings: %s'
+'bus: %s': 'devices: %s'
+Not written into LinuxCNC.: Not written into LinuxCNC yet.
+The configuration has %d error (Bus tab).: The settings have %d problem (see the Bus tab).
+The configuration has %d errors (Bus tab).: The settings have %d problems (see the Bus tab).
+(made to try the bus in): (a test machine)
+Joints connected.: Motors connected.
+Not all is written.: Some changes are not written yet.
+'%d slaves read. Take them into a configuration.': Found %d devices. Next, take them into the settings.
+Update the file from the bus: Use the found devices
+'Every drive has its joint. Check the counts per unit: Calculate... works them out from the screw.': 'Every motor drive has its axis. Check how many motor counts make one millimetre or inch: Calculate... works it out from the screw.'
+'Every joint has its drive. Check the counts per unit: Calculate... works them out from the screw.': 'Every axis has its motor drive. Check how many motor counts make one millimetre or inch: Calculate... works it out from the screw.'
+'The file has %d error: it goes first. The slave marked red in the list says what.': The settings have %d problem; fix it first. The device marked red in the list says what it is.
+'The file has %d errors: they go first. The slaves marked red in the list say what.': The settings have %d problems; fix them first. The devices marked red in the list say what they are.
+More tasks (%d): More (%d)
+not read: not searched
+'drives without a joint: %s': 'motor drives without an axis: %s'
+'still to connect: %d': 'signals still to connect: %d'
+No configuration open.: No settings open.
+Commissioning: Getting the machine running
+'%d slaves read': '%d found'
+from the bus, not written yet: found on the cable, not saved yet
+Bus trial in LinuxCNC: Try the devices in LinuxCNC
+'No LinuxCNC configuration yet, or one not to touch: a configuration of its own, made from the bus.': You have no LinuxCNC configuration yet, or one you do not want to change. The program makes a test machine from the devices it finds.
+New machine from a sim configuration: Turn a simulated machine into a real one
+A LinuxCNC sim configuration copied into configs/, its axes to go on real drives.: You copied one of LinuxCNC's simulated machines and want its axes on real motors.
+Conversion from lcec: Move from lcec to ecat
+? 'The machine runs lcec (lcec_conf and an XML file) and is to run on ecat instead. Work in a copy of its configuration folder: the original is the way back.'
+: Your machine uses the older EtherCAT driver lcec (with an XML file). This moves it to ecat. Work in a copy of the configuration folder, so the original is your way back.
+Changes to a running configuration: Change a machine that already works
+HAL files edited, or the bus changed (a slave added, moved or replaced).: You edited the wiring files, or added, moved or replaced a device.
+New slave bring-up: A device ecat has not seen before
+A device not used with ecat before.: Get a new kind of device working.
+Manual slave operation: Use devices by hand
+Reading and setting I/O, moving a drive, trying homing, with no LinuxCNC.: Read inputs, switch outputs, move a motor, try homing, all without LinuxCNC.
+Faults in a running machine: Something goes wrong while the machine runs
+Something unexpected happens and a slave may be the cause.: The machine does something unexpected and an EtherCAT device may be the cause.
+'Read the bus: the slaves and what they can do.': Find the devices and what they can do.
+? 'Make a configuration to try: AXIS, an axis per drive in bus order, the scales guessed, slow and careful limits, the e-stop only in the program.'
+: 'Make a test machine: one axis per motor drive, guessed distances, slow speeds. The emergency stop is only a button on the screen, so keep the real one in reach.'
+? 'Start LinuxCNC with it, home (it does not move) and jog each axis a little: is it the right axis, the right way, the right distance? Closing AXIS gives the bus back.'
+: 'Start LinuxCNC with it. Home the machine (nothing moves), then jog each axis a little and check: the right axis, the right direction, the right distance.'
+Check the slaves' names, modes and pins.: Check the devices' names and signals.
+'Choose the INI file, connect each joint to a drive, and write: the simulation is replaced, the HAL files checked.': Open the INI file, pick the motor drive for each axis, and write. The simulated motors are replaced by the real ones.
+Try the I/O and a drive's first moves without LinuxCNC.: Try inputs, outputs and a motor's first moves without LinuxCNC.
+'Start LinuxCNC with it: the window watches it, closing its GUI gives the bus back.': Start LinuxCNC with it. This window watches it while it runs.
+'Read the bus: the slaves get ecat''s proposal, the drives the cia402 profile.': Find the devices. Each gets suggested settings; motor drives get ecat's standard drive handling.
+Choose the machine's INI file (in the copy).: Open the machine's INI file (in the copy).
+Try the I/O and the drives on the workbench before LinuxCNC.: Try inputs, outputs and motors in the Workbench before LinuxCNC.
+See what changed on the bus and what depends on it.: See which devices changed and what that affects.
+Write the files again; edits by hand are noticed first.: Write the files again. Changes you made by hand are shown first.
+Read the bus.: Find the devices.
+Start the workbench, pick the slave, set outputs or move a drive in small steps.: Open the Workbench, pick a device, switch its outputs or move a motor in small steps.
+Watch the pins live without touching anything.: Watch the signals live without changing anything.
+Save a report to attach when asking for help.: Save a report to attach when you ask for help.

@@ -5141,3 +5141,29 @@ slaves in OP, a drive renamed and a net added from the window; no motion).
   `config.load` stop reading YAML files, the move goes, and the tests'
   fixtures are written as INI. The component still turns the INI lines
   into YAML text internally (libyaml stays).
+
+## The window's languages (trial, 2026-12-16, branch i18n-trial)
+
+The user's wish: the window in technical English (the source), technical
+Swedish, technical German, and an English for someone new to EtherCAT that
+explains instead of naming. Development, the documentation, the report, the
+event log and the command line stay English.
+
+- `ecatsetup/i18n.py`: `tr(text)` gives the English text in the chosen
+  language or as it is; `ntr(one, many, n)` for plurals (whole sentences, no
+  `"slave%s"`); `N_()` marks module data (the Start page's tasks, PATH,
+  STAGES) that is translated where it is shown. A language is
+  `ecatsetup/lang/<code>.yaml`, English text to translation. The language is
+  `language:` in settings.yaml (File, Language) or ECATSETUP_LANG, taken when
+  the window starts.
+- Languages: `en`; `en-plain` (basic terms listed at the top of its file,
+  exact values kept, a text without an entry stays technical); `sv` (the
+  English abbreviations and the window's tab, page, mode and card names stay).
+  German follows with Beckhoff's German terms (InfoSys) and CiA 402's.
+- So far the Start page and the guide bar (gui.py's StartPage, GuideBar,
+  next_step, stage_texts, stage_button, guide_step; tasks.py). Card titles and
+  hints go through `tr()` everywhere; a card's help topic stays its English
+  name. Not yet: the header's step button, the tabs, every other page, the
+  texts from modules outside Qt (f-strings to be made templates first).
+- `tests/test_i18n.py`: Swedish has every marked text, no entry without its
+  text, the placeholders the same, the Start page in Swedish.

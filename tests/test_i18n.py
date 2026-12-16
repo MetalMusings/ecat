@@ -1,0 +1,112 @@
+"""The window's languages (trial): the catalogs against the texts marked in
+the code, and the Start page in another language."""
+
+import os
+import re
+import sys
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.dirname(__file__))
+
+from ecatsetup import i18n  # noqa: E402
+
+PLACEHOLDER = re.compile(r"%[-#0 +]*\d*(?:\.\d+)?[sdifgxX%]")
+
+
+def placeholders(text):
+    return sorted(PLACEHOLDER.findall(text))
+
+
+class TestCatalogs(unittest.TestCase):
+    def setUp(self):
+        self.marked = i18n.marked(i18n.sources())
+
+    def test_texts_are_marked(self):
+        self.assertIn("Read the bus", self.marked)
+        self.assertIn("%d slaves read.", self.marked)
+        self.assertIn("Bus trial in LinuxCNC", self.marked)      # a task (N_)
+
+    def test_swedish_has_every_text(self):
+        sv = i18n.catalog("sv")
+        missing = [t for t in self.marked if t not in sv]
+        self.assertEqual(missing, [], "texts without a Swedish entry")
+
+    def test_no_entry_without_its_text(self):
+        for lang, _ in i18n.LANGUAGES:
+            stale = [t for t in i18n.catalog(lang) if t not in self.marked]
+            self.assertEqual(stale, [], "%s: entries for texts no longer in the code" % lang)
+
+    def test_placeholders_are_the_same(self):
+        for lang, _ in i18n.LANGUAGES:
+            for en, text in i18n.catalog(lang).items():
+                self.assertEqual(placeholders(en), placeholders(text), "%s: %r" % (lang, en))
+
+    def test_plain_is_partly_written(self):
+        plain = i18n.catalog("en-plain")
+        self.assertIn("Read the bus", plain)
+        self.assertLess(len(plain), len(self.marked))
+
+
+class TestTr(unittest.TestCase):
+    def tearDown(self):
+        i18n.use("en")
+
+    def test_english_is_the_text(self):
+        i18n.use("en")
+        self.assertEqual(i18n.tr("Read the bus"), "Read the bus")
+
+    def test_swedish(self):
+        i18n.use("sv")
+        self.assertEqual(i18n.tr("Read the bus"), "Läs bussen")
+        self.assertEqual(i18n.ntr("%d slave read.", "%d slaves read.", 1) % 1, "1 slav läst.")
+        self.assertEqual(i18n.ntr("%d slave read.", "%d slaves read.", 3) % 3, "3 slavar lästa.")
+
+    def test_a_text_without_entry_stays(self):
+        i18n.use("en-plain")
+        self.assertEqual(i18n.tr("Not a marked text"), "Not a marked text")
+        missing = next(t for t in i18n.marked(i18n.sources()) if t not in i18n.catalog("en-plain"))
+        self.assertEqual(i18n.tr(missing), missing)
+
+    def test_setting(self):
+        with mock.patch.dict(os.environ, {"ECATSETUP_LANG": "sv"}):
+            self.assertEqual(i18n.setting(), "sv")
+        with mock.patch.dict(os.environ, {"ECATSETUP_LANG": "xx"}):
+            self.assertEqual(i18n.setting(), "en")
+
+
+try:
+    from test_gui import WindowBase, gui
+except ImportError:         # no PyQt5
+    WindowBase, gui = unittest.TestCase, None
+
+
+@unittest.skipIf(gui is None, "PyQt5 is not installed")
+class TestStartPage(WindowBase):
+    def tearDown(self):
+        i18n.use("en")
+
+    def texts(self, w):
+        return [x.text() for x in w.start_page.findChildren(gui.QLabel)] + \
+            [x.text() for x in w.start_page.findChildren(gui.QPushButton)]
+
+    def test_swedish_start_page(self):
+        with mock.patch.dict(os.environ, {"ECATSETUP_LANG": "sv"}):
+            w = self.window()
+        texts = self.texts(w)
+        self.assertIn("DRIFTSÄTTNING", texts)
+        self.assertIn("Läs bussen", texts)
+        self.assertIn("PROVA BUSSEN I LINUXCNC", texts)        # a task card's title
+        self.assertNotIn("Read the bus", texts)
+        # a card's help still finds its topic (the name stays English)
+        card = next(c for c in w.start_page.findChildren(gui.Card) if c.name == "Bus trial in LinuxCNC")
+        self.assertEqual(card.name, "Bus trial in LinuxCNC")
+
+    def test_english_start_page(self):
+        w = self.window()
+        self.assertIn("Read the bus", self.texts(w))
+
+
+if __name__ == "__main__":
+    unittest.main()
