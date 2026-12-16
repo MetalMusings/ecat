@@ -1036,7 +1036,7 @@ stress-ng incl. cache: stress-ng inkl. Cache
 5 min: 5 min
 15 min: 15 min
 ? 'Not measured yet. <b>Measure</b> below runs the real-time threads for a minute and only reads: it changes nothing on this computer.'
-: 'Noch nicht gemessen. <b>Measure</b> unten lässt die Echtzeit-Threads eine Minute laufen und liest nur: auf dem Rechner ändert sich nichts.'
+: 'Noch nicht gemessen. <b>Messen</b> unten lässt die Echtzeit-Threads eine Minute laufen und liest nur: auf dem Rechner ändert sich nichts.'
 'The last run recorded no cycles: measure again.': 'Der letzte Lauf hat keine Zyklen aufgezeichnet: erneut messen.'
 '%.0f %% of each %s cycle left in the slowest thread (%s)': '%.0f %% jedes %s-Zyklus bleiben im langsamsten Thread übrig (%s)'
 <b>Not reliable.</b> %s%s. The findings below say what to change, most to gain first.: <b>Nicht zuverlässig.</b> %s%s. Die Befunde unten sagen, was zu ändern ist, das Wirksamste zuerst.
@@ -2432,7 +2432,7 @@ Keep it in force (until the next restart).: In Kraft lassen (bis zum nächsten N
   Änderungen erlauben?'
 'Not saved: %s': 'Nicht gespeichert: %s'
 ? 'Not measured yet. With LinuxCNC and ecat running, <b>Measure</b> here tests the servo period; <b>Measure</b> under <i>%s</i> times the threads, also without LinuxCNC or with other I/O. Both only read: they change nothing on this computer.'
-: 'Noch nicht gemessen. Mit laufendem LinuxCNC und ecat prüft <b>Measure</b> hier die Servoperiode; <b>Measure</b> unter <i>%s</i> misst die Threads, auch ohne LinuxCNC oder mit anderer E/A. Beide lesen nur: am Rechner ändert sich nichts.'
+: 'Noch nicht gemessen. Mit laufendem LinuxCNC und ecat prüft <b>Messen</b> hier die Servoperiode; <b>Messen</b> unter <i>%s</i> misst die Threads, auch ohne LinuxCNC oder mit anderer E/A. Beide lesen nur: am Rechner ändert sich nichts.'
 Measured %s at %.0f µs.: '%s bei %.0f µs gemessen.'
 ? "Try \"%s\"?\n\nThis runs as root now:\n  %s\n\nNo restart is needed. Undo it takes it back at once (it runs: %s), and a restart takes it back too.\n\nThen measure again the same way to see what it did."
 : "\"%s\" testen?\n\nDies läuft jetzt als root:\n  %s\n\nKein Neustart nötig. Undo nimmt es sofort zurück (es führt aus: %s), ein Neustart auch.\n\nDann auf dieselbe Weise erneut messen, um die Wirkung zu sehen."

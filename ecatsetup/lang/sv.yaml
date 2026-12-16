@@ -1033,7 +1033,7 @@ stress-ng incl. cache: stress-ng inkl. cache
 5 min: 5 min
 15 min: 15 min
 ? 'Not measured yet. <b>Measure</b> below runs the real-time threads for a minute and only reads: it changes nothing on this computer.'
-: 'Inte mätt än. <b>Measure</b> nedan kör realtidstrådarna i en minut och läser bara: inget ändras på datorn.'
+: 'Inte mätt än. <b>Mät</b> nedan kör realtidstrådarna i en minut och läser bara: inget ändras på datorn.'
 'The last run recorded no cycles: measure again.': 'Senaste körningen registrerade inga cykler: mät igen.'
 '%.0f %% of each %s cycle left in the slowest thread (%s)': '%.0f %% av varje %s-cykel kvar i den långsammaste tråden (%s)'
 <b>Not reliable.</b> %s%s. The findings below say what to change, most to gain first.: <b>Inte tillförlitlig.</b> %s%s. Fynden nedan säger vad som ska ändras, det som ger mest först.
@@ -2429,7 +2429,7 @@ Keep it in force (until the next restart).: Behåll den i kraft (till nästa oms
   Tillåta ändringar?'
 'Not saved: %s': 'Inte sparat: %s'
 ? 'Not measured yet. With LinuxCNC and ecat running, <b>Measure</b> here tests the servo period; <b>Measure</b> under <i>%s</i> times the threads, also without LinuxCNC or with other I/O. Both only read: they change nothing on this computer.'
-: 'Inte mätt än. Med LinuxCNC och ecat igång testar <b>Measure</b> här servoperioden; <b>Measure</b> under <i>%s</i> tar tid på trådarna, också utan LinuxCNC eller med annan I/O. Båda läser bara: de ändrar inget på datorn.'
+: 'Inte mätt än. Med LinuxCNC och ecat igång testar <b>Mät</b> här servoperioden; <b>Mät</b> under <i>%s</i> tar tid på trådarna, också utan LinuxCNC eller med annan I/O. Båda läser bara: de ändrar inget på datorn.'
 Measured %s at %.0f µs.: Mätt %s vid %.0f µs.
 ? "Try \"%s\"?\n\nThis runs as root now:\n  %s\n\nNo restart is needed. Undo it takes it back at once (it runs: %s), and a restart takes it back too.\n\nThen measure again the same way to see what it did."
 : "Prova \"%s\"?\n\nDetta körs som root nu:\n  %s\n\nIngen omstart behövs. Undo tar tillbaka det direkt (det kör: %s), och en omstart tar också tillbaka det.\n\nMät sedan igen på samma sätt för att se vad det gjorde."
