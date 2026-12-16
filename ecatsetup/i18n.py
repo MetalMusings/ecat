@@ -1,4 +1,4 @@
-"""The window's languages (trial, branch i18n-trial).
+"""The window's languages.
 
 English is the source: every text is written in English in the code, and
 tr() gives it in the chosen language, or as it is when the language has no
@@ -15,7 +15,9 @@ The languages:
 - sv: Swedish, technical; the English abbreviations and names stay (PDO,
   SDO, Sync Manager, DC, CSP, slave = slav);
 - de: German, technical, Beckhoff's and CiA 402's German terms (not yet
-  reviewed by a native speaker).
+  reviewed by a native speaker);
+- fr, es, it: French, Spanish, Italian, technical, short (not yet reviewed
+  by native speakers; the terms are listed at the top of each file).
 
 Only the window: the report, the files written, the command line and the
 documentation stay English. tr() gives English until the window takes the
@@ -36,7 +38,9 @@ from . import settings
 # (code, the language list's short text, its tooltip): ISO 639-1 codes; the plain
 # English has none of its own (BCP 47 would be a private use tag such as en-x-plain)
 LANGUAGES = [("en", "EN", "English"), ("en-plain", "EN casual", ""),
-             ("sv", "SV", "Svenska"), ("de", "DE", "Deutsch (ungeprüft)")]
+             ("sv", "SV", "Svenska"), ("de", "DE", "Deutsch (ungeprüft)"),
+             ("fr", "FR", "Français (non relu)"), ("es", "ES", "Español (sin revisar)"),
+             ("it", "IT", "Italiano (non revisionato)")]
 NAMES = {k: name or short for k, short, name in LANGUAGES}
 DIR = os.path.join(os.path.dirname(__file__), "lang")
 

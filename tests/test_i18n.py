@@ -31,13 +31,13 @@ class TestCatalogs(unittest.TestCase):
         self.assertIn("Deep C-states on the real-time CPU", self.marked)     # a rule's title (YAML)
 
     def test_every_language_has_every_text(self):
-        for lang in ("sv", "de", "en-plain"):
+        for lang in ("sv", "de", "en-plain", "fr", "es", "it"):
             table = i18n.catalog(lang)
             missing = [t for t in self.marked if t not in table]
             self.assertEqual(missing, [], "%s: texts without an entry" % lang)
 
     def test_the_list_texts(self):
-        self.assertEqual([short for _k, short, _n in i18n.LANGUAGES], ["EN", "EN casual", "SV", "DE"])
+        self.assertEqual([short for _k, short, _n in i18n.LANGUAGES], ["EN", "EN casual", "SV", "DE", "FR", "ES", "IT"])
 
     def test_no_entry_without_its_text(self):
         for lang, _s, _n in i18n.LANGUAGES:

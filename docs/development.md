@@ -5157,7 +5157,7 @@ files written and the command line stay English.
   line never does, so the modules' texts are English there. `english()` makes
   a thread English for a while (the saved report, the real-time report, the
   period run's text file).
-- Chosen in the header's list (EN, EN casual, SV, DE: ISO 639-1 codes; the
+- Chosen in the header's list (EN, EN casual, SV, DE, FR, ES, IT: ISO 639-1 codes; the
   plain English has none of its own), kept as `language:` in settings.yaml;
   ECATSETUP_LANG overrides it. A change makes the whole window again
   (`MainWindow._build_ui`), keeping the tab, the Bus tab's mode, the chosen
@@ -5167,7 +5167,9 @@ files written and the command line stay English.
   plain words otherwise, exact values kept); `sv` (the English abbreviations
   and the window's tab, page, mode and card names stay); `de` (Beckhoff's
   German terms, InfoSys, and CiA 402's; not yet reviewed by a native speaker,
-  "Deutsch (ungeprüft)" in the list).
+  "Deutsch (ungeprüft)" in the list); `fr`, `es`, `it` (technical and short,
+  terms at the top of each file; not yet reviewed by native speakers, so marked
+  in the list).
 - Translated: every window text of gui.py, the texts the window shows from
   the modules (every file that imports `tr()`), and the real-time rules' and
   the bus symptoms' prose in their YAML (`rtrules.prose()`: translated before

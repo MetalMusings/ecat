@@ -181,7 +181,10 @@ The list beside *Expert* chooses the window's language:
   DC, CSP) and so do some tab names (*Start*, *Bus*, *Real-time*); cards and
   buttons are translated, and a text that names one uses the name shown;
 - **DE**: German, technical, with the terms of Beckhoff's German documentation
-  and CiA 402 (*Deutsch (ungeprüft)*: not yet reviewed by a native speaker).
+  and CiA 402 (*Deutsch (ungeprüft)*: not yet reviewed by a native speaker);
+- **FR**, **ES**, **IT**: French, Spanish and Italian, technical and short
+  (*non relu*, *sin revisar*, *non revisionato*: not yet reviewed by native
+  speakers); the window's tab, page and card names stay as in SV and DE.
 
 The window changes at once and stays on the page shown; while the workbench,
 watching or a measurement runs, it changes when that ends. The choice is
