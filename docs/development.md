@@ -5142,7 +5142,7 @@ slaves in OP, a drive renamed and a net added from the window; no motion).
   fixtures are written as INI. The component still turns the INI lines
   into YAML text internally (libyaml stays).
 
-## The window's languages (trial, 2026-12-16, branch i18n-trial)
+## The window's languages (2026-12-16)
 
 The user's wish: the window in technical English (the source), technical
 Swedish, technical German, and an English for someone new to EtherCAT that

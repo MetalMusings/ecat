@@ -178,7 +178,8 @@ The list beside *Expert* chooses the window's language:
   words with few technical terms, the exact values (object numbers, codes)
   kept;
 - **SV**: Swedish, technical; English abbreviations and names stay (PDO, SDO,
-  DC, CSP) and so do the names of the tabs, pages, cards and buttons;
+  DC, CSP) and so do some tab names (*Start*, *Bus*, *Real-time*); cards and
+  buttons are translated, and a text that names one uses the name shown;
 - **DE**: German, technical, with the terms of Beckhoff's German documentation
   and CiA 402 (*Deutsch (ungeprüft)*: not yet reviewed by a native speaker).
 
@@ -187,7 +188,9 @@ watching or a measurement runs, it changes when that ends. The choice is
 kept in `~/.config/ecatsetup/settings.yaml` (`language:`). Everything that
 leaves the window stays English: the files written into LinuxCNC, the saved
 report, the real-time report and list, the command line and this
-documentation. A text with no translation yet is shown in English.
+documentation. A text with no translation yet is shown in English. The Help
+tab shows this documentation, in English.
+
 ### Start
 
 ![Start](images/gui-start.png)
