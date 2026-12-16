@@ -28,8 +28,8 @@ class TestCatalogs(unittest.TestCase):
         self.assertIn("%d slaves read.", self.marked)
         self.assertIn("Bus trial in LinuxCNC", self.marked)      # a task (N_)
 
-    def test_swedish_and_german_have_every_text(self):
-        for lang in ("sv", "de"):
+    def test_every_language_has_every_text(self):
+        for lang in ("sv", "de", "en-plain"):
             table = i18n.catalog(lang)
             missing = [t for t in self.marked if t not in table]
             self.assertEqual(missing, [], "%s: texts without an entry" % lang)
@@ -47,10 +47,11 @@ class TestCatalogs(unittest.TestCase):
             for en, text in i18n.catalog(lang).items():
                 self.assertEqual(placeholders(en), placeholders(text), "%s: %r" % (lang, en))
 
-    def test_plain_is_partly_written(self):
+    def test_plain_explains(self):
         plain = i18n.catalog("en-plain")
-        self.assertIn("Read the bus", plain)
-        self.assertLess(len(plain), len(self.marked))
+        self.assertNotEqual(plain["Process data"], "Process data")      # said in words
+        self.assertNotIn("PDO", plain["Data exchanged every cycle"] if "Data exchanged every cycle" in plain
+                         else plain["Process data"])
 
 
 class TestTr(unittest.TestCase):
@@ -70,8 +71,8 @@ class TestTr(unittest.TestCase):
     def test_a_text_without_entry_stays(self):
         i18n.use("en-plain")
         self.assertEqual(i18n.tr("Not a marked text"), "Not a marked text")
-        missing = next(t for t in i18n.marked(i18n.sources()) if t not in i18n.catalog("en-plain"))
-        self.assertEqual(i18n.tr(missing), missing)
+        with mock.patch.dict(i18n._state["table"], clear=True):     # a text without an entry
+            self.assertEqual(i18n.tr("Read the bus"), "Read the bus")
 
     def test_setting(self):
         with mock.patch.dict(os.environ, {"ECATSETUP_LANG": "sv"}):

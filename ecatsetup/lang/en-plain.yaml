@@ -4,8 +4,114 @@
 # configuration), signal (a pin). Everything else is said in words; exact values
 # (object numbers, AL codes) stay where the technical text has them.
 # Key: the English text in the code; a text missing here is shown as it is.
+? No ESI file for this device. It works without one; the vendor's XML file adds the PDO sets to choose from, the DC modes and the names and units of settings (Choose ESI files...).
+: There is no description file (ESI) from the maker for this device. It works without one. With it, you get more ready-made choices for the data it exchanges, its timing modes, and the names and units of its settings (Choose ESI files...).
+? 'The expert view shows everything: process data, DC and sync, settings (SDOs), init commands, the status word, the SDO card, the event log, every pin. The simple view shows what a new machine needs; nothing in the file changes.'
+: The expert view shows every detail, including the low-level data and timing. The simple view shows only what a new machine needs. Switching between them changes nothing in your settings.
+Servo period check: Is the servo cycle time right?
+Thread latency: How late the real-time tasks start
+'Baseline measured attached to running HAL: start LinuxCNC, or New baseline for threads only.': The first measurement, the one the others are compared with, was taken while LinuxCNC was running. To measure the same way again, start LinuxCNC first. Or press New baseline to start over, measuring the computer on its own.
+'Root (sudo): SMI count; rtla timerlat (threads only)': 'As administrator (sudo): also count firmware interrupts (SMI) and run a deeper timing tool (rtla timerlat, only when measuring the computer alone)'
+DC, 64 bit: clock, 64 bit
+DC, 32 bit: clock, 32 bit
+delay measurement only (no SYNC0): measures cable delay only (no timed output)
+no DC: no clock
+Light: Light
+Dark: Dark
+CiA 402 drive: motor drive (CiA 402)
+Modular device: modular device (a head with plug-in modules)
+Generic: general device
+The slaves follow the servo thread (PC clock is the master): The devices follow the computer's clock
+The servo thread follows the slaves (reference clock is the master): The computer follows the devices' clock
+? 'How ecat runs the slave. CiA 402: a drive, with the profile''s enable, fault handling and modes. Modular device: I/O terminals, with encoder and serial channels. Generic: every entry a pin. Changing it proposes the slave''s PDOs again for the profile (asks first; name and settings are kept).'
+: 'How ecat treats this device. Motor drive: ecat switches it on and off safely, handles its faults and its modes. Modular device: a head with plug-in input/output modules, counters and serial ports. General: every value becomes a signal. Changing this sets up the device''s data again (it asks first; the name and settings stay).'
+bit field: separate bits
+Not ready: Not ready
+Switch on disabled: Switch-on blocked
+Ready to switch on: Ready to switch on
+Switched on: Switched on
+Operation enabled: Running (enabled)
+(take it out): (remove it)
+Bus trial in LinuxCNC: Try the devices in LinuxCNC
+New machine from a sim configuration: Turn a simulated machine into a real one
+Conversion from lcec: Move from lcec to ecat
+'About the proposal: on the page of slave %s': 'About the suggested settings: on the page of device %s'
+'About the proposal: on the page of slaves %s': 'About the suggested settings: on the pages of devices %s'
+in OP: running
+waiting in PREOP for LinuxCNC or the workbench, as they should: waiting for LinuxCNC or the Workbench to start them, as they should
+Working.: Working.
+Time from the start of the servo period to SYNC0, for all DC slaves (lcec's globalShiftTime): How long after the start of each cycle the devices act on their data (the same for all of them)
+Name: Name
+Type: Type
+Bits: Bits
+Access: Access
+Object: Number
+Use: Used as
+HAL pin: Signal
+HAL type: Signal type
+Scale: Scale
+Offset: Offset
+Bit pins: Bit signals
+Value: Value
+Now: Now
+HAL parameter: LinuxCNC parameter
+? 'Free run, one of the slave''s DC modes (from its ESI file or SII, with the AssignActivate it needs), or DC mode with user settings: any AssignActivate, typed in the field. A choice the slave does not describe gets a warning, nothing is forbidden.'
+: Either no timing (the device runs freely), one of the timing modes the device describes, or your own value typed in the field. A choice the device does not describe gets a warning, but nothing is forbidden.
+Channel: Channel
+Port: Port
+Baud rate: Speed (baud)
+Frame: Character format
+Send continuous: Send continuously
+RS485 (half duplex): RS485 (one direction at a time)
+Cyclic synchronous position (CSP): 'Position, every cycle (CSP): for an axis'
+Cyclic synchronous velocity (CSV): Speed, every cycle (CSV)
+Profile velocity (PV), a spindle or conveyor: 'Speed, the drive ramps itself (PV): a spindle or conveyor'
+Profile position (PP), positioning that is not a joint: 'Move to a position, the drive plans it (PP): not an axis'
+Configure: Set up
+Run: Run
+Diagnose: Diagnose
+Slave answers; identity read.: The device answers and says what it is.
+Mailbox works; SDOs can be read and written.: 'Messages work: its settings can be read and written.'
+Inputs run; outputs are held safe.: Its inputs are read; its outputs are held safe.
+OP: Running (OP)
+Cyclic data in both directions.: Data flows both ways every cycle.
+not reached: not reached
+Fault: Fault
+Voltage enabled: Power on
+Quick stop not active: Quick stop not active
+Warning: Warning
+Remote: Remote control
+Target reached: Target reached
+Position feedback: Measured position
+Position actual (0x6064): Position now (0x6064)
+Velocity actual (0x606C): Speed now (0x606C)
+Torque actual (0x6077): Torque now (0x6077)
+Error code (0x603F): Fault code (0x603F)
+Fault reason (ecat): Why it stopped (ecat)
+µs from send to answer back: µs from sending to getting the answer back
+'Hold alone (not with Hold to enable): enables the drive and moves one step; hold until the step is done, release to stop': 'Hold this button on its own: the drive switches on and moves one step. Keep holding until the step is done; let go to stop.'
+'%g us': '%g us'
+NIC interrupts (%s): Network card interrupts (%s)
+pll-err %s ns: clock difference %s ns
+not connected: not connected
+Attached to running HAL: Alongside a running LinuxCNC
+Threads only (halrun, no I/O): The computer alone (no machine)
+Current use: As it is used now
+Idle: Idle
+stress-ng incl. cache: stress-ng, including memory
+1 min: 1 min
+5 min: 5 min
+15 min: 15 min
+? 'Not measured yet. <b>Measure</b> below runs the real-time threads for a minute and only reads: it changes nothing on this computer.'
+: 'Not measured yet. <b>Measure</b> below runs the machine-control tasks for a minute and only watches: nothing on this computer is changed.'
+'The last run recorded no cycles: measure again.': 'The last run recorded nothing: measure again.'
+'%.0f %% of each %s cycle left in the slowest thread (%s)': '%.0f %% of each %s cycle is left over in the busiest task (%s)'
+<b>Not reliable.</b> %s%s. The findings below say what to change, most to gain first.: <b>Not reliable.</b> %s%s. The findings below say what to change, the biggest gain first.
 'Everything written. Next: LinuxCNC, or the slaves on the workbench first.': Everything is written. Next, start LinuxCNC. Or first try each device on its own in the Workbench, without LinuxCNC.
+Start LinuxCNC: Start LinuxCNC
+Bus: Bus
 the slaves, what they can do, a proposal for each: find the devices on the EtherCAT cable and suggest settings for each
+Machine: Machine
 'its INI file: the files are written into its folder': pick the machine's LinuxCNC configuration; the new files go into its folder
 Joints: Motors
 the drive that moves each joint, and its counts per unit: which motor drive moves which axis, and how far one motor step takes it
@@ -15,15 +121,533 @@ Writing: Save to LinuxCNC
 the bus into the INI file, two HAL files beside it: write everything into the LinuxCNC configuration
 Trial: Try it
 on the workbench (Bus, Run), then in LinuxCNC: first each device on its own (Workbench), then the whole machine in LinuxCNC
+Configuration: Settings
+LinuxCNC: LinuxCNC
 The machine first.: Pick the machine first.
+'%g ms': '%g ms'
+Not known yet.: Not known yet.
+The bus has not been read.: The devices have not been read yet.
+Slave %d (%s): Device %d (%s)
+Problems found.: Problems found.
+Working; the event log has something to say.: Working, but the event log has something to say.
+Looks fine.: Looks fine.
+All %d slaves answer, %s, and nothing was found when they were examined.: All %d devices answer, %s, and nothing was found when they were checked.
+'Not on the bus that was read: the cable, its power, or another bus.': 'Not found when the devices were read: check the cable, its power, or whether it is on another network.'
+? '
+
+  Change it there (or on the From lcec card); a connection here would put the pin on a second signal.'
+: '
+
+  Change it there (or on the From lcec card). Connecting it here as well would give it two connections.'
+To put right in the expert view: To fix in the expert view
+Show it in the expert view: Show it in the expert view
+Expert: Expert
+File ▾: File ▾
+The window's language: The window's language
+Save: Save
+Write the configuration; the old file is kept as .bak: Write the settings; the old file is kept as .bak
+'Stop the workbench: outputs back to 0, halrun ends. When watching LinuxCNC: stop watching; LinuxCNC is not touched': 'Stop the Workbench: outputs go back to off and it ends. When watching LinuxCNC: stop watching; LinuxCNC itself keeps running'
+Read the bus: Find devices
+'Read the slaves on the bus: SII, CoE dictionary, ESI files. Nothing is written to them.': Ask the connected devices what they are and what they can do. Nothing is written to them.
+Start the master...: Start the EtherCAT master...
+Run sudo ethercat-uspace start, after the command is shown and confirmed: Start the EtherCAT master with sudo ethercat-uspace start, after showing the command and asking
+Update the file from the bus: Use the found devices
+'Bring the file up to date with the bus: slaves keep their entries, new ones get proposals, missing ones are left out': 'Bring the settings up to date with what is connected: known devices keep their settings, new ones get suggestions, missing ones are left out'
++ Add ESI files...: + Add description files (ESI)...
+Master: Master
+The network card and how frames are sent.: The network card and how data is sent.
+Network interface: Network port
+Transport: How frames are sent
+' us': ' us'
+The servo thread's period for the workbench and the checks, without an INI file. With one, its SERVO_PERIOD is used.: How often the control cycle runs, for the Workbench and the checks when there is no INI file. With one, its SERVO_PERIOD is used.
+INI file...: INI file...
+Servo period: Control cycle time
+Not pinned: Not fixed
+? 'Pin the network card''s interrupts to this CPU when the master starts: the servo thread''s, the one isolated for real time (isolcpus). Needs the privilege rtapi_app has. master: irq-cpu'
+: 'Handle the network card''s signals on this processor core when the master starts: the core kept free for machine control. Needs the same rights LinuxCNC''s real-time part has. master: irq-cpu'
+Network card's interrupts: Network card's signals
+Not bound (recommended): Not fixed (recommended)
+? 'The CPU for the master''s own threads. They do no work in the servo cycle: leave them not bound, off the real-time CPU. master: cpu'
+: 'The processor core for the master''s own background tasks. They do no work in the control cycle, so leave them free, away from the machine-control core. master: cpu'
+Master's own threads: Master's background tasks
+Use the recommendation: Use the recommendation
+Distributed clocks: Shared clock
+Keep the slaves' clocks in step with the servo thread.: Keep the devices' clocks in step with the computer's control cycle.
+Use distributed clocks: Use the shared clock
+Who sets the time: Whose clock leads
+Reference clock sync every (cycles): Align the clocks every (cycles)
+SYNC0 where the turn-around from output to status is the same in every cycle (two cycles): Place the devices' timing so that an answer always comes back after the same number of cycles (two)
+' ns': ' ns'
+Global shift time: Timing offset for all devices
+? 'The servo period is adjusted a little every cycle to keep its phase to SYNC0 (servo-thread-follows-ref-clock: true). Needed for the automatic SYNC0 shift.'
+: The computer's cycle is nudged a little every time to stay in step with the devices' clock. Needed for placing the devices' timing automatically.
+? 'The servo period stays as it is; the first DC slave''s clock is steered to the PC clock and the other slaves follow it (servo-thread-follows-ref-clock: false). No automatic SYNC0 shift: set it by hand. Measured with ECT60 drives: the slaves'' clock drifted ~20 us/s against the thread, so SYNC0 wandered through the whole period and the turn-around alternated between 2 and 3 cycles. Prefer the other choice when drives count on 2.'
+: 'The computer''s cycle stays as it is and the devices are steered to follow it. Their timing then has to be placed by hand. Seen with ECT60 drives: their clock drifted against the computer''s, so the answers sometimes came a cycle late. Prefer the other choice for motor drives.'
+? 'Recommended: not pinned, not bound. No CPU is isolated for real time on this computer (isolcpus=); with one, the interrupts belong there (the Computer tab helps isolate one).'
+: 'Recommended: leave both free. No processor core is kept free for machine control on this computer; if one is, the network card''s signals belong there (the Computer tab helps set one aside).'
+? 'Recommended: the interrupts on CPU %d, isolated for real time (isolcpus=%s), where the servo thread runs, so that a frame''s arrival does not wait behind the GUI (lost cycles at 250 us and shorter were seen without it); the master''s own threads not bound: they do no work in the servo cycle.'
+: 'Recommended: the network card''s signals on core %d, the one kept free for machine control (isolcpus=%s), so that arriving data does not wait behind the screen drawing (lost cycles were seen without it at short cycle times). The master''s background tasks stay free: they do no work in the control cycle.'
+? '%s handles its interrupt without a thread of its own: the frames are received at normal priority, behind the desktop, and some come back too late (measured on a Realtek card at 500 us: about 50 bad cycles a second). '
+: '%s handles its signals without a task of its own: incoming data waits behind everything else on the screen, and some arrives too late (seen on a Realtek card: about 50 bad cycles a second). '
+? Isolate a CPU for the servo thread (the Computer tab) and pin the interrupts there; the Computer tab also tells the other ways.
+: Keep one processor core free for machine control (the Computer tab) and handle the network card's signals there; the Computer tab also shows other ways.
+'Slave''s own EEPROM (SII): identity, PDOs, sync managers': 'The device''s own memory: what it is and what data it can exchange'
+Filter by object or name: Search by number or name
+Writable in PREOP only: Can only be changed before the device starts running
+Take each value from the slave as it is now: Take each value from the device as it is now
+Otherwise the ESI file's default, or 0: Otherwise the maker's default, or 0
+Add: Add
+not a pin name (letters, digits, - and _): not a valid signal name (letters, digits, - and _)
+Name every bit: Name every bit
+Clear all: Clear all
+Cancel: Cancel
+Use these pins: Use these signals
+Device notes: Device notes
+Show or hide the notes on this device type: Show or hide the notes on this kind of device
+'The start of the slave''s HAL pin names: <name>.<pin>': 'The first part of this device''s signal names in LinuxCNC: <name>.<pin>'
+Notes on this device: Notes on this device
+? A sentence that names an object (0x2010) shows as its tooltip on the Settings and Process data cards, in the workbench's watch list and on From lcec.
+: A sentence that mentions a number such as 0x2010 is shown as a tip wherever that setting appears.
+Notes...: Notes...
+Notes on this device type, kept locally (Device data): Notes on this kind of device, kept on this computer (Device data)
+Hide: Hide
+Hide the notes; the Notes button at the top shows them again: Hide the notes; the Notes button at the top shows them again
+Bring-up: Getting it running
+'The goal: first OP and moving, then homing by the drive and its switches': 'The goal: first running and moving, then finding home with the drive and its switches'
+Problems: Problems
+Where the configuration comes from: Where these settings come from
+Choose ESI files...: Choose the makers' description files (ESI)...
+Save as device file...: Save as device file...
+? Save this slave's pins and settings as a local device file for the device (vendor and product), so the next proposal for one starts from them
+: Keep this device's signals and settings on this computer, so that the next device of the same kind starts from them
+Device data...: Device data...
+? What is known about this device type beyond its ESI file and where each fact comes from; share the local facts, fetch what others shared (prototype)
+: What is known about this kind of device beyond the maker's file, and where each fact comes from; share what you found, get what others shared (trial)
+Operation and sync: Mode and timing
+Mode of operation: Operating mode
+Can also switch to: Can also switch to
+Homing by the drive's own method: Find home with the drive's own routine
+'Adds the homing card below. Homing is not an opmode-cmd value: it has its own pins.': Adds the homing card below. Homing has its own signals, not a mode number.
+Homing: Homing
+Position counts from 0 at start: Position counts from 0 at start
+? For a drive that keeps its position from an earlier run. The position the drive reports when the bus reaches OP is taken as 0 (pin pos-zero); nothing is written to the drive. Homing by the drive clears it. Instead of an SDO such as the ECT60's 0x2010 (Zero Position).
+: For a drive that remembers its position from last time. Whatever position it reports when it starts is taken as 0; nothing is written to the drive. Homing with the drive replaces this.
+Start position: Start position
+The ESI file's predefined PDO assignments. Choosing one proposes the slave again with it (asks first).: Ready-made data layouts from the maker's file. Choosing one sets up the device again with it (it asks first).
+? 'Untick for a slave that is only on the bus: ecat checks that it is the slave the file says (at start), and then leaves it alone (no configuration, no pins, it stays in PREOP). What the entry holds is kept for when this is ticked again. A slave with a network address (EoE) is used.'
+: 'Untick for a device that is only connected, not used: ecat checks at start that it is the expected device and then leaves it alone. Its settings are kept for when you tick this again. A device with a network address is still used.'
+Used by LinuxCNC: Used by LinuxCNC
+Propose again from the bus...: Suggest again from the device...
+? Read the slave and replace its whole entry (process data, pins, DC, settings, init-cmds) with a new proposal for the chosen profile and mode. The name and the pin names of objects still mapped are kept; asks first. To change only the PDOs, use the PDO boxes on the Process data card.
+: Read the device again and replace all its settings with fresh suggestions for the chosen kind and mode. Its name and the signal names that still apply are kept; it asks first.
+? 'AssignActivate: which sync signals the slave uses, in hex, such as 0x0300 (SYNC0). Typed here only with "DC mode with user settings"; a mode sets it.'
+: A code for which timing signals the device uses, such as 0x0300. Typed here only with "DC mode with user settings"; otherwise the mode sets it.
+'cycle ': 'cycle '
+'shift ': 'offset '
+SYNC1: second signal
+'every ': 'every '
+' SYNC0': ' cycles'
+'SYNC1 every n SYNC0 cycles (0: none); from the DC mode in the ESI file': 'A second timing signal every n cycles (0: none); from the maker''s file'
+SYNC1 after SYNC0, in ns (less than the SYNC0 cycle): How long after the first signal the second comes, in ns (less than a cycle)
+Homing by the drive: Homing with the drive
+? The drive's own homing (0x6098), used by the workbench's Home button and by LinuxCNC when the joint homes through the drive. The choice is written to Settings.
+: The drive's own way of finding home, used by the Workbench's Home button and by LinuxCNC when it homes the axis through the drive. The choice is saved with the settings.
+Axis: Axis
+Method: Method
+Enable the drive again after homing: Switch the drive on again after homing
+? 'Some drives ignore their target after homing (by some methods) until they are enabled again, and go on pressing where homing ended: then the profile takes the drive down to "Switched on" and up again before it follows. Set from the drive''s device file when a method is chosen; the Move card''s homing test tells whether a drive needs it.'
+: Some drives ignore new targets after homing until they are switched off and on again, and keep pushing where homing ended. With this, ecat does that switch for them. The Move card's homing test shows whether a drive needs it.
+LinuxCNC's index-enable (standard): LinuxCNC's index-enable (the usual way)
+The homing module cia402_homecomp (test): The homing module cia402_homecomp (trial)
+? 'How LinuxCNC starts the drive''s homing for this joint. index-enable works with every LinuxCNC: motion waits for the drive as for an index pulse. cia402_homecomp is a homing module from linuxcnc-ethercat ([EMCMOT]HOMEMOD), not released yet: offered only when LinuxCNC has it. Apply writes the nets and the INI line.'
+: How LinuxCNC tells the drive to find home for this axis. index-enable works with every LinuxCNC. cia402_homecomp is a newer homing module, offered only when your LinuxCNC has it. Apply writes the needed lines.
+Started by: Started by
+Show the lines for LinuxCNC (INI and HAL): Show the lines for LinuxCNC (INI and HAL)
+? 'The [JOINT_n] lines for a joint that homes through the drive, and the HAL lines: the index-enable net Apply writes, and the guards home-max-travel and home-timeout-ms, to copy into the machine''s files: Apply writes only the index-enable net'
+: The INI lines for an axis that homes through the drive, and the HAL lines, including two safety limits (how far and how long homing may go) to copy into the machine's files. Apply writes only the first connection.
+Copy the INI lines: Copy the INI lines
+Copy the HAL lines: Copy the HAL lines
+Serial ports: Serial ports
+? Each channel of the terminal is a serial port on the computer (a program such as mb2hal opens it). The program's baud rate is used; parity and data bits are the frame's here.
+: Each channel of this module appears as a serial port on the computer, for a program such as mb2hal. The program sets the speed; the character format is set here.
+'For mb2hal''s INI file (a transaction on this port):': 'For mb2hal''s INI file (one exchange on this port):'
+Copy the mb2hal lines: Copy the mb2hal lines
+Network (EoE): Network (Ethernet through EtherCAT)
+? The slave speaks Ethernet over EtherCAT. With an address here the computer reaches it (ping, its web page) while LinuxCNC or a test runs.
+: This device can carry ordinary network traffic over the EtherCAT cable. With an address here the computer can reach it (ping, its web page) while LinuxCNC or a test runs.
+Give the slave an IP address: Give the device an IP address
+Process data: Data exchanged every cycle
+Pins are named <name>.<pin>. Clear a pin to map the entry without one; entries the profile handles have no pins.: Signals are named <name>.<pin>. Clear a name to exchange the value without a signal; values ecat handles itself have none.
+All columns: All columns
+Scale, Offset, Bit pins and Invert are shown when an entry uses them; tick this to see them all, to set one: Scale, Offset, Bit pins and Invert show when a value uses them; tick this to see them all and set one
+Add object...: Add a value...
+Map one more object in an open PDO (one the ESI file lets be mapped): Exchange one more value every cycle (one the maker's file allows)
+Remove entry: Remove value
+Take the selected entry out of its PDO (not from a fixed PDO): Stop exchanging the chosen value (not possible for fixed layouts)
+Add PDO...: Add a data group...
+Assign another of the device's PDOs, with its entries: Use one more of the device's ready-made data groups, with its values
+Add what is missing: Add what is missing
+Map the objects the mode set needs and the file lacks: Add the values the chosen mode needs and that are missing
+Settings: Settings
+? SDOs written at every start, in PREOP. Add them from the slave's dictionary, or type an object such as 0x2000:01 (it completes); name and type come from the dictionary.
+: Settings written to the device every time it starts. Add them from the device's list, or type a number such as 0x2000:01; the name and type are filled in.
+Add setting...: Add a setting...
+Choose from the objects the slave's dictionary (or its ESI file) lists: Choose from the settings the device (or its maker's file) lists
+Remove setting: Remove setting
+Read present values: Read the values now
+Read each setting's object from the slave, to compare: Read each setting from the device, to compare
+Values in hex: Values in hex
+'Show the values (and what the slave has now) as 0x hex. A value can be typed in either form: 255 or 0xFF': 'Show the values in hexadecimal (0x...). You can type either form: 255 or 0xFF'
+Add what the device needs: Add what the device needs
+? Add the settings the device's ESI file writes at start (its InitCmds) and, for a drive whose 0x6060 is not in the process data, its mode
+: Add the settings the maker's file writes at start and, for a drive, its operating mode if needed
+Remember for the device type...: Remember for this kind of device...
+? Keep the chosen setting in the local device file for this device type, with where it comes from, so the next one gets it and it can be shared (Device data...)
+: Keep the chosen setting for this kind of device on this computer, so the next one gets it and it can be shared (Device data...)
+Written at start by the device's description (InitCmds): Written at start, as the maker's file says
+? Every command of the device's ESI file, and the file's own rows, each with what happens to it. Ticked rows are written before the settings above whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
+: Each start-up command from the maker's file, with what happens to it. Ticked rows are written before the settings above every time the device starts. Tick a row to add it; untick one to leave it out. The mode follows the drive's mode; the cycle time is the control cycle.
+About the proposal: About the suggested settings
+Device files (*.yaml): Device files (*.yaml)
+The slave's address: The device's address
+The slave's IPv4 address with the prefix length (/24 is the mask 255.255.255.0): The device's IPv4 address with the prefix length (/24 means the mask 255.255.255.0)
+Subnet mask: Subnet mask
+'Instead of the prefix length in the slave''s address: not both': Instead of the prefix length in the address, not both
+The computer's address: The computer's address
+? 'This computer''s own address in the slave''s subnet. The master gives it to the slave''s network device and brings the device up. Empty: the device is left down, left to configure by hand'
+: 'This computer''s own address on the device''s network. The master sets it up for you. Empty: left for you to set up by hand'
+Gateway: Gateway
+An IPv4 address, sent to the slave: An IPv4 address, sent to the device
+DNS server: DNS server
+Host name: Host name
+At most 31 characters, sent to the slave: At most 31 characters, sent to the device
+MAC address: MAC address
+the slave's own: the device's own
+Such as 02:00:00:00:10:21: Such as 02:00:00:00:10:21
+? 'Several transactions on one port: give these in the first; the next ones take them over. The HAL check warns when mb2hal''s frame differs from the one here.'
+: 'Several exchanges on one port: give these in the first one; the others take them over. The HAL check warns when mb2hal''s character format differs from this one.'
+Free run (no DC): No timing (runs freely)
+DC mode with user settings: Timing with your own value
+Any AssignActivate, typed in the field: Any value, typed in the field
+' (the default: no INI file chosen, none typed on the Master page)': ' (the default: no INI file chosen and none typed on the Master page)'
+Not set here (the drive's own 0x6098, or a setting on the Settings card): Not set here (the drive keeps its own, or a setting on the Settings card sets it)
+'cia402_homecomp is chosen per joint: give this drive a joint first (LinuxCNC tab, Joints card).': 'cia402_homecomp is chosen per axis: give this drive an axis first (LinuxCNC tab, Joints card).'
+' (no ESI file: whether the device takes this mapping is not known)': ' (no maker''s file: whether the device accepts this layout is not known)'
+? 'The HAL parameter %s.%s: starts with Value (empty: the slave''s own), is written to the slave at start when it differs from the slave''s own, after the HAL files have set it; a change while LinuxCNC runs (halcmd setp) is written too, not more often than every 5 s. The window''s tests use Value.'
+: 'The LinuxCNC parameter %s.%s starts with Value (empty: the device''s own value). It is written to the device at start if it differs, after the HAL files have set it; a change while LinuxCNC runs is written too, at most every 5 s. The window''s own tests use Value.'
+? 'What ecatsetup-load.hal sets the HAL parameter to: %s of the INI file (the key goes there by hand), or a number. Empty: the parameter is set in the machine''s own HAL files.'
+: 'What the parameter is set to at start: %s of the INI file (you add that line by hand), or a number. Empty: the machine''s own HAL files set it.'
+Filter: Search
+Read the bus or open a configuration file (File > Open).: Read the devices, or open a settings file (File > Open).
+What runs: What is running
+Watch LinuxCNC: Watch LinuxCNC
+? Show the pins of the ecat component in a running LinuxCNC, live. Inputs of ecat that LinuxCNC does not connect can be set; nothing moves from here.
+: Show ecat's signals in a running LinuxCNC, live. Signals LinuxCNC does not use can be set from here; nothing is moved from here.
+Workbench: Workbench
+'Start the workbench there: the bus in OP without LinuxCNC; its values show here too.': 'Start the Workbench there: the devices run without LinuxCNC, and their values show here too.'
+Stop watching: Stop watching
+Pins (the chosen slave): Signals (the chosen device)
+? 'Live, every 200 ms (while LinuxCNC is watched, the inputs of ecat it does not connect can be set; they go back to 0 when the watching stops): from the workbench or from LinuxCNC being watched.'
+: Live, every 200 ms, from the Workbench or from LinuxCNC being watched. While watching LinuxCNC, signals it does not use can be set; they go back to 0 when watching stops.
+Slaves: Devices
+Each slave's state, from the component's pins. Click one to choose it (its Run shows its pins).: Each device's state. Click one to choose it (its Run shows its signals).
+<b>%s</b> &nbsp; %s: <b>%s</b> &nbsp; %s
+' Live values need the bus in OP: watch LinuxCNC, or start the workbench.': ' Live values need the devices running: watch LinuxCNC, or start the Workbench.'
+✓ reached: ✓ reached
+✕ refused: ✕ refused
+? 'its late datagrams (unmatched, timed out) come from a master without real-time priority: they say little about LinuxCNC''s timing; the workbench is what tells'
+: its late messages come from a master without real-time priority, so they say little about LinuxCNC; the Workbench is the real test
+Examine again: Check again
+? Read the slave's state, its error counters (watched for 2 s), its messages and, for a drive, the CiA 402 state. Only reads.
+: Read the device's state, its error counts (watched for 2 s), its messages and, for a drive, whether it is switched on. Only reads.
+Examine all: Check all
+Save report...: Save report...
+? 'Write one file to attach when asking for help: versions, the configuration, the INI lines, a diagnosis of the bus and the event logs. Only reads; nothing is sent anywhere.'
+: 'Write one file to attach when asking for help: versions, the settings, the INI lines, a check of the devices and the event logs. Only reads; nothing is sent anywhere.'
+Save capture...: Save capture...
+? 'For a device the developer does not have: one file with every slave''s identity, SII, object dictionary and values, PDOs and registers, the report, the ESI descriptions and, if tcpdump may run as root, a few seconds of frames. Takes about a minute; only reads. Run it while the workbench runs to have the frames of a bus in OP.'
+: 'For a device the developer does not have: one file with everything the devices say about themselves, the report, the makers'' files and, if allowed, a few seconds of network traffic. Takes about a minute; only reads. Run it while the Workbench runs to include traffic from running devices.'
+Bus health: How the devices are doing
+When something goes wrong in a running machine: When something goes wrong in a running machine
+'A guide: what to do then, in this order. None of it changes anything on the machine.': 'A guide: what to do then, in this order. None of it changes anything on the machine.'
+Not examined yet: Not checked yet
+? 'Examining only reads: the slave''s state (INIT, PREOP, SAFEOP, OP) and AL status code, the error counters per port while they are watched for 2 s, whether its own processor runs (PDI watchdog and errors) and its synchronisation (0x1C32/0x1C33), the slave''s own diagnosis history, and for a CiA 402 drive its state and error code. It starts by itself when a master answers; Examine again reads again.'
+: 'Checking only reads: how far the device has started, its error counts per cable port over 2 s, whether its own processor is running and keeping time, its own fault history, and for a motor drive its state and fault code. It starts by itself when the master answers; Examine again reads once more.'
+State and messages: State and messages
+Cable and link: Cable and connection
+The slave's own processor: The device's own processor
+? Whether the processor behind the EtherCAT chip (the PDI) runs, and how its cycle fits (0x1C32/0x1C33). The chip answers the master even when the processor has stopped, so a slave can look fine on the bus while its program hangs.
+: Whether the processor behind the network chip is running and keeping time. The chip answers even when the processor has stopped, so a device can look fine while its program has hung.
+Messages from the slave (0x10F3): Messages from the device (0x10F3)
+Newest first, from the slave's diagnosis history.: Newest first, from the device's own history.
+Messages from the master: Messages from the master
+? 'Oldest first: what the master said about this slave while ecat ran (the workbench or LinuxCNC), from the event log, and while the free master ran (reading the bus, SDOs), from the system journal.'
+: 'Oldest first: what the master said about this device while ecat ran (Workbench or LinuxCNC), and while the master ran on its own (reading the devices), from the system log.'
+Long-term (the chosen slave): Over a longer time (the chosen device)
+Event log: Event log
+? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages ("master: ..."). It is kept after LinuxCNC stops; the run before is kept too.'
+: 'What ecat noted while running: the cable connection, device states, missing answers, drive faults, safety stops, and the master''s own messages. It is kept after LinuxCNC stops, and so is the run before.'
+This run (or the last): This run (or the last)
+The run before: The run before
+Only this slave and the master: Only this device and the master
+Refresh: Refresh
+Computer tab: Computer tab
+Measure how late the servo thread runs on this computer.: Measure how late the machine-control cycle runs on this computer.
+Read every slave's port error counters (cable, connectors).: Read every device's error counts per port (cables, plugs).
+Symptoms: Symptoms
+What is seen in LinuxCNC, what it usually comes from, and where to look here.: What you see in LinuxCNC, what usually causes it, and where to look here.
+Type a value and press Enter: Type a value and press Enter
+position: position
+following error: lag behind the command
+velocity: speed
+'Computer: send → answer received': 'Computer: sent → answer back'
+'Wire: NIC stamps (cables + slaves)': 'Wire: time on the cables and in the devices'
+share of frames (log): share of messages (log scale)
+Scale (counts per mm): Counts per mm
+Max velocity (mm/s): Top speed (mm/s)
+Max acceleration (mm/s²): Top acceleration (mm/s²)
+Travel from start (± mm): How far from the start (± mm)
+Stop at following error (mm): Stop if it lags this much (mm)
+Move: Move
+'The drive has several axes: the one to move': 'This drive has several axes: the one to move'
+Write limits to the drive: Set safe limits in the drive
+? Reads the drive's own values, writes the workbench's limits to it, and sets velocity, acceleration and travel in HAL. The drive stays disabled; its values are written back at the end.
+: Reads the drive's own values, writes the Workbench's careful limits to it, and limits speed, acceleration and travel. The drive stays off. Its own values are put back at the end.
+Hold to enable (no motion): Hold to switch on (no movement)
+'Enables the drive while held, without moving it: to see that it reaches "Operation enabled". Not needed for jogging.': 'Switches the drive on while you hold it, without moving: to see that it switches on properly. Not needed for jogging.'
+– Jog: – Jog
+Jog +: Jog +
+– Run: – Run
+Run +: Run +
+Home (hold): Home (hold)
+'Hold alone: enables the drive and homes it by its own method (0x6098); releasing stops the homing': 'Hold this on its own: the drive switches on and finds home its own way; letting go stops it'
+The homing may move the axis: Homing may move the axis
+? The drive's homing method drives the axis to a switch or a stop. Tick it only when the axis is free to move that way and the emergency stop is within reach.
+: Finding home drives the axis to a switch or a stop. Tick this only when the axis is free to move that way and the emergency stop is within reach.
+Reset fault: Clear the fault
+'Done: put the drive''s limits back': 'Done: put the drive''s own limits back'
+. In PP the drive plans the step itself, from where it stands: . In this mode the drive plans the step itself, from where it stands
+Switches: Switches
+The drive's home and limit switches as it sees them (0x60FD, or its bit pins), live. Nothing moves.: The drive's home and limit switches as it sees them, live. Nothing moves.
+Watch 0x60FD on the SDO card: Watch the switch inputs on the SDO card
+Read the drive's digital inputs once a second by SDO, without changing its process data: Read the drive's inputs once a second, without changing what it exchanges every cycle
+Distance (mm, ±): Distance (mm, ±)
+Velocity (mm/s): Speed (mm/s)
+Acceleration (mm/s²): Acceleration (mm/s²)
+Back and forth (times): Back and forth (times)
+Dwell at each end (s): Pause at each end (s)
+Response: How the drive follows
+'A test move recorded every servo cycle: how far the drive lags and why. Nothing in the drive is changed.': 'A test move recorded every cycle: how far the drive lags behind and why. Nothing in the drive is changed.'
+Add them to the process data: Add them to the data exchanged every cycle
+? Adds the objects to the drive's first input PDO in the configuration; they are recorded once the workbench is started again
+: Adds these values to what the drive sends every cycle; they are recorded once the Workbench is started again
+Measure (hold): Measure (hold)
+? 'Hold alone: enables the drive and moves it out by the distance and back, at the velocity and acceleration above, recording every cycle; releasing stops it'
+: 'Hold this on its own: the drive switches on and moves out and back by the distance above, recording every cycle; letting go stops it'
+Try on the workbench: Try on the Workbench
+? Sets the drive's ff-* parameters in the workbench's HAL; measure again to see the difference. The drive must be set to use 0x60B1 / 0x60B2 (a vendor setting in its Settings).
+: Sends the drive a head start (feedforward) on the Workbench; measure again to see the difference. The drive must be set up to use it (a maker's setting in its Settings).
+'Off': 'Off'
+Feedforward 0 on the workbench: No head start on the Workbench
+Keep in the configuration: Keep in the settings
+? Writes the values as cia402.feedforward of the slave; Write (LinuxCNC page) keeps it and sets the joint's velo-scale for it
+: Saves the values with the device's settings; Write (LinuxCNC page) keeps them for LinuxCNC too
+Look for settings in the drive: Look for settings in the drive
+? Reads the drive's settings whose names suggest a filter, a gain or feedforward; what the measurement points at comes first, and what the notes on the device say of one shows with it. Nothing is written.
+: Reads the drive's settings whose names suggest they shape how it follows; the ones the measurement points at come first, with any notes on them. Nothing is written.
+Try it (write to the drive's RAM): Try it (temporarily, until power off)
+? Writes the value to the drive with the drive disabled; its own value is kept and put back by Undo, or when the workbench stops
+: Writes the value to the drive while it is off; its own value is remembered and put back by Undo, or when the Workbench stops
+Being tried in the drive (RAM). Measure again to see the difference; keep a value that helps, undo one that does not.: Being tried in the drive (until power off). Measure again to see the difference; keep a value that helps, undo one that does not.
+? 'Try one at a time: write it in the SDO card on this page (the drive keeps it in RAM until it is switched off), then measure again; the last measurement stays grey in the plot. One that helps belongs in the slave''s Settings, which ecat writes at every start.'
+: 'Try one at a time: write it on the SDO card on this page (the drive keeps it until power off), then measure again; the last measurement stays grey in the plot. One that helps belongs in the device''s Settings, which ecat writes at every start.'
+'Recorded: pos-cmd, pos-fb%s.': 'Recorded: the command and the measured position%s.'
+' Added since the workbench started: stop it and start it again to record them.': ' Added since the Workbench started: stop it and start it again to record them.'
+? 'Tune %s with %s?
+
+
+  The workbench stops first (the drive''s own limits are written back). Then %s starts in its own window and runs the bus, with this drive as axis %s: %g counts per mm, up to %g mm either way from where it stands, at most %g mm/s and %g mm/s². Tune there and close it; the free master then starts again, and the workbench can measure the drive once more.
+
+
+  %s keeps what it tunes in the drive (its EEPROM), not in this configuration.'
+: 'Tune %s with %s?
+
+
+  The Workbench stops first (the drive''s own limits are put back). Then %s opens in its own window and runs the devices, with this drive as axis %s: %g counts per mm, up to %g mm either way from where it stands, at most %g mm/s and %g mm/s². Tune there and close it; the master then starts again, and the Workbench can measure the drive once more.
+
+
+  %s saves what it tunes inside the drive, not in these settings.'
+'%d min %d s': '%d min %d s'
+'%s are on CPU %s; no CPU is isolated for real time (isolcpus=)': '%s are handled on core %s; no core is kept free for machine control (isolcpus=)'
+pll-err %s ns, %d..%d ns over the last %d samples: clock difference %s ns, %d..%d ns over the last %d samples
+Synchronisation: Timing
+Distributed clocks, where SYNC0 falls in the cycle and when the frame is sent; from the component's ecat.0 pins.: 'The shared clock: when in each cycle the devices act and when the data is sent.'
+Remember this period for the drives...: Remember this cycle time for the drives...
+? 'Keep what this run shows about the drives'' SYNC0 cycle: after a minute or more with all slaves in OP and the turn-around at two cycles, that the servo period works; when a drive does not go to OP because it does not take the cycle (AL status 0x0030, 0x0035, 0x0036), that it refused it. Written to a local file, ~/.config/ecatsetup/measured/sync0.yaml, and shown on the slave''s page; only the periods that were tried count.'
+: 'Keep what this run shows about the drives and this cycle time: after a minute or more running well, that it works; when a drive refuses to start with it, that it refused. Saved on this computer (~/.config/ecatsetup/measured/sync0.yaml) and shown on the device''s page.'
+The workbench: The Workbench
+Start the workbench: Start the Workbench
+Drive state (CiA 402): Drive state
+Live values: Live values
+Status word: Status bits
+Outputs (to the slave): Outputs (to the device)
+Set here; back to 0 when the workbench stops.: Set here; they go back to off when the Workbench stops.
+Inputs (from the slave): Inputs (from the device)
+Live.: Live.
+All pins: All signals
+As the component shows them; a drive's pins are not set on the workbench.: As ecat shows them; a drive's signals are not set on the Workbench.
+SDO (CoE object): A setting by number
+'Read and write whenever a master runs: the workbench, or the free master.': 'Read and write it whenever the master runs: the Workbench, or the master on its own.'
+type from the slave: type from the device
+Read: Read
+Watch: Watch
+Read this object again about once a second, in a list below: Read this setting again about once a second, in a list below
+Write...: Write...
+Run command...: Run a command...
+'For an object that does something when written (zero position, store parameters): once, on request, never at start': 'For a setting that does something when written (set zero, save settings): once, when asked, never at start'
+Hex: Hex
+'Show a value read as 0x hex instead of decimal. A value can be written in either form: 255 or 0xFF': 'Show a value read in hexadecimal (0x...) instead of decimal. You can type either form: 255 or 0xFF'
+? 'The drive''s pos-scale: counts per machine unit (mm or degree), with . as the decimal point. Kept in the INI file as [JOINT_n]SCALE: a change there shows here'
+: How many drive counts make one mm (or degree), with . as the decimal point. Kept in the INI file as [JOINT_n]SCALE; a change there shows here
+Calculate...: Calculate...
+The scale from the drive's counts per motor revolution and the screw's or pulley's lead: Work out the scale from the drive's counts per motor turn and the screw's or pulley's travel per turn
+not connected here: not connected here
+Counts per unit: Counts per unit
+What is written ↓: What is written ↓
+'To the Write into LinuxCNC card: what is written, and why': 'To the Write into LinuxCNC card: what is written, and why'
+LinuxCNC that runs: LinuxCNC that is running
+Compare with the files: Compare with the files
+? 'Whether LinuxCNC''s running HAL has what ecat''s two HAL files say: a change made by hand with halcmd, or one Write could not make while LinuxCNC ran'
+: 'Whether the running LinuxCNC has what ecat''s two files say: a change made by hand, or one Write could not make while LinuxCNC ran'
+Machine INI file: The machine's INI file
+Open the INI file...: Open the machine's INI file...
+Choose the drive for each joint.: Choose the drive for each axis.
+Choose the machine's INI file, or the same one to read it again: Choose the machine's INI file, or the same one to read it again
+Take over from the HAL files: Take over from the HAL files
+Connect the joints to the drives as the machine's HAL files connect them now, with their pos-scale: Connect the axes to the drives as the machine's files connect them now, with their scales
+From lcec: From lcec
+? The machine's HAL files use lcec. Each pin of lcec (and of the cia402 component, where the profile does not replace it) needs the ecat pin that takes its place, or to be taken out; writing then comments those lines out and puts them back with the new pins.
+: The machine's files use lcec, the older EtherCAT driver. Each of its signals needs the ecat signal that takes its place, or to be removed. Writing then comments out those lines and adds them back with the new signals.
+Name the slaves as lcec did: Name the devices as lcec did
+Take lcec's bit pins: Take lcec's bit signals
+Use the suggestions: Use the suggestions
+Choose the suggested pin for every old pin that has no choice yet: Choose the suggested signal for every old one that has no choice yet
+Only those without a new pin: Only those without a new signal
+Add all these settings: Add all these settings
+Still to connect: Still to connect
+? LinuxCNC's inputs and outputs to the machine that the simulation still drives or reads, or that nothing does. Choose the slave's pin for each.
+: LinuxCNC's inputs and outputs to the machine that are still simulated or not connected at all. Choose the device's signal for each.
+Inputs and outputs: Inputs and outputs
+? The pins this configuration gives. Connect a slave's pin to LinuxCNC pins here (several separated by spaces), or in the machine's own HAL files.
+: The signals these settings give. Connect a device's signal to LinuxCNC signals here (several separated by spaces), or in the machine's own HAL files.
+? 'Show the slaves'' pins here as the machine''s HAL files (not the POSTGUI ones) connect them now; those lines stay where they are and apply: a connection is changed there'
+: Show the devices' signals here as the machine's own files connect them now; those lines stay where they are, so change a connection there
+Parameters: Parameters
+Values for the slaves' parameters, written as setp lines in ecatsetup.hal. Leave the value empty to keep the default.: Values for the devices' parameters, written into ecatsetup.hal. Leave a value empty to keep the default.
+Only those with a value: Only those with a value
+HAL check: Check the HAL files
+? 'The machine''s HAL files, ecatsetup-load.hal and ecatsetup.hal against this configuration, as LinuxCNC would read them: pins that do not exist (a slave renamed, an entry removed), pins on two signals, two writers.'
+: 'The machine''s files and ecat''s two files checked against these settings, as LinuxCNC would read them: signals that do not exist (a device renamed, a value removed), signals connected twice, two sources for one signal.'
+Write into LinuxCNC: Write into LinuxCNC
+Check the HAL files when LinuxCNC starts: Check the HAL files when LinuxCNC starts
+? 'ecatsetup-load.hal runs ecatsetup --check-hal first: LinuxCNC stops with a clear message when a HAL file uses a pin the configuration does not have. Takes a second.'
+: 'At every start, check the files first: LinuxCNC stops with a clear message if a file uses a signal these settings do not have. Takes a second.'
+Export HAL files...: Export HAL files...
+? 'ecatsetup-load.hal, ecatsetup.hal, the configuration and what the INI file needs (ecatsetup-ini.txt), into a chosen folder: the files as they are in a configuration of their own. No INI file is needed or changed.'
+: ecat's two HAL files, the settings and what the INI file needs (ecatsetup-ini.txt), into a folder you choose. No INI file is needed or changed.
+Make a configuration to try...: Make a test machine...
+? 'A LinuxCNC configuration of its own in a new folder (~/linuxcnc/configs/ecat-try): AXIS, a joint per drive in bus order, the scales guessed (100 counts per unit), slow and careful limits, the e-stop only in the program. Jog each axis and put right what is wrong.'
+: 'A separate LinuxCNC setup in a new folder (~/linuxcnc/configs/ecat-try): AXIS, one axis per drive in cable order, scales guessed (100 counts per unit), slow and careful limits, the emergency stop only on screen. Jog each axis and fix what is wrong.'
+? Start LinuxCNC with this INI file (the workbench is stopped first) and watch it read only. Nothing moves until the machine is switched on in its GUI; closing the GUI gives the bus back.
+: Start LinuxCNC with this INI file (the Workbench stops first) and watch it without changing anything. Nothing moves until the machine is switched on in its screen; closing that screen hands the devices back.
+Write: Write
+Show all changes...: Show all changes...
+Everything here is connected to the machine.: Everything here is connected to the machine.
+? ' The slaves give no bit pins yet: on the Bus page, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
+: ' The devices give no single-bit signals yet: on the Bus page, choose "bit field" as the type of a digital input or output to get one signal per bit.'
+Export the HAL files to: Export the HAL files to
+run-time change: change now, no restart
+needs a restart: needs a restart
+in the BIOS: in the BIOS
+measure again: measure again
+Try: Try
+? Run the command(s) below as root now (sudo), and measure again the same way to see what it did. Undo is one press; no restart is needed.
+: Run the command(s) below as administrator now (sudo), then measure again the same way to see what it did. Undo is one press; no restart is needed.
+'Evidence:': 'What was seen:'
+'Cause:': 'Why:'
+'Action:': 'What to do:'
+'Risk:': 'Risk:'
+'Cost:': 'Cost:'
+'Verify:': 'How to check:'
+'Undo:': 'How to undo:'
+', and EtherCAT frames came back every cycle': ', and the devices answered every cycle'
+', but EtherCAT frames were lost: see the findings': ', but some answers from the devices were lost: see the findings'
+'<b>Suitable.</b> This computer keeps up with ease: %s%s.': '<b>Suitable.</b> This computer keeps up easily: %s%s.'
+<b>Suitable, with less margin.</b> %s%s. The findings below say what would give more.: <b>Suitable, with less to spare.</b> %s%s. The findings below say what would give more.
+Measure only: Measure only
+Measure and change (sudo): Measure and change (sudo)
+Reads and measures; changes nothing on this computer.: Reads and measures; changes nothing on this computer.
+? Also allows Try on a finding's run-time change (asks first, with the command). No restart needed; Undo takes it back, and a restart does too.
+: Also lets you try a finding's change now (it asks first and shows the command). No restart is needed; Undo takes it back, and so does a restart.
+'One file with the computer, every run, the changes and what is left: what was seen, done and got. Only reads.': 'One file with the computer, every run, the changes and what is left: what was seen, done and achieved. Only reads.'
+? Lost cycles at the configured servo period, beside the running LinuxCNC with ecat, per load; estimated minimum period. Read-only.
+: Lost cycles at the set cycle time, alongside the running LinuxCNC, under different loads; and the shortest cycle time that would work. Only reads.
+Target: Target
+None (always measured): None (always measured)
+'Memory: stress-ng on non-isolated CPUs': 'Memory: stress-ng on the other cores'
+stress-ng --stream on the CPUs that are not isolated, for one step.: A memory load (stress-ng --stream) on the cores not kept for machine control, for one step.
+'Memory + graphics: stress-ng + full-screen glxgears': 'Memory + graphics: stress-ng + full-screen glxgears'
+? For one step a window with spinning gears (glxgears) covers the whole screen, with stress-ng beside it; it closes by itself at the end of the step or at the first lost cycle. Like a browser with moving pages, but harder. Needs the package mesa-utils.
+: For one step a window with spinning gears fills the screen, with a memory load beside it; it closes by itself at the end of the step or at the first lost cycle. Like a busy web browser, but harder. Needs the package mesa-utils.
+Loads: Loads
+Duration per load: Time per load
+Measure: Measure
+? The load runs on the CPUs that are not isolated. It is stopped at the first lost cycle (a single one is held), so that it does not stop a machine that moves.
+: The load runs on the cores not kept for machine control. It stops at the first lost cycle (a single one is tolerated), so that it does not stop a moving machine.
+Stop: Stop
+Procedure: Steps
+Steps advance automatically; stopping is possible at any step (change log and undo commands kept).: The steps move on by themselves; you can stop at any step (the change log and undo commands are kept).
+Keep change: Keep the change
+Undo change: Undo the change
+New baseline: New baseline
+A new baseline (the change log stays).: Start a new first measurement to compare with (the change log stays).
+? Start latency of each real-time thread, every cycle, with system events at the spikes. For a period that does not hold, a short period, or I/O other than ecat (Mesa, parport).
+: How late each machine-control task starts, every cycle, and what else happened at the worst moments. For a cycle time that does not hold, a short one, or other hardware than EtherCAT (Mesa, parallel port).
+Load: Load
+Duration: Duration
+'rtla is never run beside LinuxCNC: starting and stopping it can delay the machine''s real-time threads.': 'The deeper timing tool is never run alongside LinuxCNC: starting and stopping it can delay the machine.'
+EtherCAT frame round trip: Time for the data to go round the devices
+? Beside the running HAL with ecat only. The master stamps every frame; nothing on the network card or in the kernel is switched for it, so it can run beside a machine that runs. Needs the EtherCAT master 1.8 or newer. The time on the wire needs the raw transport and a card that stamps frames (e.g. Intel igc).
+: Only alongside a running LinuxCNC with ecat. The master notes the time of every message; nothing else is changed, so it can run beside a working machine. Needs EtherCAT master 1.8 or newer. The time on the cable itself also needs a network card that can time-stamp (e.g. Intel igc).
+A new baseline, to measure another way (the change log stays).: A new first measurement, to measure another way (the change log stays).
+Findings: Findings
+Full result: Full result
+Manual changes...: Changes by hand...
+The lasting changes, as a list to save (the same as in Findings).: The lasting changes, as a list to save (the same as in Findings).
+Latest run: Latest run
+Budget, spikes and counters per thread; comparison with the previous run.: Time left, worst moments and counts per task; compared with the run before.
+'Largest gain first. Run-time changes: Try (with Measure and change). Kernel parameters, BIOS: manual, restart required.': 'Biggest gain first. Changes that apply now: Try (with Measure and change). Start-up settings and BIOS: by hand, a restart is needed.'
+Manual changes (GRUB, sysctl, BIOS)...: Changes by hand (GRUB, sysctl, BIOS)...
+? 'A list to save: kernel parameters (one new GRUB line), sysctl, a start-up service and the BIOS, from the changes kept and the findings; each with how to take it back. EtherCAT Setup itself changes nothing that lasts after a restart.'
+: 'A list to save: start-up settings (one new GRUB line), sysctl, a start-up service and the BIOS, from the kept changes and the findings, each with how to undo it. EtherCAT Setup itself changes nothing that lasts past a restart.'
+Change log: Change log
+Undo selected: Undo selected
+System inventory: About this computer
+Show all: Show all
+Re-read: Read again
+Read what the computer is again (after a change made elsewhere).: Read the computer's details again (after a change made elsewhere).
+No run yet.: No run yet.
+Starting...: Starting...
+Done.: Done.
+Report (*.md);;All files (*): Report (*.md);;All files (*)
+Save...: Save...
+Copy: Copy
+Close: Close
 'The workbench runs: the slaves'' outputs and drives under Bus, Run.': 'The Workbench is on: you can switch outputs and move drives by hand under Bus, Run.'
 'LinuxCNC watched: its pins and the bus under Bus, Run.': 'LinuxCNC is running and this window is watching it: see its signals under Bus, Run.'
 'Next: the slaves on the bus, what they can do, and a proposal for each.': 'Next: look for the devices on the EtherCAT cable. The program suggests settings for each one.'
-Read the bus: Find devices
 'Next: the machine''s INI file, or a configuration from the bus''s proposals (Update the file from the bus).': 'Next: open the machine''s LinuxCNC configuration (its INI file), or start from the suggested settings (Update the file from the bus).'
-Open the INI file...: Open the machine's INI file...
 'Next: a configuration to try the bus in, or the machine''s INI file.': 'Next: make a test machine to try the devices in, or open your machine''s INI file.'
-Make a configuration to try...: Make a test machine...
 Changes not saved.: There are changes that are not saved yet.
 LinuxCNC runs with this configuration; watching it shows its pins.: LinuxCNC is running with these settings. Watch it to see its signals live.
 LinuxCNC is starting; watched once ecat is loaded.: LinuxCNC is starting. The window starts watching once the EtherCAT part has loaded.
@@ -34,7 +658,6 @@ No master runs.: The EtherCAT master (the program that talks to the cable) is no
 Not read yet.: Not searched yet.
 '%s: the bus alone, without a LinuxCNC machine.': '%s: only the devices, no LinuxCNC machine yet.'
 No machine chosen.: No machine picked yet.
-Start the master...: Start the EtherCAT master...
 Joints and pins: Motors and signals
 'Written: LinuxCNC''s folder has what the configuration gives.': 'Done: the LinuxCNC configuration has everything.'
 ? 'Start LinuxCNC: home (nothing moves) and jog each axis a little. Is it the right axis, the right way, the right distance? Closing AXIS gives the bus back for the workbench.'
@@ -46,10 +669,365 @@ Joints and pins: Motors and signals
 Close the guide (Start, or the step in the header, opens it again): Close the guide (open it again from Start)
 Step-by-step guide: Guide me step by step
 'A bar under the tabs leads through the steps: what to do in each, its button, Back and Next': A bar under the tabs takes you through the steps one at a time
+Start: Start
+Real-time: Real-time
+Help: Help
+Import lcec XML...: Import an lcec XML file...
+Save as...: Save as...
+Check: Check
+Add ESI files...: Add description files (ESI)...
+Watch LinuxCNC that runs: Watch LinuxCNC while it runs
+Stop the workbench or the watching: Stop the Workbench or the watching
+Expert view: Expert view
+Appearance: Appearance
+'No master running: Start the master (sudo ethercat-uspace start), then Read the bus.': 'The EtherCAT master is not running: start it (sudo ethercat-uspace start), then read the devices.'
+the saved configuration: the saved settings
+the configuration: the settings
+The bus matches %s, except slave %s.: The connected devices match %s, except device %s.
+The bus matches %s, except slaves %s.: The connected devices match %s, except devices %s.
+Bus, Run: Bus, Run
+Bus, Diagnose: Bus, Diagnose
+No master is running. Start one with this command?: The EtherCAT master is not running. Start it with this command?
+Don't ask again this session: Don't ask again this session
+? 'No master is running, and nothing names its network card (no configuration file yet, and no INTERFACE in ethercat-uspace.conf).
+
+
+  Which network card are the slaves connected to?'
+: 'The EtherCAT master is not running, and nothing says which network port to use yet.
+
+
+  Which network port are the devices plugged into?'
+A folder of ESI files: A folder of description files (ESI)
+Capture (*.tar.gz);;All files (*): Capture (*.tar.gz);;All files (*)
+Starting the workbench...: Starting the Workbench...
+'The workbench is running: its live values are under Bus, Run.': 'The Workbench is running: its live values are under Bus, Run.'
+? Watching LinuxCNC is for a LinuxCNC that runs, and LinuxCNC cannot run while the workbench has the bus. Stop the workbench first, then start LinuxCNC and press Watch LinuxCNC again.
+: Watching is for a running LinuxCNC, and LinuxCNC cannot run while the Workbench is using the devices. Stop the Workbench first, then start LinuxCNC and press Watch LinuxCNC again.
+Show Bus, Run: Show Bus, Run
+Stop the workbench: Stop the Workbench
+write it into LinuxCNC to keep it: write it into LinuxCNC to keep it
+save the configuration to keep it: save the settings to keep it
+The configuration has changes that are not saved. Save them?: The settings have changes that are not saved. Save them?
+Open the INI file: Open the INI file
+INI file (*.ini);;Old ecat configuration (*.yaml *.yml);;All files (*): INI file (*.ini);;Old ecat settings (*.yaml *.yml);;All files (*)
+Import an lcec XML file: Import an lcec XML file
+lcec configuration (*.xml);;All files (*): lcec settings (*.xml);;All files (*)
+Save the ecat configuration: Save the ecat settings
+ecat configuration (*.ini): ecat settings (*.ini)
+LinuxCNC INI file (*.ini): LinuxCNC INI file (*.ini)
+Not now: Not now
+Write would change %s in %s.: Write would change %s in %s.
+Start the free master again after the workbench: Start the master on its own again after the Workbench
+? 'New since last looked at: %s from the master or the event log%s.
+
+  Bus, the master, Diagnose: the event log card shows them in bold.'
+: 'New since you last looked: %s from the master or the event log%s.
+
+  Bus, the master, Diagnose: the event log card shows them in bold.'
+No master runs, so the bus cannot be read.: The EtherCAT master is not running, so the devices cannot be read.
+All %d slaves answer, %s. <i>Examine all</i> also reads their error counters (cables, connectors).: All %d devices answer, %s. <i>Examine all</i> also reads their error counts (cables, plugs).
+Connect it to a joint: Connect it to an axis
+? 'Connected in the machine''s HAL files:
+
+  '
+: 'Connected in the machine''s HAL files:
+
+  '
+Help on this card (F1 for the page): Help on this card (F1 for the page)
+a card: a card
+'%s has an error or a warning. It shows only in the expert view, where it is put right.': '%s has a problem. It shows only in the expert view, where it can be fixed.'
+'%s have an error or a warning. They show only in the expert view, where they are put right.': '%s have a problem. They show only in the expert view, where they can be fixed.'
+for LinuxCNC: for LinuxCNC
+' (isolated for real time: recommended)': ' (kept for machine control: recommended)'
+' (isolated: keep it for the servo thread)': ' (kept free: leave it for machine control)'
+'Not read from the bus: Read the bus to see the slave''s own data': 'Not read from the device: read the devices to see what it says about itself'
+'CoE dictionary read from the slave: settings with their names and types': The device's list of settings, with names and types
+'No CoE dictionary: names come from the SII': 'No list of settings: names come from the device''s memory'
+'No ESI file: predefined PDO sets, DC modes, and the units and value names of settings come from one (Choose ESI files...)': 'No maker''s description file: ready-made data layouts, timing modes and the units and names of settings come from one (Choose ESI files...)'
+'Process data: %s': 'Data every cycle: %s'
+'DC: %s': 'Clock: %s'
+Add settings - %s: Add settings - %s
+Bit pins - %s: Bit signals - %s
+no pin: no signal
+'Invert this pin: a normally closed switch then reads 0 when it is open': 'Turn this signal around: a switch that is normally closed then reads 0 when it opens'
+'Give every bit without a name one: %s-0, %s-1 ...': 'Give every unnamed bit a name: %s-0, %s-1 ...'
+'%d of %d bits have a pin%s; mask 0x%0*X': '%d of %d bits have a signal%s; mask 0x%0*X'
+NAME (PIN PREFIX): NAME (START OF SIGNAL NAMES)
+'Goal:': 'Goal:'
+Profile: Kind
+Sync: Timing
+Output PDO: Data to the device
+Input PDO: Data from the device
+'No settings: the slave starts with the values it has. Most slaves need none.': 'No settings: the device starts with the values it has. Most devices need none.'
+At: When
+From: From
+'  what the device''s description writes at start, notes on the proposal, where the configuration comes from': '  what the maker''s file writes at start, notes on the suggestions, where these settings come from'
+This slave has no vendor and product: This device does not say who made it or what it is
+Choose a setting first: Choose a setting first
+Setting %s %s: Setting %s %s
+Save as device file - %s: Save as device file - %s
+' It is read only from %s; move it there to use it.': ' It is only read from %s; move it there to use it.'
+'Device file saved: %s.%s': 'Device file saved: %s.%s'
+Slave %d · %s: Device %d · %s
+'On the bus: vendor 0x%08X, product 0x%08X, revision 0x%08X': 'Connected: maker 0x%08X, product 0x%08X, revision 0x%08X'
+'PDO assignment: the ESI file''s default': 'Data layout: the maker''s default'
+'PDO assignment: the slave''s own': 'Data layout: the device''s own'
+Device notes (none yet): Device notes (none yet)
+<i>No notes on this device yet.</i>: <i>No notes on this device yet.</i>
+Came with the program: Came with the program
+'slave %s (%s): ': 'device %s (%s): '
+'The port''s path: a program opens it like /dev/ttyUSB0. It is a link that the ecat component makes when it is loaded': 'The port''s name: a program opens it like /dev/ttyUSB0. ecat makes it when it starts'
+? At start, until a program sets its own on the port. 300-1200 only on the EL6002/EL6022; 12000 and 14400 on the EL6001/EL6021 from firmware 07
+: Used at start, until a program sets its own. 300-1200 only on the EL6002/EL6022; 12000 and 14400 on the EL6001/EL6021 from firmware 07
+? 'Data bits, parity, stop bits: the device''s. A program on the port cannot change parity and data bits (a pty does not pass them on); its stop bits are used'
+: Data bits, parity and stop bits are set here; a program on the port cannot change parity and data bits, only stop bits
+The terminal sends what the program wrote as a whole, without a pause (0x8000:04). For Modbus RTU above 38400 baud: The module sends what the program wrote in one piece, without gaps. Needed for Modbus RTU above 38400 baud
+Read the bus to see which DC modes the slave has.: Read the devices to see which timing modes this one has.
+'The drive gets the pin opmode-cmd: %s. Try it at the machine first: it is not yet tried on a drive.': 'The drive gets a signal to switch modes: %s. Try it at the machine first: it is not yet tried on a real drive.'
+'  (the drive does not support it)': '  (the drive does not support it)'
+'Supported methods: %s.': 'Supported methods: %s.'
+'Read the bus to change the profile: the slave''s PDOs are proposed again': 'Read the devices to change this: the device''s data is set up again'
+its ESI file: its maker's file
+recognised as %s from %s: recognised as %s from %s
+'Ways to get this (choose one: the PDOs are proposed again with it, the rest of the slave''s entry stays):': 'Ways to get this (choose one: the device''s data is set up again with it, the rest stays):'
+Use this: Use this
+Mapped %s: Added %s
+Select the entry to remove: Choose the value to remove
+Removed %s: Removed %s
+'PDO to add:': 'Data group to add:'
+Added PDO 0x%04X: Added data group 0x%04X
+Added %s: Added %s
+handled by the %s: handled by %s
+' (complete access)': ' (all at once)'
+'Empty: the slave keeps its own value; the HAL parameter starts with it (read when LinuxCNC starts)': 'Empty: the device keeps its own value; the parameter starts with it (read when LinuxCNC starts)'
+Empty is allowed with a HAL parameter only (the slave's own value): Empty is allowed only for a LinuxCNC parameter (then the device's own value)
+? 'Give a name to make this setting a HAL parameter (%s.<name>): its value is then set in HAL, such as from the INI file (HAL value), written at start, and a change while LinuxCNC runs written too (not more often than every 5 s). Type true for sdo-<index>-<sub>.'
+: 'Give a name to make this setting a LinuxCNC parameter (%s.<name>): its value can then come from LinuxCNC, such as from the INI file, is written at start, and a change while LinuxCNC runs is written too (at most every 5 s). Type true for the name sdo-<index>-<sub>.'
+A bit field needs an entry of more than one bit: Separate bits need a value of more than one bit
+Bit pins of %s %s (%d bits): Bit signals of %s %s (%d bits)
+'The machine''s HAL files still use the old name: rename the pins there by hand, or the HAL check (LinuxCNC tab) lists them': 'The machine''s HAL files still use the old name: rename the signals there by hand; the HAL check (LinuxCNC tab) lists them'
+Renamed in %s: Renamed in %s
+'No object dictionary (the slave was not read and no ESI file matches): type the object': 'No list of settings (the device was not read and no maker''s file fits): type the number'
+Read the settings' present values from slave %s: Read the settings' values now from device %s
+State: State
+<b>CiA 402:</b> %s &nbsp; status word %s%s: <b>Drive:</b> %s &nbsp; status bits %s%s
+it has lost %d of %d frames since it started%s: it has lost %d of %d messages since it started%s
+CIA 402 DRIVE: MOTOR DRIVE
+Link: Connection
+RX errors: Receive errors
+PHY errors: Line errors
+? 'What ecat recorded about this slave while LinuxCNC or the workbench ran: its DC clock against the reference clock (the largest difference in each %d minutes) and the error counters that grew, with when they began. From the run chosen in the event log below.'
+: 'What ecat noted about this device while LinuxCNC or the Workbench ran: how far its clock was from the others (the largest gap in each %d minutes) and which error counts grew, and when. From the run chosen in the event log below.'
+WHAT THIS MEANS: WHAT THIS MEANS
+ecat %s since %s, %s%s%s: ecat %s since %s, %s%s%s
+; %d new since last looked at, in bold: ; %d new since you last looked, in bold
+No error counter grew.: No error count grew.
+'The bus: event log and symptoms': 'The devices: event log and symptoms'
+The slave keeps no diagnosis history (0x10F3).: This device keeps no fault history of its own.
+PDI running: Its processor runs
+? The master said nothing about this slave in the last two runs of ecat (its messages are recorded by ecat 0.16 and later), nor while the free master ran with this window open.
+: The master said nothing about this device in ecat's last two runs, nor while it ran on its own with this window open.
+one cycle (%s µs): one cycle (%s µs)
+? 'Every button here enables the drive only while it is held; release to stop. Use one at a time: the jog buttons enable the drive by themselves.'
+: 'Every button here switches the drive on only while you hold it; let go to stop. Use one at a time: the jog buttons switch the drive on by themselves.'
+Step: Step
+'Hold alone: enables the drive and runs it at the max velocity; release to stop (it ramps down with its own deceleration)': 'Hold this on its own: the drive switches on and runs at top speed; let go to stop (it slows down by itself)'
+'LinuxCNC is only watched: nothing here moves the drive.': 'LinuxCNC is only being watched: nothing here moves the drive.'
+The drive's own limits are back: The drive's own limits are back
+'Tick "The homing may move the axis" above first: this method moves the axis': 'Tick "The homing may move the axis" above first: this method moves the axis'
+position %+.3f mm from start, velocity %s mm/s: position %+.3f mm from start, speed %s mm/s
+position %+.3f mm from start, target %+.3f mm: position %+.3f mm from start, target %+.3f mm
+? '
+
+  homing: %s'
+: '
+
+  homing: %s'
+? '0x60FD (Digital inputs) is not in the drive''s process data, or has no pin: add it on the drive''s page (Process data), or watch it by SDO.'
+: 'The drive''s switch inputs (0x60FD) are not exchanged every cycle, or have no signal: add them on the drive''s page (Process data), or watch them on the SDO card.'
+' The homing method chosen needs the %s.': ' The chosen homing method needs the %s.'
+? 'The drive''s limits on the Move card hold here too: raise its following error and max torque for a fast move, or the drive stops it. The travel limits the distance.'
+: 'The careful limits from the Move card apply here too: for a fast move, allow more lag and torque there, or the drive stops. The travel limit caps the distance.'
+Feedforward from LinuxCNC: Head start from LinuxCNC (feedforward)
+Velocity: Speed
+'ff-velocity-gain: the share of the command''s velocity written to 0x60B1 (1.0 for all of it)': How much of the planned speed is sent to the drive in advance (1.0 for all of it)
+Torque per acceleration (% per mm/s²): Torque per acceleration (% per mm/s²)
+? 'ff-torque-per-accel: written to 0x60B2 times the command''s acceleration; a measurement with the torque (0x6077) recorded fills it in'
+: Extra torque sent in advance for each unit of planned acceleration; a measurement that records the torque fills it in
+Limit (%): Limit (%)
+'ff-torque-max: the torque offset''s limit, % of rated': The most extra torque sent, % of rated
+Drive's own: Drive's own
+Trying: Trying
+' Not in the process data: %s.': ' Not exchanged every cycle: %s.'
+? '
+
+
+  The configuration sets objects it tunes, at every start, over what it stores: %s. Remove them from the slave''s Settings to keep its tuning.'
+: '
+
+
+  These settings write, at every start, values that it tunes, over what it saves: %s. Remove them from the device''s Settings to keep its tuning.'
+'On the workbench now: velocity %g, torque %g %% per mm/s², limit %g %%. In the configuration: %s.': 'On the Workbench now: speed %g, torque %g %% per mm/s², limit %g %%. In the settings: %s.'
+'Feedforward on the workbench: %s; measure again to compare': 'Head start on the Workbench: %s; measure again to compare'
+'cia402.feedforward of %s: %s; Write (LinuxCNC page) keeps it and sets the joint''s velo-scale': 'Head start for %s: %s; Write (LinuxCNC page) keeps it for LinuxCNC too'
+Added %s to %s's inputs; stop and start the workbench to record them, and %s: Added %s to what %s sends; stop and start the Workbench to record them, and %s
+No settings found that look like a filter, a gain or feedforward: No settings found that look like they shape how the drive follows
+'%s = %d in %s''s RAM (its own %d is kept); measure again': '%s = %d in %s until power off (its own %d is remembered); measure again'
+Keep as setting: Keep as a setting
+? Adds it to the slave's Settings in the configuration (written at every start); Write (or Save without a machine) keeps it. ecat does not ask the drive to store it in its EEPROM (some drives store every write themselves).
+: Adds it to the device's Settings (written at every start); Write (or Save without a machine) keeps it. ecat does not ask the drive to save it permanently (some drives do that with every write anyway).
+Undo: Undo
+Writes the drive's own value back: Writes the drive's own value back
+'%s = %s is now a setting of %s: %s': '%s = %s is now a setting of %s: %s'
+'%s back to the drive''s own %d': '%s back to the drive''s own %d'
+'Moving: hold the button for about %.0f s, until it says done': 'Moving: hold the button for about %.0f s, until it says done'
+the workbench stopped: the Workbench stopped
+Done%s: Done%s
+'Samples: %s (ecatsetup --response FILE shows this again)': 'Samples: %s (ecatsetup --response FILE shows this again)'
+'%s are on CPU %s, isolated for real time (the servo thread''s)': '%s are handled on core %s, the one kept for machine control'
+? '%s are on CPU %s, while CPU %s is the isolated one: a frame''s arrival waits behind the GUI and other work (master: irq-cpu: %d pins them there)'
+: '%s are handled on core %s, but core %s is the one kept for machine control: arriving data waits behind the screen and other work (master: irq-cpu: %d moves them there)'
+'%s %+d ns': '%s %+d ns'
+All slaves in OP: All devices running
+Not all slaves in OP: Not all devices running
+'No slave uses distributed clocks: no SYNC0 to place': 'No device uses the shared clock: nothing to place'
+? 'The master''s DC sync check timed out for a slave: its clock was not within 10 us when SYNC0 started (Troubleshoot, Event log)'
+: The master gave up waiting for a device's clock to come within 10 us of the others (Troubleshoot, Event log)
+'SYNC0 shift: measuring the frame''s timing (2 s after all OP)': 'Placing the devices'' timing: measuring when the data is sent (2 s after all are running)'
+There is no servo period, or no slave that uses SYNC0.: There is no cycle time, or no device uses the shared clock's timing.
+'Synchronisation card: all slaves in OP for %s, turn-around %s': 'Timing card: all devices running for %s, answers after %s'
+Kept in %s: Kept in %s
+? 'Runs this configuration (as edited, saved or not) without LinuxCNC and takes the slaves to OP. Then set outputs, read inputs, and move a drive: only after limits are written to it, and only while a button is held. Outputs go back to 0 when it stops.
+
+
+  Before starting: LinuxCNC stopped, and nothing wired to the outputs that can do harm.'
+: 'Runs these settings (as edited, saved or not) without LinuxCNC and starts the devices. Then set outputs, read inputs, and move a drive: only after careful limits are written to it, and only while a button is held. Outputs go back to off when it stops.
+
+
+  Before starting: LinuxCNC stopped, and nothing connected to the outputs that could do harm.'
+A LinuxCNC that runs is watched from the LinuxCNC tab.: A running LinuxCNC is watched from the LinuxCNC tab.
+Object numbers: Numbers
+Show the object each pin is in the process data (0x60FD:00, 0x6041:00 bit 2 ...); the pin's tooltip has it always: Show which numbered value each signal comes from (0x60FD:00 ...); the signal's tip always has it
+? 'Watch reads the object again about once a second, from whatever master runs (nothing is written): for what the process data does not carry, such as the drive''s physical inputs. A value that changed is marked for a moment.'
+: 'Watch reads the setting again about once a second (nothing is written): for what is not exchanged every cycle, such as the drive''s own inputs. A value that changed is marked for a moment.'
+Bits on: Bits on
+'Read and write while a master runs: the free master, the workbench or LinuxCNC''s.': 'Read and write while the master runs: on its own, in the Workbench, or in LinuxCNC.'
+? '<b>LinuxCNC runs and owns the bus</b> &nbsp; Its live values are under Bus, Run, where the inputs of ecat it does not connect can be set; SDOs are read and written below. Nothing moves from here: move in AXIS. STOP (top right) ends the watching only, and puts the pins set here back to 0.'
+: '<b>LinuxCNC is running and in charge of the devices</b> &nbsp; Its live values are under Bus, Run, where signals it does not use can be set; settings are read and written below. Nothing moves from here: move in AXIS. STOP (top right) only ends the watching, and puts the signals set here back to 0.'
+Slave %d · %s · %s: Device %d · %s · %s
+Watching 0x%04X:%02X of slave %d: Watching 0x%04X:%02X of device %d
+Remove: Remove
+Type the value the command takes: Type the value the command takes
+Ran command 0x%04X:%02X = %s on slave %d: Ran command 0x%04X:%02X = %s on device %d
+Wrote 0x%04X:%02X = %s to slave %d: Wrote 0x%04X:%02X = %s to device %d
+to the slave: to the device
+from the slave: from the device
+counts per unit: counts per unit
+Scale of joint.%d - %s: Scale of axis joint.%d - %s
+Counts per motor revolution: Counts per motor turn
+? 'What the drive counts per revolution in its position units: for a stepper drive its pulses per revolution setting, for a servo its encoder resolution (0x608F) through its gear (0x6091)'
+: 'How many counts the drive gives per motor turn: for a stepper drive its pulses-per-turn setting, for a servo its encoder resolution through its gearing'
+Units per screw revolution: Travel per screw turn
+The lead of the screw, or the travel per pulley revolution, in machine units (mm or inch; degrees for a rotary axis): How far the axis moves per screw or pulley turn, in machine units (mm or inch; degrees for a rotary axis)
+Motor revolutions per screw revolution: Motor turns per screw turn
+The belt or gear reduction; 1 for a motor on the screw: The belt or gear ratio; 1 for a motor directly on the screw
+? 'EtherCAT Setup writes the EtherCAT part into a LinuxCNC configuration: the joints connected to the drives, the slaves'' pins to the machine''s, and two HAL files beside the INI file. Choose the machine''s INI file to start.'
+: 'EtherCAT Setup writes the EtherCAT part into a LinuxCNC setup: the axes connected to the drives, the devices'' signals to the machine''s, and two HAL files beside the INI file. Choose the machine''s INI file to begin.'
+? 'No machine yet? Copy one of LinuxCNC''s simulated configurations with its configuration picker (sim, axis), then choose its INI file here: Start, Tasks, New machine from a sim configuration, has the steps.'
+: 'No machine yet? Copy one of LinuxCNC''s simulated setups with its configuration picker (sim, axis), then choose its INI file here: Start, Tasks, New machine from a sim configuration, has the steps.'
+? 'A configuration to try the bus in: beside each joint, what the program put on it (guessed, kept) or that you changed it. What the program does not see: whether it is the right axis, the right way and the right distance. That is yours to see in the machine.'
+: 'A setup to try the devices in: beside each axis, what the program put there (guessed, kept) or that you changed it. What the program cannot see: whether it is the right axis, the right direction and the right distance. That you see at the machine.'
+Used in: Used in
+New pin: New signal
+lcec wrote: lcec wrote
+Status: Status
+Slave pin: Device signal
+Signal: Connection
+Direction: Direction
+Parameter: Parameter
+Default: Default
+Where: Where
+? LinuxCNC runs. Watch it to see its pins and the bus (Bus, Run) and to set the inputs of ecat it does not connect; nothing moves, starts or stops from here.
+: LinuxCNC is running. Watch it to see its signals and the devices (Bus, Run) and to set signals it does not use; nothing moves, starts or stops from here.
+'LinuxCNC is watched: Bus, Run shows its pins (a slave) and the synchronisation (the master).': 'LinuxCNC is being watched: Bus, Run shows its signals (a device) and the timing (the master).'
+true or false: true or false
+a whole number, not negative: a whole number, not negative
+Choose the machine's INI file to check its HAL files.: Choose the machine's INI file to check its HAL files.
+The HAL files match the configuration.: The HAL files match the settings.
+'Also connected: ': 'Also connected: '
+Every old pin has its new pin, or is taken out.: Every old signal has its new one, or is removed.
+'Rename ': 'Rename '
+? 'Give these entries a pin per bit, named as in the XML file (its complexEntry lines), in place of one pin for the whole entry: '
+: 'Give these values one signal per bit, named as in the XML file, instead of one signal for the whole value: '
+? lcec wrote these settings at every start; the configuration does not have them, or has another value. A drive that does not keep them has its own values again after a power cycle. Add those that are still wanted.
+: lcec wrote these settings at every start; these settings do not have them, or have another value. A drive that does not save them goes back to its own values after power off. Add those that are still wanted.
+'Renamed ': 'Renamed '
+'Bit pins taken for ': 'Bit signals taken for '
+'%d still simulated or not connected.': '%d still simulated or not connected.'
+Select a pin to see what it does.: Choose a signal to see what it does.
+'<b>%s</b>: %s<br><a href="%s">Documentation of the pin</a> &nbsp;|&nbsp; <a href="%s">The whole %s page</a>': '<b>%s</b>: %s<br><a href="%s">What this signal does</a> &nbsp;|&nbsp; <a href="%s">The whole %s page</a>'
+Choose the machine's INI file to connect its joints to drives.: Choose the machine's INI file to connect its axes to drives.
+Other INI file or read again...: Another INI file, or read again...
+the INI file: the INI file
+'Choose the machine''s INI file first (Joints card): the files are written in its folder.': 'Choose the machine''s INI file first (Joints card): the files are written in its folder.'
+? 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives ecat''s HAL files as they are on their own (shown here).'
+: 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives ecat''s HAL files on their own (shown here).'
+? Written in the configuration folder %s. In the machine's own HAL files only what stands in for hardware is commented out (the simulation's lines, lcec's); their other lines stay and apply before the window's. Every changed file is kept as .bak.
+: Written in the folder %s. In the machine's own HAL files only the stand-ins for real hardware are commented out (the simulation's lines, lcec's); everything else stays and applies first. Every changed file is kept as .bak.
+Write to %s: Write to %s
+Exported %s to %s: Exported %s to %s
+Changes - %s: Changes - %s
+? '
+
+
+  LinuxCNC runs with this configuration: %d change made in it now as well%s; the rest at its next start.'
+: '
+
+
+  LinuxCNC is running with these settings: %d change is made in it now as well%s; the rest at its next start.'
+? '
+
+
+  LinuxCNC runs with this configuration: %d changes made in it now as well%s; the rest at its next start.'
+: '
+
+
+  LinuxCNC is running with these settings: %d changes are made in it now as well%s; the rest at its next start.'
+Wrote %s: Wrote %s
+The running HAL has what ecat's two HAL files say.: The running LinuxCNC has what ecat's two files say.
+Real-time timing: Real-time timing
+2 min: 2 min
+Measured: Measured
+? ⚠ stress-ng is not installed, so there is no load to measure with. Install it (sudo apt install stress-ng) or choose another load.
+: ⚠ stress-ng is not installed, so there is no load to measure with. Install it (sudo apt install stress-ng) or choose another load.
+? A run with no spike over a limit says there are fewer than %s per hour (95 %%); to claim fewer than one per hour, a run of %s is needed.
+: A run with no bad moment over a limit tells you there are fewer than %s per hour (95 %% sure); to be sure of fewer than one per hour, a run of %s is needed.
+'How long to measure. ': 'How long to measure. '
+'sudo would ask for a password, which the window cannot give: use ecatsetup --rt-check --rt-root in a terminal': 'sudo would ask for a password, which this window cannot give: use ecatsetup --rt-check --rt-root in a terminal'
+No LinuxCNC running. Best measured with a program running.: LinuxCNC is not running. Best measured while a program runs.
+No cycles were recorded.: Nothing was recorded.
+'No finding: no rule applies to this run.': 'No findings: nothing to point out for this run.'
+Keep: Keep
+? What was already done, here or with ecatsetup --rt-check --improve; changes to try are the findings above. "undone" means taken back. Each change with its undo command is in %s; the undo script %s has every undo command of what is still in force, newest first (read it, then sudo sh it).
+: What was already done, here or with ecatsetup --rt-check --improve; changes to try are the findings above. "undone" means taken back. Each change and how to undo it is in %s; the script %s undoes everything still in force, newest first (read it, then run it with sudo sh).
+Read the computer%s: Read the computer%s
+Stopping...: Stopping...
+'Saved in ': 'Saved in '
+Nothing measured.: Nothing measured.
+'Done: %s': 'Done: %s'
+Measured; the run is saved in %s: Measured; the run is saved in %s
+'Tried: %s. Measure again the same way.': 'Tried: %s. Measure again the same way.'
+Save report - %s: Save report - %s
+Wrote %s; look it through before sending it: Wrote %s; look it through before sending it
+To do by hand - %s: To do by hand - %s
+? EtherCAT Setup changes nothing that lasts after a restart. These are the changes in the forms that do last, to make by hand one group at a time, measuring again after each. Save the list or copy it.
+: EtherCAT Setup changes nothing that lasts past a restart. These are the changes in their lasting form, to make by hand one group at a time, measuring again after each. Save the list or copy it.
+Markdown (*.md);;Text (*.txt);;All files (*): Markdown (*.md);;Text (*.txt);;All files (*)
 'No master runs. Next: the free master, then the bus.': 'The EtherCAT master (the program that talks to the cable) is not running. Next: start it, then find the devices.'
 '%d error in the configuration, listed on the Bus tab.': There is %d problem in the settings. The Bus tab shows it.
 '%d errors in the configuration, listed on the Bus tab.': There are %d problems in the settings. The Bus tab shows them.
 LinuxCNC runs: LinuxCNC is running
+LinuxCNC is starting.: LinuxCNC is starting.
 Read the bus again: Find devices again
 Another INI file...: Another machine...
 'No master runs. Start it: then the bus can be read.': The EtherCAT master (the program that talks to the cable) is not running. Start it first; then the program can find the devices.
@@ -70,37 +1048,906 @@ Everything LinuxCNC needs from the machine is connected.: Every signal LinuxCNC 
 ? 'Still to connect lists %d of LinuxCNC''s inputs and outputs that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
 : '%d of LinuxCNC''s signals are not connected to a real device yet: limit and home switches, emergency stop, spindle. For each one your machine has, pick the device input or output it is wired to. Leave the rest as they are.'
 To the workbench: Open the Workbench
+Back: Back
+Next: Next
 The guide at this stage, and the page where it is done: Open the guide at this step
 Tasks: What do you want to do?
 Steps in order, per task.: Each task, step by step.
+'machine: %s': 'machine: %s'
 'configuration: %s': 'settings: %s'
 'bus: %s': 'devices: %s'
+'LinuxCNC: ': 'LinuxCNC: '
+The LinuxCNC the tests (halrun) and the HAL files' library come from; set `linuxcnc:` in %s: The LinuxCNC that the tests and the HAL files use; set `linuxcnc:` in %s
 'Click: the guide, one step at a time.': Click to be guided one step at a time.
+not in file: not in the settings
+not on bus: not connected
+'%d slaves on the bus.': '%d devices connected.'
+'The bus differs from %s: %s. Update the file from the bus keeps the names and pins of slaves that moved.': 'The connected devices differ from %s: %s. Update the file from the bus keeps the names and signals of devices that moved.'
+The bus matches %s.: The connected devices match %s.
+new configuration: new settings
+? '
+
+  Click for what can be started or stopped from here.'
+: '
+
+  Click for what can be started or stopped from here.'
+Starting the master...: Starting the master...
+The master that runs %s. Restart it?: The running master %s. Restart it?
+Restarting the master...: Restarting the master...
+? 'The bus differs from the configuration:
+
+
+  '
+: 'The connected devices differ from the settings:
+
+
+  '
+? '
+
+
+  Update the configuration? (The file is written only on %s.)'
+: '
+
+
+  Update the settings? (The file is only written on %s.)'
+Updated from the bus: Updated from the devices
+The file matches the bus: The settings match the devices
+'%d device descriptions read': '%d device descriptions read'
+'Error: ': 'Error: '
+'ESI file: ': 'Maker''s file: '
+'Bus: ': 'Devices: '
+'Warning: ': 'Warning: '
+Writing the report (diagnosing the bus if a master runs)...: Writing the report (checking the devices if the master runs)...
+Save capture - %s: Save capture - %s
+Capturing the bus (about a minute)...: Recording the devices (about a minute)...
+'Watching LinuxCNC needs a configuration: open the INI file LinuxCNC runs with.': 'Watching LinuxCNC needs its settings: open the INI file LinuxCNC runs with.'
+Discard: Discard
+'the bus was not read: imported from the XML file alone': 'the devices were not read: taken from the XML file alone'
+Wrote %s%s: Wrote %s%s
+'%s changed on disk: read again': '%s changed on disk: read again'
+'Read the bus first: the configuration to try is made from it': 'Read the devices first: the setup to try is made from them'
+Where to make the configuration to try - %s: Where to make the setup to try - %s
+'Made %s: start it with  linuxcnc %s': 'Made %s: start it with  linuxcnc %s'
+? "Made in %s:\n%s\n\nStart it with\n\n  linuxcnc %s\n\nor from LinuxCNC's configuration picker (My Configurations, %s)."
+: "Made in %s:\n%s\n\nStart it with\n\n  linuxcnc %s\n\nor from LinuxCNC's configuration picker (My Configurations, %s)."
+Choose the machine's INI file first: Choose the machine's INI file first
+Into the INI file - %s: Into the INI file - %s
+? 'The configuration is in %s. EtherCAT Setup now keeps it in %s itself: the bus in its [ETHERCAT] section, the joints and connections in ecat''s HAL files, so that there is one place for each and a line changed by hand applies. %s is kept as %s.bak.%s
+
+
+  The changes:'
+: 'The settings are in %s. EtherCAT Setup now keeps them in %s itself: the devices in its [ETHERCAT] section, the axes and connections in ecat''s HAL files, so that each has one place and a line changed by hand applies. %s is kept as %s.bak.%s
+
+
+  The changes:'
+Move into %s: Move into %s
+'Moved into %s: %s': 'Moved into %s: %s'
+Starting the free master again...: Starting the master on its own again...
+'The free master runs again: the slaves wait in PREOP': 'The master runs on its own again: the devices are waiting'
+? 'EtherCAT Setup: reading %d ESI files (%d MB) for the first time.
+
+  This takes about %d s once; later starts take them from a cache.'
+: 'EtherCAT Setup: reading %d device description files (%d MB) for the first time.
+
+  This takes about %d s once; later starts are quicker.'
+'%s is in the file but not on the bus.': '%s is in the settings but not connected.'
+'%s needs attention: choose it in the list for what was found.': '%s needs attention: choose it in the list to see what was found.'
+'%s is %s.': '%s is %s.'
+'%s: not connected to a joint yet.': '%s: not connected to an axis yet.'
+CPU %d%s: Core %d%s
+CPU %d (not on this computer): Core %d (not on this computer)
+Written: Written
+? 'Changes not written into the machine''s configuration yet: press to write them (its INI file and ecat''s HAL files; every old file kept as .bak)'
+: 'Changes not written into the machine''s setup yet: press to write them (its INI file and ecat''s HAL files; every old file is kept as .bak)'
+Everything is written into the machine's configuration: Everything is written into the machine's setup
+? The configuration proposed from the bus is not in a file yet. Writing it into LinuxCNC (LinuxCNC tab) puts it into the machine's INI file; without a machine, save it as an INI file of the bus alone here.
+: The settings suggested from the devices are not in a file yet. Writing them into LinuxCNC (LinuxCNC tab) puts them into the machine's INI file; without a machine, save them here as an INI file of the devices alone.
+BUS · %s: DEVICES · %s
+'%s can do xdp-native': '%s can use the fastest way (xdp-native)'
+from %s: from %s
+'typed in: no INI file chosen': 'typed in: no INI file chosen'
+'Pin the interrupts on CPU %d, the isolated one (above): then none were lost.': 'Handle the network card''s signals on core %d, the one kept for machine control (above): then none were lost.'
+not used: not used
+Profile %s from %s: Kind %s from %s
+Device file %s: Device file %s
+? 'Objects of the slave''s dictionary (%s). Bold: manufacturer-specific (0x2000-0x5FFF). Commands, which do something when written, cannot be settings.'
+: 'Settings in the device''s list (%s). Bold: the maker''s own. Commands, which do something when written, cannot be settings.'
+'%d objects. Select the ones to add; double-click adds one.': '%d settings. Choose the ones to add; double-click adds one.'
+bit %d has this name too: bit %d has this name too
+another pin of the slave has this name: another signal of the device has this name
+bit %d: bit %d
+'bit %d: %s%s': 'bit %d: %s%s'
+? Lets the drive switch between the mode above and %s while it runs, with the pin opmode-cmd. The mode above is the one it starts in.
+: Lets the drive switch between the mode above and %s while running, through a signal. It starts in the mode above.
+? The device's %s PDOs, each with what it gives for the profile and its modes. Choosing one takes it at once (pins of objects that stay keep their names); an open PDO is filled with what the profile needs.
+: The device's %s data groups, each with what it gives for this kind and its modes. Choosing one applies it at once (signals that stay keep their names); an open group is filled with what is needed.
+'Details ': 'Details '
+'Profile: %s': 'Kind: %s'
+not read from the bus: not read from the device
+'not in the file: add it with Update the file from the bus': 'not in the settings: add it with Update the file from the bus'
+'PDO assignment: ': 'Data layout: '
+Local (%s): On this computer (%s)
+'the slave''s SII does not list the EoE mailbox protocol: the master cannot set its IP address': 'the device does not say it can carry network traffic: the master cannot set its IP address'
+? 'The computer reaches the slave through its own network device %s, which the master sets up while LinuxCNC or a test runs. Try it then: ping %s, or http://%s/ in a browser. Only this computer reaches the slave.'
+: 'The computer reaches the device through its own network connection %s, which the master sets up while LinuxCNC or a test runs. Try it then: ping %s, or http://%s/ in a browser. Only this computer can reach it.'
+? 'The slave gets its address, but the computer''s network device %s is left down: give the computer''s address to reach the slave from here.'
+: 'The device gets its address, but this computer''s side (%s) is left off: give the computer''s address to reach the device from here.'
+This terminal has no half duplex (or its dictionary is not read): This module cannot do one-direction-at-a-time (or its list of settings is not read)
+? '%sLINK_TYPE=serial
+
+  SERIAL_PORT=%s
+
+  SERIAL_BAUD=%s
+
+  SERIAL_BITS=%s
+
+  SERIAL_PARITY=%s
+
+  SERIAL_STOP=%s'
+: '%sLINK_TYPE=serial
+
+  SERIAL_PORT=%s
+
+  SERIAL_BAUD=%s
+
+  SERIAL_BITS=%s
+
+  SERIAL_PARITY=%s
+
+  SERIAL_STOP=%s'
+DC mode %s · %s: Timing mode %s · %s
+'Distributed clocks, as the slave describes them: ': 'The shared clock, as the device describes it: '
+'SYNC0 every %s: the servo period %s%s times cycle %d.': 'The device acts every %s: the control cycle %s%s times cycle %d.'
+Servo period %s%s; this slave runs without SYNC0.: Control cycle %s%s; this device runs without the shared clock's timing.
+The axis does not move.: The axis does not move.
+not known for this drive, every method of the standard is offered: not known for this drive, so every standard method is offered
+Method (%s): Method (%s)
+Homing by the drive is on again, with the choice it had: Homing with the drive is on again, with its earlier choice
+? 'This LinuxCNC has no cia402_homecomp (%s not found): it comes with linuxcnc-ethercat''s homing module, not with LinuxCNC itself.'
+: 'This LinuxCNC has no cia402_homecomp (%s not found): it comes with linuxcnc-ethercat''s homing module, not with LinuxCNC itself.'
+the slave's 0x1000: the device's type number (0x1000)
+the slave: the device
+; %s chosen: ; %s chosen
+not reported by the drive: not reported by the drive
+The slave's own PDO mapping: The device's own data layout
+Reads the slave and takes this PDO mapping: Reads the device and takes this data layout
+'Read the bus first: the slave is read for this': 'Read the devices first: this needs the device to be read'
+'Object to map (such as 0x60F4):': 'Value to add (such as 0x60F4):'
+'Object to map:': 'Value to add:'
+'no other PDO can be added: the device''s ESI file lists none that is free of the PDOs in use, or it is not known': 'no other data group can be added: the maker''s file lists none that is free, or it is not known'
+CiA 402 profile: motor drive handling
+? 'A normally closed switch reads 1 when it is open: invert the pin so that it reads 0 then. A bit pin: yes. A bit field: the names of the bit pins to invert, comma separated'
+: 'A switch that is normally closed reads 1 when it opens: turn the signal around so it reads 0 then. A single-bit signal: yes. Separate bits: the names of the bits to turn around, separated by commas'
+'%s %d ms': '%s %d ms'
+'Adds what the device''s ESI file writes at start (init-cmds), its timeouts and, for PP and PV, its limits: %s': 'Adds what the maker''s file writes at start, its time limits and, for the drive''s own motion modes, its limits: %s'
+data %s: data %s
+? 'The machine''s HAL files use the old name:
+
+
+  %s
+
+
+  Rename the pins there too? Each file is kept as .bak first; comments are left as they are.'
+: 'The machine''s HAL files use the old name:
+
+
+  %s
+
+
+  Rename the signals there too? Each file is kept as .bak first; comments are left as they are.'
+'slave %s:': 'device %s:'
+'slave %s ': 'device %s '
+Enabled: 'On'
+? Nothing recorded about this slave in this run. ecat records it while LinuxCNC or the workbench runs (a run of an ecat older than this program has none).
+: Nothing noted about this device in this run. ecat notes it while LinuxCNC or the Workbench runs (an older ecat notes nothing).
+Choose a slave.: Choose a device.
+'DC clock: at most %d ns off the reference clock over %.1f h (each point: the largest in %d min; the dashed line: %d ns)%s': 'Clock: at most %d ns from the others over %.1f h (each point: the largest gap in %d min; dashed line: %d ns)%s'
+'DC clock: not watched (no dc:, or the reference clock itself), or no %d minutes have passed yet.': 'Clock: not watched (no shared clock, or this is the one the others follow), or %d minutes have not passed yet.'
+'Began to grow (the last %d):': 'Began to grow (the last %d):'
+Choose a slave: Choose a device
+Slave %d · %s is in OP: Device %d · %s is running
+AL status 0x%04X  %s: Start-up code 0x%04X  %s
+The master stopped bringing the slave up: The master stopped starting the device
+? 'The slave reports no AL status code: either the master gave up configuring it (such as a DC setting the slave cannot take) or the slave refused and acknowledging the error cleared its code. The master''s messages below say which.'
+: 'The device gives no reason code: either the master gave up setting it up (such as a timing setting it cannot take), or the device refused and clearing the error removed its code. The master''s messages below say which.'
+'Error register 0x1001: 0x%02X': 'Fault register 0x1001: 0x%02X'
+'Errors grew on port %s while watched for %g s: the cable or connector at that port, or the device on its other end.': 'Errors grew on port %s while watched for %g s: the cable or plug at that port, or the device at its other end.'
+PDI watchdog %g ms, %s: Processor watchdog %g ms, %s
+'PDI watchdog off: the chip cannot tell whether the processor runs': 'Processor watchdog off: the chip cannot tell whether the processor runs'
+From the run before (%s).: From the run before (%s).
+The %s.: '%s.'
+? 'A coarse check that the drive follows at all (CSP): the drive is stopped when |pos-cmd - pos-fb| is larger, in the servo thread, as LinuxCNC''s FERROR does. Nothing is written to the drive; its own window is left as it is. The exact FERROR comes from the Response card.'
+: 'A rough check that the drive follows at all: it is stopped if it lags behind more than this, as LinuxCNC does. Nothing is written to the drive. The exact limit for LinuxCNC comes from the Response card.'
+'%s mm': '%s mm'
+'Homing: ': 'Homing: '
+Only cia402 drives in CSP, PP or PV, or with hm in their modes, can be moved on the workbench.: Only motor drives in a position or speed mode, or with homing, can be moved on the Workbench.
+? 'The scale is 1 count per mm, so a 1 mm step is 1 count and nothing seems to move (the velocity is in counts too). Enter the drive''s counts per mm in the Scale field first.
+
+
+  Continue with a scale of 1?'
+: 'The scale is 1 count per mm, so a 1 mm step is 1 count and nothing seems to move (the speed is in counts too). Enter the drive''s counts per mm in the Scale field first.
+
+
+  Continue with a scale of 1?'
+⚠ Homed, but the drive did not follow: ⚠ Homed, but the drive did not follow
+? '%s: homed, but afterwards the drive did not follow its target (moved %g both ways): it may need enabling again after this homing method. Tick "Enable the drive again after homing" on its page (Homing by the drive), %s, and home again.'
+: '%s: homed, but afterwards the drive did not follow its target (moved %g both ways): it may need switching on again after this homing method. Tick "Enable the drive again after homing" on its page (Homing by the drive), %s, and home again.'
+'✓ Homed: position is 0': '✓ Homed: position is 0'
+✕ Homing failed: ✕ Homing failed
+'%s: homing done%s': '%s: homing done%s'
+'%s: homing failed%s': '%s: homing failed%s'
+', done': ', done'
+in progress: in progress
+drive (0x60F4): drive's own (0x60F4)
+torque: torque
+'0x60FD bit %d: lit while the drive sees the %s': 'input bit %d: lit while the drive sees the %s'
+'0x60FD bit %d, pin %s: lit while the drive sees that input on': 'input bit %d, signal %s: lit while the drive sees that input on'
+? 'A box per bit of 0x60FD that has a pin (Process data), named after its pin: it changes colour (green) while the drive sees that input on.%s If a switch''s box stays grey, the drive''s settings decide which input it is (its manual, under digital inputs; set it under Settings).'
+: 'A box for each input that has a signal, named after it: it turns green while the drive sees that input on.%s If a switch''s box stays grey, the drive''s settings decide which input it is (see its manual under digital inputs; set it under Settings).'
+? 'A box changes colour (green) while the drive sees that switch pressed: press the home switch and the Home switch box lights up, let go and it turns grey again.%s If it stays grey, the drive''s settings decide which input is the home switch (its manual, under digital inputs; set it under Settings).'
+: 'A box turns green while the drive sees that switch pressed: press the home switch and the Home switch box lights up; let go and it turns grey again.%s If it stays grey, the drive''s settings decide which input is the home switch (see its manual under digital inputs; set it under Settings).'
+Tune with %s...: Tune with %s...
+? '%s is made for this drive: the workbench stops, it runs the bus in its own window with this drive as its axis, and the free master comes back when it is closed'
+: '%s is made for this drive: the Workbench stops, it runs the devices in its own window with this drive as its axis, and the master comes back when it is closed'
+'Feedforward: the velocity share is 0 to 2 (1.0 for all of it)': 'Head start: the speed share is 0 to 2 (1.0 for all of it)'
+'Feedforward: the limit is 0 to 300 % of rated torque': 'Head start: the limit is 0 to 300 % of rated torque'
+Reading %s's settings...: Reading %s's settings...
+'New value for %s %s%s:': 'New value for %s %s%s:'
+'Moving: %d of %d strokes; keep holding': 'Moving: %d of %d strokes; keep holding'
+Reading the samples...: Reading the samples...
+Nothing was recorded%s: Nothing was recorded%s
+': the button may be released': ': you can let go of the button'
+'DC clocks against the reference clock (%s): %s; at most %d ns since the bus started, %d ns since watching began': 'Clocks compared with the leading one (%s): %s; at most %d ns since the devices started, %d ns since watching began'
+'Error counters grew since the bus started: %s (Bus, the master, Diagnose: the event log says which, and when)': 'Error counts grew since the devices started: %s (Bus, the master, Diagnose: the event log says which, and when)'
+No error counter of a slave grew since the bus started: No device's error count grew since they started
+'%d cycles in OP with the working counter not complete: frames lost or late': '%d cycles where not every device answered: data lost or late'
+'%d frames lost since the bus started (sent, never came back)': '%d messages lost since the devices started (sent, never came back)'
+'DC: %d slave, clocks in step': 'Clock: %d device, in step'
+'DC: %d slaves, clocks in step': 'Clock: %d devices, in step'
+The servo thread follows the reference clock%s (%s): The computer follows the devices' clock%s (%s)
+The slaves follow the servo thread (the servo period is not adjusted; %s is only measured): The devices follow the computer's clock (the cycle is not adjusted; %s is only measured)
+Frame sent %d..%d us into the cycle (%d samples)%s: Data sent %d..%d us into the cycle (%d samples)%s
+'Room for two cycles: %+d us (%g + %g us of margin, the frames'' send time spreads %g us)%s': 'Room for answers after two cycles: %+d us (%g + %g us to spare, the send time varies %g us)%s'
+'%s (%s), measured on the bus: %s': '%s (%s), measured on the devices: %s'
+Running well for %s at %s.: Running well for %s at %s.
+Not running well yet (all slaves in OP, two cycles).: Not running well yet (all devices running, answers after two cycles).
+The servo period is not known.: The control cycle time is not known.
+2 cycles: 2 cycles
+'heartbeat %d ms: the drive is disabled if this program stops answering. %s': 'safety heartbeat %d ms: the drive switches off if this program stops answering. %s'
+'Not now: %s.': 'Not now: %s.'
+'following error above %g mm, the Move card''s Stop at following error: jog slower, or raise that value and Prepare again': 'lagged more than %g mm, the Move card''s Stop at following error: jog slower, or raise that value and set the limits again'
+'Last stop %s: %d, %s': 'Last stop %s: %d, %s'
+Type an object as 0xIIII:SS, such as 0x2000:01: Type a number as 0xIIII:SS, such as 0x2000:01
+'Not in the dictionary read from the slave: choose a type': 'Not in the device''s list: choose a type'
+'At most %d objects are watched: remove one first': 'At most %d settings are watched: remove one first'
+? 'Run the command 0x%04X:%02X on slave %d, writing %s?
+
+
+  %s%s
+
+
+  It runs once, now; it is not written at start.'
+: 'Run the command 0x%04X:%02X on device %d, writing %s?
+
+
+  %s%s
+
+
+  It runs once, now; it is not written at start.'
+? 'Write %s to 0x%04X:%02X of slave %d?
+
+
+  The slave keeps it until it restarts (or for good, if it stores it). To have it written at every start, add it under Settings on the Bus page.'
+: 'Write %s to 0x%04X:%02X of device %d?
+
+
+  The device keeps it until it restarts (or for good, if it saves it). To have it written at every start, add it under Settings on the Bus page.'
+'the profile''s pins: Help, CiA 402 drives': 'the drive''s signals: Help, CiA 402 drives'
+joint.%d: axis joint.%d
+'Written: %s has what the configuration gives. Start LinuxCNC with it.': 'Written: %s has what the settings give. Start LinuxCNC with it.'
+the scale must not be 0: the scale must not be 0
+'%s, %s. Errors are what HAL would refuse at start, or what cannot work.': '%s, %s. Errors are what LinuxCNC would refuse at start, or what cannot work.'
+Not connected; type LinuxCNC pins, or choose one: Not connected; type LinuxCNC signals, or choose one
+'The machine''s HAL files connect ': 'The machine''s HAL files connect '
+Suggestions from %s.: Suggestions from %s.
+'%d pin of the cia402 component and the lcec pins it connects to is taken care of by the profile.': '%d signal of the old drive component, and the lcec signals it connects to, is handled by ecat itself.'
+'%d pins of the cia402 component and the lcec pins it connects to are taken care of by the profile.': '%d signals of the old drive component, and the lcec signals they connect to, are handled by ecat itself.'
+'%d of %d old pins still need a choice.': '%d of %d old signals still need a choice.'
+'The ecat pin that takes the place of %s in the machine''s HAL files, or %s: its lines go': 'The ecat signal that takes the place of %s in the machine''s HAL files, or %s: its lines go'
+lcec's settings are all in the configuration.: All of lcec's settings are in these settings.
+'%s is not a pin or parameter of this configuration': '%s is not a signal or parameter of these settings'
+→ LinuxCNC: → LinuxCNC
+LinuxCNC →: LinuxCNC →
+': a .tcl file, change it by hand': ': a .tcl file, change it by hand'
+' (at %s)': ' (at %s)'
+? 'Make the slave''s pin the opposite of its bit (for a normally closed switch such as an E-stop). It is a property of the pin: every net it is in gets it, and the Process data page shows it in the Invert column'
+: Turn the device's signal around (for a normally closed switch such as an emergency stop). It belongs to the signal itself, so every connection gets it; the Process data card shows it in the Invert column
+'<b>%s</b>: no documentation known (a pin of the machine''s own component, or one LinuxCNC does not document).': '<b>%s</b>: no description known (a signal of the machine''s own part, or one LinuxCNC does not describe).'
+Signal with another writer: Connection with another source
+'INI file: %s': 'INI file: %s'
+? '%s is the file LinuxCNC writes from %s at every start. It may be out of date (joints that were removed since), and nothing can be written into it: choose %s with INI file...'
+: '%s is the file LinuxCNC writes from %s at every start. It may be out of date, and nothing can be written into it: choose %s with INI file...'
+Joints from %s. Choose the drive for each; ecatsetup.hal connects them.: Axes from %s. Choose the drive for each; ecat's file connects them.
+the bus: the devices
+'✗ %d thing to settle before writing: %s': '✗ %d thing to sort out before writing: %s'
+'✗ %d things to settle before writing: %s': '✗ %d things to sort out before writing: %s'
+Ready to write %d file into %s.: Ready to write %d file into %s.
+Ready to write %d files into %s.: Ready to write %d files into %s.
+'Nothing to change: the files in %s are up to date': 'Nothing to change: the files in %s are up to date'
+? 'Write these files in %s?
+
+
+  %s
+
+
+  Every existing file is kept as .bak.'
+: 'Write these files in %s?
+
+
+  %s
+
+
+  Every existing file is kept as .bak.'
+'%s: ecat reads it at its start (a bit pin''s invert is changed at once)': '%s: ecat reads it when it starts (turning a single-bit signal around applies at once)'
+? 'Write these files in %s?
+
+
+  %s
+
+
+  Every existing file is kept as .bak.%s'
+: 'Write these files in %s?
+
+
+  %s
+
+
+  Every existing file is kept as .bak.%s'
+LinuxCNC does not run with %s.: LinuxCNC is not running with %s.
+? 'The running HAL differs from ecat''s files:
+
+
+  %s
+
+
+  Write makes the files'' connections and values in it; what is not in it at all comes with the next start.'
+: 'The running LinuxCNC differs from ecat''s files:
+
+
+  %s
+
+
+  Write makes the files'' connections and values in it; what is missing from it entirely comes with the next start.'
+? 'These changes move an axis, so they are made only with the machine off:
+
+
+  %s
+
+
+  Switch the machine off in AXIS (F2) and press Retry; Ignore leaves them for the next start.'
+: 'These changes affect how an axis moves, so they are made only with the machine off:
+
+
+  %s
+
+
+  Switch the machine off in AXIS (F2) and press Retry; Ignore leaves them for the next start.'
+'%s · gain %s': '%s · gain %s'
+no restart: no restart
+<b>Source:</b> %s &nbsp; <b>Seen where ecat is developed:</b> %s: <b>Source:</b> %s &nbsp; <b>Seen where ecat is developed:</b> %s
+Settings locked to the baseline (New baseline to change).: These choices follow the first measurement (New baseline to change them).
+' (locked by baseline)': ' (set by the first measurement)'
+<b>%s</b> (%s), running.: <b>%s</b> (%s), running.
+'halrun without LinuxCNC: less work per cycle than LinuxCNC.': 'Running without LinuxCNC: less work per cycle than real use.'
+Where the check is now.: Where the check is now.
+kernel %s%s: system %s%s
+isolated CPU %s: 'core kept for machine control: %s'
+'<b>%s</b>: <span style=''color:%s''>%s</span>, %.0f µs of %s left (%.0f %%); started at most %.1f µs late': '<b>%s</b>: <span style=''color:%s''>%s</span>, %.0f µs of %s left over (%.0f %%); started at most %.1f µs late'
+'<b>EtherCAT frames</b>: <span style=''color:%s''>%s</span>': '<b>Messages to the devices</b>: <span style=''color:%s''>%s</span>'
+'Compared with the run before: <b>%s</b>': 'Compared with the run before: <b>%s</b>'
+'<b>%d finding</b> (%s). Most to gain: %s.': '<b>%d finding</b> (%s). Biggest gain: %s.'
+'<b>%d findings</b> (%s). Most to gain: %s.': '<b>%d findings</b> (%s). Biggest gain: %s.'
+<br>: <br>
+Measure again first, to see what it did.: Measure again first, to see what it did.
+Keep it in force (until the next restart).: Keep it in force (until the next restart).
+'Done as root: %s. Next: measure again (Measure, above), same way and load; then Keep or Undo.': 'Done as administrator: %s. Next: measure again (Measure, above), the same way and load; then Keep or Undo.'
+'Measured after it: %s. Next: Keep or Undo.': 'Measured after it: %s. Next: Keep or Undo.'
+'Measure and change (sudo) at the top first: then this runs the command(s) below as root; measure again to see what it did.': 'Choose Measure and change (sudo) at the top first: then this runs the command(s) below as administrator; measure again to see what it did.'
+? 'Measure and change: the findings'' run-time changes, one at a time, with sudo. Every change is logged with the command that takes it back, and run-time changes are gone after a restart anyway.
+
+
+  Allow changes?'
+: 'Measure and change: the findings'' changes, one at a time, with sudo. Each change is logged with the command that takes it back, and they are gone after a restart anyway.
+
+
+  Allow changes?'
+'Not saved: %s': 'Not saved: %s'
+? 'Not measured yet. With LinuxCNC and ecat running, <b>Measure</b> here tests the servo period; <b>Measure</b> under <i>%s</i> times the threads, also without LinuxCNC or with other I/O. Both only read: they change nothing on this computer.'
+: 'Not measured yet. With LinuxCNC and ecat running, <b>Measure</b> here tests the cycle time; <b>Measure</b> under <i>%s</i> times the machine-control tasks, also without LinuxCNC or with other hardware. Both only watch: they change nothing on this computer.'
+Measured %s at %.0f µs.: Measured %s at %.0f µs.
+? "Try \"%s\"?\n\nThis runs as root now:\n  %s\n\nNo restart is needed. Undo it takes it back at once (it runs: %s), and a restart takes it back too.\n\nThen measure again the same way to see what it did."
+: "Try \"%s\"?\n\nThis runs as administrator now:\n  %s\n\nNo restart is needed. Undo takes it back at once (it runs: %s), and a restart takes it back too.\n\nThen measure again the same way to see what it did."
+'sudo needs a password, which the window cannot give. Run this in a terminal, then press "I ran it":': 'sudo needs a password, which this window cannot give. Run this in a terminal, then press "I ran it":'
+I ran it: I ran it
+Save the list - %s: Save the list - %s
 Not written into LinuxCNC.: Not written into LinuxCNC yet.
 The configuration has %d error (Bus tab).: The settings have %d problem (see the Bus tab).
 The configuration has %d errors (Bus tab).: The settings have %d problems (see the Bus tab).
 (made to try the bus in): (a test machine)
 Joints connected.: Motors connected.
 Not all is written.: Some changes are not written yet.
+Not written yet.: Not written yet.
 '%d slaves read. Take them into a configuration.': Found %d devices. Next, take them into the settings.
-Update the file from the bus: Use the found devices
 'Every drive has its joint. Check the counts per unit: Calculate... works them out from the screw.': 'Every motor drive has its axis. Check how many motor counts make one millimetre or inch: Calculate... works it out from the screw.'
 'Every joint has its drive. Check the counts per unit: Calculate... works them out from the screw.': 'Every axis has its motor drive. Check how many motor counts make one millimetre or inch: Calculate... works it out from the screw.'
 'The file has %d error: it goes first. The slave marked red in the list says what.': The settings have %d problem; fix it first. The device marked red in the list says what it is.
 'The file has %d errors: they go first. The slaves marked red in the list say what.': The settings have %d problems; fix them first. The devices marked red in the list say what they are.
+Show them: Show them
+'Write the files into the machine''s folder: %s': 'Write the files into the machine''s folder: %s'
+Write into LinuxCNC...: Write into LinuxCNC...
+✓ %d of %d: ✓ %d of %d
+Step %d of %d: Step %d of %d
+Guide: Guide
 More tasks (%d): More (%d)
+Steps: Steps
+none: none
 not read: not searched
+'LinuxCNC: %s: ecat does not load in it': 'LinuxCNC: %s: ecat does not work with this version'
+'Step %d of %d: %s': 'Step %d of %d: %s'
+'%d problem': '%d problem'
+'%d problems': '%d problems'
+'%s now in the running HAL%s': '%s now in the running LinuxCNC%s'
+bus not read: devices not read
+Bus, the master: Bus, the master
+Read %d slaves: Read %d devices
+? '
+
+
+  What depends on the missing slaves:
+
+  '
+: '
+
+
+  What depends on the missing devices:
+
+  '
+Run slave %d as %s? Its PDOs are proposed again for that profile (pins may change); its name, settings and DC stay.: Treat device %d as %s? Its data is set up again for that (signals may change); its name, settings and timing stay.
+Examining %d slave (watching the error counters for 2 s)...: Checking %d device (watching its error counts for 2 s)...
+Examining %d slaves (watching the error counters for 2 s)...: Checking %d devices (watching their error counts for 2 s)...
+Examined %d slave; %d need attention: Checked %d device; %d need attention
+Examined %d slaves; %d need attention: Checked %d devices; %d need attention
+Wrote %s; look it through before posting it: Wrote %s; look it through before posting it
+? 'Wrote %s.
+
+
+  %s
+
+
+  It holds bus data, the configuration and the INI lines the report holds, and no other files. Look it through before sending it.'
+: 'Wrote %s.
+
+
+  %s
+
+
+  It holds what the devices said, the settings and the INI lines of the report, and no other files. Look it through before sending it.'
+? 'Start the workbench?
+
+
+  This window then runs the bus: the ecat component runs this configuration (as edited, saved or not) in halrun with a servo thread of %s, and takes the slaves to OP. LinuxCNC must not run.
+
+
+  Outputs of I/O slaves can then be set: make sure nothing wired to them can do harm. CiA 402 drives stay disabled until limits are written to one and a button is held.'
+: 'Start the Workbench?
+
+
+  This window then runs the devices with these settings (as edited, saved or not), with a control cycle of %s. LinuxCNC must not be running.
+
+
+  Outputs can then be switched: make sure nothing connected to them can do harm. Motor drives stay off until careful limits are written to one and a button is held.'
+Writing back the settings that were being tried: Putting back the settings that were being tried
+'%s: finish there first, then try again.': '%s: finish there first, then try again.'
+'%s still runs the bus (closing its page in the browser does not end it). End it and give the bus back?': '%s is still running the devices (closing its browser page does not end it). End it and take the devices back?'
+? 'A drive test ended without writing these drive values back:
+
+
+  %s
+
+
+  Write them back now? (A master must run.)'
+: 'A drive test ended without putting these drive values back:
+
+
+  %s
+
+
+  Put them back now? (The master must be running.)'
+'Written back: %s': 'Put back: %s'
+The configuration has changes that are not written into %s. Write them?: The settings have changes not written into %s. Write them?
+? 'Make a LinuxCNC configuration to try the bus in?
+
+
+  %s
+
+
+  AXIS, the axes in bus order:
+
+  %s
+
+
+  What the bus cannot say is guessed: jog each axis in AXIS and see whether the order, the direction and the distance are right, then put them right here (Joints card) or in the INI file. Slow, +-%g around where each axis is homed; homing does not move.
+
+
+  The e-stop is only in the program (F1). No input of the machine stops it.%s'
+: 'Make a LinuxCNC setup to try the devices in?
+
+
+  %s
+
+
+  AXIS, the axes in cable order:
+
+  %s
+
+
+  What the devices cannot tell is guessed: jog each axis in AXIS and see whether the order, the direction and the distance are right, then fix them here (Joints card) or in the INI file. Slow, +-%g around where each axis is homed; homing does not move.
+
+
+  The emergency stop is only on screen (F1). No switch on the machine stops it.%s'
+'Write into LinuxCNC first: %s': 'Write into LinuxCNC first: %s'
+Starting LinuxCNC with %s (its messages in %s): Starting LinuxCNC with %s (its messages in %s)
+The workbench has the bus. Stop it (the drives' own limits are written back) and start LinuxCNC?: The Workbench is using the devices. Stop it (the drives' own limits are put back) and start LinuxCNC?
+'LinuxCNC has stopped: the workbench can start again': 'LinuxCNC has stopped: the Workbench can start again'
+'LinuxCNC runs, but ecat is not loaded in it yet: Watch LinuxCNC by hand when it is': 'LinuxCNC is running, but ecat has not started in it yet: press Watch LinuxCNC when it has'
+'Not moved into %s: %s': 'Not moved into %s: %s'
+<br>... and %d more.: <br>... and %d more.
+? 'Cannot reach a master: %s
+
+  Start one with: sudo ethercat-uspace start'
+: 'Cannot reach the EtherCAT master: %s
+
+  Start it with: sudo ethercat-uspace start'
+'Workbench: %s': 'Workbench: %s'
+Write to %s ●: Write to %s ●
+Save changes ●: Save changes ●
+Saved: Saved
+'There are changes not written to the file yet: press to write the configuration (the old file is kept as .bak)': 'There are changes not written to the file yet: press to write the settings (the old file is kept as .bak)'
+Everything is written to the file: Everything is written to the file
+'%s cannot do xdp-native: use raw or xdp-skb': '%s cannot use the fastest way (xdp-native): use raw or xdp-skb'
+Not known whether %s can do xdp-native: Not known whether %s can use the fastest way (xdp-native)
+'typed in: no SERVO_PERIOD in %s': 'typed in: no SERVO_PERIOD in %s'
+ESI file %s, for this revision: Maker's file %s, for this version
+'ESI file %s is for revision 0x%08X, the slave is 0x%08X: check what it gave': 'Maker''s file %s is for version 0x%08X, the device is 0x%08X: check what it gave'
+Type a name for each bit that should be a pin; a bit left empty gets none. The pins are %s<name>.: Type a name for each bit that should be a signal; a bit left empty gets none. The signals are %s<name>.
+output (RxPDO): output (to the device)
+input (TxPDO): input (from the device)
+'0x%04X:06 "Enable half duplex" as a setting: for a two-wire RS485 bus': '0x%04X:06 "Enable half duplex" as a setting: for a two-wire RS485 line'
+'The axis MOVES. ': 'The axis MOVES. '
+'%s (from the %s)': '%s (from the %s)'
+? 'Homing by the drive is off: the homing choice (method %s) and its settings are taken out; they come back if it is ticked again'
+: 'Homing with the drive is off: the homing choice (method %s) and its settings are taken out; they come back if you tick it again'
+'  (recognised)': '  (recognised)'
+The drive does not report %s in 0x6502 (supported drive modes): The drive does not list %s among the modes it supports
+the PDOs cannot give it: its data layouts cannot give it
+'Not advised: the slave''s own (not written; read the bus to see what it has)': 'Not advised: the device''s own (nothing written; read the devices to see what it has)'
+'Take the PDOs the slave has now and write none (configure-pdos: false). ': 'Take the data layout the device has now and write none. '
+? '
+
+
+  Use the slave''s own mapping anyway?'
+: '
+
+
+  Use the device''s own layout anyway?'
+'Recommended: ': 'Recommended: '
+'As:': 'As:'
+encoder function: position counter
+Double-click to name the bit pins: Double-click to name the bit signals
+'ecat does not write this command: ': 'ecat does not write this command: '
+; this ecat is older and does not record the master's messages: ; this ecat is older and does not note the master's messages
+' bold': ' bold'
+'The explanation could not be made: %s': 'The explanation could not be made: %s'
+Slave %d · %s waits in PREOP: Device %d · %s is waiting to start
+Slave %d · %s does not reach OP: Device %d · %s does not start running
+? '
+
+  Kept by the master: the slave''s own code was cleared when the master acknowledged the error.'
+: '
+
+  Kept by the master: the device''s own code was cleared when the master acknowledged the error.'
+No error reported (AL status 0x%04X): No error reported (code 0x%04X)
+' (in)': ' (in)'
+' (out)': ' (out)'
+'%s: no frames': '%s: no messages'
+'%s: median %s µs, max %s%s': '%s: typically %s µs, at most %s%s'
+'%s: %d frames': '%s: %d messages'
+' (the drive reported an error)': ' (the drive reported an error)'
+command: command
+' (the standard''s %s)': ' (the standard''s %s)'
+' and the ': ' and the '
+'Feedforward not set: %s': 'Head start not set: %s'
+' (ended early: %s)': ' (ended early: %s)'
+' Torque per acceleration measured: %.4g (in the field; Try on the workbench to use it).': ' Torque per acceleration measured: %.4g (in the field; Try on the workbench to use it).'
+SYNC0 %d us after the start of the cycle%s: The devices act %d us after the start of the cycle%s
+? 'Turn-around %d cycles, SYNC0 at %d us: the frame''s timing varies too much for 2 (servo thread latency); drive profiles count on 2'
+: 'Answers come after %d cycles, devices act at %d us: the send time varies too much for 2 (the computer starts its cycle late); motor drives count on 2'
+? 'The bus has run well for %s. Let it run for a minute or more first: a result is worth more after a while under the machine''s usual load.'
+: 'The devices have run well for %s. Let them run a minute or more first: a result means more after a while under the machine''s usual load.'
+'Keep that %s works at the servo period %s: all slaves in OP for %s?': 'Keep that %s works with the cycle time %s: all devices running for %s?'
+'%s not in OP, with AL status %s: that is not a SYNC0 cycle problem, so nothing is kept.': '%s not running, with code %s: that is not about the cycle time, so nothing is kept.'
+Keep that %s refused the servo period %s?%s: Keep that %s refused the cycle time %s?%s
+'Synchronisation card: did not go to OP': 'Timing card: did not start running'
+nothing written to the drive<br>: nothing written to the drive<br>
+'The choice is not kept: %s': 'The choice is not kept: %s'
+? '<b>The workbench runs</b> &nbsp; ecat in halrun, servo %s. Outputs set here go back to 0 when it stops (STOP, top right). A drive moves only while a button is held, and stops if this program stops answering.<br>Log: %s'
+: '<b>The Workbench is running</b> &nbsp; control cycle %s. Outputs set here go back to off when it stops (STOP, top right). A drive moves only while a button is held, and stops if this program stops answering.<br>Log: %s'
+Slave %d is not in the file: Device %d is not in the settings
+'the channel''s pins: Help, Encoder channels': 'the channel''s signals: Help, Encoder channels'
+'joint.%d: %r is not a number (use . as the decimal point)': 'joint.%d: %r is not a number (use . as the decimal point)'
+a number: a number
+a whole number: a whole number
+Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.: Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.
+'In the machine''s HAL files: %s %s': 'In the machine''s HAL files: %s %s'
+Use the suggestion %s for %s: Use the suggestion %s for %s
+'Start position (optional, not needed with ecat: not added by Add all)': 'Start position (optional, not needed with ecat: Add all leaves it out)'
+'The HAL files could not be read: %s': 'The HAL files could not be read: %s'
+'replaces ': 'replaces '
+The slave's %s pin to connect to %s: The device's %s signal to connect to %s
+'No slave pin of type %s %s: make one on the Bus page': 'No device signal of type %s %s: make one on the Bus page'
+'Only a bit pin (a bool pin or a bit of a bit field) can be inverted: connect one first': 'Only a single-bit signal can be turned around: connect one first'
+Only a bit pin can be inverted: Only a single-bit signal can be turned around
+? '%s is written by %s in the machine''s HAL files. A signal has one writer: take that line out there, or choose another signal.'
+: '%s is driven by %s in the machine''s HAL files. A connection can have only one source: take that line out there, or choose another connection.'
+'%s: %s gives way (it is a simulation)': '%s: %s gives way (it is a simulation)'
+Comes later; the check moves on by itself.: Comes later; the check moves on by itself.
+'%d can be tried now, no restart': '%d can be tried now, no restart'
+'%d need a restart, the BIOS or are advice': '%d need a restart, the BIOS, or are advice'
+'On trial: %s': 'On trial: %s'
+'One change at a time: keep or undo the change being tried first (or this one is in force already).': 'One change at a time: keep or undo the change being tried first (or this one is already in force).'
+'Inventory missing: Re-read.': 'Computer details missing: Re-read.'
+No findings.: No findings.
+' and %s': ' and %s'
+'From the threads'' measurement (<i>%s</i>, below): ': 'From measuring the machine-control tasks (<i>%s</i>, below): '
 'drives without a joint: %s': 'motor drives without an axis: %s'
 'still to connect: %d': 'signals still to connect: %d'
+with this configuration.: with these settings.
 No configuration open.: No settings open.
+'Written: ready to start.': 'Written: ready to start.'
 Commissioning: Getting the machine running
+in the machine's INI file: in the machine's INI file
 '%d slaves read': '%d found'
+'Invert not changed in the running HAL: %s': 'Turning around not changed in the running LinuxCNC: %s'
+● Workbench: ● Workbench
+● Watching: ● Watching
+'%d slave needs attention': '%d device needs attention'
+'%d slaves need attention': '%d devices need attention'
+slave %s (%s), %s: device %s (%s), %s
+← Back to %s: ← Back to %s
+The workbench did not start.: The Workbench did not start.
+no link: no connection
+'moved: %s (%s), position %d -> %d; keeps its name and pins': 'moved: %s (%s), position %d -> %d; keeps its name and signals'
+'new: position %d, %s; proposed from its own data': 'new: position %d, %s; set up from what it says about itself'
+'missing: %s (%s) at position %d; left out': 'missing: %s (%s) at position %d; left out'
+'modules: %s at %d has other modules; propose it again afterwards': 'modules: %s at %d has different plug-in modules; set it up again afterwards'
+'revision: %s at %d, %s -> %s; check its process data': 'version: %s at %d, %s -> %s; check its data'
+? '
+
+  ... and %d more (the HAL check lists them)'
+: '
+
+  ... and %d more (the HAL check lists them)'
+? Replace slave %d's process data, pins, DC and settings with a new proposal from the bus? Its name, and the pin names of objects it still maps, are kept; other changes made to it are lost (until %s, the file is not changed).
+: Replace device %d's data, signals, timing and settings with fresh suggestions from the device? Its name, and the names of signals that still apply, are kept; other changes to it are lost (until %s, the file is not changed).
+'%d errors': '%d errors'
+'Checked: no errors': 'Checked: no errors'
+Writing the drive's own limits back to %s: Putting the drive's own limits back in %s
+? 'Settings were being tried in drives when EtherCAT Setup ended:
+
+
+  %s
+
+
+  Write the drives'' own values back now? (A master must run.)'
+: 'Settings were being tried in drives when EtherCAT Setup ended:
+
+
+  %s
+
+
+  Put the drives'' own values back now? (The master must be running.)'
+Watching LinuxCNC: Watching LinuxCNC
+nothing moves: nothing moves
+all OP: all running
+NOT all OP: NOT all running
+', link DOWN': ', cable DISCONNECTED'
+? 'The folder does not exist:
+
+  %s
+
+
+  Create it and save %s there?'
+: 'The folder does not exist:
+
+  %s
+
+
+  Create it and save %s there?'
+? '%s changed on disk (edited outside EtherCAT Setup).
+
+
+  Read it again? What was changed here and not saved is dropped. Keep mine keeps what is shown here; saving then writes it over the file.'
+: '%s was changed on disk (edited outside EtherCAT Setup).
+
+
+  Read it again? Unsaved changes made here are dropped. Keep mine keeps what is shown here; saving then writes over the file.'
+Kept what is shown here; %s on disk differs: Kept what is shown here; %s on disk is different
+'%s changed on disk and cannot be read yet: %s': '%s changed on disk and cannot be read yet: %s'
+simulated (no drive): simulated (no drive)
+? '%s is the file LinuxCNC writes from %s at every start, with its #INCLUDEs in place. It is not up to date until the next start, and what is written into it is lost then.
+
+
+  Use %s instead?'
+: '%s is the file LinuxCNC makes from %s at every start. It is not up to date until the next start, and anything written into it is lost then.
+
+
+  Use %s instead?'
+? '%s names %s, the configuration LinuxCNC runs with.
+
+
+  Open it? The new configuration shown now is not saved and is dropped.'
+: '%s points to %s, the settings LinuxCNC runs with.
+
+
+  Open it? The new settings shown now are not saved and are dropped.'
+'Cannot plan the move into %s: %s': 'Cannot plan the move into %s: %s'
+'%d error': '%d error'
+'%d warning': '%d warning'
+'%d warnings': '%d warnings'
+' and ': ' and '
+? ', the first:
+
+  '
+: ', the first:
+
+  '
+not in the file: not in the settings
+' The whole word stays as %s%s.': ' The whole value stays as %s%s.'
+' (inverted)': ' (turned around)'
+': bits ': ': bits '
+'Note: ': 'Note: '
+own PDO mapping: own data layout
+' (as in the file)': ' (as in the settings)'
+serial channel %s: serial channel %s
+A pin for the whole entry, beside its bit pins (an input may have both): A signal for the whole value, beside its bit signals (an input may have both)
+'A bit field has no pin name: its bit pins are named in the Bit pins column (double-click here to go there)': 'Separate bits have no name of their own: the bits are named in the Bit pins column (double-click here to go there)'
+the servo period, ns: the control cycle, ns
+SDO answer timeout: time to wait for a settings answer
+max velocity: top speed
+software position limit: position limit set in the drive
+' &nbsp; error %s': ' &nbsp; fault %s'
+', %d in the last second': ', %d in the last second'
+; %d older events were overwritten: ; %d older events were written over
+No errors grew in %g s; counts since power-on can be old.: No errors grew in %g s; counts since power-on may be old.
+' Port 1 is open: this is the last slave.': ' Port 1 is open: this is the last device on the cable.'
+? ' The counts at their limit (255+: port %s) cannot show whether the fault is still there: write to the counter''s register (0x0300, 0x0310 for lost links) or power the slave off, then look again.'
+: ' The counts are at their limit (255+: port %s), so they cannot show whether the fault is still there: reset the counter (register 0x0300, 0x0310 for lost connections) or power the device off, then look again.'
+not available: not available
+; the drive follows its target, the position is the homed one and the drive is disabled: ; the drive follows its target, the position is the homed one and the drive is off
+; the position is the homed one and the drive is disabled: ; the position is the homed one and the drive is off
+not homed: not homed
+'Feedforward: %r is not a number': 'Head start: %r is not a number'
+': not locked yet': ': not in step yet'
+': it varies by more than a quarter cycle, check the latency': ': it varies by more than a quarter cycle; check how late the computer runs'
+': with less than a tenth of the period left, a late frame puts SYNC0 in the three-cycle position': ': with less than a tenth of the cycle to spare, one late message makes answers take three cycles'
+'written to the drive: %s<br>': 'written to the drive: %s<br>'
+Check in the drive's manual what writing it does.: Check in the drive's manual what writing it does.
+CiA 402 axis %d: drive axis %d
+encoder %s: counter %s
+No new pin chosen yet: No new signal chosen yet
+not set: not set
+' (%d with the machine off)': ' (%d with the machine off)'
+', PREEMPT_RT': ', real-time kernel'
+', not PREEMPT_RT': ', not a real-time kernel'
+', by hand': ', by hand'
+? 'sudo needs a password. Run this in a terminal, then press Yes:
+
+
+  %s'
+: 'sudo needs a password. Run this in a terminal, then press Yes:
+
+
+  %s'
 from the bus, not written yet: found on the cable, not saved yet
-Bus trial in LinuxCNC: Try the devices in LinuxCNC
+'Could not save the view: %s': 'Could not save the view: %s'
+'Could not save the language: %s': 'Could not save the language: %s'
+'Could not save the mode: %s': 'Could not save the appearance: %s'
+; Write keeps it for the next start: ; Write keeps it for the next start
+encoder channel: counter channel
+serial channel: serial channel
+modular device: modular device
+drive can move: a drive can move
+' (the old file is %s.bak)': ' (the old file is %s.bak)'
+'Needs: %s.': 'Needs: %s.'
+'The device''s ready PDOs lack what %s needs: the open PDOs are filled with it': 'The device''s ready-made data groups lack what %s needs: the open ones are filled with it'
+? '
+
+  In the ESI file''s default assignment'
+: '
+
+  In the maker''s default layout'
+'%s is not an object number': '%s is not a setting number'
+the mode (%s): the mode (%s)
+the profile: ecat's drive handling
+the cycle time: the cycle time
+'state timeout ': 'time to wait for a state '
+unknown code: unknown code
+; beyond the limit %d times, the last at %s: ; over the limit %d times, the last at %s
+' + ERROR': ' + ERROR'
+? 'The slave waits in PREOP: normal while only the free master runs (ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.'
+: 'The device is waiting to start: normal while only the master runs on its own. LinuxCNC, or the Workbench, starts it.'
+? '
+
+  in PDO 0x%04X'
+: '
+
+  in data group 0x%04X'
+over 5000 µs: over 5000 µs
+The joint's scale ([JOINT_%d]SCALE): The axis's scale ([JOINT_%d]SCALE)
+From the configuration's HAL files: From the setup's HAL files
+', turn-around 2 cycles': ', answers after 2 cycles'
+both ways: both ways
+The signal: The connection
+' … (the list is on that card)': ' … (the list is on that card)'
+'# optional, later, to keep it for good (a kernel parameter: needs a restart; not done here): %s': '# optional, later, to keep it for good (a start-up setting: needs a restart; not done here): %s'
+'# kernel parameter (needs a restart; not done here): %s': '# start-up setting (needs a restart; not done here): %s'
+'config: %s%s': 'settings: %s%s'
+cycle %s%s: cycle %s%s
+'%s: homed; checking that the drive follows its target...': '%s: homed; checking that the drive follows its target...'
+no joints: no axes
+', scale guessed': ', scale guessed'
+Its messages are in the window LinuxCNC showed when it stopped.: Its messages are in the window LinuxCNC showed when it stopped.
+? '
+
+  Cannot be used with '
+: '
+
+  Cannot be used with '
+'%s must be a number': '%s must be a number'
+' (%d times)': ' (%d times)'
+', %d later than a cycle': ', %d later than a cycle'
+? '
+
+
+  Not kept: %s (another reason).'
+: '
+
+
+  Not kept: %s (another reason).'
+handshake pin (both ways): handshake signal (both ways)
+from the machine: from the machine
+to the machine: to the machine
+that both sides drive (such as an encoder channel's index-enable): that both sides set (such as a counter's index-enable)
+', and the bus matches it': ', and the devices match them'
+; the bus was not read: ; the devices were not read
+'%d joint': '%d axis'
+'%d joints': '%d axes'
+? 'What it said (all of it in %s):
+
+
+  %s'
+: 'What it said (all of it in %s):
+
+
+  %s'
+Only bit pins can be inverted: Only single-bit signals can be turned around
+'%s bit %d': '%s bit %d'
+' (from INI)': ' (from the INI file)'
+cycle %s: cycle %s
+'Not a bit pin of this entry: %s': 'Not a bit signal of this value: %s'
+' (default)': ' (default)'
 'No LinuxCNC configuration yet, or one not to touch: a configuration of its own, made from the bus.': You have no LinuxCNC configuration yet, or one you do not want to change. The program makes a test machine from the devices it finds.
-New machine from a sim configuration: Turn a simulated machine into a real one
 A LinuxCNC sim configuration copied into configs/, its axes to go on real drives.: You copied one of LinuxCNC's simulated machines and want its axes on real motors.
-Conversion from lcec: Move from lcec to ecat
 ? 'The machine runs lcec (lcec_conf and an XML file) and is to run on ecat instead. Work in a copy of its configuration folder: the original is the way back.'
 : Your machine uses the older EtherCAT driver lcec (with an XML file). This moves it to ecat. Work in a copy of the configuration folder, so the original is your way back.
 Changes to a running configuration: Change a machine that already works
@@ -109,6 +1956,15 @@ New slave bring-up: A device ecat has not seen before
 A device not used with ecat before.: Get a new kind of device working.
 Manual slave operation: Use devices by hand
 Reading and setting I/O, moving a drive, trying homing, with no LinuxCNC.: Read inputs, switch outputs, move a motor, try homing, all without LinuxCNC.
+Drive homing: Finding home with the drive
+? A joint that LinuxCNC homes with its own search and latch is to use the drive's homing method instead. Work in a copy of the configuration folder.
+: An axis that LinuxCNC now homes by itself should use the drive's own way of finding home instead. Work in a copy of the machine's folder.
+Servo drive tuning: Tuning a servo drive
+? 'A CSP drive lags or overshoots, or FERROR is to be set right: measure what its following error is made of and change one thing at a time, with no LinuxCNC.'
+: 'A drive lags behind or overshoots, or LinuxCNC''s following-error limit needs the right value: measure why it lags and change one thing at a time, without LinuxCNC.'
+Computer timing: Is this computer fast enough?
+? 'Before trusting a computer with a machine, or when cycles come late: measure how late the real-time threads start, see what comes with the late ones, and change one thing at a time.'
+: 'Before trusting a computer with a machine, or when it falls behind: measure how late the machine-control tasks start, see what happens at the worst moments, and change one thing at a time.'
 Faults in a running machine: Something goes wrong while the machine runs
 Something unexpected happens and a slave may be the cause.: The machine does something unexpected and an EtherCAT device may be the cause.
 'Read the bus: the slaves and what they can do.': Find the devices and what they can do.
@@ -116,17 +1972,53 @@ Something unexpected happens and a slave may be the cause.: The machine does som
 : 'Make a test machine: one axis per motor drive, guessed distances, slow speeds. The emergency stop is only a button on the screen, so keep the real one in reach.'
 ? 'Start LinuxCNC with it, home (it does not move) and jog each axis a little: is it the right axis, the right way, the right distance? Closing AXIS gives the bus back.'
 : 'Start LinuxCNC with it. Home the machine (nothing moves), then jog each axis a little and check: the right axis, the right direction, the right distance.'
+? 'Put right what is not: the order on the Joints card (then Write), the scale in the INI file''s [JOINT_n]SCALE (negative turns the direction). Try a drive on the workbench, start LinuxCNC again: back and forth as often as needed.'
+: 'Fix what is wrong: the order on the Joints card (then Write), the scale in the INI file''s [JOINT_n]SCALE (a negative number turns the direction). Try a drive on the Workbench, start LinuxCNC again: back and forth as often as needed.'
 Check the slaves' names, modes and pins.: Check the devices' names and signals.
 'Choose the INI file, connect each joint to a drive, and write: the simulation is replaced, the HAL files checked.': Open the INI file, pick the motor drive for each axis, and write. The simulated motors are replaced by the real ones.
 Try the I/O and a drive's first moves without LinuxCNC.: Try inputs, outputs and a motor's first moves without LinuxCNC.
 'Start LinuxCNC with it: the window watches it, closing its GUI gives the bus back.': Start LinuxCNC with it. This window watches it while it runs.
 'Read the bus: the slaves get ecat''s proposal, the drives the cia402 profile.': Find the devices. Each gets suggested settings; motor drives get ecat's standard drive handling.
 Choose the machine's INI file (in the copy).: Open the machine's INI file (in the copy).
+? On the From lcec card, choose an ecat pin for every old pin (Use the suggestions), and add the lcec settings the configuration lacks.
+: On the From lcec card, choose an ecat signal for every old one (Use the suggestions), and add the lcec settings that are missing.
+'Write: lcec''s lines and the cia402 component are commented out, the new pins added.': 'Write: lcec''s lines and the old drive component are commented out, and the new signals added.'
 Try the I/O and the drives on the workbench before LinuxCNC.: Try inputs, outputs and motors in the Workbench before LinuxCNC.
+Open the machine's INI file.: Open the machine's INI file.
 See what changed on the bus and what depends on it.: See which devices changed and what that affects.
+Check the machine's HAL files against the configuration.: Check the machine's HAL files against these settings.
 Write the files again; edits by hand are noticed first.: Write the files again. Changes you made by hand are shown first.
+'Give it ESI files where there are some: they add PDO sets, DC modes and names.': 'Give it the maker''s description files if there are any: they add data layouts, timing modes and names.'
+Read the bus, and look at where the proposal comes from.: Read the devices, and look at where the suggestions come from.
+? Check its process data, pins, sync and settings; for a drive the card Bring-up says what is known, what is missing and what shows only on the workbench.
+: Check its data, signals, timing and settings; for a drive the Bring-up card says what is known, what is missing, and what only shows on the Workbench.
+Run it on the workbench.: Run it on the Workbench.
+Watch the synchronisation and the slaves' state.: Watch the timing and the devices' state.
+Keep the choices and findings in its device file (Save as device file..., Notes).: Keep what you chose and found in its device file (Save as device file..., Notes).
+'If it does not work, save a capture of the bus for the developer: the device as the program sees it.': 'If it does not work, save a capture for the developer: the device as the program sees it.'
 Read the bus.: Find the devices.
 Start the workbench, pick the slave, set outputs or move a drive in small steps.: Open the Workbench, pick a device, switch its outputs or move a motor in small steps.
+On the drive's page, tick homing by the drive's own method, choose the method and the speeds on the homing card, and save.: On the drive's page, tick homing by the drive, choose the method and the speeds on the homing card, and save.
+? 'Start the workbench: check the switches on the Switches card, then hold Home (hold) on the Move card, with the emergency stop within reach.'
+: 'Start the Workbench: check the switches on the Switches card, then hold Home (hold) on the Move card, with the emergency stop within reach.'
+? Write into LinuxCNC; put the homing card's INI lines into the joint's section and its HAL lines (the guard) into one of the machine's own HAL files.
+: Write into LinuxCNC; copy the homing card's INI lines into the axis's section, and its HAL lines (the safety limits) into one of the machine's own HAL files.
+'Home in LinuxCNC and measure HOME_OFFSET: the guide''s step 7.': 'Home in LinuxCNC and measure HOME_OFFSET: step 7 of the guide.'
+The guide: The guide
+Have the drive's own following error (0x60F4) and torque (0x6077) in its process data (the Response card can add them).: Have the drive send its own lag (0x60F4) and torque (0x6077) every cycle (the Response card can add them).
+? Start the workbench, choose the drive on the Move card and write its limits; the machine must be free to move and someone at it.
+: Start the Workbench, choose the drive on the Move card and set its careful limits; the machine must be free to move and someone must be at it.
+Measure on the Response card and read what it points at; try one setting at a time and keep what helps.: Measure on the Response card and read what it points at; try one setting at a time and keep what helps.
+'For a drive with 0x60B1 / 0x60B2: try LinuxCNC''s feedforward on the same card and keep it in the configuration.': 'For a drive that takes a head start (0x60B1 / 0x60B2): try it on the same card and keep it in the settings.'
+Write into LinuxCNC, and set FERROR from the card's last line.: Write into LinuxCNC, and set LinuxCNC's following-error limit (FERROR) from the card's last line.
+Choose the machine's INI file (its threads and I/O).: Choose the machine's INI file (its tasks and hardware).
+? 'Read the computer and measure twice the same way: beside LinuxCNC while the machine is used, or the threads alone with load.'
+: 'Read the computer and measure twice the same way: alongside LinuxCNC while the machine is used, or the computer alone with a load.'
+? Read the findings; with Measure and change, try one run-time change, measure again, keep or undo it. Kernel parameters and the BIOS are changed by hand.
+: Read the findings; with Measure and change, try one change, measure again, keep or undo it. Start-up settings and the BIOS are changed by hand.
+'Save the report: what was seen, done and got.': 'Save the report: what was seen, done and achieved.'
+? 'A red or amber dot on the Bus tab (Diagnose): open it; what is new is in bold in the event log, and its tooltip names the first.'
+: 'A red or yellow dot on the Bus tab (Diagnose): open it; what is new is in bold in the event log, and its tip names the first one.'
 Watch the pins live without touching anything.: Watch the signals live without changing anything.
+Read the slaves' states and error counters, the event log and the symptom guide.: Read the devices' states and error counts, the event log and the symptom guide.
 Save a report to attach when asking for help.: Save a report to attach when you ask for help.
-'Baseline measured attached to running HAL: start LinuxCNC, or New baseline for threads only.': The first measurement, the one the others are compared with, was taken while LinuxCNC was running. To measure the same way again, start LinuxCNC first. Or press New baseline to start over, measuring the computer on its own.

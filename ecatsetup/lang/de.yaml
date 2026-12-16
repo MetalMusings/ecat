@@ -7,6 +7,109 @@
 # LinuxCNC, Real-time, Workbench, Joints, ...), and so does "Joint".
 # A name the same in both (a tab, a mode) is listed with itself.
 # Key: the English text in the code; a text missing here is shown in English.
+? No ESI file for this device. It works without one; the vendor's XML file adds the PDO sets to choose from, the DC modes and the names and units of settings (Choose ESI files...).
+: Keine ESI-Datei für dieses Gerät. Es funktioniert ohne; die XML-Datei des Herstellers liefert die wählbaren PDO-Sätze, die DC-Modi und Namen und Einheiten der Einstellungen (Choose ESI files...).
+? 'The expert view shows everything: process data, DC and sync, settings (SDOs), init commands, the status word, the SDO card, the event log, every pin. The simple view shows what a new machine needs; nothing in the file changes.'
+: 'Die Expertenansicht zeigt alles: Prozessdaten, DC und Sync, Einstellungen (SDOs), Init-Kommandos, das Statuswort, die SDO-Karte, das Ereignisprotokoll, jeden Pin. Die einfache Ansicht zeigt, was eine neue Maschine braucht; in der Datei ändert sich nichts.'
+Servo period check: Prüfung der Servoperiode
+Thread latency: Thread-Latenz
+'Baseline measured attached to running HAL: start LinuxCNC, or New baseline for threads only.': 'Baseline angeschlossen an laufende HAL gemessen: LinuxCNC starten, oder New baseline für nur die Threads.'
+'Root (sudo): SMI count; rtla timerlat (threads only)': 'Root (sudo): SMI-Zählung; rtla timerlat (nur Threads)'
+DC, 64 bit: DC, 64 Bit
+DC, 32 bit: DC, 32 Bit
+delay measurement only (no SYNC0): nur Laufzeitmessung (kein SYNC0)
+no DC: kein DC
+Light: Hell
+Dark: Dunkel
+CiA 402 drive: CiA-402-Antrieb
+Modular device: Modulares Gerät
+Generic: Generisch
+The slaves follow the servo thread (PC clock is the master): Die Slaves folgen dem Servo-Thread (PC-Uhr ist Master)
+The servo thread follows the slaves (reference clock is the master): Der Servo-Thread folgt den Slaves (Referenzuhr ist Master)
+? 'How ecat runs the slave. CiA 402: a drive, with the profile''s enable, fault handling and modes. Modular device: I/O terminals, with encoder and serial channels. Generic: every entry a pin. Changing it proposes the slave''s PDOs again for the profile (asks first; name and settings are kept).'
+: 'Wie ecat den Slave betreibt. CiA 402: ein Antrieb, mit Freigabe, Fehlerbehandlung und Betriebsarten des Profils. Modulares Gerät: E/A-Klemmen, mit Encoder- und seriellen Kanälen. Generisch: jeder Eintrag ein Pin. Eine Änderung schlägt die PDOs des Slaves für das Profil neu vor (fragt vorher; Name und Einstellungen bleiben).'
+bit field: Bitfeld
+Not ready: Nicht bereit
+Switch on disabled: Einschalten gesperrt
+Ready to switch on: Einschaltbereit
+Switched on: Eingeschaltet
+Operation enabled: Betrieb freigegeben
+(take it out): (entfernen)
+Bus trial in LinuxCNC: Bus-Test in LinuxCNC
+New machine from a sim configuration: Neue Maschine aus einer Sim-Konfiguration
+Conversion from lcec: Umstellung von lcec
+'About the proposal: on the page of slave %s': 'Zum Vorschlag: auf der Seite von Slave %s'
+'About the proposal: on the page of slaves %s': 'Zum Vorschlag: auf der Seite der Slaves %s'
+in OP: in OP
+waiting in PREOP for LinuxCNC or the workbench, as they should: warten in PREOP auf LinuxCNC oder die Workbench, wie vorgesehen
+Working.: Funktioniert.
+Time from the start of the servo period to SYNC0, for all DC slaves (lcec's globalShiftTime): Zeit vom Beginn der Servoperiode bis SYNC0, für alle DC-Slaves (globalShiftTime von lcec)
+Name: Name
+Type: Typ
+Bits: Bits
+Access: Zugriff
+Object: Objekt
+Use: Verwendung
+HAL pin: HAL-Pin
+HAL type: HAL-Typ
+Scale: Skalierung
+Offset: Offset
+Bit pins: Bit-Pins
+Value: Wert
+Now: Aktuell
+HAL parameter: HAL-Parameter
+? 'Free run, one of the slave''s DC modes (from its ESI file or SII, with the AssignActivate it needs), or DC mode with user settings: any AssignActivate, typed in the field. A choice the slave does not describe gets a warning, nothing is forbidden.'
+: 'Freilauf, einer der DC-Modi des Slaves (aus seiner ESI-Datei oder SII, mit dem nötigen AssignActivate), oder DC-Modus mit Benutzereinstellungen: beliebiges AssignActivate, im Feld eingegeben. Eine Wahl, die der Slave nicht beschreibt, bekommt eine Warnung; nichts ist verboten.'
+Channel: Kanal
+Port: Port
+Baud rate: Baudrate
+Frame: Rahmen
+Send continuous: Kontinuierlich senden
+RS485 (half duplex): RS485 (Halbduplex)
+Cyclic synchronous position (CSP): Zyklisch synchrone Position (CSP)
+Cyclic synchronous velocity (CSV): Zyklisch synchrone Geschwindigkeit (CSV)
+Profile velocity (PV), a spindle or conveyor: Profilgeschwindigkeit (PV), eine Spindel oder ein Förderband
+Profile position (PP), positioning that is not a joint: Profilposition (PP), Positionierung, die kein Joint ist
+Configure: Configure
+Run: Run
+Diagnose: Diagnose
+Slave answers; identity read.: Slave antwortet; Identität gelesen.
+Mailbox works; SDOs can be read and written.: Mailbox funktioniert; SDOs können gelesen und geschrieben werden.
+Inputs run; outputs are held safe.: Eingänge laufen; Ausgänge werden sicher gehalten.
+OP: OP
+Cyclic data in both directions.: Zyklische Daten in beide Richtungen.
+not reached: nicht erreicht
+Fault: Fehler
+Voltage enabled: Spannung freigegeben
+Quick stop not active: Schnellhalt nicht aktiv
+Warning: Warnung
+Remote: Remote
+Target reached: Ziel erreicht
+Position feedback: Positionsrückführung
+Position actual (0x6064): Positionsistwert (0x6064)
+Velocity actual (0x606C): Geschwindigkeitsistwert (0x606C)
+Torque actual (0x6077): Drehmomentistwert (0x6077)
+Error code (0x603F): Fehlercode (0x603F)
+Fault reason (ecat): Fehlerursache (ecat)
+µs from send to answer back: µs vom Senden bis zur Antwort
+'Hold alone (not with Hold to enable): enables the drive and moves one step; hold until the step is done, release to stop': 'Allein halten (nicht mit Hold to enable): gibt den Antrieb frei und fährt einen Schritt; halten bis der Schritt fertig ist, loslassen zum Stoppen'
+'%g us': '%g us'
+NIC interrupts (%s): NIC-Interrupts (%s)
+pll-err %s ns: pll-err %s ns
+not connected: nicht verbunden
+Attached to running HAL: An laufende HAL angeschlossen
+Threads only (halrun, no I/O): Nur Threads (halrun, keine E/A)
+Current use: Aktuelle Nutzung
+Idle: Leerlauf
+stress-ng incl. cache: stress-ng inkl. Cache
+1 min: 1 min
+5 min: 5 min
+15 min: 15 min
+? 'Not measured yet. <b>Measure</b> below runs the real-time threads for a minute and only reads: it changes nothing on this computer.'
+: 'Noch nicht gemessen. <b>Measure</b> unten lässt die Echtzeit-Threads eine Minute laufen und liest nur: auf dem Rechner ändert sich nichts.'
+'The last run recorded no cycles: measure again.': 'Der letzte Lauf hat keine Zyklen aufgezeichnet: erneut messen.'
+'%.0f %% of each %s cycle left in the slowest thread (%s)': '%.0f %% jedes %s-Zyklus bleiben im langsamsten Thread übrig (%s)'
+<b>Not reliable.</b> %s%s. The findings below say what to change, most to gain first.: <b>Nicht zuverlässig.</b> %s%s. Die Befunde unten sagen, was zu ändern ist, das Wirksamste zuerst.
 'Everything written. Next: LinuxCNC, or the slaves on the workbench first.': 'Alles geschrieben. Weiter: LinuxCNC, oder zuerst die Slaves in der Workbench.'
 Start LinuxCNC: LinuxCNC starten
 Bus: Bus
@@ -24,19 +127,532 @@ on the workbench (Bus, Run), then in LinuxCNC: in der Workbench (Bus, Run), dann
 Configuration: Konfiguration
 LinuxCNC: LinuxCNC
 The machine first.: Zuerst die Maschine.
+'%g ms': '%g ms'
+Not known yet.: Noch nicht bekannt.
+The bus has not been read.: Der Bus wurde nicht gelesen.
+Slave %d (%s): Slave %d (%s)
+Problems found.: Probleme gefunden.
+Working; the event log has something to say.: Funktioniert; das Ereignisprotokoll hat etwas zu melden.
+Looks fine.: Sieht gut aus.
+All %d slaves answer, %s, and nothing was found when they were examined.: Alle %d Slaves antworten, %s, und bei der Prüfung wurde nichts gefunden.
+'Not on the bus that was read: the cable, its power, or another bus.': 'Nicht auf dem gelesenen Bus: das Kabel, seine Versorgung oder ein anderer Bus.'
+? '
+
+  Change it there (or on the From lcec card); a connection here would put the pin on a second signal.'
+: '
+
+  Dort ändern (oder auf der Karte From lcec); eine Verbindung hier würde den Pin auf ein zweites Signal legen.'
+To put right in the expert view: In der Expertenansicht zu korrigieren
+Show it in the expert view: In der Expertenansicht zeigen
+Expert: Experte
+File ▾: Datei ▾
+The window's language: Sprache des Fensters
+Save: Speichern
+Write the configuration; the old file is kept as .bak: Konfiguration schreiben; die alte Datei bleibt als .bak
+'Stop the workbench: outputs back to 0, halrun ends. When watching LinuxCNC: stop watching; LinuxCNC is not touched': 'Workbench stoppen: Ausgänge zurück auf 0, halrun endet. Beim Beobachten von LinuxCNC: Beobachten beenden; LinuxCNC bleibt unberührt'
+Read the bus: Bus einlesen
+'Read the slaves on the bus: SII, CoE dictionary, ESI files. Nothing is written to them.': 'Die Slaves am Bus lesen: SII, CoE-Verzeichnis, ESI-Dateien. Nichts wird in sie geschrieben.'
+Start the master...: Master starten...
+Run sudo ethercat-uspace start, after the command is shown and confirmed: sudo ethercat-uspace start ausführen, nachdem der Befehl gezeigt und bestätigt wurde
+Update the file from the bus: Datei aus dem Bus aktualisieren
+'Bring the file up to date with the bus: slaves keep their entries, new ones get proposals, missing ones are left out': 'Datei an den Bus anpassen: Slaves behalten ihre Einträge, neue bekommen Vorschläge, fehlende werden weggelassen'
++ Add ESI files...: + ESI-Dateien hinzufügen...
+Master: Master
+The network card and how frames are sent.: Die Netzwerkkarte und wie Frames gesendet werden.
+Network interface: Netzwerkschnittstelle
+Transport: Transport
+' us': ' us'
+The servo thread's period for the workbench and the checks, without an INI file. With one, its SERVO_PERIOD is used.: Periode des Servo-Threads für die Workbench und die Prüfungen, ohne INI-Datei. Mit einer wird ihr SERVO_PERIOD verwendet.
+INI file...: INI-Datei...
+Servo period: Servoperiode
+Not pinned: Nicht festgelegt
+? 'Pin the network card''s interrupts to this CPU when the master starts: the servo thread''s, the one isolated for real time (isolcpus). Needs the privilege rtapi_app has. master: irq-cpu'
+: 'Die Interrupts der Netzwerkkarte beim Start des Masters auf diese CPU legen: die des Servo-Threads, die für Echtzeit isolierte (isolcpus). Braucht die Rechte, die rtapi_app hat. master: irq-cpu'
+Network card's interrupts: Interrupts der Netzwerkkarte
+Not bound (recommended): Nicht gebunden (empfohlen)
+? 'The CPU for the master''s own threads. They do no work in the servo cycle: leave them not bound, off the real-time CPU. master: cpu'
+: 'Die CPU für die eigenen Threads des Masters. Sie arbeiten nicht im Servozyklus: nicht binden, weg von der Echtzeit-CPU. master: cpu'
+Master's own threads: Eigene Threads des Masters
+Use the recommendation: Empfehlung übernehmen
+Distributed clocks: Distributed Clocks
+Keep the slaves' clocks in step with the servo thread.: Die Uhren der Slaves im Takt mit dem Servo-Thread halten.
+Use distributed clocks: Distributed Clocks verwenden
+Who sets the time: Wer die Zeit vorgibt
+Reference clock sync every (cycles): Sync der Referenzuhr alle (Zyklen)
+SYNC0 where the turn-around from output to status is the same in every cycle (two cycles): SYNC0 dort, wo die Umlaufzeit von Ausgabe zu Status in jedem Zyklus gleich ist (zwei Zyklen)
+' ns': ' ns'
+Global shift time: Globale Verschiebung
+? 'The servo period is adjusted a little every cycle to keep its phase to SYNC0 (servo-thread-follows-ref-clock: true). Needed for the automatic SYNC0 shift.'
+: 'Die Servoperiode wird jeden Zyklus etwas angepasst, um die Phase zu SYNC0 zu halten (servo-thread-follows-ref-clock: true). Nötig für die automatische SYNC0-Verschiebung.'
+? 'The servo period stays as it is; the first DC slave''s clock is steered to the PC clock and the other slaves follow it (servo-thread-follows-ref-clock: false). No automatic SYNC0 shift: set it by hand. Measured with ECT60 drives: the slaves'' clock drifted ~20 us/s against the thread, so SYNC0 wandered through the whole period and the turn-around alternated between 2 and 3 cycles. Prefer the other choice when drives count on 2.'
+: 'Die Servoperiode bleibt, wie sie ist; die Uhr des ersten DC-Slaves wird auf die PC-Uhr geregelt, die anderen Slaves folgen ihr (servo-thread-follows-ref-clock: false). Keine automatische SYNC0-Verschiebung: von Hand einstellen. Gemessen mit ECT60-Antrieben: die Uhr der Slaves driftete ~20 us/s gegen den Thread, SYNC0 wanderte durch die ganze Periode und die Umlaufzeit wechselte zwischen 2 und 3 Zyklen. Die andere Wahl vorziehen, wenn Antriebe mit 2 rechnen.'
+? 'Recommended: not pinned, not bound. No CPU is isolated for real time on this computer (isolcpus=); with one, the interrupts belong there (the Computer tab helps isolate one).'
+: 'Empfohlen: nicht festgelegt, nicht gebunden. Auf diesem Rechner ist keine CPU für Echtzeit isoliert (isolcpus=); mit einer gehören die Interrupts dorthin (der Reiter Computer hilft, eine zu isolieren).'
+? 'Recommended: the interrupts on CPU %d, isolated for real time (isolcpus=%s), where the servo thread runs, so that a frame''s arrival does not wait behind the GUI (lost cycles at 250 us and shorter were seen without it); the master''s own threads not bound: they do no work in the servo cycle.'
+: 'Empfohlen: die Interrupts auf CPU %d, für Echtzeit isoliert (isolcpus=%s), wo der Servo-Thread läuft, damit die Ankunft eines Frames nicht hinter der GUI wartet (ohne das wurden verlorene Zyklen bei 250 us und kürzer gesehen); die eigenen Threads des Masters nicht gebunden: sie arbeiten nicht im Servozyklus.'
+? '%s handles its interrupt without a thread of its own: the frames are received at normal priority, behind the desktop, and some come back too late (measured on a Realtek card at 500 us: about 50 bad cycles a second). '
+: '%s bearbeitet seinen Interrupt ohne eigenen Thread: die Frames werden mit normaler Priorität empfangen, hinter dem Desktop, und manche kommen zu spät zurück (gemessen an einer Realtek-Karte bei 500 us: etwa 50 schlechte Zyklen pro Sekunde). '
+? Isolate a CPU for the servo thread (the Computer tab) and pin the interrupts there; the Computer tab also tells the other ways.
+: Eine CPU für den Servo-Thread isolieren (Reiter Computer) und die Interrupts dorthin legen; der Reiter Computer nennt auch andere Wege.
+'Slave''s own EEPROM (SII): identity, PDOs, sync managers': 'Eigenes EEPROM des Slaves (SII): Identität, PDOs, Sync Manager'
+Filter by object or name: Nach Objekt oder Name filtern
+Writable in PREOP only: Nur in PREOP beschreibbar
+Take each value from the slave as it is now: Jeden Wert so vom Slave übernehmen, wie er jetzt ist
+Otherwise the ESI file's default, or 0: Sonst der Standardwert der ESI-Datei, oder 0
+Add: Hinzufügen
+not a pin name (letters, digits, - and _): kein Pin-Name (Buchstaben, Ziffern, - und _)
+Name every bit: Jedes Bit benennen
+Clear all: Alle löschen
+Cancel: Abbrechen
+Use these pins: Diese Pins verwenden
+Device notes: Gerätenotizen
+Show or hide the notes on this device type: Notizen zu diesem Gerätetyp ein- oder ausblenden
+'The start of the slave''s HAL pin names: <name>.<pin>': 'Anfang der HAL-Pin-Namen des Slaves: <name>.<pin>'
+Notes on this device: Notizen zu diesem Gerät
+? A sentence that names an object (0x2010) shows as its tooltip on the Settings and Process data cards, in the workbench's watch list and on From lcec.
+: Ein Satz, der ein Objekt nennt (0x2010), erscheint als dessen Tooltip auf den Karten Settings und Process data, in der Beobachtungsliste der Workbench und auf From lcec.
+Notes...: Notizen...
+Notes on this device type, kept locally (Device data): Notizen zu diesem Gerätetyp, lokal gespeichert (Device data)
+Hide: Ausblenden
+Hide the notes; the Notes button at the top shows them again: Notizen ausblenden; die Schaltfläche Notes oben zeigt sie wieder
+Bring-up: Inbetriebnahme
+'The goal: first OP and moving, then homing by the drive and its switches': 'Das Ziel: zuerst OP und Bewegung, dann Referenzfahrt im Antrieb und seine Schalter'
+Problems: Probleme
+Where the configuration comes from: Woher die Konfiguration stammt
+Choose ESI files...: ESI-Dateien wählen...
+Save as device file...: Als Gerätedatei speichern...
+? Save this slave's pins and settings as a local device file for the device (vendor and product), so the next proposal for one starts from them
+: Pins und Einstellungen des Slaves als lokale Gerätedatei für das Gerät (Hersteller und Produkt) speichern, damit der nächste Vorschlag für eines davon ausgeht
+Device data...: Gerätedaten...
+? What is known about this device type beyond its ESI file and where each fact comes from; share the local facts, fetch what others shared (prototype)
+: Was über diesen Gerätetyp über die ESI-Datei hinaus bekannt ist und woher jede Angabe stammt; lokale Angaben teilen, von anderen geteilte holen (Prototyp)
+Operation and sync: Betrieb und Sync
+Mode of operation: Betriebsart
+Can also switch to: Kann auch wechseln zu
+Homing by the drive's own method: Referenzfahrt mit der eigenen Methode des Antriebs
+'Adds the homing card below. Homing is not an opmode-cmd value: it has its own pins.': 'Fügt unten die Karte für die Referenzfahrt hinzu. Referenzfahrt ist kein opmode-cmd-Wert: sie hat eigene Pins.'
+Homing: Referenzfahrt
+Position counts from 0 at start: Position zählt ab 0 beim Start
+? For a drive that keeps its position from an earlier run. The position the drive reports when the bus reaches OP is taken as 0 (pin pos-zero); nothing is written to the drive. Homing by the drive clears it. Instead of an SDO such as the ECT60's 0x2010 (Zero Position).
+: Für einen Antrieb, der seine Position aus einem früheren Lauf behält. Die Position, die der Antrieb beim Erreichen von OP meldet, wird als 0 genommen (Pin pos-zero); in den Antrieb wird nichts geschrieben. Referenzfahrt im Antrieb setzt es zurück. Statt eines SDOs wie 0x2010 (Zero Position) beim ECT60.
+Start position: Startposition
+The ESI file's predefined PDO assignments. Choosing one proposes the slave again with it (asks first).: Die vordefinierten PDO-Zuordnungen der ESI-Datei. Eine Wahl schlägt den Slave damit neu vor (fragt vorher).
+? 'Untick for a slave that is only on the bus: ecat checks that it is the slave the file says (at start), and then leaves it alone (no configuration, no pins, it stays in PREOP). What the entry holds is kept for when this is ticked again. A slave with a network address (EoE) is used.'
+: 'Abwählen für einen Slave, der nur am Bus hängt: ecat prüft beim Start, dass es der Slave aus der Datei ist, und lässt ihn dann in Ruhe (keine Konfiguration, keine Pins, er bleibt in PREOP). Der Inhalt des Eintrags bleibt erhalten, bis dies wieder gewählt wird. Ein Slave mit Netzwerkadresse (EoE) wird verwendet.'
+Used by LinuxCNC: Von LinuxCNC verwendet
+Propose again from the bus...: Erneut vom Bus vorschlagen...
+? Read the slave and replace its whole entry (process data, pins, DC, settings, init-cmds) with a new proposal for the chosen profile and mode. The name and the pin names of objects still mapped are kept; asks first. To change only the PDOs, use the PDO boxes on the Process data card.
+: Den Slave lesen und seinen ganzen Eintrag (Prozessdaten, Pins, DC, Einstellungen, Init-Kommandos) durch einen neuen Vorschlag für Profil und Betriebsart ersetzen. Der Name und die Pin-Namen noch gemappter Objekte bleiben; fragt vorher. Um nur die PDOs zu ändern, die PDO-Felder auf der Karte Process data verwenden.
+? 'AssignActivate: which sync signals the slave uses, in hex, such as 0x0300 (SYNC0). Typed here only with "DC mode with user settings"; a mode sets it.'
+: 'AssignActivate: welche Sync-Signale der Slave nutzt, hexadezimal, z. B. 0x0300 (SYNC0). Hier nur mit "DC mode with user settings" eingeben; eine Betriebsart setzt es.'
+'cycle ': 'Zyklus '
+'shift ': 'Verschiebung '
+SYNC1: SYNC1
+'every ': 'alle '
+' SYNC0': ' SYNC0'
+'SYNC1 every n SYNC0 cycles (0: none); from the DC mode in the ESI file': 'SYNC1 alle n SYNC0-Zyklen (0: keins); aus dem DC-Modus der ESI-Datei'
+SYNC1 after SYNC0, in ns (less than the SYNC0 cycle): SYNC1 nach SYNC0, in ns (kleiner als der SYNC0-Zyklus)
+Homing by the drive: Referenzfahrt im Antrieb
+? The drive's own homing (0x6098), used by the workbench's Home button and by LinuxCNC when the joint homes through the drive. The choice is written to Settings.
+: Die eigene Referenzfahrt des Antriebs (0x6098), von der Home-Schaltfläche der Workbench genutzt und von LinuxCNC, wenn der Joint über den Antrieb referenziert. Die Wahl wird in Settings geschrieben.
+Axis: Achse
+Method: Methode
+Enable the drive again after homing: Antrieb nach der Referenzfahrt erneut freigeben
+? 'Some drives ignore their target after homing (by some methods) until they are enabled again, and go on pressing where homing ended: then the profile takes the drive down to "Switched on" and up again before it follows. Set from the drive''s device file when a method is chosen; the Move card''s homing test tells whether a drive needs it.'
+: 'Manche Antriebe ignorieren nach der Referenzfahrt (bei manchen Methoden) ihr Ziel, bis sie neu freigegeben werden, und drücken weiter dort, wo die Referenzfahrt endete: dann nimmt das Profil den Antrieb auf "Switched on" zurück und wieder hoch, bevor er folgt. Aus der Gerätedatei des Antriebs gesetzt, wenn eine Methode gewählt wird; der Referenzfahrt-Test der Karte Move zeigt, ob ein Antrieb es braucht.'
+LinuxCNC's index-enable (standard): index-enable von LinuxCNC (Standard)
+The homing module cia402_homecomp (test): Das Referenzfahrt-Modul cia402_homecomp (Test)
+? 'How LinuxCNC starts the drive''s homing for this joint. index-enable works with every LinuxCNC: motion waits for the drive as for an index pulse. cia402_homecomp is a homing module from linuxcnc-ethercat ([EMCMOT]HOMEMOD), not released yet: offered only when LinuxCNC has it. Apply writes the nets and the INI line.'
+: 'Wie LinuxCNC die Referenzfahrt des Antriebs für diesen Joint startet. index-enable funktioniert mit jedem LinuxCNC: motion wartet auf den Antrieb wie auf einen Indexpuls. cia402_homecomp ist ein Referenzfahrt-Modul aus linuxcnc-ethercat ([EMCMOT]HOMEMOD), noch nicht veröffentlicht: nur angeboten, wenn LinuxCNC es hat. Apply schreibt die Nets und die INI-Zeile.'
+Started by: Gestartet durch
+Show the lines for LinuxCNC (INI and HAL): Zeilen für LinuxCNC zeigen (INI und HAL)
+? 'The [JOINT_n] lines for a joint that homes through the drive, and the HAL lines: the index-enable net Apply writes, and the guards home-max-travel and home-timeout-ms, to copy into the machine''s files: Apply writes only the index-enable net'
+: 'Die [JOINT_n]-Zeilen für einen Joint, der über den Antrieb referenziert, und die HAL-Zeilen: das index-enable-Net, das Apply schreibt, und die Schutzgrenzen home-max-travel und home-timeout-ms, zum Kopieren in die Dateien der Maschine: Apply schreibt nur das index-enable-Net'
+Copy the INI lines: INI-Zeilen kopieren
+Copy the HAL lines: HAL-Zeilen kopieren
+Serial ports: Serielle Schnittstellen
+? Each channel of the terminal is a serial port on the computer (a program such as mb2hal opens it). The program's baud rate is used; parity and data bits are the frame's here.
+: Jeder Kanal der Klemme ist eine serielle Schnittstelle am Rechner (ein Programm wie mb2hal öffnet sie). Die Baudrate des Programms wird verwendet; Parität und Datenbits sind die des Rahmens hier.
+'For mb2hal''s INI file (a transaction on this port):': 'Für die INI-Datei von mb2hal (eine Transaktion auf dieser Schnittstelle):'
+Copy the mb2hal lines: mb2hal-Zeilen kopieren
+Network (EoE): Netzwerk (EoE)
+? The slave speaks Ethernet over EtherCAT. With an address here the computer reaches it (ping, its web page) while LinuxCNC or a test runs.
+: Der Slave spricht Ethernet über EtherCAT. Mit einer Adresse hier erreicht der Rechner ihn (ping, seine Webseite), während LinuxCNC oder ein Test läuft.
+Give the slave an IP address: Dem Slave eine IP-Adresse geben
+Process data: Prozessdaten
+Pins are named <name>.<pin>. Clear a pin to map the entry without one; entries the profile handles have no pins.: Pins heißen <name>.<pin>. Einen Pin leeren, um den Eintrag ohne Pin zu mappen; Einträge, die das Profil behandelt, haben keine Pins.
+All columns: Alle Spalten
+Scale, Offset, Bit pins and Invert are shown when an entry uses them; tick this to see them all, to set one: Scale, Offset, Bit pins und Invert werden gezeigt, wenn ein Eintrag sie nutzt; dies wählen, um alle zu sehen und eine zu setzen
+Add object...: Objekt hinzufügen...
+Map one more object in an open PDO (one the ESI file lets be mapped): Ein weiteres Objekt in ein offenes PDO mappen (eines, das die ESI-Datei erlaubt)
+Remove entry: Eintrag entfernen
+Take the selected entry out of its PDO (not from a fixed PDO): Den gewählten Eintrag aus seinem PDO nehmen (nicht aus einem festen PDO)
+Add PDO...: PDO hinzufügen...
+Assign another of the device's PDOs, with its entries: Ein weiteres PDO des Geräts zuordnen, mit seinen Einträgen
+Add what is missing: Fehlendes hinzufügen
+Map the objects the mode set needs and the file lacks: Die Objekte mappen, die die Betriebsarten brauchen und die der Datei fehlen
+Settings: Einstellungen
+? SDOs written at every start, in PREOP. Add them from the slave's dictionary, or type an object such as 0x2000:01 (it completes); name and type come from the dictionary.
+: SDOs, die bei jedem Start in PREOP geschrieben werden. Aus dem Verzeichnis des Slaves hinzufügen oder ein Objekt wie 0x2000:01 eingeben (es wird ergänzt); Name und Typ kommen aus dem Verzeichnis.
+Add setting...: Einstellung hinzufügen...
+Choose from the objects the slave's dictionary (or its ESI file) lists: Aus den Objekten wählen, die das Verzeichnis des Slaves (oder seine ESI-Datei) listet
+Remove setting: Einstellung entfernen
+Read present values: Aktuelle Werte lesen
+Read each setting's object from the slave, to compare: Das Objekt jeder Einstellung vom Slave lesen, zum Vergleich
+Values in hex: Werte hexadezimal
+'Show the values (and what the slave has now) as 0x hex. A value can be typed in either form: 255 or 0xFF': 'Die Werte (und was der Slave jetzt hat) als 0x-Hex zeigen. Ein Wert kann in beiden Formen eingegeben werden: 255 oder 0xFF'
+Add what the device needs: Hinzufügen, was das Gerät braucht
+? Add the settings the device's ESI file writes at start (its InitCmds) and, for a drive whose 0x6060 is not in the process data, its mode
+: Die Einstellungen hinzufügen, die die ESI-Datei des Geräts beim Start schreibt (InitCmds), und für einen Antrieb, dessen 0x6060 nicht in den Prozessdaten ist, seine Betriebsart
+Remember for the device type...: Für den Gerätetyp merken...
+? Keep the chosen setting in the local device file for this device type, with where it comes from, so the next one gets it and it can be shared (Device data...)
+: Die gewählte Einstellung in der lokalen Gerätedatei für diesen Gerätetyp behalten, mit Herkunft, damit das nächste Gerät sie bekommt und sie geteilt werden kann (Device data...)
+Written at start by the device's description (InitCmds): Beim Start laut Gerätebeschreibung geschrieben (InitCmds)
+? Every command of the device's ESI file, and the file's own rows, each with what happens to it. Ticked rows are written before the settings above whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
+: Jedes Kommando der ESI-Datei des Geräts und die eigenen Zeilen der Datei, jeweils mit dem, was damit geschieht. Gewählte Zeilen werden vor den Einstellungen oben geschrieben, wann immer der Master den Slave konfiguriert. Eine Zeile wählen, die nicht in der Datei ist, um sie hinzuzufügen; eine abwählen, um sie wegzulassen (sie bleibt in der Datei, damit Update sie nicht zurückbringt). Die Betriebsart folgt der des Antriebs; die Zykluszeit ist die Servoperiode.
+About the proposal: Zum Vorschlag
+Device files (*.yaml): Gerätedateien (*.yaml)
+The slave's address: Adresse des Slaves
+The slave's IPv4 address with the prefix length (/24 is the mask 255.255.255.0): IPv4-Adresse des Slaves mit Präfixlänge (/24 ist die Maske 255.255.255.0)
+Subnet mask: Subnetzmaske
+'Instead of the prefix length in the slave''s address: not both': 'Statt der Präfixlänge in der Adresse des Slaves: nicht beides'
+The computer's address: Adresse des Rechners
+? 'This computer''s own address in the slave''s subnet. The master gives it to the slave''s network device and brings the device up. Empty: the device is left down, left to configure by hand'
+: 'Die eigene Adresse des Rechners im Subnetz des Slaves. Der Master gibt sie dem Netzwerkgerät des Slaves und aktiviert es. Leer: das Gerät bleibt aus, zur Konfiguration von Hand'
+Gateway: Gateway
+An IPv4 address, sent to the slave: Eine IPv4-Adresse, an den Slave gesendet
+DNS server: DNS-Server
+Host name: Hostname
+At most 31 characters, sent to the slave: Höchstens 31 Zeichen, an den Slave gesendet
+MAC address: MAC-Adresse
+the slave's own: die eigene des Slaves
+Such as 02:00:00:00:10:21: Zum Beispiel 02:00:00:00:10:21
+? 'Several transactions on one port: give these in the first; the next ones take them over. The HAL check warns when mb2hal''s frame differs from the one here.'
+: 'Mehrere Transaktionen auf einer Schnittstelle: diese in der ersten angeben; die folgenden übernehmen sie. Die HAL-Prüfung warnt, wenn der Rahmen von mb2hal von dem hier abweicht.'
+Free run (no DC): Freilauf (kein DC)
+DC mode with user settings: DC-Modus mit Benutzereinstellungen
+Any AssignActivate, typed in the field: Beliebiges AssignActivate, im Feld eingegeben
+' (the default: no INI file chosen, none typed on the Master page)': ' (Standard: keine INI-Datei gewählt, keine auf der Seite Master eingegeben)'
+Not set here (the drive's own 0x6098, or a setting on the Settings card): Hier nicht gesetzt (die eigene 0x6098 des Antriebs, oder eine Einstellung auf der Karte Settings)
+'cia402_homecomp is chosen per joint: give this drive a joint first (LinuxCNC tab, Joints card).': 'cia402_homecomp wird je Joint gewählt: diesem Antrieb zuerst einen Joint geben (Reiter LinuxCNC, Karte Joints).'
+' (no ESI file: whether the device takes this mapping is not known)': ' (keine ESI-Datei: ob das Gerät dieses Mapping annimmt, ist unbekannt)'
+? 'The HAL parameter %s.%s: starts with Value (empty: the slave''s own), is written to the slave at start when it differs from the slave''s own, after the HAL files have set it; a change while LinuxCNC runs (halcmd setp) is written too, not more often than every 5 s. The window''s tests use Value.'
+: 'Der HAL-Parameter %s.%s: beginnt mit Value (leer: der eigene des Slaves), wird beim Start in den Slave geschrieben, wenn er vom eigenen abweicht, nachdem die HAL-Dateien ihn gesetzt haben; eine Änderung während LinuxCNC läuft (halcmd setp) wird auch geschrieben, nicht öfter als alle 5 s. Die Tests des Fensters verwenden Value.'
+? 'What ecatsetup-load.hal sets the HAL parameter to: %s of the INI file (the key goes there by hand), or a number. Empty: the parameter is set in the machine''s own HAL files.'
+: 'Worauf ecatsetup-load.hal den HAL-Parameter setzt: %s der INI-Datei (der Schlüssel kommt von Hand dorthin), oder eine Zahl. Leer: der Parameter wird in den eigenen HAL-Dateien der Maschine gesetzt.'
+Filter: Filter
+Read the bus or open a configuration file (File > Open).: Den Bus lesen oder eine Konfigurationsdatei öffnen (File > Open).
+What runs: Was läuft
+Watch LinuxCNC: LinuxCNC beobachten
+? Show the pins of the ecat component in a running LinuxCNC, live. Inputs of ecat that LinuxCNC does not connect can be set; nothing moves from here.
+: Die Pins der ecat-Komponente in einem laufenden LinuxCNC live zeigen. Eingänge von ecat, die LinuxCNC nicht verbindet, können gesetzt werden; von hier bewegt sich nichts.
+Workbench: Workbench
+'Start the workbench there: the bus in OP without LinuxCNC; its values show here too.': 'Dort die Workbench starten: der Bus in OP ohne LinuxCNC; seine Werte erscheinen auch hier.'
+Stop watching: Beobachten beenden
+Pins (the chosen slave): Pins (der gewählte Slave)
+? 'Live, every 200 ms (while LinuxCNC is watched, the inputs of ecat it does not connect can be set; they go back to 0 when the watching stops): from the workbench or from LinuxCNC being watched.'
+: 'Live, alle 200 ms (während LinuxCNC beobachtet wird, können Eingänge von ecat gesetzt werden, die es nicht verbindet; sie gehen beim Ende des Beobachtens auf 0): von der Workbench oder vom beobachteten LinuxCNC.'
+Slaves: Slaves
+Each slave's state, from the component's pins. Click one to choose it (its Run shows its pins).: Zustand jedes Slaves, aus den Pins der Komponente. Einen anklicken, um ihn zu wählen (sein Run zeigt seine Pins).
+<b>%s</b> &nbsp; %s: <b>%s</b> &nbsp; %s
+' Live values need the bus in OP: watch LinuxCNC, or start the workbench.': ' Live-Werte brauchen den Bus in OP: LinuxCNC beobachten oder die Workbench starten.'
+✓ reached: ✓ erreicht
+✕ refused: ✕ abgelehnt
+? 'its late datagrams (unmatched, timed out) come from a master without real-time priority: they say little about LinuxCNC''s timing; the workbench is what tells'
+: 'seine späten Datagramme (nicht zugeordnet, Zeitüberschreitung) kommen von einem Master ohne Echtzeitpriorität: sie sagen wenig über das Zeitverhalten von LinuxCNC; die Workbench zeigt es'
+Examine again: Erneut prüfen
+? Read the slave's state, its error counters (watched for 2 s), its messages and, for a drive, the CiA 402 state. Only reads.
+: Zustand des Slaves lesen, seine Fehlerzähler (2 s beobachtet), seine Meldungen und bei einem Antrieb den CiA-402-Zustand. Liest nur.
+Examine all: Alle prüfen
+Save report...: Bericht speichern...
+? 'Write one file to attach when asking for help: versions, the configuration, the INI lines, a diagnosis of the bus and the event logs. Only reads; nothing is sent anywhere.'
+: 'Eine Datei zum Anhängen bei einer Bitte um Hilfe schreiben: Versionen, die Konfiguration, die INI-Zeilen, eine Diagnose des Busses und die Ereignisprotokolle. Liest nur; nichts wird gesendet.'
+Save capture...: Mitschnitt speichern...
+? 'For a device the developer does not have: one file with every slave''s identity, SII, object dictionary and values, PDOs and registers, the report, the ESI descriptions and, if tcpdump may run as root, a few seconds of frames. Takes about a minute; only reads. Run it while the workbench runs to have the frames of a bus in OP.'
+: 'Für ein Gerät, das der Entwickler nicht hat: eine Datei mit Identität, SII, Objektverzeichnis und Werten, PDOs und Registern jedes Slaves, dem Bericht, den ESI-Beschreibungen und, falls tcpdump als root laufen darf, einigen Sekunden Frames. Dauert etwa eine Minute; liest nur. Während die Workbench läuft ausführen, um die Frames eines Busses in OP zu bekommen.'
+Bus health: Zustand des Busses
+When something goes wrong in a running machine: Wenn an einer laufenden Maschine etwas schiefgeht
+'A guide: what to do then, in this order. None of it changes anything on the machine.': 'Ein Leitfaden: was dann zu tun ist, in dieser Reihenfolge. Nichts davon ändert etwas an der Maschine.'
+Not examined yet: Noch nicht geprüft
+? 'Examining only reads: the slave''s state (INIT, PREOP, SAFEOP, OP) and AL status code, the error counters per port while they are watched for 2 s, whether its own processor runs (PDI watchdog and errors) and its synchronisation (0x1C32/0x1C33), the slave''s own diagnosis history, and for a CiA 402 drive its state and error code. It starts by itself when a master answers; Examine again reads again.'
+: 'Die Prüfung liest nur: Zustand des Slaves (INIT, PREOP, SAFEOP, OP) und AL-Statuscode, die Fehlerzähler je Port während 2 s Beobachtung, ob sein eigener Prozessor läuft (PDI-Watchdog und Fehler) und seine Synchronisation (0x1C32/0x1C33), die eigene Diagnosehistorie des Slaves und bei einem CiA-402-Antrieb Zustand und Fehlercode. Sie startet von selbst, wenn ein Master antwortet; Examine again liest erneut.'
+State and messages: Zustand und Meldungen
+Cable and link: Kabel und Link
+The slave's own processor: Eigener Prozessor des Slaves
+? Whether the processor behind the EtherCAT chip (the PDI) runs, and how its cycle fits (0x1C32/0x1C33). The chip answers the master even when the processor has stopped, so a slave can look fine on the bus while its program hangs.
+: Ob der Prozessor hinter dem EtherCAT-Chip (PDI) läuft und wie sein Zyklus passt (0x1C32/0x1C33). Der Chip antwortet dem Master auch, wenn der Prozessor steht; ein Slave kann am Bus gut aussehen, während sein Programm hängt.
+Messages from the slave (0x10F3): Meldungen vom Slave (0x10F3)
+Newest first, from the slave's diagnosis history.: Neueste zuerst, aus der Diagnosehistorie des Slaves.
+Messages from the master: Meldungen vom Master
+? 'Oldest first: what the master said about this slave while ecat ran (the workbench or LinuxCNC), from the event log, and while the free master ran (reading the bus, SDOs), from the system journal.'
+: 'Älteste zuerst: was der Master über diesen Slave sagte, während ecat lief (Workbench oder LinuxCNC), aus dem Ereignisprotokoll, und während der freie Master lief (Lesen des Busses, SDOs), aus dem Systemjournal.'
+Long-term (the chosen slave): Langzeit (der gewählte Slave)
+Event log: Ereignisprotokoll
+? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages ("master: ..."). It is kept after LinuxCNC stops; the run before is kept too.'
+: 'Was die ecat-Komponente aufgezeichnet hat: Link, Zustände, Working Counter, Antriebsfehler, der Stoppschutz und die eigenen Meldungen des Master ("master: ..."). Es bleibt nach dem Stopp von LinuxCNC erhalten; der Lauf davor auch.'
+This run (or the last): Dieser Lauf (oder der letzte)
+The run before: Der Lauf davor
+Only this slave and the master: Nur dieser Slave und der Master
+Refresh: Aktualisieren
+Computer tab: Reiter Computer
+Measure how late the servo thread runs on this computer.: Messen, wie spät der Servo-Thread auf diesem Rechner läuft.
+Read every slave's port error counters (cable, connectors).: Die Port-Fehlerzähler jedes Slaves lesen (Kabel, Stecker).
+Symptoms: Symptome
+What is seen in LinuxCNC, what it usually comes from, and where to look here.: Was in LinuxCNC zu sehen ist, woher es meist kommt und wo hier nachzusehen ist.
+Type a value and press Enter: Wert eingeben und Enter drücken
+position: Position
+following error: Schleppfehler
+velocity: Geschwindigkeit
+'Computer: send → answer received': 'Rechner: gesendet → Antwort empfangen'
+'Wire: NIC stamps (cables + slaves)': 'Leitung: NIC-Zeitstempel (Kabel + Slaves)'
+share of frames (log): Anteil der Frames (log)
+Scale (counts per mm): Skalierung (Inkremente pro mm)
+Max velocity (mm/s): Max. Geschwindigkeit (mm/s)
+Max acceleration (mm/s²): Max. Beschleunigung (mm/s²)
+Travel from start (± mm): Weg ab Start (± mm)
+Stop at following error (mm): Stopp bei Schleppfehler (mm)
+Move: Move
+'The drive has several axes: the one to move': 'Der Antrieb hat mehrere Achsen: die zu bewegende'
+Write limits to the drive: Grenzen in den Antrieb schreiben
+? Reads the drive's own values, writes the workbench's limits to it, and sets velocity, acceleration and travel in HAL. The drive stays disabled; its values are written back at the end.
+: Liest die eigenen Werte des Antriebs, schreibt die Grenzen der Workbench hinein und setzt Geschwindigkeit, Beschleunigung und Weg in HAL. Der Antrieb bleibt gesperrt; seine Werte werden am Ende zurückgeschrieben.
+Hold to enable (no motion): Halten zum Freigeben (keine Bewegung)
+'Enables the drive while held, without moving it: to see that it reaches "Operation enabled". Not needed for jogging.': 'Gibt den Antrieb frei, solange gehalten, ohne ihn zu bewegen: um zu sehen, dass er "Operation enabled" erreicht. Zum Joggen nicht nötig.'
+– Jog: – Joggen
+Jog +: Joggen +
+– Run: – Fahren
+Run +: Fahren +
+Home (hold): Home (halten)
+'Hold alone: enables the drive and homes it by its own method (0x6098); releasing stops the homing': 'Allein halten: gibt den Antrieb frei und referenziert ihn mit seiner eigenen Methode (0x6098); Loslassen stoppt die Referenzfahrt'
+The homing may move the axis: Die Referenzfahrt kann die Achse bewegen
+? The drive's homing method drives the axis to a switch or a stop. Tick it only when the axis is free to move that way and the emergency stop is within reach.
+: Die Referenzfahrt-Methode des Antriebs fährt die Achse an einen Schalter oder Anschlag. Nur wählen, wenn die Achse in diese Richtung frei ist und der Not-Halt in Reichweite.
+Reset fault: Fehler quittieren
+'Done: put the drive''s limits back': 'Fertig: Grenzen des Antriebs zurücksetzen'
+. In PP the drive plans the step itself, from where it stands: . In PP plant der Antrieb den Schritt selbst, von seinem Standort aus
+Switches: Schalter
+The drive's home and limit switches as it sees them (0x60FD, or its bit pins), live. Nothing moves.: Referenz- und Endschalter des Antriebs, wie er sie sieht (0x60FD oder seine Bit-Pins), live. Nichts bewegt sich.
+Watch 0x60FD on the SDO card: 0x60FD auf der SDO-Karte beobachten
+Read the drive's digital inputs once a second by SDO, without changing its process data: Die digitalen Eingänge des Antriebs einmal pro Sekunde per SDO lesen, ohne seine Prozessdaten zu ändern
+Distance (mm, ±): Weg (mm, ±)
+Velocity (mm/s): Geschwindigkeit (mm/s)
+Acceleration (mm/s²): Beschleunigung (mm/s²)
+Back and forth (times): Hin und her (Mal)
+Dwell at each end (s): Verweilzeit an jedem Ende (s)
+Response: Antwortverhalten
+'A test move recorded every servo cycle: how far the drive lags and why. Nothing in the drive is changed.': 'Eine Testbewegung, jeden Servozyklus aufgezeichnet: wie weit der Antrieb nachläuft und warum. Am Antrieb wird nichts geändert.'
+Add them to the process data: Zu den Prozessdaten hinzufügen
+? Adds the objects to the drive's first input PDO in the configuration; they are recorded once the workbench is started again
+: Fügt die Objekte dem ersten Eingangs-PDO des Antriebs in der Konfiguration hinzu; sie werden aufgezeichnet, sobald die Workbench neu gestartet ist
+Measure (hold): Messen (halten)
+? 'Hold alone: enables the drive and moves it out by the distance and back, at the velocity and acceleration above, recording every cycle; releasing stops it'
+: 'Allein halten: gibt den Antrieb frei und fährt ihn um den Weg hin und zurück, mit Geschwindigkeit und Beschleunigung von oben, zeichnet jeden Zyklus auf; Loslassen stoppt'
+Try on the workbench: In der Workbench testen
+? Sets the drive's ff-* parameters in the workbench's HAL; measure again to see the difference. The drive must be set to use 0x60B1 / 0x60B2 (a vendor setting in its Settings).
+: Setzt die ff-*-Parameter des Antriebs im HAL der Workbench; erneut messen, um den Unterschied zu sehen. Der Antrieb muss 0x60B1 / 0x60B2 nutzen (eine Herstellereinstellung in seinen Settings).
+'Off': Aus
+Feedforward 0 on the workbench: Vorsteuerung 0 in der Workbench
+Keep in the configuration: In der Konfiguration behalten
+? Writes the values as cia402.feedforward of the slave; Write (LinuxCNC page) keeps it and sets the joint's velo-scale for it
+: Schreibt die Werte als cia402.feedforward des Slaves; Write (Seite LinuxCNC) behält es und setzt das velo-scale des Joints dafür
+Look for settings in the drive: Nach Einstellungen im Antrieb suchen
+? Reads the drive's settings whose names suggest a filter, a gain or feedforward; what the measurement points at comes first, and what the notes on the device say of one shows with it. Nothing is written.
+: Liest die Einstellungen des Antriebs, deren Namen auf Filter, Verstärkung oder Vorsteuerung hindeuten; worauf die Messung zeigt, steht zuerst, und was die Notizen zum Gerät dazu sagen, steht dabei. Nichts wird geschrieben.
+Try it (write to the drive's RAM): Testen (in den RAM des Antriebs schreiben)
+? Writes the value to the drive with the drive disabled; its own value is kept and put back by Undo, or when the workbench stops
+: Schreibt den Wert bei gesperrtem Antrieb in den Antrieb; sein eigener Wert wird gemerkt und durch Undo oder beim Stopp der Workbench zurückgesetzt
+Being tried in the drive (RAM). Measure again to see the difference; keep a value that helps, undo one that does not.: Wird im Antrieb getestet (RAM). Erneut messen, um den Unterschied zu sehen; einen Wert behalten, der hilft, einen zurücknehmen, der nicht hilft.
+? 'Try one at a time: write it in the SDO card on this page (the drive keeps it in RAM until it is switched off), then measure again; the last measurement stays grey in the plot. One that helps belongs in the slave''s Settings, which ecat writes at every start.'
+: 'Eine nach der anderen testen: auf der SDO-Karte dieser Seite schreiben (der Antrieb behält sie im RAM bis zum Ausschalten), dann erneut messen; die letzte Messung bleibt grau im Diagramm. Eine, die hilft, gehört in die Settings des Slaves, die ecat bei jedem Start schreibt.'
+'Recorded: pos-cmd, pos-fb%s.': 'Aufgezeichnet: pos-cmd, pos-fb%s.'
+' Added since the workbench started: stop it and start it again to record them.': ' Seit dem Start der Workbench hinzugefügt: stoppen und neu starten, um sie aufzuzeichnen.'
+? 'Tune %s with %s?
+
+
+  The workbench stops first (the drive''s own limits are written back). Then %s starts in its own window and runs the bus, with this drive as axis %s: %g counts per mm, up to %g mm either way from where it stands, at most %g mm/s and %g mm/s². Tune there and close it; the free master then starts again, and the workbench can measure the drive once more.
+
+
+  %s keeps what it tunes in the drive (its EEPROM), not in this configuration.'
+: '%s mit %s einstellen?
+
+
+  Die Workbench stoppt zuerst (die eigenen Grenzen des Antriebs werden zurückgeschrieben). Dann startet %s in einem eigenen Fenster und betreibt den Bus, mit diesem Antrieb als Achse %s: %g Inkremente pro mm, bis zu %g mm in jede Richtung vom Standort, höchstens %g mm/s und %g mm/s². Dort einstellen und schließen; der freie Master startet dann wieder, und die Workbench kann den Antrieb erneut messen.
+
+
+  %s behält, was es einstellt, im Antrieb (seinem EEPROM), nicht in dieser Konfiguration.'
+'%d min %d s': '%d min %d s'
+'%s are on CPU %s; no CPU is isolated for real time (isolcpus=)': '%s liegen auf CPU %s; keine CPU ist für Echtzeit isoliert (isolcpus=)'
+pll-err %s ns, %d..%d ns over the last %d samples: pll-err %s ns, %d..%d ns über die letzten %d Werte
+Synchronisation: Synchronisation
+Distributed clocks, where SYNC0 falls in the cycle and when the frame is sent; from the component's ecat.0 pins.: Distributed Clocks, wo SYNC0 im Zyklus liegt und wann der Frame gesendet wird; aus den ecat.0-Pins der Komponente.
+Remember this period for the drives...: Diese Periode für die Antriebe merken...
+? 'Keep what this run shows about the drives'' SYNC0 cycle: after a minute or more with all slaves in OP and the turn-around at two cycles, that the servo period works; when a drive does not go to OP because it does not take the cycle (AL status 0x0030, 0x0035, 0x0036), that it refused it. Written to a local file, ~/.config/ecatsetup/measured/sync0.yaml, and shown on the slave''s page; only the periods that were tried count.'
+: 'Festhalten, was dieser Lauf über den SYNC0-Zyklus der Antriebe zeigt: nach einer Minute oder mehr mit allen Slaves in OP und der Umlaufzeit bei zwei Zyklen, dass die Servoperiode funktioniert; wenn ein Antrieb nicht in OP geht, weil er den Zyklus nicht annimmt (AL-Status 0x0030, 0x0035, 0x0036), dass er ihn abgelehnt hat. In eine lokale Datei geschrieben, ~/.config/ecatsetup/measured/sync0.yaml, und auf der Seite des Slaves gezeigt; nur getestete Perioden zählen.'
+The workbench: Workbench
+Start the workbench: Workbench starten
+Drive state (CiA 402): Antriebszustand (CiA 402)
+Live values: Live-Werte
+Status word: Statuswort
+Outputs (to the slave): Ausgänge (zum Slave)
+Set here; back to 0 when the workbench stops.: Hier gesetzt; zurück auf 0, wenn die Workbench stoppt.
+Inputs (from the slave): Eingänge (vom Slave)
+Live.: Live.
+All pins: Alle Pins
+As the component shows them; a drive's pins are not set on the workbench.: Wie die Komponente sie zeigt; die Pins eines Antriebs werden in der Workbench nicht gesetzt.
+SDO (CoE object): SDO (CoE-Objekt)
+'Read and write whenever a master runs: the workbench, or the free master.': 'Lesen und schreiben, wann immer ein Master läuft: die Workbench oder der freie Master.'
+type from the slave: Typ vom Slave
+Read: Lesen
+Watch: Beobachten
+Read this object again about once a second, in a list below: Dieses Objekt etwa einmal pro Sekunde erneut lesen, in einer Liste unten
+Write...: Schreiben...
+Run command...: Kommando ausführen...
+'For an object that does something when written (zero position, store parameters): once, on request, never at start': 'Für ein Objekt, das beim Schreiben etwas tut (Nullposition, Parameter speichern): einmal, auf Anforderung, nie beim Start'
+Hex: Hex
+'Show a value read as 0x hex instead of decimal. A value can be written in either form: 255 or 0xFF': 'Einen gelesenen Wert als 0x-Hex statt dezimal zeigen. Ein Wert kann in beiden Formen geschrieben werden: 255 oder 0xFF'
+? 'The drive''s pos-scale: counts per machine unit (mm or degree), with . as the decimal point. Kept in the INI file as [JOINT_n]SCALE: a change there shows here'
+: 'pos-scale des Antriebs: Inkremente pro Maschineneinheit (mm oder Grad), mit . als Dezimalzeichen. In der INI-Datei als [JOINT_n]SCALE gespeichert: eine Änderung dort erscheint hier'
+Calculate...: Berechnen...
+The scale from the drive's counts per motor revolution and the screw's or pulley's lead: Die Skalierung aus den Inkrementen pro Motorumdrehung und der Steigung der Spindel oder Riemenscheibe
+not connected here: hier nicht verbunden
+Counts per unit: Inkremente pro Einheit
+What is written ↓: Was geschrieben wird ↓
+'To the Write into LinuxCNC card: what is written, and why': 'Zur Karte Write into LinuxCNC: was geschrieben wird, und warum'
+LinuxCNC that runs: Laufendes LinuxCNC
+Compare with the files: Mit den Dateien vergleichen
+? 'Whether LinuxCNC''s running HAL has what ecat''s two HAL files say: a change made by hand with halcmd, or one Write could not make while LinuxCNC ran'
+: 'Ob das laufende HAL von LinuxCNC hat, was die zwei HAL-Dateien von ecat sagen: eine Änderung von Hand mit halcmd, oder eine, die Write während des Laufs nicht machen konnte'
+Machine INI file: INI-Datei der Maschine
+Open the INI file...: INI-Datei öffnen...
+Choose the drive for each joint.: Den Antrieb für jeden Joint wählen.
+Choose the machine's INI file, or the same one to read it again: Die INI-Datei der Maschine wählen, oder dieselbe, um sie neu zu lesen
+Take over from the HAL files: Aus den HAL-Dateien übernehmen
+Connect the joints to the drives as the machine's HAL files connect them now, with their pos-scale: Die Joints mit den Antrieben verbinden, wie die HAL-Dateien der Maschine sie jetzt verbinden, mit ihrem pos-scale
+From lcec: Von lcec
+? The machine's HAL files use lcec. Each pin of lcec (and of the cia402 component, where the profile does not replace it) needs the ecat pin that takes its place, or to be taken out; writing then comments those lines out and puts them back with the new pins.
+: Die HAL-Dateien der Maschine verwenden lcec. Jeder Pin von lcec (und der cia402-Komponente, wo das Profil ihn nicht ersetzt) braucht den ecat-Pin an seiner Stelle, oder muss entfernt werden; beim Schreiben werden diese Zeilen auskommentiert und mit den neuen Pins wieder eingefügt.
+Name the slaves as lcec did: Die Slaves wie lcec benennen
+Take lcec's bit pins: Die Bit-Pins von lcec übernehmen
+Use the suggestions: Vorschläge übernehmen
+Choose the suggested pin for every old pin that has no choice yet: Für jeden alten Pin ohne Wahl den vorgeschlagenen Pin wählen
+Only those without a new pin: Nur die ohne neuen Pin
+Add all these settings: Alle diese Einstellungen hinzufügen
+Still to connect: Noch zu verbinden
+? LinuxCNC's inputs and outputs to the machine that the simulation still drives or reads, or that nothing does. Choose the slave's pin for each.
+: Die Ein- und Ausgänge von LinuxCNC zur Maschine, die noch die Simulation treibt oder liest, oder die nichts tut. Für jeden den Pin des Slaves wählen.
+Inputs and outputs: Ein- und Ausgänge
+? The pins this configuration gives. Connect a slave's pin to LinuxCNC pins here (several separated by spaces), or in the machine's own HAL files.
+: Die Pins, die diese Konfiguration ergibt. Den Pin eines Slaves hier mit LinuxCNC-Pins verbinden (mehrere durch Leerzeichen getrennt) oder in den eigenen HAL-Dateien der Maschine.
+? 'Show the slaves'' pins here as the machine''s HAL files (not the POSTGUI ones) connect them now; those lines stay where they are and apply: a connection is changed there'
+: 'Die Pins der Slaves hier so zeigen, wie die HAL-Dateien der Maschine (nicht die POSTGUI-Dateien) sie jetzt verbinden; diese Zeilen bleiben, wo sie sind, und gelten: eine Verbindung wird dort geändert'
+Parameters: Parameter
+Values for the slaves' parameters, written as setp lines in ecatsetup.hal. Leave the value empty to keep the default.: Werte für die Parameter der Slaves, als setp-Zeilen in ecatsetup.hal geschrieben. Wert leer lassen, um den Standard zu behalten.
+Only those with a value: Nur die mit Wert
+HAL check: HAL-Prüfung
+? 'The machine''s HAL files, ecatsetup-load.hal and ecatsetup.hal against this configuration, as LinuxCNC would read them: pins that do not exist (a slave renamed, an entry removed), pins on two signals, two writers.'
+: 'Die HAL-Dateien der Maschine, ecatsetup-load.hal und ecatsetup.hal gegen diese Konfiguration, wie LinuxCNC sie lesen würde: Pins, die es nicht gibt (Slave umbenannt, Eintrag entfernt), Pins an zwei Signalen, zwei Schreiber.'
+Write into LinuxCNC: In LinuxCNC schreiben
+Check the HAL files when LinuxCNC starts: HAL-Dateien beim Start von LinuxCNC prüfen
+? 'ecatsetup-load.hal runs ecatsetup --check-hal first: LinuxCNC stops with a clear message when a HAL file uses a pin the configuration does not have. Takes a second.'
+: 'ecatsetup-load.hal führt zuerst ecatsetup --check-hal aus: LinuxCNC stoppt mit einer klaren Meldung, wenn eine HAL-Datei einen Pin verwendet, den die Konfiguration nicht hat. Dauert eine Sekunde.'
+Export HAL files...: HAL-Dateien exportieren...
+? 'ecatsetup-load.hal, ecatsetup.hal, the configuration and what the INI file needs (ecatsetup-ini.txt), into a chosen folder: the files as they are in a configuration of their own. No INI file is needed or changed.'
+: 'ecatsetup-load.hal, ecatsetup.hal, die Konfiguration und was die INI-Datei braucht (ecatsetup-ini.txt), in einen gewählten Ordner: die Dateien wie in einer eigenen Konfiguration. Keine INI-Datei nötig oder geändert.'
+Make a configuration to try...: Testkonfiguration erstellen...
+? 'A LinuxCNC configuration of its own in a new folder (~/linuxcnc/configs/ecat-try): AXIS, a joint per drive in bus order, the scales guessed (100 counts per unit), slow and careful limits, the e-stop only in the program. Jog each axis and put right what is wrong.'
+: 'Eine eigene LinuxCNC-Konfiguration in einem neuen Ordner (~/linuxcnc/configs/ecat-try): AXIS, ein Joint pro Antrieb in Busreihenfolge, die Skalierungen geschätzt (100 Inkremente pro Einheit), langsame und vorsichtige Grenzen, der Not-Halt nur im Programm. Jede Achse joggen und korrigieren, was falsch ist.'
+? Start LinuxCNC with this INI file (the workbench is stopped first) and watch it read only. Nothing moves until the machine is switched on in its GUI; closing the GUI gives the bus back.
+: LinuxCNC mit dieser INI-Datei starten (die Workbench wird zuerst gestoppt) und nur lesend beobachten. Nichts bewegt sich, bis die Maschine in ihrer GUI eingeschaltet wird; Schließen der GUI gibt den Bus frei.
+Write: Schreiben
+Show all changes...: Alle Änderungen zeigen...
+Everything here is connected to the machine.: Alles hier ist mit der Maschine verbunden.
+? ' The slaves give no bit pins yet: on the Bus page, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
+: ' Die Slaves liefern noch keine Bit-Pins: auf der Seite Bus "bit field" als HAL-Typ eines digitalen Ein- oder Ausgangseintrags wählen, um einen Pin pro Bit zu bekommen.'
+Export the HAL files to: HAL-Dateien exportieren nach
+run-time change: Änderung zur Laufzeit
+needs a restart: braucht Neustart
+in the BIOS: im BIOS
+measure again: erneut messen
+Try: Testen
+? Run the command(s) below as root now (sudo), and measure again the same way to see what it did. Undo is one press; no restart is needed.
+: Den Befehl / die Befehle unten jetzt als root ausführen (sudo) und auf dieselbe Weise erneut messen, um die Wirkung zu sehen. Rückgängig ist ein Klick; kein Neustart nötig.
+'Evidence:': 'Befund:'
+'Cause:': 'Ursache:'
+'Action:': 'Maßnahme:'
+'Risk:': 'Risiko:'
+'Cost:': 'Aufwand:'
+'Verify:': 'Prüfen:'
+'Undo:': 'Rückgängig:'
+', and EtherCAT frames came back every cycle': ', und EtherCAT-Frames kamen jeden Zyklus zurück'
+', but EtherCAT frames were lost: see the findings': ', aber EtherCAT-Frames gingen verloren: siehe die Befunde'
+'<b>Suitable.</b> This computer keeps up with ease: %s%s.': '<b>Geeignet.</b> Dieser Rechner hält leicht mit: %s%s.'
+<b>Suitable, with less margin.</b> %s%s. The findings below say what would give more.: <b>Geeignet, mit weniger Reserve.</b> %s%s. Die Befunde unten sagen, was mehr bringen würde.
+Measure only: Nur messen
+Measure and change (sudo): Messen und ändern (sudo)
+Reads and measures; changes nothing on this computer.: Liest und misst; ändert nichts am Rechner.
+? Also allows Try on a finding's run-time change (asks first, with the command). No restart needed; Undo takes it back, and a restart does too.
+: Erlaubt auch Try für die Laufzeitänderung eines Befunds (fragt vorher, mit dem Befehl). Kein Neustart nötig; Undo nimmt sie zurück, ein Neustart auch.
+'One file with the computer, every run, the changes and what is left: what was seen, done and got. Only reads.': 'Eine Datei mit dem Rechner, jedem Lauf, den Änderungen und dem, was bleibt: was gesehen, getan und erreicht wurde. Liest nur.'
+? Lost cycles at the configured servo period, beside the running LinuxCNC with ecat, per load; estimated minimum period. Read-only.
+: Verlorene Zyklen bei der eingestellten Servoperiode, neben dem laufenden LinuxCNC mit ecat, je Last; geschätzte kleinste Periode. Nur lesend.
+Target: Ziel
+None (always measured): Keine (immer gemessen)
+'Memory: stress-ng on non-isolated CPUs': 'Speicher: stress-ng auf nicht isolierten CPUs'
+stress-ng --stream on the CPUs that are not isolated, for one step.: stress-ng --stream auf den nicht isolierten CPUs, für einen Schritt.
+'Memory + graphics: stress-ng + full-screen glxgears': 'Speicher + Grafik: stress-ng + glxgears im Vollbild'
+? For one step a window with spinning gears (glxgears) covers the whole screen, with stress-ng beside it; it closes by itself at the end of the step or at the first lost cycle. Like a browser with moving pages, but harder. Needs the package mesa-utils.
+: Für einen Schritt bedeckt ein Fenster mit drehenden Zahnrädern (glxgears) den ganzen Bildschirm, mit stress-ng daneben; es schließt sich am Ende des Schritts oder beim ersten verlorenen Zyklus selbst. Wie ein Browser mit bewegten Seiten, nur härter. Braucht das Paket mesa-utils.
+Loads: Lasten
+Duration per load: Dauer je Last
+Measure: Messen
+? The load runs on the CPUs that are not isolated. It is stopped at the first lost cycle (a single one is held), so that it does not stop a machine that moves.
+: Die Last läuft auf den nicht isolierten CPUs. Sie wird beim ersten verlorenen Zyklus gestoppt (ein einzelner wird gehalten), damit sie keine fahrende Maschine stoppt.
+Stop: Stopp
+Procedure: Ablauf
+Steps advance automatically; stopping is possible at any step (change log and undo commands kept).: Die Schritte gehen automatisch weiter; Stoppen ist bei jedem Schritt möglich (Änderungsprotokoll und Rückgängig-Befehle bleiben).
+Keep change: Änderung behalten
+Undo change: Änderung zurücknehmen
+New baseline: Neue Baseline
+A new baseline (the change log stays).: Eine neue Baseline (das Änderungsprotokoll bleibt).
+? Start latency of each real-time thread, every cycle, with system events at the spikes. For a period that does not hold, a short period, or I/O other than ecat (Mesa, parport).
+: Startlatenz jedes Echtzeit-Threads, jeden Zyklus, mit Systemereignissen an den Spitzen. Für eine Periode, die nicht hält, eine kurze Periode oder E/A außer ecat (Mesa, parport).
+Load: Last
+Duration: Dauer
+'rtla is never run beside LinuxCNC: starting and stopping it can delay the machine''s real-time threads.': 'rtla läuft nie neben LinuxCNC: Starten und Stoppen kann die Echtzeit-Threads der Maschine verzögern.'
+EtherCAT frame round trip: Umlaufzeit des EtherCAT-Frames
+? Beside the running HAL with ecat only. The master stamps every frame; nothing on the network card or in the kernel is switched for it, so it can run beside a machine that runs. Needs the EtherCAT master 1.8 or newer. The time on the wire needs the raw transport and a card that stamps frames (e.g. Intel igc).
+: Nur neben dem laufenden HAL mit ecat. Der Master versieht jeden Frame mit Zeitstempel; an der Netzwerkkarte oder im Kernel wird nichts umgeschaltet, daher kann es neben einer laufenden Maschine laufen. Braucht den EtherCAT-Master 1.8 oder neuer. Die Zeit auf der Leitung braucht den Transport raw und eine Karte mit Zeitstempeln (z. B. Intel igc).
+A new baseline, to measure another way (the change log stays).: Eine neue Baseline, um anders zu messen (das Änderungsprotokoll bleibt).
+Findings: Befunde
+Full result: Vollständiges Ergebnis
+Manual changes...: Manuelle Änderungen...
+The lasting changes, as a list to save (the same as in Findings).: Die dauerhaften Änderungen als Liste zum Speichern (wie in Findings).
+Latest run: Letzter Lauf
+Budget, spikes and counters per thread; comparison with the previous run.: Budget, Spitzen und Zähler je Thread; Vergleich mit dem vorigen Lauf.
+'Largest gain first. Run-time changes: Try (with Measure and change). Kernel parameters, BIOS: manual, restart required.': 'Größter Gewinn zuerst. Laufzeitänderungen: Try (mit Measure and change). Kernel-Parameter, BIOS: von Hand, Neustart nötig.'
+Manual changes (GRUB, sysctl, BIOS)...: Manuelle Änderungen (GRUB, sysctl, BIOS)...
+? 'A list to save: kernel parameters (one new GRUB line), sysctl, a start-up service and the BIOS, from the changes kept and the findings; each with how to take it back. EtherCAT Setup itself changes nothing that lasts after a restart.'
+: 'Eine Liste zum Speichern: Kernel-Parameter (eine neue GRUB-Zeile), sysctl, ein Startdienst und das BIOS, aus den behaltenen Änderungen und den Befunden; jeweils mit dem Weg zurück. EtherCAT Setup selbst ändert nichts, das einen Neustart überdauert.'
+Change log: Änderungsprotokoll
+Undo selected: Gewählte zurücknehmen
+System inventory: Systeminventar
+Show all: Alle zeigen
+Re-read: Neu lesen
+Read what the computer is again (after a change made elsewhere).: Erneut lesen, was der Rechner ist (nach einer Änderung an anderer Stelle).
+No run yet.: Noch kein Lauf.
+Starting...: Startet...
+Done.: Fertig.
+Report (*.md);;All files (*): Bericht (*.md);;Alle Dateien (*)
+Save...: Speichern...
+Copy: Kopieren
+Close: Schließen
 'The workbench runs: the slaves'' outputs and drives under Bus, Run.': 'Die Workbench läuft: Ausgänge und Antriebe der Slaves unter Bus, Run.'
-Run: Run
 'LinuxCNC watched: its pins and the bus under Bus, Run.': 'LinuxCNC wird beobachtet: seine Pins und der Bus unter Bus, Run.'
 'Next: the slaves on the bus, what they can do, and a proposal for each.': 'Weiter: die Slaves am Bus, was sie können, und ein Vorschlag für jeden.'
-Read the bus: Bus einlesen
 'Next: the machine''s INI file, or a configuration from the bus''s proposals (Update the file from the bus).': 'Weiter: die INI-Datei der Maschine, oder eine Konfiguration aus den Vorschlägen des Busses (Datei aus dem Bus aktualisieren).'
-Open the INI file...: INI-Datei öffnen...
 'Next: a configuration to try the bus in, or the machine''s INI file.': 'Weiter: eine Konfiguration zum Testen des Busses, oder die INI-Datei der Maschine.'
-Make a configuration to try...: Testkonfiguration erstellen...
 Changes not saved.: Änderungen nicht gespeichert.
-Save: Speichern
 LinuxCNC runs with this configuration; watching it shows its pins.: LinuxCNC läuft mit dieser Konfiguration; Beobachten zeigt seine Pins.
-Watch LinuxCNC: LinuxCNC beobachten
 LinuxCNC is starting; watched once ecat is loaded.: LinuxCNC startet; Beobachtung, sobald ecat geladen ist.
 'Everything written. Next: LinuxCNC (homing, then each axis jogged a little), or the drives on the workbench first.': 'Alles geschrieben. Weiter: LinuxCNC (Referenzfahrt, dann jede Achse ein Stück joggen), oder zuerst die Antriebe in der Workbench.'
 '%d slave read.': '%d Slave eingelesen.'
@@ -45,10 +661,7 @@ No master runs.: Kein Master läuft.
 Not read yet.: Noch nicht eingelesen.
 '%s: the bus alone, without a LinuxCNC machine.': '%s: nur der Bus, ohne LinuxCNC-Maschine.'
 No machine chosen.: Keine Maschine gewählt.
-Start the master...: Master starten...
-Workbench: Workbench
 Joints and pins: Joints und Pins
-Write...: Schreiben...
 'Written: LinuxCNC''s folder has what the configuration gives.': 'Geschrieben: der LinuxCNC-Ordner enthält, was die Konfiguration ergibt.'
 ? 'Start LinuxCNC: home (nothing moves) and jog each axis a little. Is it the right axis, the right way, the right distance? Closing AXIS gives the bus back for the workbench.'
 : 'LinuxCNC starten: referenzieren (nichts bewegt sich) und jede Achse ein Stück joggen. Richtige Achse, richtige Richtung, richtiger Weg? Schließen von AXIS gibt den Bus für die Workbench frei.'
@@ -59,6 +672,360 @@ Write...: Schreiben...
 Close the guide (Start, or the step in the header, opens it again): Leitfaden schließen (Start oder der Schritt in der Kopfzeile öffnet ihn wieder)
 Step-by-step guide: Leitfaden Schritt für Schritt
 'A bar under the tabs leads through the steps: what to do in each, its button, Back and Next': 'Eine Leiste unter den Reitern führt durch die Schritte: was jeweils zu tun ist, die Schaltfläche, Zurück und Weiter'
+Start: Start
+Real-time: Real-time
+Help: Hilfe
+Import lcec XML...: lcec-XML importieren...
+Save as...: Speichern unter...
+Check: Prüfen
+Add ESI files...: ESI-Dateien hinzufügen...
+Watch LinuxCNC that runs: Laufendes LinuxCNC beobachten
+Stop the workbench or the watching: Workbench oder Beobachten stoppen
+Expert view: Expertenansicht
+Appearance: Darstellung
+'No master running: Start the master (sudo ethercat-uspace start), then Read the bus.': 'Kein Master läuft: den Master starten (sudo ethercat-uspace start), dann den Bus lesen.'
+the saved configuration: die gespeicherte Konfiguration
+the configuration: die Konfiguration
+The bus matches %s, except slave %s.: Der Bus stimmt mit %s überein, außer Slave %s.
+The bus matches %s, except slaves %s.: Der Bus stimmt mit %s überein, außer den Slaves %s.
+Bus, Run: Bus, Run
+Bus, Diagnose: Bus, Diagnose
+No master is running. Start one with this command?: Kein Master läuft. Einen mit diesem Befehl starten?
+Don't ask again this session: In dieser Sitzung nicht mehr fragen
+? 'No master is running, and nothing names its network card (no configuration file yet, and no INTERFACE in ethercat-uspace.conf).
+
+
+  Which network card are the slaves connected to?'
+: 'Kein Master läuft, und nichts nennt seine Netzwerkkarte (noch keine Konfigurationsdatei und kein INTERFACE in ethercat-uspace.conf).
+
+
+  An welcher Netzwerkkarte hängen die Slaves?'
+A folder of ESI files: Ein Ordner mit ESI-Dateien
+Capture (*.tar.gz);;All files (*): Mitschnitt (*.tar.gz);;Alle Dateien (*)
+Starting the workbench...: Workbench startet...
+'The workbench is running: its live values are under Bus, Run.': 'Die Workbench läuft: ihre Live-Werte stehen unter Bus, Run.'
+? Watching LinuxCNC is for a LinuxCNC that runs, and LinuxCNC cannot run while the workbench has the bus. Stop the workbench first, then start LinuxCNC and press Watch LinuxCNC again.
+: Beobachten ist für ein laufendes LinuxCNC, und LinuxCNC kann nicht laufen, solange die Workbench den Bus hat. Zuerst die Workbench stoppen, dann LinuxCNC starten und erneut Watch LinuxCNC drücken.
+Show Bus, Run: Bus, Run zeigen
+Stop the workbench: Workbench stoppen
+write it into LinuxCNC to keep it: in LinuxCNC schreiben, um es zu behalten
+save the configuration to keep it: die Konfiguration speichern, um es zu behalten
+The configuration has changes that are not saved. Save them?: Die Konfiguration hat ungespeicherte Änderungen. Speichern?
+Open the INI file: INI-Datei öffnen
+INI file (*.ini);;Old ecat configuration (*.yaml *.yml);;All files (*): INI-Datei (*.ini);;Alte ecat-Konfiguration (*.yaml *.yml);;Alle Dateien (*)
+Import an lcec XML file: Eine lcec-XML-Datei importieren
+lcec configuration (*.xml);;All files (*): lcec-Konfiguration (*.xml);;Alle Dateien (*)
+Save the ecat configuration: ecat-Konfiguration speichern
+ecat configuration (*.ini): ecat-Konfiguration (*.ini)
+LinuxCNC INI file (*.ini): LinuxCNC-INI-Datei (*.ini)
+Not now: Nicht jetzt
+Write would change %s in %s.: Write würde %s in %s ändern.
+Start the free master again after the workbench: Den freien Master nach der Workbench wieder starten
+? 'New since last looked at: %s from the master or the event log%s.
+
+  Bus, the master, Diagnose: the event log card shows them in bold.'
+: 'Neu seit dem letzten Blick: %s vom Master oder aus dem Ereignisprotokoll%s.
+
+  Bus, the master, Diagnose: die Karte Event log zeigt sie fett.'
+No master runs, so the bus cannot be read.: Kein Master läuft, daher kann der Bus nicht gelesen werden.
+All %d slaves answer, %s. <i>Examine all</i> also reads their error counters (cables, connectors).: Alle %d Slaves antworten, %s. <i>Examine all</i> liest auch ihre Fehlerzähler (Kabel, Stecker).
+Connect it to a joint: Mit einem Joint verbinden
+? 'Connected in the machine''s HAL files:
+
+  '
+: 'In den HAL-Dateien der Maschine verbunden:
+
+  '
+Help on this card (F1 for the page): Hilfe zu dieser Karte (F1 für die Seite)
+a card: eine Karte
+'%s has an error or a warning. It shows only in the expert view, where it is put right.': '%s hat einen Fehler oder eine Warnung. Er erscheint nur in der Expertenansicht, wo er korrigiert wird.'
+'%s have an error or a warning. They show only in the expert view, where they are put right.': '%s haben einen Fehler oder eine Warnung. Sie erscheinen nur in der Expertenansicht, wo sie korrigiert werden.'
+for LinuxCNC: für LinuxCNC
+' (isolated for real time: recommended)': ' (für Echtzeit isoliert: empfohlen)'
+' (isolated: keep it for the servo thread)': ' (isoliert: für den Servo-Thread behalten)'
+'Not read from the bus: Read the bus to see the slave''s own data': 'Nicht vom Bus gelesen: den Bus lesen, um die eigenen Daten des Slaves zu sehen'
+'CoE dictionary read from the slave: settings with their names and types': 'CoE-Verzeichnis vom Slave gelesen: Einstellungen mit Namen und Typen'
+'No CoE dictionary: names come from the SII': 'Kein CoE-Verzeichnis: Namen kommen aus dem SII'
+'No ESI file: predefined PDO sets, DC modes, and the units and value names of settings come from one (Choose ESI files...)': 'Keine ESI-Datei: vordefinierte PDO-Sätze, DC-Modi und Einheiten und Wertnamen der Einstellungen kommen aus einer (Choose ESI files...)'
+'Process data: %s': 'Prozessdaten: %s'
+'DC: %s': 'DC: %s'
+Add settings - %s: Einstellungen hinzufügen - %s
+Bit pins - %s: Bit-Pins - %s
+no pin: kein Pin
+'Invert this pin: a normally closed switch then reads 0 when it is open': 'Diesen Pin invertieren: ein Öffner liest dann 0, wenn er offen ist'
+'Give every bit without a name one: %s-0, %s-1 ...': 'Jedem Bit ohne Namen einen geben: %s-0, %s-1 ...'
+'%d of %d bits have a pin%s; mask 0x%0*X': '%d von %d Bits haben einen Pin%s; Maske 0x%0*X'
+NAME (PIN PREFIX): NAME (PIN-PRÄFIX)
+'Goal:': 'Ziel:'
+Profile: Profil
+Sync: Sync
+Output PDO: Ausgangs-PDO
+Input PDO: Eingangs-PDO
+'No settings: the slave starts with the values it has. Most slaves need none.': 'Keine Einstellungen: der Slave startet mit seinen Werten. Die meisten Slaves brauchen keine.'
+At: Bei
+From: Von
+'  what the device''s description writes at start, notes on the proposal, where the configuration comes from': '  was die Gerätebeschreibung beim Start schreibt, Notizen zum Vorschlag, woher die Konfiguration stammt'
+This slave has no vendor and product: Dieser Slave hat keinen Hersteller und kein Produkt
+Choose a setting first: Zuerst eine Einstellung wählen
+Setting %s %s: Einstellung %s %s
+Save as device file - %s: Als Gerätedatei speichern - %s
+' It is read only from %s; move it there to use it.': ' Sie wird nur aus %s gelesen; dorthin verschieben, um sie zu verwenden.'
+'Device file saved: %s.%s': 'Gerätedatei gespeichert: %s.%s'
+Slave %d · %s: Slave %d · %s
+'On the bus: vendor 0x%08X, product 0x%08X, revision 0x%08X': 'Am Bus: Hersteller 0x%08X, Produkt 0x%08X, Revision 0x%08X'
+'PDO assignment: the ESI file''s default': 'PDO-Zuordnung: Standard der ESI-Datei'
+'PDO assignment: the slave''s own': 'PDO-Zuordnung: die eigene des Slaves'
+Device notes (none yet): Gerätenotizen (noch keine)
+<i>No notes on this device yet.</i>: <i>Noch keine Notizen zu diesem Gerät.</i>
+Came with the program: Mit dem Programm geliefert
+'slave %s (%s): ': 'Slave %s (%s): '
+'The port''s path: a program opens it like /dev/ttyUSB0. It is a link that the ecat component makes when it is loaded': 'Pfad der Schnittstelle: ein Programm öffnet sie wie /dev/ttyUSB0. Es ist ein Link, den die ecat-Komponente beim Laden anlegt'
+? At start, until a program sets its own on the port. 300-1200 only on the EL6002/EL6022; 12000 and 14400 on the EL6001/EL6021 from firmware 07
+: Beim Start, bis ein Programm seine eigene an der Schnittstelle setzt. 300-1200 nur bei EL6002/EL6022; 12000 und 14400 bei EL6001/EL6021 ab Firmware 07
+? 'Data bits, parity, stop bits: the device''s. A program on the port cannot change parity and data bits (a pty does not pass them on); its stop bits are used'
+: 'Datenbits, Parität, Stoppbits: die des Geräts. Ein Programm an der Schnittstelle kann Parität und Datenbits nicht ändern (ein pty gibt sie nicht weiter); seine Stoppbits werden verwendet'
+The terminal sends what the program wrote as a whole, without a pause (0x8000:04). For Modbus RTU above 38400 baud: Die Klemme sendet, was das Programm schrieb, am Stück ohne Pause (0x8000:04). Für Modbus RTU über 38400 Baud
+Read the bus to see which DC modes the slave has.: Den Bus lesen, um zu sehen, welche DC-Modi der Slave hat.
+'The drive gets the pin opmode-cmd: %s. Try it at the machine first: it is not yet tried on a drive.': 'Der Antrieb bekommt den Pin opmode-cmd: %s. Zuerst an der Maschine testen: es ist noch an keinem Antrieb getestet.'
+'  (the drive does not support it)': '  (vom Antrieb nicht unterstützt)'
+'Supported methods: %s.': 'Unterstützte Methoden: %s.'
+'Read the bus to change the profile: the slave''s PDOs are proposed again': 'Den Bus lesen, um das Profil zu ändern: die PDOs des Slaves werden neu vorgeschlagen'
+its ESI file: seine ESI-Datei
+recognised as %s from %s: erkannt als %s aus %s
+'Ways to get this (choose one: the PDOs are proposed again with it, the rest of the slave''s entry stays):': 'Wege dahin (einen wählen: die PDOs werden damit neu vorgeschlagen, der Rest des Eintrags bleibt):'
+Use this: Verwenden
+Mapped %s: '%s gemappt'
+Select the entry to remove: Den zu entfernenden Eintrag wählen
+Removed %s: '%s entfernt'
+'PDO to add:': 'Hinzuzufügendes PDO:'
+Added PDO 0x%04X: PDO 0x%04X hinzugefügt
+Added %s: '%s hinzugefügt'
+handled by the %s: behandelt von %s
+' (complete access)': ' (Complete Access)'
+'Empty: the slave keeps its own value; the HAL parameter starts with it (read when LinuxCNC starts)': 'Leer: der Slave behält seinen eigenen Wert; der HAL-Parameter beginnt damit (beim Start von LinuxCNC gelesen)'
+Empty is allowed with a HAL parameter only (the slave's own value): Leer ist nur mit einem HAL-Parameter erlaubt (der eigene Wert des Slaves)
+? 'Give a name to make this setting a HAL parameter (%s.<name>): its value is then set in HAL, such as from the INI file (HAL value), written at start, and a change while LinuxCNC runs written too (not more often than every 5 s). Type true for sdo-<index>-<sub>.'
+: 'Einen Namen geben, um diese Einstellung zu einem HAL-Parameter zu machen (%s.<name>): ihr Wert wird dann in HAL gesetzt, etwa aus der INI-Datei (HAL value), beim Start geschrieben, und eine Änderung während LinuxCNC läuft wird auch geschrieben (nicht öfter als alle 5 s). true für sdo-<index>-<sub> eingeben.'
+A bit field needs an entry of more than one bit: Ein Bitfeld braucht einen Eintrag mit mehr als einem Bit
+Bit pins of %s %s (%d bits): Bit-Pins von %s %s (%d Bits)
+'The machine''s HAL files still use the old name: rename the pins there by hand, or the HAL check (LinuxCNC tab) lists them': 'Die HAL-Dateien der Maschine verwenden noch den alten Namen: die Pins dort von Hand umbenennen, oder die HAL-Prüfung (Reiter LinuxCNC) listet sie'
+Renamed in %s: Umbenannt in %s
+'No object dictionary (the slave was not read and no ESI file matches): type the object': 'Kein Objektverzeichnis (der Slave wurde nicht gelesen und keine ESI-Datei passt): das Objekt eingeben'
+Read the settings' present values from slave %s: Aktuelle Werte der Einstellungen von Slave %s lesen
+State: Zustand
+<b>CiA 402:</b> %s &nbsp; status word %s%s: <b>CiA 402:</b> %s &nbsp; Statuswort %s%s
+it has lost %d of %d frames since it started%s: es hat %d von %d Frames seit dem Start verloren%s
+CIA 402 DRIVE: CIA-402-ANTRIEB
+Link: Link
+RX errors: RX-Fehler
+PHY errors: PHY-Fehler
+? 'What ecat recorded about this slave while LinuxCNC or the workbench ran: its DC clock against the reference clock (the largest difference in each %d minutes) and the error counters that grew, with when they began. From the run chosen in the event log below.'
+: 'Was ecat über diesen Slave aufzeichnete, während LinuxCNC oder die Workbench lief: seine DC-Uhr gegen die Referenzuhr (die größte Abweichung je %d Minuten) und die Fehlerzähler, die stiegen, mit Beginn. Aus dem im Ereignisprotokoll unten gewählten Lauf.'
+WHAT THIS MEANS: WAS DAS BEDEUTET
+ecat %s since %s, %s%s%s: ecat %s seit %s, %s%s%s
+; %d new since last looked at, in bold: ; %d neu seit dem letzten Blick, fett
+No error counter grew.: Kein Fehlerzähler ist gestiegen.
+'The bus: event log and symptoms': 'Der Bus: Ereignisprotokoll und Symptome'
+The slave keeps no diagnosis history (0x10F3).: Der Slave führt keine Diagnosehistorie (0x10F3).
+PDI running: PDI läuft
+? The master said nothing about this slave in the last two runs of ecat (its messages are recorded by ecat 0.16 and later), nor while the free master ran with this window open.
+: Der Master sagte nichts über diesen Slave in den letzten zwei Läufen von ecat (seine Meldungen zeichnet ecat ab 0.16 auf), auch nicht, während der freie Master mit diesem Fenster offen lief.
+one cycle (%s µs): ein Zyklus (%s µs)
+? 'Every button here enables the drive only while it is held; release to stop. Use one at a time: the jog buttons enable the drive by themselves.'
+: 'Jede Schaltfläche hier gibt den Antrieb nur frei, solange sie gehalten wird; loslassen zum Stoppen. Eine nach der anderen verwenden: die Jog-Schaltflächen geben den Antrieb selbst frei.'
+Step: Schritt
+'Hold alone: enables the drive and runs it at the max velocity; release to stop (it ramps down with its own deceleration)': 'Allein halten: gibt den Antrieb frei und fährt mit der Höchstgeschwindigkeit; loslassen zum Stoppen (er bremst mit seiner eigenen Verzögerung)'
+'LinuxCNC is only watched: nothing here moves the drive.': 'LinuxCNC wird nur beobachtet: nichts hier bewegt den Antrieb.'
+The drive's own limits are back: Die eigenen Grenzen des Antriebs sind zurück
+'Tick "The homing may move the axis" above first: this method moves the axis': 'Zuerst oben "The homing may move the axis" wählen: diese Methode bewegt die Achse'
+position %+.3f mm from start, velocity %s mm/s: Position %+.3f mm ab Start, Geschwindigkeit %s mm/s
+position %+.3f mm from start, target %+.3f mm: Position %+.3f mm ab Start, Ziel %+.3f mm
+? '
+
+  homing: %s'
+: '
+
+  Referenzfahrt: %s'
+? '0x60FD (Digital inputs) is not in the drive''s process data, or has no pin: add it on the drive''s page (Process data), or watch it by SDO.'
+: '0x60FD (digitale Eingänge) ist nicht in den Prozessdaten des Antriebs oder hat keinen Pin: auf der Seite des Antriebs hinzufügen (Process data) oder per SDO beobachten.'
+' The homing method chosen needs the %s.': ' Die gewählte Referenzfahrt-Methode braucht den %s.'
+? 'The drive''s limits on the Move card hold here too: raise its following error and max torque for a fast move, or the drive stops it. The travel limits the distance.'
+: 'Die Grenzen des Antriebs auf der Karte Move gelten auch hier: für eine schnelle Bewegung seinen Schleppfehler und sein max. Drehmoment erhöhen, sonst stoppt der Antrieb sie. Der Weg begrenzt die Strecke.'
+Feedforward from LinuxCNC: Vorsteuerung von LinuxCNC
+Velocity: Geschwindigkeit
+'ff-velocity-gain: the share of the command''s velocity written to 0x60B1 (1.0 for all of it)': 'ff-velocity-gain: der Anteil der Sollgeschwindigkeit, der in 0x60B1 geschrieben wird (1.0 für alles)'
+Torque per acceleration (% per mm/s²): Drehmoment je Beschleunigung (% je mm/s²)
+? 'ff-torque-per-accel: written to 0x60B2 times the command''s acceleration; a measurement with the torque (0x6077) recorded fills it in'
+: 'ff-torque-per-accel: wird mal Sollbeschleunigung in 0x60B2 geschrieben; eine Messung mit aufgezeichnetem Drehmoment (0x6077) füllt es aus'
+Limit (%): Grenze (%)
+'ff-torque-max: the torque offset''s limit, % of rated': 'ff-torque-max: Grenze des Drehmoment-Offsets, % vom Nennwert'
+Drive's own: Eigener des Antriebs
+Trying: Im Test
+' Not in the process data: %s.': ' Nicht in den Prozessdaten: %s.'
+? '
+
+
+  The configuration sets objects it tunes, at every start, over what it stores: %s. Remove them from the slave''s Settings to keep its tuning.'
+: '
+
+
+  Die Konfiguration setzt bei jedem Start Objekte, die es einstellt, über das, was es speichert: %s. Aus den Settings des Slaves entfernen, um seine Einstellung zu behalten.'
+'On the workbench now: velocity %g, torque %g %% per mm/s², limit %g %%. In the configuration: %s.': 'Jetzt in der Workbench: Geschwindigkeit %g, Drehmoment %g %% je mm/s², Grenze %g %%. In der Konfiguration: %s.'
+'Feedforward on the workbench: %s; measure again to compare': 'Vorsteuerung in der Workbench: %s; erneut messen zum Vergleich'
+'cia402.feedforward of %s: %s; Write (LinuxCNC page) keeps it and sets the joint''s velo-scale': 'cia402.feedforward von %s: %s; Write (Seite LinuxCNC) behält es und setzt velo-scale des Joints'
+Added %s to %s's inputs; stop and start the workbench to record them, and %s: '%s zu den Eingängen von %s hinzugefügt; Workbench stoppen und starten, um sie aufzuzeichnen, und %s'
+No settings found that look like a filter, a gain or feedforward: Keine Einstellungen gefunden, die nach Filter, Verstärkung oder Vorsteuerung aussehen
+'%s = %d in %s''s RAM (its own %d is kept); measure again': '%s = %d im RAM von %s (sein eigener %d bleibt gemerkt); erneut messen'
+Keep as setting: Als Einstellung behalten
+? Adds it to the slave's Settings in the configuration (written at every start); Write (or Save without a machine) keeps it. ecat does not ask the drive to store it in its EEPROM (some drives store every write themselves).
+: Fügt sie den Settings des Slaves in der Konfiguration hinzu (bei jedem Start geschrieben); Write (oder Save ohne Maschine) behält sie. ecat lässt den Antrieb sie nicht im EEPROM speichern (manche Antriebe speichern jeden Schreibzugriff selbst).
+Undo: Rückgängig
+Writes the drive's own value back: Schreibt den eigenen Wert des Antriebs zurück
+'%s = %s is now a setting of %s: %s': '%s = %s ist jetzt eine Einstellung von %s: %s'
+'%s back to the drive''s own %d': '%s zurück auf den eigenen Wert %d des Antriebs'
+'Moving: hold the button for about %.0f s, until it says done': 'Fährt: die Schaltfläche etwa %.0f s halten, bis fertig angezeigt wird'
+the workbench stopped: die Workbench wurde gestoppt
+Done%s: Fertig%s
+'Samples: %s (ecatsetup --response FILE shows this again)': 'Messwerte: %s (ecatsetup --response FILE zeigt dies erneut)'
+'%s are on CPU %s, isolated for real time (the servo thread''s)': '%s liegen auf CPU %s, für Echtzeit isoliert (die des Servo-Threads)'
+? '%s are on CPU %s, while CPU %s is the isolated one: a frame''s arrival waits behind the GUI and other work (master: irq-cpu: %d pins them there)'
+: '%s liegen auf CPU %s, während CPU %s die isolierte ist: die Ankunft eines Frames wartet hinter der GUI und anderer Arbeit (master: irq-cpu: %d legt sie dorthin)'
+'%s %+d ns': '%s %+d ns'
+All slaves in OP: Alle Slaves in OP
+Not all slaves in OP: Nicht alle Slaves in OP
+'No slave uses distributed clocks: no SYNC0 to place': 'Kein Slave nutzt Distributed Clocks: kein SYNC0 zu platzieren'
+? 'The master''s DC sync check timed out for a slave: its clock was not within 10 us when SYNC0 started (Troubleshoot, Event log)'
+: 'Die DC-Sync-Prüfung des Masters lief für einen Slave ab: seine Uhr war beim Start von SYNC0 nicht innerhalb 10 us (Troubleshoot, Event log)'
+'SYNC0 shift: measuring the frame''s timing (2 s after all OP)': 'SYNC0-Verschiebung: misst das Timing des Frames (2 s nach allen OP)'
+There is no servo period, or no slave that uses SYNC0.: Es gibt keine Servoperiode oder keinen Slave mit SYNC0.
+'Synchronisation card: all slaves in OP for %s, turn-around %s': 'Karte Synchronisation: alle Slaves %s in OP, Umlaufzeit %s'
+Kept in %s: Gespeichert in %s
+? 'Runs this configuration (as edited, saved or not) without LinuxCNC and takes the slaves to OP. Then set outputs, read inputs, and move a drive: only after limits are written to it, and only while a button is held. Outputs go back to 0 when it stops.
+
+
+  Before starting: LinuxCNC stopped, and nothing wired to the outputs that can do harm.'
+: 'Betreibt diese Konfiguration (wie bearbeitet, gespeichert oder nicht) ohne LinuxCNC und bringt die Slaves in OP. Dann Ausgänge setzen, Eingänge lesen und einen Antrieb bewegen: erst nachdem Grenzen hineingeschrieben sind und nur, solange eine Schaltfläche gehalten wird. Ausgänge gehen beim Stopp auf 0.
+
+
+  Vor dem Start: LinuxCNC gestoppt, und nichts an den Ausgängen, das Schaden anrichten kann.'
+A LinuxCNC that runs is watched from the LinuxCNC tab.: Ein laufendes LinuxCNC wird vom Reiter LinuxCNC aus beobachtet.
+Object numbers: Objektnummern
+Show the object each pin is in the process data (0x60FD:00, 0x6041:00 bit 2 ...); the pin's tooltip has it always: Das Objekt zeigen, in dem jeder Pin in den Prozessdaten steht (0x60FD:00, 0x6041:00 Bit 2 ...); der Tooltip des Pins hat es immer
+? 'Watch reads the object again about once a second, from whatever master runs (nothing is written): for what the process data does not carry, such as the drive''s physical inputs. A value that changed is marked for a moment.'
+: 'Watch liest das Objekt etwa einmal pro Sekunde erneut, über den laufenden Master (nichts wird geschrieben): für das, was die Prozessdaten nicht tragen, etwa die physischen Eingänge des Antriebs. Ein geänderter Wert wird kurz markiert.'
+Bits on: Gesetzte Bits
+'Read and write while a master runs: the free master, the workbench or LinuxCNC''s.': 'Lesen und schreiben, solange ein Master läuft: der freie Master, die Workbench oder der von LinuxCNC.'
+? '<b>LinuxCNC runs and owns the bus</b> &nbsp; Its live values are under Bus, Run, where the inputs of ecat it does not connect can be set; SDOs are read and written below. Nothing moves from here: move in AXIS. STOP (top right) ends the watching only, and puts the pins set here back to 0.'
+: '<b>LinuxCNC läuft und hat den Bus</b> &nbsp; Seine Live-Werte stehen unter Bus, Run, wo Eingänge von ecat gesetzt werden können, die es nicht verbindet; SDOs werden unten gelesen und geschrieben. Von hier bewegt sich nichts: in AXIS bewegen. STOP (oben rechts) beendet nur das Beobachten und setzt die hier gesetzten Pins auf 0 zurück.'
+Slave %d · %s · %s: Slave %d · %s · %s
+Watching 0x%04X:%02X of slave %d: Beobachte 0x%04X:%02X von Slave %d
+Remove: Entfernen
+Type the value the command takes: Den Wert eingeben, den der Befehl nimmt
+Ran command 0x%04X:%02X = %s on slave %d: Kommando 0x%04X:%02X = %s auf Slave %d ausgeführt
+Wrote 0x%04X:%02X = %s to slave %d: 0x%04X:%02X = %s in Slave %d geschrieben
+to the slave: zum Slave
+from the slave: vom Slave
+counts per unit: Inkremente pro Einheit
+Scale of joint.%d - %s: Skalierung von joint.%d - %s
+Counts per motor revolution: Inkremente pro Motorumdrehung
+? 'What the drive counts per revolution in its position units: for a stepper drive its pulses per revolution setting, for a servo its encoder resolution (0x608F) through its gear (0x6091)'
+: 'Was der Antrieb pro Umdrehung in seinen Positionseinheiten zählt: bei einem Schrittmotorantrieb seine Einstellung Pulse pro Umdrehung, bei einem Servo seine Geberauflösung (0x608F) über sein Getriebe (0x6091)'
+Units per screw revolution: Einheiten pro Spindelumdrehung
+The lead of the screw, or the travel per pulley revolution, in machine units (mm or inch; degrees for a rotary axis): Die Steigung der Spindel oder der Weg pro Riemenscheibenumdrehung, in Maschineneinheiten (mm oder Zoll; Grad für eine Rundachse)
+Motor revolutions per screw revolution: Motorumdrehungen pro Spindelumdrehung
+The belt or gear reduction; 1 for a motor on the screw: Die Riemen- oder Getriebeuntersetzung; 1 für einen Motor direkt an der Spindel
+? 'EtherCAT Setup writes the EtherCAT part into a LinuxCNC configuration: the joints connected to the drives, the slaves'' pins to the machine''s, and two HAL files beside the INI file. Choose the machine''s INI file to start.'
+: 'EtherCAT Setup schreibt den EtherCAT-Teil in eine LinuxCNC-Konfiguration: die Joints mit den Antrieben verbunden, die Pins der Slaves mit denen der Maschine, und zwei HAL-Dateien neben die INI-Datei. Zum Beginnen die INI-Datei der Maschine wählen.'
+? 'No machine yet? Copy one of LinuxCNC''s simulated configurations with its configuration picker (sim, axis), then choose its INI file here: Start, Tasks, New machine from a sim configuration, has the steps.'
+: 'Noch keine Maschine? Eine der simulierten Konfigurationen von LinuxCNC mit seiner Konfigurationsauswahl kopieren (sim, axis), dann hier ihre INI-Datei wählen: Start, Tasks, New machine from a sim configuration, hat die Schritte.'
+? 'A configuration to try the bus in: beside each joint, what the program put on it (guessed, kept) or that you changed it. What the program does not see: whether it is the right axis, the right way and the right distance. That is yours to see in the machine.'
+: 'Eine Konfiguration zum Testen des Busses: neben jedem Joint, was das Programm eingetragen hat (geschätzt, behalten) oder dass er geändert wurde. Was das Programm nicht sieht: ob es die richtige Achse, die richtige Richtung und der richtige Weg ist. Das zeigt sich an der Maschine.'
+Used in: Verwendet in
+New pin: Neuer Pin
+lcec wrote: lcec schrieb
+Status: Status
+Slave pin: Slave-Pin
+Signal: Signal
+Direction: Richtung
+Parameter: Parameter
+Default: Standard
+Where: Wo
+? LinuxCNC runs. Watch it to see its pins and the bus (Bus, Run) and to set the inputs of ecat it does not connect; nothing moves, starts or stops from here.
+: LinuxCNC läuft. Beobachten, um seine Pins und den Bus zu sehen (Bus, Run) und Eingänge von ecat zu setzen, die es nicht verbindet; von hier bewegt, startet oder stoppt nichts.
+'LinuxCNC is watched: Bus, Run shows its pins (a slave) and the synchronisation (the master).': 'LinuxCNC wird beobachtet: Bus, Run zeigt seine Pins (ein Slave) und die Synchronisation (der Master).'
+true or false: true oder false
+a whole number, not negative: eine ganze Zahl, nicht negativ
+Choose the machine's INI file to check its HAL files.: Die INI-Datei der Maschine wählen, um ihre HAL-Dateien zu prüfen.
+The HAL files match the configuration.: Die HAL-Dateien passen zur Konfiguration.
+'Also connected: ': 'Auch verbunden: '
+Every old pin has its new pin, or is taken out.: Jeder alte Pin hat seinen neuen Pin oder ist entfernt.
+'Rename ': 'Umbenennen '
+? 'Give these entries a pin per bit, named as in the XML file (its complexEntry lines), in place of one pin for the whole entry: '
+: 'Diesen Einträgen einen Pin pro Bit geben, benannt wie in der XML-Datei (ihre complexEntry-Zeilen), statt eines Pins für den ganzen Eintrag: '
+? lcec wrote these settings at every start; the configuration does not have them, or has another value. A drive that does not keep them has its own values again after a power cycle. Add those that are still wanted.
+: lcec schrieb diese Einstellungen bei jedem Start; die Konfiguration hat sie nicht oder mit anderem Wert. Ein Antrieb, der sie nicht behält, hat nach einem Aus- und Einschalten wieder seine eigenen Werte. Die noch gewünschten hinzufügen.
+'Renamed ': 'Umbenannt '
+'Bit pins taken for ': 'Bit-Pins übernommen für '
+'%d still simulated or not connected.': '%d noch simuliert oder nicht verbunden.'
+Select a pin to see what it does.: Einen Pin wählen, um zu sehen, was er tut.
+'<b>%s</b>: %s<br><a href="%s">Documentation of the pin</a> &nbsp;|&nbsp; <a href="%s">The whole %s page</a>': '<b>%s</b>: %s<br><a href="%s">Dokumentation des Pins</a> &nbsp;|&nbsp; <a href="%s">Die ganze Seite %s</a>'
+Choose the machine's INI file to connect its joints to drives.: Die INI-Datei der Maschine wählen, um ihre Joints mit Antrieben zu verbinden.
+Other INI file or read again...: Andere INI-Datei oder neu lesen...
+the INI file: die INI-Datei
+'Choose the machine''s INI file first (Joints card): the files are written in its folder.': 'Zuerst die INI-Datei der Maschine wählen (Karte Joints): die Dateien werden in ihren Ordner geschrieben.'
+? 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives ecat''s HAL files as they are on their own (shown here).'
+: 'Die INI-Datei der Maschine wählen (Seite Bus, Master, oder Karte Joints): die Dateien werden in ihren Ordner geschrieben. Ohne eine liefert Export HAL files die HAL-Dateien von ecat für sich allein (hier gezeigt).'
+? Written in the configuration folder %s. In the machine's own HAL files only what stands in for hardware is commented out (the simulation's lines, lcec's); their other lines stay and apply before the window's. Every changed file is kept as .bak.
+: Geschrieben in den Konfigurationsordner %s. In den eigenen HAL-Dateien der Maschine wird nur auskommentiert, was für Hardware steht (die Zeilen der Simulation, die von lcec); ihre anderen Zeilen bleiben und gelten vor denen des Fensters. Jede geänderte Datei bleibt als .bak.
+Write to %s: Nach %s schreiben
+Exported %s to %s: '%s nach %s exportiert'
+Changes - %s: Änderungen - %s
+? '
+
+
+  LinuxCNC runs with this configuration: %d change made in it now as well%s; the rest at its next start.'
+: '
+
+
+  LinuxCNC läuft mit dieser Konfiguration: %d Änderung wird jetzt auch dort gemacht%s; der Rest beim nächsten Start.'
+? '
+
+
+  LinuxCNC runs with this configuration: %d changes made in it now as well%s; the rest at its next start.'
+: '
+
+
+  LinuxCNC läuft mit dieser Konfiguration: %d Änderungen werden jetzt auch dort gemacht%s; der Rest beim nächsten Start.'
+Wrote %s: '%s geschrieben'
+The running HAL has what ecat's two HAL files say.: Das laufende HAL hat, was die zwei HAL-Dateien von ecat sagen.
+Real-time timing: Echtzeitverhalten
+2 min: 2 min
+Measured: Gemessen
+? ⚠ stress-ng is not installed, so there is no load to measure with. Install it (sudo apt install stress-ng) or choose another load.
+: ⚠ stress-ng ist nicht installiert, also gibt es keine Last zum Messen. Installieren (sudo apt install stress-ng) oder eine andere Last wählen.
+? A run with no spike over a limit says there are fewer than %s per hour (95 %%); to claim fewer than one per hour, a run of %s is needed.
+: 'Ein Lauf ohne Spitze über einer Grenze sagt: weniger als %s pro Stunde (95 %%); um weniger als eine pro Stunde zu behaupten, braucht es einen Lauf von %s.'
+'How long to measure. ': 'Wie lange gemessen wird. '
+'sudo would ask for a password, which the window cannot give: use ecatsetup --rt-check --rt-root in a terminal': 'sudo würde nach einem Passwort fragen, das das Fenster nicht geben kann: ecatsetup --rt-check --rt-root in einem Terminal verwenden'
+No LinuxCNC running. Best measured with a program running.: Kein LinuxCNC läuft. Am besten mit laufendem Programm messen.
+No cycles were recorded.: Keine Zyklen aufgezeichnet.
+'No finding: no rule applies to this run.': 'Kein Befund: keine Regel trifft auf diesen Lauf zu.'
+Keep: Behalten
+? What was already done, here or with ecatsetup --rt-check --improve; changes to try are the findings above. "undone" means taken back. Each change with its undo command is in %s; the undo script %s has every undo command of what is still in force, newest first (read it, then sudo sh it).
+: Was schon getan wurde, hier oder mit ecatsetup --rt-check --improve; zu testende Änderungen sind die Befunde oben. "undone" heißt zurückgenommen. Jede Änderung mit ihrem Rückgängig-Befehl steht in %s; das Rückgängig-Skript %s hat alle Rückgängig-Befehle für das, was noch gilt, neueste zuerst (lesen, dann mit sudo sh ausführen).
+Read the computer%s: Rechner lesen%s
+Stopping...: Stoppt...
+'Saved in ': 'Gespeichert in '
+Nothing measured.: Nichts gemessen.
+'Done: %s': 'Fertig: %s'
+Measured; the run is saved in %s: Gemessen; der Lauf ist in %s gespeichert
+'Tried: %s. Measure again the same way.': 'Getestet: %s. Auf dieselbe Weise erneut messen.'
+Save report - %s: Bericht speichern - %s
+Wrote %s; look it through before sending it: '%s geschrieben; vor dem Senden durchsehen'
+To do by hand - %s: Von Hand zu tun - %s
+? EtherCAT Setup changes nothing that lasts after a restart. These are the changes in the forms that do last, to make by hand one group at a time, measuring again after each. Save the list or copy it.
+: EtherCAT Setup ändert nichts, das einen Neustart überdauert. Dies sind die Änderungen in dauerhafter Form, von Hand gruppenweise zu machen, nach jeder erneut messen. Liste speichern oder kopieren.
+Markdown (*.md);;Text (*.txt);;All files (*): Markdown (*.md);;Text (*.txt);;Alle Dateien (*)
 'No master runs. Next: the free master, then the bus.': 'Kein Master läuft. Weiter: der freie Master, dann der Bus.'
 '%d error in the configuration, listed on the Bus tab.': '%d Fehler in der Konfiguration, aufgeführt im Reiter Bus.'
 '%d errors in the configuration, listed on the Bus tab.': '%d Fehler in der Konfiguration, aufgeführt im Reiter Bus.'
@@ -86,14 +1053,426 @@ Everything LinuxCNC needs from the machine is connected.: Alles, was LinuxCNC vo
 To the workbench: Zur Workbench
 Back: Zurück
 Next: Weiter
-Start: Start
 The guide at this stage, and the page where it is done: Der Leitfaden bei diesem Schritt, und die Seite, auf der er erledigt wird
 Tasks: Aufgaben
 Steps in order, per task.: Die Schritte der Reihe nach, je Aufgabe.
 'machine: %s': 'Maschine: %s'
 'configuration: %s': 'Konfiguration: %s'
 'bus: %s': 'Bus: %s'
+'LinuxCNC: ': 'LinuxCNC: '
+The LinuxCNC the tests (halrun) and the HAL files' library come from; set `linuxcnc:` in %s: Das LinuxCNC, aus dem die Tests (halrun) und die Bibliothek der HAL-Dateien kommen; `linuxcnc:` in %s setzen
 'Click: the guide, one step at a time.': 'Klick: der Leitfaden, Schritt für Schritt.'
+not in file: nicht in der Datei
+not on bus: nicht am Bus
+'%d slaves on the bus.': '%d Slaves am Bus.'
+'The bus differs from %s: %s. Update the file from the bus keeps the names and pins of slaves that moved.': 'Der Bus weicht von %s ab: %s. Update the file from the bus behält Namen und Pins verschobener Slaves.'
+The bus matches %s.: Der Bus stimmt mit %s überein.
+new configuration: neue Konfiguration
+? '
+
+  Click for what can be started or stopped from here.'
+: '
+
+  Klicken für das, was von hier gestartet oder gestoppt werden kann.'
+Starting the master...: Master startet...
+The master that runs %s. Restart it?: Der laufende Master %s. Neu starten?
+Restarting the master...: Master wird neu gestartet...
+? 'The bus differs from the configuration:
+
+
+  '
+: 'Der Bus weicht von der Konfiguration ab:
+
+
+  '
+? '
+
+
+  Update the configuration? (The file is written only on %s.)'
+: '
+
+
+  Konfiguration aktualisieren? (Die Datei wird erst bei %s geschrieben.)'
+Updated from the bus: Vom Bus aktualisiert
+The file matches the bus: Die Datei stimmt mit dem Bus überein
+'%d device descriptions read': '%d Gerätebeschreibungen gelesen'
+'Error: ': 'Fehler: '
+'ESI file: ': 'ESI-Datei: '
+'Bus: ': 'Bus: '
+'Warning: ': 'Warnung: '
+Writing the report (diagnosing the bus if a master runs)...: Bericht wird geschrieben (Bus wird diagnostiziert, wenn ein Master läuft)...
+Save capture - %s: Mitschnitt speichern - %s
+Capturing the bus (about a minute)...: Bus wird mitgeschnitten (etwa eine Minute)...
+'Watching LinuxCNC needs a configuration: open the INI file LinuxCNC runs with.': 'Beobachten von LinuxCNC braucht eine Konfiguration: die INI-Datei öffnen, mit der LinuxCNC läuft.'
+Discard: Verwerfen
+'the bus was not read: imported from the XML file alone': 'der Bus wurde nicht gelesen: nur aus der XML-Datei importiert'
+Wrote %s%s: '%s%s geschrieben'
+'%s changed on disk: read again': '%s wurde auf der Platte geändert: neu gelesen'
+'Read the bus first: the configuration to try is made from it': 'Zuerst den Bus lesen: die Testkonfiguration wird daraus erstellt'
+Where to make the configuration to try - %s: Wo die Testkonfiguration erstellt wird - %s
+'Made %s: start it with  linuxcnc %s': '%s erstellt: starten mit  linuxcnc %s'
+? "Made in %s:\n%s\n\nStart it with\n\n  linuxcnc %s\n\nor from LinuxCNC's configuration picker (My Configurations, %s)."
+: "Erstellt in %s:\n%s\n\nStarten mit\n\n  linuxcnc %s\n\noder aus der Konfigurationsauswahl von LinuxCNC (My Configurations, %s)."
+Choose the machine's INI file first: Zuerst die INI-Datei der Maschine wählen
+Into the INI file - %s: In die INI-Datei - %s
+? 'The configuration is in %s. EtherCAT Setup now keeps it in %s itself: the bus in its [ETHERCAT] section, the joints and connections in ecat''s HAL files, so that there is one place for each and a line changed by hand applies. %s is kept as %s.bak.%s
+
+
+  The changes:'
+: 'Die Konfiguration steht in %s. EtherCAT Setup führt sie jetzt in %s selbst: den Bus in dessen Abschnitt [ETHERCAT], die Joints und Verbindungen in den HAL-Dateien von ecat, damit es für alles einen Ort gibt und eine von Hand geänderte Zeile gilt. %s bleibt als %s.bak.%s
+
+
+  Die Änderungen:'
+Move into %s: In %s verschieben
+'Moved into %s: %s': 'In %s verschoben: %s'
+Starting the free master again...: Der freie Master startet wieder...
+'The free master runs again: the slaves wait in PREOP': 'Der freie Master läuft wieder: die Slaves warten in PREOP'
+? 'EtherCAT Setup: reading %d ESI files (%d MB) for the first time.
+
+  This takes about %d s once; later starts take them from a cache.'
+: 'EtherCAT Setup: liest %d ESI-Dateien (%d MB) zum ersten Mal.
+
+  Das dauert einmalig etwa %d s; spätere Starts nehmen sie aus einem Cache.'
+'%s is in the file but not on the bus.': '%s ist in der Datei, aber nicht am Bus.'
+'%s needs attention: choose it in the list for what was found.': '%s braucht Aufmerksamkeit: in der Liste wählen, um den Befund zu sehen.'
+'%s is %s.': '%s ist %s.'
+'%s: not connected to a joint yet.': '%s: noch mit keinem Joint verbunden.'
+CPU %d%s: CPU %d%s
+CPU %d (not on this computer): CPU %d (nicht auf diesem Rechner)
+Written: Geschrieben
+? 'Changes not written into the machine''s configuration yet: press to write them (its INI file and ecat''s HAL files; every old file kept as .bak)'
+: 'Noch nicht in die Konfiguration der Maschine geschriebene Änderungen: drücken, um sie zu schreiben (ihre INI-Datei und die HAL-Dateien von ecat; jede alte Datei bleibt als .bak)'
+Everything is written into the machine's configuration: Alles ist in die Konfiguration der Maschine geschrieben
+? The configuration proposed from the bus is not in a file yet. Writing it into LinuxCNC (LinuxCNC tab) puts it into the machine's INI file; without a machine, save it as an INI file of the bus alone here.
+: Die vom Bus vorgeschlagene Konfiguration steht noch in keiner Datei. Schreiben in LinuxCNC (Reiter LinuxCNC) legt sie in die INI-Datei der Maschine; ohne Maschine hier als INI-Datei nur für den Bus speichern.
+BUS · %s: BUS · %s
+'%s can do xdp-native': '%s kann xdp-native'
+from %s: aus %s
+'typed in: no INI file chosen': 'eingegeben: keine INI-Datei gewählt'
+'Pin the interrupts on CPU %d, the isolated one (above): then none were lost.': 'Die Interrupts auf CPU %d legen, die isolierte (oben): dann ging keiner verloren.'
+not used: nicht verwendet
+Profile %s from %s: Profil %s aus %s
+Device file %s: Gerätedatei %s
+? 'Objects of the slave''s dictionary (%s). Bold: manufacturer-specific (0x2000-0x5FFF). Commands, which do something when written, cannot be settings.'
+: 'Objekte im Verzeichnis des Slaves (%s). Fett: herstellerspezifisch (0x2000-0x5FFF). Kommandos, die beim Schreiben etwas tun, können keine Einstellungen sein.'
+'%d objects. Select the ones to add; double-click adds one.': '%d Objekte. Die hinzuzufügenden wählen; Doppelklick fügt eines hinzu.'
+bit %d has this name too: Bit %d hat auch diesen Namen
+another pin of the slave has this name: ein anderer Pin des Slaves hat diesen Namen
+bit %d: Bit %d
+'bit %d: %s%s': 'Bit %d: %s%s'
+? Lets the drive switch between the mode above and %s while it runs, with the pin opmode-cmd. The mode above is the one it starts in.
+: Lässt den Antrieb im Lauf zwischen der Betriebsart oben und %s wechseln, mit dem Pin opmode-cmd. Die Betriebsart oben ist die beim Start.
+? The device's %s PDOs, each with what it gives for the profile and its modes. Choosing one takes it at once (pins of objects that stay keep their names); an open PDO is filled with what the profile needs.
+: Die %s PDOs des Geräts, jeweils mit dem, was es für das Profil und seine Betriebsarten liefert. Die Wahl gilt sofort (Pins bleibender Objekte behalten ihre Namen); ein offenes PDO wird mit dem gefüllt, was das Profil braucht.
+'Details ': 'Details '
+'Profile: %s': 'Profil: %s'
+not read from the bus: nicht vom Bus gelesen
+'not in the file: add it with Update the file from the bus': 'nicht in der Datei: mit Update the file from the bus hinzufügen'
+'PDO assignment: ': 'PDO-Zuordnung: '
+Local (%s): Lokal (%s)
+'the slave''s SII does not list the EoE mailbox protocol: the master cannot set its IP address': 'das SII des Slaves nennt das EoE-Mailbox-Protokoll nicht: der Master kann seine IP-Adresse nicht setzen'
+? 'The computer reaches the slave through its own network device %s, which the master sets up while LinuxCNC or a test runs. Try it then: ping %s, or http://%s/ in a browser. Only this computer reaches the slave.'
+: 'Der Rechner erreicht den Slave über sein eigenes Netzwerkgerät %s, das der Master einrichtet, während LinuxCNC oder ein Test läuft. Dann testen: ping %s, oder http://%s/ im Browser. Nur dieser Rechner erreicht den Slave.'
+? 'The slave gets its address, but the computer''s network device %s is left down: give the computer''s address to reach the slave from here.'
+: 'Der Slave bekommt seine Adresse, aber das Netzwerkgerät %s des Rechners bleibt aus: die Adresse des Rechners angeben, um den Slave von hier zu erreichen.'
+This terminal has no half duplex (or its dictionary is not read): Diese Klemme hat kein Halbduplex (oder ihr Verzeichnis ist nicht gelesen)
+? '%sLINK_TYPE=serial
+
+  SERIAL_PORT=%s
+
+  SERIAL_BAUD=%s
+
+  SERIAL_BITS=%s
+
+  SERIAL_PARITY=%s
+
+  SERIAL_STOP=%s'
+: '%sLINK_TYPE=serial
+
+  SERIAL_PORT=%s
+
+  SERIAL_BAUD=%s
+
+  SERIAL_BITS=%s
+
+  SERIAL_PARITY=%s
+
+  SERIAL_STOP=%s'
+DC mode %s · %s: DC-Modus %s · %s
+'Distributed clocks, as the slave describes them: ': 'Distributed Clocks, wie der Slave sie beschreibt: '
+'SYNC0 every %s: the servo period %s%s times cycle %d.': 'SYNC0 alle %s: die Servoperiode %s%s mal Zyklus %d.'
+Servo period %s%s; this slave runs without SYNC0.: Servoperiode %s%s; dieser Slave läuft ohne SYNC0.
+The axis does not move.: Die Achse bewegt sich nicht.
+not known for this drive, every method of the standard is offered: für diesen Antrieb nicht bekannt, jede Methode der Norm wird angeboten
+Method (%s): Methode (%s)
+Homing by the drive is on again, with the choice it had: Referenzfahrt im Antrieb ist wieder an, mit der vorigen Wahl
+? 'This LinuxCNC has no cia402_homecomp (%s not found): it comes with linuxcnc-ethercat''s homing module, not with LinuxCNC itself.'
+: 'Dieses LinuxCNC hat kein cia402_homecomp (%s nicht gefunden): es kommt mit dem Referenzfahrt-Modul von linuxcnc-ethercat, nicht mit LinuxCNC selbst.'
+the slave's 0x1000: 0x1000 des Slaves
+the slave: der Slave
+; %s chosen: ; %s gewählt
+not reported by the drive: vom Antrieb nicht gemeldet
+The slave's own PDO mapping: Eigenes PDO-Mapping des Slaves
+Reads the slave and takes this PDO mapping: Liest den Slave und übernimmt dieses PDO-Mapping
+'Read the bus first: the slave is read for this': 'Zuerst den Bus lesen: der Slave wird dafür gelesen'
+'Object to map (such as 0x60F4):': 'Zu mappendes Objekt (z. B. 0x60F4):'
+'Object to map:': 'Zu mappendes Objekt:'
+'no other PDO can be added: the device''s ESI file lists none that is free of the PDOs in use, or it is not known': 'kein weiteres PDO kann hinzugefügt werden: die ESI-Datei des Geräts nennt keines, das frei von den verwendeten ist, oder es ist unbekannt'
+CiA 402 profile: CiA-402-Profil
+? 'A normally closed switch reads 1 when it is open: invert the pin so that it reads 0 then. A bit pin: yes. A bit field: the names of the bit pins to invert, comma separated'
+: 'Ein Öffner liest 1, wenn er offen ist: den Pin invertieren, damit er dann 0 liest. Ein Bit-Pin: ja. Ein Bitfeld: die Namen der zu invertierenden Bit-Pins, durch Komma getrennt'
+'%s %d ms': '%s %d ms'
+'Adds what the device''s ESI file writes at start (init-cmds), its timeouts and, for PP and PV, its limits: %s': 'Fügt hinzu, was die ESI-Datei des Geräts beim Start schreibt (init-cmds), seine Timeouts und für PP und PV seine Grenzen: %s'
+data %s: Daten %s
+? 'The machine''s HAL files use the old name:
+
+
+  %s
+
+
+  Rename the pins there too? Each file is kept as .bak first; comments are left as they are.'
+: 'Die HAL-Dateien der Maschine verwenden den alten Namen:
+
+
+  %s
+
+
+  Die Pins dort auch umbenennen? Jede Datei bleibt zuerst als .bak; Kommentare bleiben, wie sie sind.'
+'slave %s:': 'Slave %s:'
+'slave %s ': 'Slave %s '
+Enabled: Freigegeben
+? Nothing recorded about this slave in this run. ecat records it while LinuxCNC or the workbench runs (a run of an ecat older than this program has none).
+: In diesem Lauf nichts über diesen Slave aufgezeichnet. ecat zeichnet es auf, während LinuxCNC oder die Workbench läuft (ein Lauf mit einem älteren ecat hat nichts).
+Choose a slave.: Einen Slave wählen.
+'DC clock: at most %d ns off the reference clock over %.1f h (each point: the largest in %d min; the dashed line: %d ns)%s': 'DC-Uhr: höchstens %d ns von der Referenzuhr über %.1f h (jeder Punkt: der größte in %d min; die gestrichelte Linie: %d ns)%s'
+'DC clock: not watched (no dc:, or the reference clock itself), or no %d minutes have passed yet.': 'DC-Uhr: nicht beobachtet (kein dc: oder die Referenzuhr selbst), oder noch keine %d Minuten vergangen.'
+'Began to grow (the last %d):': 'Begann zu steigen (die letzten %d):'
+Choose a slave: Einen Slave wählen
+Slave %d · %s is in OP: Slave %d · %s ist in OP
+AL status 0x%04X  %s: AL-Status 0x%04X  %s
+The master stopped bringing the slave up: Der Master hat aufgehört, den Slave hochzufahren
+? 'The slave reports no AL status code: either the master gave up configuring it (such as a DC setting the slave cannot take) or the slave refused and acknowledging the error cleared its code. The master''s messages below say which.'
+: 'Der Slave meldet keinen AL-Statuscode: entweder hat der Master das Konfigurieren aufgegeben (etwa eine DC-Einstellung, die der Slave nicht annimmt) oder der Slave hat abgelehnt und das Quittieren hat seinen Code gelöscht. Die Meldungen des Masters unten sagen, was.'
+'Error register 0x1001: 0x%02X': 'Fehlerregister 0x1001: 0x%02X'
+'Errors grew on port %s while watched for %g s: the cable or connector at that port, or the device on its other end.': 'Fehler stiegen an Port %s bei %g s Beobachtung: Kabel oder Stecker an diesem Port, oder das Gerät am anderen Ende.'
+PDI watchdog %g ms, %s: PDI-Watchdog %g ms, %s
+'PDI watchdog off: the chip cannot tell whether the processor runs': 'PDI-Watchdog aus: der Chip kann nicht erkennen, ob der Prozessor läuft'
+From the run before (%s).: Aus dem Lauf davor (%s).
+The %s.: '%s.'
+? 'A coarse check that the drive follows at all (CSP): the drive is stopped when |pos-cmd - pos-fb| is larger, in the servo thread, as LinuxCNC''s FERROR does. Nothing is written to the drive; its own window is left as it is. The exact FERROR comes from the Response card.'
+: 'Eine grobe Prüfung, dass der Antrieb überhaupt folgt (CSP): der Antrieb wird im Servo-Thread gestoppt, wenn |pos-cmd - pos-fb| größer ist, wie bei FERROR von LinuxCNC. In den Antrieb wird nichts geschrieben; sein eigenes Fenster bleibt. Den genauen FERROR liefert die Karte Response.'
+'%s mm': '%s mm'
+'Homing: ': 'Referenzfahrt: '
+Only cia402 drives in CSP, PP or PV, or with hm in their modes, can be moved on the workbench.: Nur cia402-Antriebe in CSP, PP oder PV oder mit hm in ihren Betriebsarten können in der Workbench bewegt werden.
+? 'The scale is 1 count per mm, so a 1 mm step is 1 count and nothing seems to move (the velocity is in counts too). Enter the drive''s counts per mm in the Scale field first.
+
+
+  Continue with a scale of 1?'
+: 'Die Skalierung ist 1 Inkrement pro mm, ein Schritt von 1 mm ist also 1 Inkrement und nichts scheint sich zu bewegen (die Geschwindigkeit ist auch in Inkrementen). Zuerst die Inkremente pro mm des Antriebs im Feld Scale eingeben.
+
+
+  Mit Skalierung 1 fortfahren?'
+⚠ Homed, but the drive did not follow: ⚠ Referenziert, aber der Antrieb folgte nicht
+? '%s: homed, but afterwards the drive did not follow its target (moved %g both ways): it may need enabling again after this homing method. Tick "Enable the drive again after homing" on its page (Homing by the drive), %s, and home again.'
+: '%s: referenziert, aber danach folgte der Antrieb seinem Ziel nicht (bewegte sich %g in beide Richtungen): er braucht nach dieser Methode vielleicht eine neue Freigabe. Auf seiner Seite (Homing by the drive) "Enable the drive again after homing" wählen, %s, und erneut referenzieren.'
+'✓ Homed: position is 0': '✓ Referenziert: Position ist 0'
+✕ Homing failed: ✕ Referenzfahrt fehlgeschlagen
+'%s: homing done%s': '%s: Referenzfahrt fertig%s'
+'%s: homing failed%s': '%s: Referenzfahrt fehlgeschlagen%s'
+', done': ', fertig'
+in progress: läuft
+drive (0x60F4): Antrieb (0x60F4)
+torque: Drehmoment
+'0x60FD bit %d: lit while the drive sees the %s': '0x60FD Bit %d: leuchtet, solange der Antrieb den %s sieht'
+'0x60FD bit %d, pin %s: lit while the drive sees that input on': '0x60FD Bit %d, Pin %s: leuchtet, solange der Antrieb diesen Eingang an sieht'
+? 'A box per bit of 0x60FD that has a pin (Process data), named after its pin: it changes colour (green) while the drive sees that input on.%s If a switch''s box stays grey, the drive''s settings decide which input it is (its manual, under digital inputs; set it under Settings).'
+: 'Ein Feld je Bit von 0x60FD mit Pin (Process data), nach seinem Pin benannt: es wechselt die Farbe (grün), solange der Antrieb diesen Eingang an sieht.%s Bleibt das Feld eines Schalters grau, legen die Einstellungen des Antriebs fest, welcher Eingang es ist (sein Handbuch, unter digitalen Eingängen; unter Settings setzen).'
+? 'A box changes colour (green) while the drive sees that switch pressed: press the home switch and the Home switch box lights up, let go and it turns grey again.%s If it stays grey, the drive''s settings decide which input is the home switch (its manual, under digital inputs; set it under Settings).'
+: 'Ein Feld wechselt die Farbe (grün), solange der Antrieb diesen Schalter gedrückt sieht: den Referenzschalter drücken und das Feld Home switch leuchtet, loslassen und es wird wieder grau.%s Bleibt es grau, legen die Einstellungen des Antriebs fest, welcher Eingang der Referenzschalter ist (sein Handbuch, unter digitalen Eingängen; unter Settings setzen).'
+Tune with %s...: Mit %s einstellen...
+? '%s is made for this drive: the workbench stops, it runs the bus in its own window with this drive as its axis, and the free master comes back when it is closed'
+: '%s ist für diesen Antrieb gemacht: die Workbench stoppt, es betreibt den Bus in seinem eigenen Fenster mit diesem Antrieb als Achse, und der freie Master kommt nach dem Schließen zurück'
+'Feedforward: the velocity share is 0 to 2 (1.0 for all of it)': 'Vorsteuerung: der Geschwindigkeitsanteil ist 0 bis 2 (1.0 für alles)'
+'Feedforward: the limit is 0 to 300 % of rated torque': 'Vorsteuerung: die Grenze ist 0 bis 300 % vom Nenndrehmoment'
+Reading %s's settings...: Lese die Einstellungen von %s...
+'New value for %s %s%s:': 'Neuer Wert für %s %s%s:'
+'Moving: %d of %d strokes; keep holding': 'Fährt: %d von %d Hüben; weiter halten'
+Reading the samples...: Messwerte werden gelesen...
+Nothing was recorded%s: Nichts aufgezeichnet%s
+': the button may be released': ': die Schaltfläche kann losgelassen werden'
+'DC clocks against the reference clock (%s): %s; at most %d ns since the bus started, %d ns since watching began': 'DC-Uhren gegen die Referenzuhr (%s): %s; höchstens %d ns seit Busstart, %d ns seit Beginn der Beobachtung'
+'Error counters grew since the bus started: %s (Bus, the master, Diagnose: the event log says which, and when)': 'Fehlerzähler sind seit Busstart gestiegen: %s (Bus, the master, Diagnose: das Ereignisprotokoll sagt, welche und wann)'
+No error counter of a slave grew since the bus started: Kein Fehlerzähler eines Slaves ist seit Busstart gestiegen
+'%d cycles in OP with the working counter not complete: frames lost or late': '%d Zyklen in OP mit unvollständigem Working Counter: Frames verloren oder spät'
+'%d frames lost since the bus started (sent, never came back)': '%d Frames seit Busstart verloren (gesendet, nie zurückgekommen)'
+'DC: %d slave, clocks in step': 'DC: %d Slave, Uhren im Takt'
+'DC: %d slaves, clocks in step': 'DC: %d Slaves, Uhren im Takt'
+The servo thread follows the reference clock%s (%s): Der Servo-Thread folgt der Referenzuhr%s (%s)
+The slaves follow the servo thread (the servo period is not adjusted; %s is only measured): Die Slaves folgen dem Servo-Thread (die Servoperiode wird nicht angepasst; %s wird nur gemessen)
+Frame sent %d..%d us into the cycle (%d samples)%s: Frame %d..%d us im Zyklus gesendet (%d Werte)%s
+'Room for two cycles: %+d us (%g + %g us of margin, the frames'' send time spreads %g us)%s': 'Platz für zwei Zyklen: %+d us (%g + %g us Reserve, die Sendezeit der Frames streut %g us)%s'
+'%s (%s), measured on the bus: %s': '%s (%s), am Bus gemessen: %s'
+Running well for %s at %s.: Läuft gut seit %s bei %s.
+Not running well yet (all slaves in OP, two cycles).: Läuft noch nicht gut (alle Slaves in OP, zwei Zyklen).
+The servo period is not known.: Die Servoperiode ist unbekannt.
+2 cycles: 2 Zyklen
+'heartbeat %d ms: the drive is disabled if this program stops answering. %s': 'Heartbeat %d ms: der Antrieb wird gesperrt, wenn dieses Programm nicht mehr antwortet. %s'
+'Not now: %s.': 'Nicht jetzt: %s.'
+'following error above %g mm, the Move card''s Stop at following error: jog slower, or raise that value and Prepare again': 'Schleppfehler über %g mm, Stop at following error der Karte Move: langsamer joggen oder den Wert erhöhen und neu vorbereiten'
+'Last stop %s: %d, %s': 'Letzter Stopp %s: %d, %s'
+Type an object as 0xIIII:SS, such as 0x2000:01: Ein Objekt als 0xIIII:SS eingeben, z. B. 0x2000:01
+'Not in the dictionary read from the slave: choose a type': 'Nicht im vom Slave gelesenen Verzeichnis: einen Typ wählen'
+'At most %d objects are watched: remove one first': 'Höchstens %d Objekte werden beobachtet: zuerst eines entfernen'
+? 'Run the command 0x%04X:%02X on slave %d, writing %s?
+
+
+  %s%s
+
+
+  It runs once, now; it is not written at start.'
+: 'Das Kommando 0x%04X:%02X auf Slave %d ausführen und %s schreiben?
+
+
+  %s%s
+
+
+  Es läuft einmal, jetzt; beim Start wird es nicht geschrieben.'
+? 'Write %s to 0x%04X:%02X of slave %d?
+
+
+  The slave keeps it until it restarts (or for good, if it stores it). To have it written at every start, add it under Settings on the Bus page.'
+: '%s nach 0x%04X:%02X von Slave %d schreiben?
+
+
+  Der Slave behält es bis zum Neustart (oder dauerhaft, wenn er es speichert). Damit es bei jedem Start geschrieben wird, unter Settings auf der Seite Bus hinzufügen.'
+'the profile''s pins: Help, CiA 402 drives': 'die Pins des Profils: Help, CiA 402 drives'
+joint.%d: joint.%d
+'Written: %s has what the configuration gives. Start LinuxCNC with it.': 'Geschrieben: %s hat, was die Konfiguration ergibt. LinuxCNC damit starten.'
+the scale must not be 0: die Skalierung darf nicht 0 sein
+'%s, %s. Errors are what HAL would refuse at start, or what cannot work.': '%s, %s. Fehler sind, was HAL beim Start ablehnen würde oder was nicht funktionieren kann.'
+Not connected; type LinuxCNC pins, or choose one: Nicht verbunden; LinuxCNC-Pins eingeben oder einen wählen
+'The machine''s HAL files connect ': 'Die HAL-Dateien der Maschine verbinden '
+Suggestions from %s.: Vorschläge aus %s.
+'%d pin of the cia402 component and the lcec pins it connects to is taken care of by the profile.': '%d Pin der cia402-Komponente und die lcec-Pins, mit denen er verbunden ist, übernimmt das Profil.'
+'%d pins of the cia402 component and the lcec pins it connects to are taken care of by the profile.': '%d Pins der cia402-Komponente und die lcec-Pins, mit denen sie verbunden sind, übernimmt das Profil.'
+'%d of %d old pins still need a choice.': '%d von %d alten Pins brauchen noch eine Wahl.'
+'The ecat pin that takes the place of %s in the machine''s HAL files, or %s: its lines go': 'Der ecat-Pin an der Stelle von %s in den HAL-Dateien der Maschine, oder %s: seine Zeilen entfallen'
+lcec's settings are all in the configuration.: Die Einstellungen von lcec sind alle in der Konfiguration.
+'%s is not a pin or parameter of this configuration': '%s ist kein Pin oder Parameter dieser Konfiguration'
+→ LinuxCNC: → LinuxCNC
+LinuxCNC →: LinuxCNC →
+': a .tcl file, change it by hand': ': eine .tcl-Datei, von Hand ändern'
+' (at %s)': ' (bei %s)'
+? 'Make the slave''s pin the opposite of its bit (for a normally closed switch such as an E-stop). It is a property of the pin: every net it is in gets it, and the Process data page shows it in the Invert column'
+: 'Den Pin des Slaves zum Gegenteil seines Bits machen (für einen Öffner wie einen Not-Halt). Es ist eine Eigenschaft des Pins: jedes Net, in dem er steht, bekommt es, und die Seite Process data zeigt es in der Spalte Invert'
+'<b>%s</b>: no documentation known (a pin of the machine''s own component, or one LinuxCNC does not document).': '<b>%s</b>: keine Dokumentation bekannt (ein Pin einer eigenen Komponente der Maschine oder einer, den LinuxCNC nicht dokumentiert).'
+Signal with another writer: Signal mit einem anderen Schreiber
+'INI file: %s': 'INI-Datei: %s'
+? '%s is the file LinuxCNC writes from %s at every start. It may be out of date (joints that were removed since), and nothing can be written into it: choose %s with INI file...'
+: '%s ist die Datei, die LinuxCNC bei jedem Start aus %s schreibt. Sie kann veraltet sein (inzwischen entfernte Joints), und es kann nichts hineingeschrieben werden: %s mit INI file... wählen'
+Joints from %s. Choose the drive for each; ecatsetup.hal connects them.: Joints aus %s. Für jeden den Antrieb wählen; ecatsetup.hal verbindet sie.
+the bus: der Bus
+'✗ %d thing to settle before writing: %s': '✗ %d Punkt vor dem Schreiben zu klären: %s'
+'✗ %d things to settle before writing: %s': '✗ %d Punkte vor dem Schreiben zu klären: %s'
+Ready to write %d file into %s.: Bereit, %d Datei in %s zu schreiben.
+Ready to write %d files into %s.: Bereit, %d Dateien in %s zu schreiben.
+'Nothing to change: the files in %s are up to date': 'Nichts zu ändern: die Dateien in %s sind aktuell'
+? 'Write these files in %s?
+
+
+  %s
+
+
+  Every existing file is kept as .bak.'
+: 'Diese Dateien in %s schreiben?
+
+
+  %s
+
+
+  Jede vorhandene Datei bleibt als .bak.'
+'%s: ecat reads it at its start (a bit pin''s invert is changed at once)': '%s: ecat liest es beim Start (die Invertierung eines Bit-Pins ändert sich sofort)'
+? 'Write these files in %s?
+
+
+  %s
+
+
+  Every existing file is kept as .bak.%s'
+: 'Diese Dateien in %s schreiben?
+
+
+  %s
+
+
+  Jede vorhandene Datei bleibt als .bak.%s'
+LinuxCNC does not run with %s.: LinuxCNC läuft nicht mit %s.
+? 'The running HAL differs from ecat''s files:
+
+
+  %s
+
+
+  Write makes the files'' connections and values in it; what is not in it at all comes with the next start.'
+: 'Das laufende HAL weicht von den Dateien von ecat ab:
+
+
+  %s
+
+
+  Write macht die Verbindungen und Werte der Dateien darin; was dort ganz fehlt, kommt mit dem nächsten Start.'
+? 'These changes move an axis, so they are made only with the machine off:
+
+
+  %s
+
+
+  Switch the machine off in AXIS (F2) and press Retry; Ignore leaves them for the next start.'
+: 'Diese Änderungen bewegen eine Achse und werden daher nur bei ausgeschalteter Maschine gemacht:
+
+
+  %s
+
+
+  Die Maschine in AXIS ausschalten (F2) und Retry drücken; Ignore lässt sie für den nächsten Start.'
+'%s · gain %s': '%s · Gewinn %s'
+no restart: kein Neustart
+<b>Source:</b> %s &nbsp; <b>Seen where ecat is developed:</b> %s: <b>Quelle:</b> %s &nbsp; <b>Gesehen, wo ecat entwickelt wird:</b> %s
+Settings locked to the baseline (New baseline to change).: Einstellungen an die Baseline gebunden (New baseline zum Ändern).
+' (locked by baseline)': ' (durch Baseline gebunden)'
+<b>%s</b> (%s), running.: <b>%s</b> (%s), läuft.
+'halrun without LinuxCNC: less work per cycle than LinuxCNC.': 'halrun ohne LinuxCNC: weniger Arbeit pro Zyklus als LinuxCNC.'
+Where the check is now.: Wo die Prüfung jetzt steht.
+kernel %s%s: Kernel %s%s
+isolated CPU %s: isolierte CPU %s
+'<b>%s</b>: <span style=''color:%s''>%s</span>, %.0f µs of %s left (%.0f %%); started at most %.1f µs late': '<b>%s</b>: <span style=''color:%s''>%s</span>, %.0f µs von %s übrig (%.0f %%); höchstens %.1f µs zu spät gestartet'
+'<b>EtherCAT frames</b>: <span style=''color:%s''>%s</span>': '<b>EtherCAT-Frames</b>: <span style=''color:%s''>%s</span>'
+'Compared with the run before: <b>%s</b>': 'Verglichen mit dem Lauf davor: <b>%s</b>'
+'<b>%d finding</b> (%s). Most to gain: %s.': '<b>%d Befund</b> (%s). Größter Gewinn: %s.'
+'<b>%d findings</b> (%s). Most to gain: %s.': '<b>%d Befunde</b> (%s). Größter Gewinn: %s.'
+<br>: <br>
+Measure again first, to see what it did.: Zuerst erneut messen, um die Wirkung zu sehen.
+Keep it in force (until the next restart).: In Kraft lassen (bis zum nächsten Neustart).
+'Done as root: %s. Next: measure again (Measure, above), same way and load; then Keep or Undo.': 'Als root ausgeführt: %s. Weiter: erneut messen (Measure, oben), gleiche Weise und Last; dann Keep oder Undo.'
+'Measured after it: %s. Next: Keep or Undo.': 'Danach gemessen: %s. Weiter: Keep oder Undo.'
+'Measure and change (sudo) at the top first: then this runs the command(s) below as root; measure again to see what it did.': 'Zuerst oben Measure and change (sudo): dann führt dies den Befehl / die Befehle unten als root aus; erneut messen, um die Wirkung zu sehen.'
+? 'Measure and change: the findings'' run-time changes, one at a time, with sudo. Every change is logged with the command that takes it back, and run-time changes are gone after a restart anyway.
+
+
+  Allow changes?'
+: 'Measure and change: die Laufzeitänderungen der Befunde, eine nach der anderen, mit sudo. Jede Änderung wird mit dem Befehl protokolliert, der sie zurücknimmt, und Laufzeitänderungen sind nach einem Neustart ohnehin weg.
+
+
+  Änderungen erlauben?'
+'Not saved: %s': 'Nicht gespeichert: %s'
+? 'Not measured yet. With LinuxCNC and ecat running, <b>Measure</b> here tests the servo period; <b>Measure</b> under <i>%s</i> times the threads, also without LinuxCNC or with other I/O. Both only read: they change nothing on this computer.'
+: 'Noch nicht gemessen. Mit laufendem LinuxCNC und ecat prüft <b>Measure</b> hier die Servoperiode; <b>Measure</b> unter <i>%s</i> misst die Threads, auch ohne LinuxCNC oder mit anderer E/A. Beide lesen nur: am Rechner ändert sich nichts.'
+Measured %s at %.0f µs.: '%s bei %.0f µs gemessen.'
+? "Try \"%s\"?\n\nThis runs as root now:\n  %s\n\nNo restart is needed. Undo it takes it back at once (it runs: %s), and a restart takes it back too.\n\nThen measure again the same way to see what it did."
+: "\"%s\" testen?\n\nDies läuft jetzt als root:\n  %s\n\nKein Neustart nötig. Undo nimmt es sofort zurück (es führt aus: %s), ein Neustart auch.\n\nDann auf dieselbe Weise erneut messen, um die Wirkung zu sehen."
+'sudo needs a password, which the window cannot give. Run this in a terminal, then press "I ran it":': 'sudo braucht ein Passwort, das das Fenster nicht geben kann. Dies in einem Terminal ausführen, dann "I ran it" drücken:'
+I ran it: Ausgeführt
+Save the list - %s: Liste speichern - %s
 Not written into LinuxCNC.: Nicht in LinuxCNC geschrieben.
 The configuration has %d error (Bus tab).: Die Konfiguration hat %d Fehler (Reiter Bus).
 The configuration has %d errors (Bus tab).: Die Konfiguration hat %d Fehler (Reiter Bus).
@@ -102,7 +1481,6 @@ Joints connected.: Joints verbunden.
 Not all is written.: Nicht alles ist geschrieben.
 Not written yet.: Noch nicht geschrieben.
 '%d slaves read. Take them into a configuration.': '%d Slaves eingelesen. In eine Konfiguration übernehmen.'
-Update the file from the bus: Datei aus dem Bus aktualisieren
 'Every drive has its joint. Check the counts per unit: Calculate... works them out from the screw.': 'Jeder Antrieb hat seinen Joint. Inkremente pro Einheit prüfen: Calculate... berechnet sie aus der Spindel.'
 'Every joint has its drive. Check the counts per unit: Calculate... works them out from the screw.': 'Jeder Joint hat seinen Antrieb. Inkremente pro Einheit prüfen: Calculate... berechnet sie aus der Spindel.'
 'The file has %d error: it goes first. The slave marked red in the list says what.': 'Die Datei hat %d Fehler: er geht vor. Der rot markierte Slave in der Liste zeigt, was.'
@@ -117,7 +1495,223 @@ More tasks (%d): Weitere Aufgaben (%d)
 Steps: Schritte
 none: keine
 not read: nicht eingelesen
+'LinuxCNC: %s: ecat does not load in it': 'LinuxCNC: %s: ecat lädt darin nicht'
 'Step %d of %d: %s': 'Schritt %d von %d: %s'
+'%d problem': '%d Problem'
+'%d problems': '%d Probleme'
+'%s now in the running HAL%s': '%s jetzt im laufenden HAL%s'
+bus not read: Bus nicht gelesen
+Bus, the master: Bus, the master
+Read %d slaves: '%d Slaves gelesen'
+? '
+
+
+  What depends on the missing slaves:
+
+  '
+: '
+
+
+  Was von den fehlenden Slaves abhängt:
+
+  '
+Run slave %d as %s? Its PDOs are proposed again for that profile (pins may change); its name, settings and DC stay.: Slave %d als %s betreiben? Seine PDOs werden für dieses Profil neu vorgeschlagen (Pins können sich ändern); Name, Einstellungen und DC bleiben.
+Examining %d slave (watching the error counters for 2 s)...: Prüfe %d Slave (Fehlerzähler 2 s beobachtet)...
+Examining %d slaves (watching the error counters for 2 s)...: Prüfe %d Slaves (Fehlerzähler 2 s beobachtet)...
+Examined %d slave; %d need attention: '%d Slave geprüft; %d brauchen Aufmerksamkeit'
+Examined %d slaves; %d need attention: '%d Slaves geprüft; %d brauchen Aufmerksamkeit'
+Wrote %s; look it through before posting it: '%s geschrieben; vor dem Veröffentlichen durchsehen'
+? 'Wrote %s.
+
+
+  %s
+
+
+  It holds bus data, the configuration and the INI lines the report holds, and no other files. Look it through before sending it.'
+: '%s geschrieben.
+
+
+  %s
+
+
+  Sie enthält Busdaten, die Konfiguration und die INI-Zeilen des Berichts, und keine anderen Dateien. Vor dem Senden durchsehen.'
+? 'Start the workbench?
+
+
+  This window then runs the bus: the ecat component runs this configuration (as edited, saved or not) in halrun with a servo thread of %s, and takes the slaves to OP. LinuxCNC must not run.
+
+
+  Outputs of I/O slaves can then be set: make sure nothing wired to them can do harm. CiA 402 drives stay disabled until limits are written to one and a button is held.'
+: 'Workbench starten?
+
+
+  Dieses Fenster betreibt dann den Bus: die ecat-Komponente betreibt diese Konfiguration (wie bearbeitet, gespeichert oder nicht) in halrun mit einem Servo-Thread von %s und bringt die Slaves in OP. LinuxCNC darf nicht laufen.
+
+
+  Ausgänge von E/A-Slaves können dann gesetzt werden: sicherstellen, dass nichts daran Schaden anrichten kann. CiA-402-Antriebe bleiben gesperrt, bis Grenzen in einen geschrieben sind und eine Schaltfläche gehalten wird.'
+Writing back the settings that were being tried: Schreibe die getesteten Einstellungen zurück
+'%s: finish there first, then try again.': '%s: zuerst dort fertig machen, dann erneut versuchen.'
+'%s still runs the bus (closing its page in the browser does not end it). End it and give the bus back?': '%s betreibt noch den Bus (Schließen seiner Seite im Browser beendet es nicht). Beenden und den Bus freigeben?'
+? 'A drive test ended without writing these drive values back:
+
+
+  %s
+
+
+  Write them back now? (A master must run.)'
+: 'Ein Antriebstest endete, ohne diese Antriebswerte zurückzuschreiben:
+
+
+  %s
+
+
+  Jetzt zurückschreiben? (Ein Master muss laufen.)'
+'Written back: %s': 'Zurückgeschrieben: %s'
+The configuration has changes that are not written into %s. Write them?: Die Konfiguration hat Änderungen, die nicht in %s geschrieben sind. Schreiben?
+? 'Make a LinuxCNC configuration to try the bus in?
+
+
+  %s
+
+
+  AXIS, the axes in bus order:
+
+  %s
+
+
+  What the bus cannot say is guessed: jog each axis in AXIS and see whether the order, the direction and the distance are right, then put them right here (Joints card) or in the INI file. Slow, +-%g around where each axis is homed; homing does not move.
+
+
+  The e-stop is only in the program (F1). No input of the machine stops it.%s'
+: 'Eine LinuxCNC-Konfiguration zum Testen des Busses erstellen?
+
+
+  %s
+
+
+  AXIS, die Achsen in Busreihenfolge:
+
+  %s
+
+
+  Was der Bus nicht sagen kann, wird geschätzt: jede Achse in AXIS joggen und prüfen, ob Reihenfolge, Richtung und Weg stimmen, dann hier (Karte Joints) oder in der INI-Datei korrigieren. Langsam, +-%g um den Referenzpunkt jeder Achse; die Referenzfahrt bewegt nichts.
+
+
+  Der Not-Halt ist nur im Programm (F1). Kein Eingang der Maschine stoppt sie.%s'
+'Write into LinuxCNC first: %s': 'Zuerst in LinuxCNC schreiben: %s'
+Starting LinuxCNC with %s (its messages in %s): LinuxCNC startet mit %s (seine Meldungen in %s)
+The workbench has the bus. Stop it (the drives' own limits are written back) and start LinuxCNC?: Die Workbench hat den Bus. Stoppen (die eigenen Grenzen der Antriebe werden zurückgeschrieben) und LinuxCNC starten?
+'LinuxCNC has stopped: the workbench can start again': 'LinuxCNC hat gestoppt: die Workbench kann wieder starten'
+'LinuxCNC runs, but ecat is not loaded in it yet: Watch LinuxCNC by hand when it is': 'LinuxCNC läuft, aber ecat ist darin noch nicht geladen: Watch LinuxCNC von Hand, sobald es so weit ist'
+'Not moved into %s: %s': 'Nicht nach %s verschoben: %s'
+<br>... and %d more.: <br>... und %d weitere.
+? 'Cannot reach a master: %s
+
+  Start one with: sudo ethercat-uspace start'
+: 'Kein Master erreichbar: %s
+
+  Einen starten mit: sudo ethercat-uspace start'
+'Workbench: %s': 'Workbench: %s'
+Write to %s ●: Nach %s schreiben ●
+Save changes ●: Änderungen speichern ●
+Saved: Gespeichert
+'There are changes not written to the file yet: press to write the configuration (the old file is kept as .bak)': 'Es gibt noch nicht in die Datei geschriebene Änderungen: drücken, um die Konfiguration zu schreiben (die alte Datei bleibt als .bak)'
+Everything is written to the file: Alles ist in die Datei geschrieben
+'%s cannot do xdp-native: use raw or xdp-skb': '%s kann kein xdp-native: raw oder xdp-skb verwenden'
+Not known whether %s can do xdp-native: Unbekannt, ob %s xdp-native kann
+'typed in: no SERVO_PERIOD in %s': 'eingegeben: kein SERVO_PERIOD in %s'
+ESI file %s, for this revision: ESI-Datei %s, für diese Revision
+'ESI file %s is for revision 0x%08X, the slave is 0x%08X: check what it gave': 'ESI-Datei %s ist für Revision 0x%08X, der Slave ist 0x%08X: prüfen, was sie lieferte'
+Type a name for each bit that should be a pin; a bit left empty gets none. The pins are %s<name>.: Für jedes Bit, das ein Pin sein soll, einen Namen eingeben; ein leeres Bit bekommt keinen. Die Pins heißen %s<name>.
+output (RxPDO): Ausgang (RxPDO)
+input (TxPDO): Eingang (TxPDO)
+'0x%04X:06 "Enable half duplex" as a setting: for a two-wire RS485 bus': '0x%04X:06 "Enable half duplex" als Einstellung: für einen zweidrahtigen RS485-Bus'
+'The axis MOVES. ': 'Die Achse BEWEGT SICH. '
+'%s (from the %s)': '%s (aus %s)'
+? 'Homing by the drive is off: the homing choice (method %s) and its settings are taken out; they come back if it is ticked again'
+: 'Referenzfahrt im Antrieb ist aus: die Wahl (Methode %s) und ihre Einstellungen werden entfernt; sie kommen zurück, wenn es wieder gewählt wird'
+'  (recognised)': '  (erkannt)'
+The drive does not report %s in 0x6502 (supported drive modes): Der Antrieb meldet %s nicht in 0x6502 (unterstützte Betriebsarten)
+the PDOs cannot give it: die PDOs können es nicht liefern
+'Not advised: the slave''s own (not written; read the bus to see what it has)': 'Nicht empfohlen: die eigene des Slaves (nicht geschrieben; den Bus lesen, um zu sehen, was er hat)'
+'Take the PDOs the slave has now and write none (configure-pdos: false). ': 'Die PDOs nehmen, die der Slave jetzt hat, und keine schreiben (configure-pdos: false). '
+? '
+
+
+  Use the slave''s own mapping anyway?'
+: '
+
+
+  Trotzdem das eigene Mapping des Slaves verwenden?'
+'Recommended: ': 'Empfohlen: '
+'As:': 'Als:'
+encoder function: Encoder-Funktion
+Double-click to name the bit pins: Doppelklicken, um die Bit-Pins zu benennen
+'ecat does not write this command: ': 'ecat schreibt dieses Kommando nicht: '
+; this ecat is older and does not record the master's messages: ; dieses ecat ist älter und zeichnet die Meldungen des Masters nicht auf
+' bold': ' fett'
+'The explanation could not be made: %s': 'Die Erklärung konnte nicht erstellt werden: %s'
+Slave %d · %s waits in PREOP: Slave %d · %s wartet in PREOP
+Slave %d · %s does not reach OP: Slave %d · %s erreicht OP nicht
+? '
+
+  Kept by the master: the slave''s own code was cleared when the master acknowledged the error.'
+: '
+
+  Vom Master behalten: der eigene Code des Slaves wurde gelöscht, als der Master den Fehler quittierte.'
+No error reported (AL status 0x%04X): Kein Fehler gemeldet (AL-Status 0x%04X)
+' (in)': ' (ein)'
+' (out)': ' (aus)'
+'%s: no frames': '%s: keine Frames'
+'%s: median %s µs, max %s%s': '%s: Median %s µs, max. %s%s'
+'%s: %d frames': '%s: %d Frames'
+' (the drive reported an error)': ' (der Antrieb meldete einen Fehler)'
+command: Sollwert
+' (the standard''s %s)': ' (der %s der Norm)'
+' and the ': ' und den '
+'Feedforward not set: %s': 'Vorsteuerung nicht gesetzt: %s'
+' (ended early: %s)': ' (vorzeitig beendet: %s)'
+' Torque per acceleration measured: %.4g (in the field; Try on the workbench to use it).': ' Drehmoment je Beschleunigung gemessen: %.4g (im Feld; Try on the workbench, um es zu verwenden).'
+SYNC0 %d us after the start of the cycle%s: SYNC0 %d us nach Zyklusbeginn%s
+? 'Turn-around %d cycles, SYNC0 at %d us: the frame''s timing varies too much for 2 (servo thread latency); drive profiles count on 2'
+: 'Umlaufzeit %d Zyklen, SYNC0 bei %d us: das Timing des Frames schwankt zu stark für 2 (Latenz des Servo-Threads); Antriebsprofile rechnen mit 2'
+? 'The bus has run well for %s. Let it run for a minute or more first: a result is worth more after a while under the machine''s usual load.'
+: 'Der Bus läuft seit %s gut. Zuerst eine Minute oder länger laufen lassen: ein Ergebnis ist nach einer Weile unter der üblichen Last der Maschine mehr wert.'
+'Keep that %s works at the servo period %s: all slaves in OP for %s?': 'Festhalten, dass %s bei der Servoperiode %s funktioniert: alle Slaves %s in OP?'
+'%s not in OP, with AL status %s: that is not a SYNC0 cycle problem, so nothing is kept.': '%s nicht in OP, mit AL-Status %s: das ist kein Problem des SYNC0-Zyklus, also wird nichts festgehalten.'
+Keep that %s refused the servo period %s?%s: Festhalten, dass %s die Servoperiode %s abgelehnt hat?%s
+'Synchronisation card: did not go to OP': 'Karte Synchronisation: nicht in OP gegangen'
+nothing written to the drive<br>: nichts in den Antrieb geschrieben<br>
+'The choice is not kept: %s': 'Die Wahl wird nicht behalten: %s'
+? '<b>The workbench runs</b> &nbsp; ecat in halrun, servo %s. Outputs set here go back to 0 when it stops (STOP, top right). A drive moves only while a button is held, and stops if this program stops answering.<br>Log: %s'
+: '<b>Die Workbench läuft</b> &nbsp; ecat in halrun, Servo %s. Hier gesetzte Ausgänge gehen beim Stopp auf 0 (STOP, oben rechts). Ein Antrieb bewegt sich nur, solange eine Schaltfläche gehalten wird, und stoppt, wenn dieses Programm nicht mehr antwortet.<br>Protokoll: %s'
+Slave %d is not in the file: Slave %d ist nicht in der Datei
+'the channel''s pins: Help, Encoder channels': 'die Pins des Kanals: Help, Encoder channels'
+'joint.%d: %r is not a number (use . as the decimal point)': 'joint.%d: %r ist keine Zahl (. als Dezimalzeichen verwenden)'
+a number: eine Zahl
+a whole number: eine ganze Zahl
+Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.: Ersetzt %s (Karte From lcec); von Apply auf dieser Seite in die HAL-Dateien der Maschine geschrieben.
+'In the machine''s HAL files: %s %s': 'In den HAL-Dateien der Maschine: %s %s'
+Use the suggestion %s for %s: Den Vorschlag %s für %s verwenden
+'Start position (optional, not needed with ecat: not added by Add all)': 'Startposition (optional, mit ecat nicht nötig: von Add all nicht hinzugefügt)'
+'The HAL files could not be read: %s': 'Die HAL-Dateien konnten nicht gelesen werden: %s'
+'replaces ': 'ersetzt '
+The slave's %s pin to connect to %s: Der %s-Pin des Slaves zum Verbinden mit %s
+'No slave pin of type %s %s: make one on the Bus page': 'Kein Slave-Pin vom Typ %s %s: einen auf der Seite Bus anlegen'
+'Only a bit pin (a bool pin or a bit of a bit field) can be inverted: connect one first': 'Nur ein Bit-Pin (ein bool-Pin oder ein Bit eines Bitfelds) kann invertiert werden: zuerst einen verbinden'
+Only a bit pin can be inverted: Nur ein Bit-Pin kann invertiert werden
+? '%s is written by %s in the machine''s HAL files. A signal has one writer: take that line out there, or choose another signal.'
+: '%s wird in den HAL-Dateien der Maschine von %s geschrieben. Ein Signal hat einen Schreiber: diese Zeile dort entfernen oder ein anderes Signal wählen.'
+'%s: %s gives way (it is a simulation)': '%s: %s weicht (es ist eine Simulation)'
+Comes later; the check moves on by itself.: Kommt später; die Prüfung geht von selbst weiter.
+'%d can be tried now, no restart': '%d können jetzt getestet werden, kein Neustart'
+'%d need a restart, the BIOS or are advice': '%d brauchen Neustart, BIOS oder sind Hinweise'
+'On trial: %s': 'Im Test: %s'
+'One change at a time: keep or undo the change being tried first (or this one is in force already).': 'Eine Änderung nach der anderen: zuerst die getestete Änderung behalten oder zurücknehmen (oder diese gilt schon).'
+'Inventory missing: Re-read.': 'Inventar fehlt: Re-read.'
+No findings.: Keine Befunde.
+' and %s': ' und %s'
+'From the threads'' measurement (<i>%s</i>, below): ': 'Aus der Messung der Threads (<i>%s</i>, unten): '
 'drives without a joint: %s': 'Antriebe ohne Joint: %s'
 'still to connect: %d': 'noch zu verbinden: %d'
 with this configuration.: mit dieser Konfiguration.
@@ -126,12 +1720,237 @@ No configuration open.: Keine Konfiguration geöffnet.
 Commissioning: Inbetriebnahme
 in the machine's INI file: in der INI-Datei der Maschine
 '%d slaves read': '%d Slaves eingelesen'
+'Invert not changed in the running HAL: %s': 'Invertierung im laufenden HAL nicht geändert: %s'
+● Workbench: ● Workbench
+● Watching: ● Beobachtung
+'%d slave needs attention': '%d Slave braucht Aufmerksamkeit'
+'%d slaves need attention': '%d Slaves brauchen Aufmerksamkeit'
+slave %s (%s), %s: Slave %s (%s), %s
+← Back to %s: ← Zurück zu %s
+The workbench did not start.: Die Workbench ist nicht gestartet.
+no link: kein Link
+'moved: %s (%s), position %d -> %d; keeps its name and pins': 'verschoben: %s (%s), Position %d -> %d; behält Namen und Pins'
+'new: position %d, %s; proposed from its own data': 'neu: Position %d, %s; aus seinen eigenen Daten vorgeschlagen'
+'missing: %s (%s) at position %d; left out': 'fehlt: %s (%s) an Position %d; weggelassen'
+'modules: %s at %d has other modules; propose it again afterwards': 'Module: %s an %d hat andere Module; danach neu vorschlagen'
+'revision: %s at %d, %s -> %s; check its process data': 'Revision: %s an %d, %s -> %s; seine Prozessdaten prüfen'
+? '
+
+  ... and %d more (the HAL check lists them)'
+: '
+
+  ... und %d weitere (die HAL-Prüfung listet sie)'
+? Replace slave %d's process data, pins, DC and settings with a new proposal from the bus? Its name, and the pin names of objects it still maps, are kept; other changes made to it are lost (until %s, the file is not changed).
+: Prozessdaten, Pins, DC und Einstellungen von Slave %d durch einen neuen Vorschlag vom Bus ersetzen? Sein Name und die Pin-Namen noch gemappter Objekte bleiben; andere Änderungen daran gehen verloren (bis %s bleibt die Datei unverändert).
+'%d errors': '%d Fehler'
+'Checked: no errors': 'Geprüft: keine Fehler'
+Writing the drive's own limits back to %s: Schreibe die eigenen Grenzen des Antriebs zurück in %s
+? 'Settings were being tried in drives when EtherCAT Setup ended:
+
+
+  %s
+
+
+  Write the drives'' own values back now? (A master must run.)'
+: 'Beim Beenden von EtherCAT Setup wurden Einstellungen in Antrieben getestet:
+
+
+  %s
+
+
+  Die eigenen Werte der Antriebe jetzt zurückschreiben? (Ein Master muss laufen.)'
+Watching LinuxCNC: Beobachte LinuxCNC
+nothing moves: nichts bewegt sich
+all OP: alle OP
+NOT all OP: NICHT alle OP
+', link DOWN': ', Link UNTEN'
+? 'The folder does not exist:
+
+  %s
+
+
+  Create it and save %s there?'
+: 'Der Ordner existiert nicht:
+
+  %s
+
+
+  Anlegen und %s dort speichern?'
+? '%s changed on disk (edited outside EtherCAT Setup).
+
+
+  Read it again? What was changed here and not saved is dropped. Keep mine keeps what is shown here; saving then writes it over the file.'
+: '%s wurde auf der Platte geändert (außerhalb von EtherCAT Setup bearbeitet).
+
+
+  Neu lesen? Was hier geändert und nicht gespeichert wurde, wird verworfen. Keep mine behält das hier Gezeigte; Speichern überschreibt dann die Datei.'
+Kept what is shown here; %s on disk differs: Das hier Gezeigte behalten; %s auf der Platte weicht ab
+'%s changed on disk and cannot be read yet: %s': '%s wurde auf der Platte geändert und kann noch nicht gelesen werden: %s'
+simulated (no drive): simuliert (kein Antrieb)
+? '%s is the file LinuxCNC writes from %s at every start, with its #INCLUDEs in place. It is not up to date until the next start, and what is written into it is lost then.
+
+
+  Use %s instead?'
+: '%s ist die Datei, die LinuxCNC bei jedem Start aus %s schreibt, mit eingesetzten #INCLUDEs. Sie ist bis zum nächsten Start nicht aktuell, und was hineingeschrieben wird, geht dann verloren.
+
+
+  Stattdessen %s verwenden?'
+? '%s names %s, the configuration LinuxCNC runs with.
+
+
+  Open it? The new configuration shown now is not saved and is dropped.'
+: '%s nennt %s, die Konfiguration, mit der LinuxCNC läuft.
+
+
+  Öffnen? Die jetzt gezeigte neue Konfiguration ist nicht gespeichert und wird verworfen.'
+'Cannot plan the move into %s: %s': 'Verschieben nach %s kann nicht geplant werden: %s'
+'%d error': '%d Fehler'
+'%d warning': '%d Warnung'
+'%d warnings': '%d Warnungen'
+' and ': ' und '
+? ', the first:
+
+  '
+: ', die erste:
+
+  '
+not in the file: nicht in der Datei
+' The whole word stays as %s%s.': ' Das ganze Wort bleibt als %s%s.'
+' (inverted)': ' (invertiert)'
+': bits ': ': Bits '
+'Note: ': 'Hinweis: '
+own PDO mapping: eigenes PDO-Mapping
+' (as in the file)': ' (wie in der Datei)'
+serial channel %s: serieller Kanal %s
+A pin for the whole entry, beside its bit pins (an input may have both): Ein Pin für den ganzen Eintrag, neben seinen Bit-Pins (ein Eingang kann beides haben)
+'A bit field has no pin name: its bit pins are named in the Bit pins column (double-click here to go there)': 'Ein Bitfeld hat keinen Pin-Namen: seine Bit-Pins werden in der Spalte Bit pins benannt (hier doppelklicken, um dorthin zu gehen)'
+the servo period, ns: die Servoperiode, ns
+SDO answer timeout: SDO-Antwort-Timeout
+max velocity: max. Geschwindigkeit
+software position limit: Software-Positionsgrenze
+' &nbsp; error %s': ' &nbsp; Fehler %s'
+', %d in the last second': ', %d in der letzten Sekunde'
+; %d older events were overwritten: ; %d ältere Ereignisse wurden überschrieben
+No errors grew in %g s; counts since power-on can be old.: In %g s sind keine Fehler gestiegen; Zählerstände seit dem Einschalten können alt sein.
+' Port 1 is open: this is the last slave.': ' Port 1 ist offen: dies ist der letzte Slave.'
+? ' The counts at their limit (255+: port %s) cannot show whether the fault is still there: write to the counter''s register (0x0300, 0x0310 for lost links) or power the slave off, then look again.'
+: ' Die Zähler an ihrer Grenze (255+: Port %s) können nicht zeigen, ob der Fehler noch besteht: das Register des Zählers beschreiben (0x0300, 0x0310 für verlorene Links) oder den Slave ausschalten, dann erneut nachsehen.'
+not available: nicht verfügbar
+; the drive follows its target, the position is the homed one and the drive is disabled: ; der Antrieb folgt seinem Ziel, die Position ist die referenzierte und der Antrieb ist gesperrt
+; the position is the homed one and the drive is disabled: ; die Position ist die referenzierte und der Antrieb ist gesperrt
+not homed: nicht referenziert
+'Feedforward: %r is not a number': 'Vorsteuerung: %r ist keine Zahl'
+': not locked yet': ': noch nicht eingerastet'
+': it varies by more than a quarter cycle, check the latency': ': es schwankt um mehr als einen Viertelzyklus, die Latenz prüfen'
+': with less than a tenth of the period left, a late frame puts SYNC0 in the three-cycle position': ': mit weniger als einem Zehntel der Periode übrig bringt ein später Frame SYNC0 in die Drei-Zyklen-Lage'
+'written to the drive: %s<br>': 'in den Antrieb geschrieben: %s<br>'
+Check in the drive's manual what writing it does.: Im Handbuch des Antriebs prüfen, was das Schreiben bewirkt.
+CiA 402 axis %d: CiA-402-Achse %d
+encoder %s: Encoder %s
+No new pin chosen yet: Noch kein neuer Pin gewählt
+not set: nicht gesetzt
+' (%d with the machine off)': ' (%d bei ausgeschalteter Maschine)'
+', PREEMPT_RT': ', PREEMPT_RT'
+', not PREEMPT_RT': ', nicht PREEMPT_RT'
+', by hand': ', von Hand'
+? 'sudo needs a password. Run this in a terminal, then press Yes:
+
+
+  %s'
+: 'sudo braucht ein Passwort. Dies in einem Terminal ausführen, dann Yes drücken:
+
+
+  %s'
 from the bus, not written yet: aus dem Bus, noch nicht geschrieben
-Bus trial in LinuxCNC: Bus-Test in LinuxCNC
+'Could not save the view: %s': 'Ansicht konnte nicht gespeichert werden: %s'
+'Could not save the language: %s': 'Sprache konnte nicht gespeichert werden: %s'
+'Could not save the mode: %s': 'Modus konnte nicht gespeichert werden: %s'
+; Write keeps it for the next start: ; Write behält es für den nächsten Start
+encoder channel: Encoder-Kanal
+serial channel: serieller Kanal
+modular device: modulares Gerät
+drive can move: Antrieb kann sich bewegen
+' (the old file is %s.bak)': ' (die alte Datei ist %s.bak)'
+'Needs: %s.': 'Braucht: %s.'
+'The device''s ready PDOs lack what %s needs: the open PDOs are filled with it': 'Den fertigen PDOs des Geräts fehlt, was %s braucht: die offenen PDOs werden damit gefüllt'
+? '
+
+  In the ESI file''s default assignment'
+: '
+
+  In der Standardzuordnung der ESI-Datei'
+'%s is not an object number': '%s ist keine Objektnummer'
+the mode (%s): die Betriebsart (%s)
+the profile: das Profil
+the cycle time: die Zykluszeit
+'state timeout ': 'Zustands-Timeout '
+unknown code: unbekannter Code
+; beyond the limit %d times, the last at %s: ; %d-mal über der Grenze, zuletzt um %s
+' + ERROR': ' + FEHLER'
+? 'The slave waits in PREOP: normal while only the free master runs (ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.'
+: 'Der Slave wartet in PREOP: normal, solange nur der freie Master läuft (ethercat-uspace start). LinuxCNC oder die Workbench bringt ihn in OP.'
+? '
+
+  in PDO 0x%04X'
+: '
+
+  in PDO 0x%04X'
+over 5000 µs: über 5000 µs
+The joint's scale ([JOINT_%d]SCALE): Skalierung des Joints ([JOINT_%d]SCALE)
+From the configuration's HAL files: Aus den HAL-Dateien der Konfiguration
+', turn-around 2 cycles': ', Umlaufzeit 2 Zyklen'
+both ways: beide Richtungen
+The signal: Das Signal
+' … (the list is on that card)': ' … (die Liste steht auf dieser Karte)'
+'# optional, later, to keep it for good (a kernel parameter: needs a restart; not done here): %s': '# optional, später, um es dauerhaft zu behalten (ein Kernel-Parameter: braucht Neustart; hier nicht ausgeführt): %s'
+'# kernel parameter (needs a restart; not done here): %s': '# Kernel-Parameter (braucht Neustart; hier nicht ausgeführt): %s'
+'config: %s%s': 'Konfig: %s%s'
+cycle %s%s: Zyklus %s%s
+'%s: homed; checking that the drive follows its target...': '%s: referenziert; prüfe, ob der Antrieb seinem Ziel folgt...'
+no joints: keine Joints
+', scale guessed': ', Skalierung geschätzt'
+Its messages are in the window LinuxCNC showed when it stopped.: Seine Meldungen stehen in dem Fenster, das LinuxCNC beim Stoppen zeigte.
+? '
+
+  Cannot be used with '
+: '
+
+  Nicht verwendbar mit '
+'%s must be a number': '%s muss eine Zahl sein'
+' (%d times)': ' (%d-mal)'
+', %d later than a cycle': ', %d später als ein Zyklus'
+? '
+
+
+  Not kept: %s (another reason).'
+: '
+
+
+  Nicht behalten: %s (anderer Grund).'
+handshake pin (both ways): Handshake-Pin (beide Richtungen)
+from the machine: von der Maschine
+to the machine: zur Maschine
+that both sides drive (such as an encoder channel's index-enable): den beide Seiten treiben (etwa index-enable eines Encoder-Kanals)
+', and the bus matches it': ', und der Bus stimmt damit überein'
+; the bus was not read: ; der Bus wurde nicht gelesen
+'%d joint': '%d Joint'
+'%d joints': '%d Joints'
+? 'What it said (all of it in %s):
+
+
+  %s'
+: 'Was es sagte (alles in %s):
+
+
+  %s'
+Only bit pins can be inverted: Nur Bit-Pins können invertiert werden
+'%s bit %d': '%s Bit %d'
+' (from INI)': ' (aus INI)'
+cycle %s: Zyklus %s
+'Not a bit pin of this entry: %s': 'Kein Bit-Pin dieses Eintrags: %s'
+' (default)': ' (Standard)'
 'No LinuxCNC configuration yet, or one not to touch: a configuration of its own, made from the bus.': 'Noch keine LinuxCNC-Konfiguration, oder eine, die nicht angefasst werden soll: eine eigene Konfiguration, aus dem Bus erstellt.'
-New machine from a sim configuration: Neue Maschine aus einer Sim-Konfiguration
 A LinuxCNC sim configuration copied into configs/, its axes to go on real drives.: Eine Sim-Konfiguration von LinuxCNC, nach configs/ kopiert, ihre Achsen sollen auf echte Antriebe.
-Conversion from lcec: Umstellung von lcec
 ? 'The machine runs lcec (lcec_conf and an XML file) and is to run on ecat instead. Work in a copy of its configuration folder: the original is the way back.'
 : 'Die Maschine läuft mit lcec (lcec_conf und eine XML-Datei) und soll stattdessen mit ecat laufen. In einer Kopie ihres Konfigurationsordners arbeiten: das Original ist der Weg zurück.'
 Changes to a running configuration: Änderungen an einer laufenden Konfiguration
@@ -173,7 +1992,6 @@ See what changed on the bus and what depends on it.: Sehen, was sich am Bus geä
 Check the machine's HAL files against the configuration.: HAL-Dateien der Maschine gegen die Konfiguration prüfen.
 Write the files again; edits by hand are noticed first.: Die Dateien erneut schreiben; Änderungen von Hand werden zuerst erkannt.
 'Give it ESI files where there are some: they add PDO sets, DC modes and names.': 'ESI-Dateien angeben, wo es welche gibt: sie liefern PDO-Sätze, DC-Modi und Namen.'
-Choose ESI files...: ESI-Dateien wählen...
 Read the bus, and look at where the proposal comes from.: Bus einlesen und sehen, woher der Vorschlag kommt.
 ? Check its process data, pins, sync and settings; for a drive the card Bring-up says what is known, what is missing and what shows only on the workbench.
 : Prozessdaten, Pins, Synchronisation und Einstellungen prüfen; für einen Antrieb zeigt die Karte Bring-up, was bekannt ist, was fehlt und was sich erst in der Workbench zeigt.
@@ -181,7 +1999,6 @@ Run it on the workbench.: In der Workbench betreiben.
 Watch the synchronisation and the slaves' state.: Synchronisation und Zustand der Slaves beobachten.
 Keep the choices and findings in its device file (Save as device file..., Notes).: Auswahl und Erkenntnisse in seiner Gerätedatei festhalten (Save as device file..., Notes).
 'If it does not work, save a capture of the bus for the developer: the device as the program sees it.': 'Wenn es nicht funktioniert: einen Mitschnitt des Busses für den Entwickler speichern, das Gerät, wie das Programm es sieht.'
-Diagnose: Diagnose
 Read the bus.: Bus einlesen.
 Start the workbench, pick the slave, set outputs or move a drive in small steps.: Workbench starten, den Slave wählen, Ausgänge setzen oder einen Antrieb in kleinen Schritten bewegen.
 On the drive's page, tick homing by the drive's own method, choose the method and the speeds on the homing card, and save.: Auf der Seite des Antriebs die Referenzfahrt mit der eigenen Methode des Antriebs ankreuzen, Methode und Geschwindigkeiten auf der Karte für die Referenzfahrt wählen und speichern.
@@ -200,7 +2017,6 @@ Write into LinuxCNC, and set FERROR from the card's last line.: In LinuxCNC schr
 Choose the machine's INI file (its threads and I/O).: INI-Datei der Maschine wählen (ihre Threads und E/A).
 ? 'Read the computer and measure twice the same way: beside LinuxCNC while the machine is used, or the threads alone with load.'
 : 'Den Rechner auslesen und zweimal auf dieselbe Weise messen: neben LinuxCNC, während die Maschine benutzt wird, oder die Threads allein unter Last.'
-Real-time: Real-time
 ? Read the findings; with Measure and change, try one run-time change, measure again, keep or undo it. Kernel parameters and the BIOS are changed by hand.
 : Die Befunde lesen; mit Measure and change eine Änderung zur Laufzeit testen, erneut messen, behalten oder rückgängig machen. Kernel-Parameter und BIOS werden von Hand geändert.
 'Save the report: what was seen, done and got.': 'Den Bericht speichern: was gesehen, getan und erreicht wurde.'
@@ -209,4 +2025,3 @@ Real-time: Real-time
 Watch the pins live without touching anything.: Die Pins live beobachten, ohne etwas zu verändern.
 Read the slaves' states and error counters, the event log and the symptom guide.: Zustände und Fehlerzähler der Slaves, das Ereignisprotokoll und den Symptomleitfaden lesen.
 Save a report to attach when asking for help.: Einen Bericht speichern, der einer Bitte um Hilfe beigelegt wird.
-'Baseline measured attached to running HAL: start LinuxCNC, or New baseline for threads only.': 'Baseline angeschlossen an laufende HAL gemessen: LinuxCNC starten, oder New baseline für nur die Threads.'

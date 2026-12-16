@@ -5,6 +5,109 @@
 # pin = pinne, counts per unit = pulser per enhet, following error = följefel.
 # Key: the English text in the code; a text missing here is shown in English.
 # A name the same in both (a tab, a mode) is listed with itself.
+? No ESI file for this device. It works without one; the vendor's XML file adds the PDO sets to choose from, the DC modes and the names and units of settings (Choose ESI files...).
+: Ingen ESI-fil för den här enheten. Den fungerar utan; tillverkarens XML-fil ger PDO-uppsättningar att välja bland, DC-lägen och namn och enheter för inställningar (Choose ESI files...).
+? 'The expert view shows everything: process data, DC and sync, settings (SDOs), init commands, the status word, the SDO card, the event log, every pin. The simple view shows what a new machine needs; nothing in the file changes.'
+: 'Expertvyn visar allt: processdata, DC och synk, inställningar (SDO), init-kommandon, statusordet, SDO-kortet, händelseloggen, varje pinne. Den enkla vyn visar det en ny maskin behöver; inget i filen ändras.'
+Servo period check: Kontroll av servoperioden
+Thread latency: Trådlatens
+'Baseline measured attached to running HAL: start LinuxCNC, or New baseline for threads only.': 'Baslinjen mättes ansluten till en körande HAL: starta LinuxCNC, eller New baseline för enbart trådarna.'
+'Root (sudo): SMI count; rtla timerlat (threads only)': 'Root (sudo): SMI-räkning; rtla timerlat (endast trådarna)'
+DC, 64 bit: DC, 64 bitar
+DC, 32 bit: DC, 32 bitar
+delay measurement only (no SYNC0): endast fördröjningsmätning (ingen SYNC0)
+no DC: ingen DC
+Light: Ljust
+Dark: Mörkt
+CiA 402 drive: CiA 402-drivenhet
+Modular device: Modulär enhet
+Generic: Generisk
+The slaves follow the servo thread (PC clock is the master): Slavarna följer servotråden (PC-klockan är master)
+The servo thread follows the slaves (reference clock is the master): Servotråden följer slavarna (referensklockan är master)
+? 'How ecat runs the slave. CiA 402: a drive, with the profile''s enable, fault handling and modes. Modular device: I/O terminals, with encoder and serial channels. Generic: every entry a pin. Changing it proposes the slave''s PDOs again for the profile (asks first; name and settings are kept).'
+: 'Hur ecat kör slaven. CiA 402: en drivenhet, med profilens aktivering, felhantering och lägen. Modulär enhet: I/O-moduler, med pulsgivar- och seriekanaler. Generisk: varje post en pinne. Ändras den föreslås slavens PDO:er på nytt för profilen (frågar först; namn och inställningar behålls).'
+bit field: bitfält
+Not ready: Inte klar
+Switch on disabled: Tillkoppling spärrad
+Ready to switch on: Redo att tillkoppla
+Switched on: Tillkopplad
+Operation enabled: Drift aktiverad
+(take it out): (ta bort)
+Bus trial in LinuxCNC: Prova bussen i LinuxCNC
+New machine from a sim configuration: Ny maskin från en sim-konfiguration
+Conversion from lcec: Konvertering från lcec
+'About the proposal: on the page of slave %s': 'Om förslaget: på sidan för slav %s'
+'About the proposal: on the page of slaves %s': 'Om förslaget: på sidan för slavarna %s'
+in OP: i OP
+waiting in PREOP for LinuxCNC or the workbench, as they should: väntar i PREOP på LinuxCNC eller Workbench, som de ska
+Working.: Fungerar.
+Time from the start of the servo period to SYNC0, for all DC slaves (lcec's globalShiftTime): Tid från servoperiodens början till SYNC0, för alla DC-slavar (lcecs globalShiftTime)
+Name: Namn
+Type: Typ
+Bits: Bitar
+Access: Åtkomst
+Object: Objekt
+Use: Användning
+HAL pin: HAL-pinne
+HAL type: HAL-typ
+Scale: Skala
+Offset: Offset
+Bit pins: Bitpinnar
+Value: Värde
+Now: Nu
+HAL parameter: HAL-parameter
+? 'Free run, one of the slave''s DC modes (from its ESI file or SII, with the AssignActivate it needs), or DC mode with user settings: any AssignActivate, typed in the field. A choice the slave does not describe gets a warning, nothing is forbidden.'
+: 'Frikörning, ett av slavens DC-lägen (från dess ESI-fil eller SII, med den AssignActivate det behöver), eller DC-läge med användarinställningar: valfri AssignActivate, skriven i fältet. Ett val som slaven inte beskriver får en varning, inget är förbjudet.'
+Channel: Kanal
+Port: Port
+Baud rate: Baudhastighet
+Frame: Ram
+Send continuous: Sänd kontinuerligt
+RS485 (half duplex): RS485 (halv duplex)
+Cyclic synchronous position (CSP): Cyklisk synkron position (CSP)
+Cyclic synchronous velocity (CSV): Cyklisk synkron hastighet (CSV)
+Profile velocity (PV), a spindle or conveyor: Profilhastighet (PV), en spindel eller transportör
+Profile position (PP), positioning that is not a joint: Profilposition (PP), positionering som inte är en led
+Configure: Configure
+Run: Run
+Diagnose: Diagnose
+Slave answers; identity read.: Slaven svarar; identiteten läst.
+Mailbox works; SDOs can be read and written.: Mailbox fungerar; SDO:er kan läsas och skrivas.
+Inputs run; outputs are held safe.: Ingångar körs; utgångar hålls säkra.
+OP: OP
+Cyclic data in both directions.: Cykliska data åt båda hållen.
+not reached: inte nått
+Fault: Fel
+Voltage enabled: Spänning tillkopplad
+Quick stop not active: Snabbstopp inte aktivt
+Warning: Varning
+Remote: Fjärr
+Target reached: Mål nått
+Position feedback: Positionsåterkoppling
+Position actual (0x6064): Aktuell position (0x6064)
+Velocity actual (0x606C): Aktuell hastighet (0x606C)
+Torque actual (0x6077): Aktuellt moment (0x6077)
+Error code (0x603F): Felkod (0x603F)
+Fault reason (ecat): Felorsak (ecat)
+µs from send to answer back: µs från sändning till svar tillbaka
+'Hold alone (not with Hold to enable): enables the drive and moves one step; hold until the step is done, release to stop': 'Håll ensam (inte med Hold to enable): aktiverar drivenheten och flyttar ett steg; håll tills steget är klart, släpp för att stoppa'
+'%g us': '%g us'
+NIC interrupts (%s): NIC-avbrott (%s)
+pll-err %s ns: pll-err %s ns
+not connected: inte ansluten
+Attached to running HAL: Ansluten till körande HAL
+Threads only (halrun, no I/O): Endast trådar (halrun, ingen I/O)
+Current use: Aktuell användning
+Idle: Tomgång
+stress-ng incl. cache: stress-ng inkl. cache
+1 min: 1 min
+5 min: 5 min
+15 min: 15 min
+? 'Not measured yet. <b>Measure</b> below runs the real-time threads for a minute and only reads: it changes nothing on this computer.'
+: 'Inte mätt än. <b>Measure</b> nedan kör realtidstrådarna i en minut och läser bara: inget ändras på datorn.'
+'The last run recorded no cycles: measure again.': 'Senaste körningen registrerade inga cykler: mät igen.'
+'%.0f %% of each %s cycle left in the slowest thread (%s)': '%.0f %% av varje %s-cykel kvar i den långsammaste tråden (%s)'
+<b>Not reliable.</b> %s%s. The findings below say what to change, most to gain first.: <b>Inte tillförlitlig.</b> %s%s. Fynden nedan säger vad som ska ändras, det som ger mest först.
 'Everything written. Next: LinuxCNC, or the slaves on the workbench first.': 'Allt är skrivet. Nästa: LinuxCNC, eller slavarna i Workbench först.'
 Start LinuxCNC: Starta LinuxCNC
 Bus: Bus
@@ -22,19 +125,532 @@ on the workbench (Bus, Run), then in LinuxCNC: i Workbench (Bus, Run), sedan i L
 Configuration: Konfiguration
 LinuxCNC: LinuxCNC
 The machine first.: Maskinen först.
+'%g ms': '%g ms'
+Not known yet.: Inte känt än.
+The bus has not been read.: Bussen har inte lästs.
+Slave %d (%s): Slav %d (%s)
+Problems found.: Problem hittade.
+Working; the event log has something to say.: Fungerar; händelseloggen har något att säga.
+Looks fine.: Ser bra ut.
+All %d slaves answer, %s, and nothing was found when they were examined.: Alla %d slavar svarar, %s, och inget hittades när de undersöktes.
+'Not on the bus that was read: the cable, its power, or another bus.': 'Inte på bussen som lästes: kabeln, dess matning eller en annan buss.'
+? '
+
+  Change it there (or on the From lcec card); a connection here would put the pin on a second signal.'
+: '
+
+  Ändra det där (eller på kortet From lcec); en anslutning här skulle lägga pinnen på en andra signal.'
+To put right in the expert view: Att rätta i expertvyn
+Show it in the expert view: Visa i expertvyn
+Expert: Expert
+File ▾: Arkiv ▾
+The window's language: Fönstrets språk
+Save: Spara
+Write the configuration; the old file is kept as .bak: Skriv konfigurationen; den gamla filen behålls som .bak
+'Stop the workbench: outputs back to 0, halrun ends. When watching LinuxCNC: stop watching; LinuxCNC is not touched': 'Stoppa Workbench: utgångar tillbaka till 0, halrun avslutas. Vid bevakning av LinuxCNC: sluta bevaka; LinuxCNC påverkas inte'
+Read the bus: Läs bussen
+'Read the slaves on the bus: SII, CoE dictionary, ESI files. Nothing is written to them.': 'Läs slavarna på bussen: SII, CoE-katalog, ESI-filer. Inget skrivs till dem.'
+Start the master...: Starta mastern...
+Run sudo ethercat-uspace start, after the command is shown and confirmed: Kör sudo ethercat-uspace start, efter att kommandot visats och bekräftats
+Update the file from the bus: Uppdatera filen från bussen
+'Bring the file up to date with the bus: slaves keep their entries, new ones get proposals, missing ones are left out': 'Uppdatera filen efter bussen: slavar behåller sina poster, nya får förslag, saknade utelämnas'
++ Add ESI files...: + Lägg till ESI-filer...
+Master: Master
+The network card and how frames are sent.: Nätverkskortet och hur ramar skickas.
+Network interface: Nätverksgränssnitt
+Transport: Transport
+' us': ' us'
+The servo thread's period for the workbench and the checks, without an INI file. With one, its SERVO_PERIOD is used.: Servotrådens period för Workbench och kontrollerna, utan INI-fil. Med en används dess SERVO_PERIOD.
+INI file...: INI-fil...
+Servo period: Servoperiod
+Not pinned: Inte låst
+? 'Pin the network card''s interrupts to this CPU when the master starts: the servo thread''s, the one isolated for real time (isolcpus). Needs the privilege rtapi_app has. master: irq-cpu'
+: 'Lås nätverkskortets avbrott till denna CPU när mastern startar: servotrådens, den som är isolerad för realtid (isolcpus). Kräver den behörighet rtapi_app har. master: irq-cpu'
+Network card's interrupts: Nätverkskortets avbrott
+Not bound (recommended): Inte bunden (rekommenderas)
+? 'The CPU for the master''s own threads. They do no work in the servo cycle: leave them not bound, off the real-time CPU. master: cpu'
+: 'CPU:n för masterns egna trådar. De gör inget arbete i servocykeln: lämna dem obundna, utanför realtids-CPU:n. master: cpu'
+Master's own threads: Masterns egna trådar
+Use the recommendation: Använd rekommendationen
+Distributed clocks: Distributed clocks
+Keep the slaves' clocks in step with the servo thread.: Håll slavarnas klockor i takt med servotråden.
+Use distributed clocks: Använd distributed clocks
+Who sets the time: Vem som bestämmer tiden
+Reference clock sync every (cycles): Synk av referensklockan var (cykel)
+SYNC0 where the turn-around from output to status is the same in every cycle (two cycles): SYNC0 där vändningen från utgång till status är lika i varje cykel (två cykler)
+' ns': ' ns'
+Global shift time: Global förskjutning
+? 'The servo period is adjusted a little every cycle to keep its phase to SYNC0 (servo-thread-follows-ref-clock: true). Needed for the automatic SYNC0 shift.'
+: 'Servoperioden justeras lite varje cykel för att hålla fasen mot SYNC0 (servo-thread-follows-ref-clock: true). Krävs för den automatiska SYNC0-förskjutningen.'
+? 'The servo period stays as it is; the first DC slave''s clock is steered to the PC clock and the other slaves follow it (servo-thread-follows-ref-clock: false). No automatic SYNC0 shift: set it by hand. Measured with ECT60 drives: the slaves'' clock drifted ~20 us/s against the thread, so SYNC0 wandered through the whole period and the turn-around alternated between 2 and 3 cycles. Prefer the other choice when drives count on 2.'
+: 'Servoperioden förblir som den är; den första DC-slavens klocka styrs mot PC-klockan och de andra slavarna följer den (servo-thread-follows-ref-clock: false). Ingen automatisk SYNC0-förskjutning: ställ in den för hand. Mätt med ECT60-drivenheter: slavarnas klocka drev ~20 us/s mot tråden, så SYNC0 vandrade genom hela perioden och vändningen växlade mellan 2 och 3 cykler. Välj det andra alternativet när drivenheter räknar med 2.'
+? 'Recommended: not pinned, not bound. No CPU is isolated for real time on this computer (isolcpus=); with one, the interrupts belong there (the Computer tab helps isolate one).'
+: 'Rekommenderat: inte låst, inte bunden. Ingen CPU är isolerad för realtid på den här datorn (isolcpus=); med en hör avbrotten hemma där (fliken Computer hjälper till att isolera en).'
+? 'Recommended: the interrupts on CPU %d, isolated for real time (isolcpus=%s), where the servo thread runs, so that a frame''s arrival does not wait behind the GUI (lost cycles at 250 us and shorter were seen without it); the master''s own threads not bound: they do no work in the servo cycle.'
+: 'Rekommenderat: avbrotten på CPU %d, isolerad för realtid (isolcpus=%s), där servotråden körs, så att en rams ankomst inte väntar bakom GUI:t (förlorade cykler vid 250 us och kortare sågs utan det); masterns egna trådar obundna: de gör inget arbete i servocykeln.'
+? '%s handles its interrupt without a thread of its own: the frames are received at normal priority, behind the desktop, and some come back too late (measured on a Realtek card at 500 us: about 50 bad cycles a second). '
+: '%s hanterar sitt avbrott utan en egen tråd: ramarna tas emot med normal prioritet, bakom skrivbordet, och en del kommer tillbaka för sent (mätt på ett Realtek-kort vid 500 us: omkring 50 dåliga cykler i sekunden). '
+? Isolate a CPU for the servo thread (the Computer tab) and pin the interrupts there; the Computer tab also tells the other ways.
+: Isolera en CPU för servotråden (fliken Computer) och lås avbrotten där; fliken Computer beskriver också andra sätt.
+'Slave''s own EEPROM (SII): identity, PDOs, sync managers': 'Slavens egen EEPROM (SII): identitet, PDO:er, sync managers'
+Filter by object or name: Filtrera på objekt eller namn
+Writable in PREOP only: Skrivbar endast i PREOP
+Take each value from the slave as it is now: Ta varje värde från slaven som det är nu
+Otherwise the ESI file's default, or 0: Annars ESI-filens standardvärde, eller 0
+Add: Lägg till
+not a pin name (letters, digits, - and _): inte ett pinnamn (bokstäver, siffror, - och _)
+Name every bit: Namnge varje bit
+Clear all: Rensa alla
+Cancel: Avbryt
+Use these pins: Använd dessa pinnar
+Device notes: Enhetsanteckningar
+Show or hide the notes on this device type: Visa eller dölj anteckningarna om den här enhetstypen
+'The start of the slave''s HAL pin names: <name>.<pin>': 'Början på slavens HAL-pinnamn: <name>.<pin>'
+Notes on this device: Anteckningar om den här enheten
+? A sentence that names an object (0x2010) shows as its tooltip on the Settings and Process data cards, in the workbench's watch list and on From lcec.
+: En mening som nämner ett objekt (0x2010) visas som dess tooltip på korten Settings och Process data, i Workbenchs bevakningslista och på From lcec.
+Notes...: Anteckningar...
+Notes on this device type, kept locally (Device data): Anteckningar om den här enhetstypen, sparade lokalt (Device data)
+Hide: Dölj
+Hide the notes; the Notes button at the top shows them again: Dölj anteckningarna; knappen Notes överst visar dem igen
+Bring-up: Driftsättning
+'The goal: first OP and moving, then homing by the drive and its switches': 'Målet: först OP och rörelse, sedan referenskörning av drivenheten och dess givare'
+Problems: Problem
+Where the configuration comes from: Var konfigurationen kommer ifrån
+Choose ESI files...: Välj ESI-filer...
+Save as device file...: Spara som enhetsfil...
+? Save this slave's pins and settings as a local device file for the device (vendor and product), so the next proposal for one starts from them
+: Spara slavens pinnar och inställningar som en lokal enhetsfil för enheten (tillverkare och produkt), så att nästa förslag för en sådan utgår från dem
+Device data...: Enhetsdata...
+? What is known about this device type beyond its ESI file and where each fact comes from; share the local facts, fetch what others shared (prototype)
+: Vad som är känt om den här enhetstypen utöver ESI-filen och var varje uppgift kommer ifrån; dela de lokala uppgifterna, hämta vad andra delat (prototyp)
+Operation and sync: Drift och synk
+Mode of operation: Driftläge
+Can also switch to: Kan också växla till
+Homing by the drive's own method: Referenskörning med drivenhetens egen metod
+'Adds the homing card below. Homing is not an opmode-cmd value: it has its own pins.': 'Lägger till referenskörningskortet nedan. Referenskörning är inget opmode-cmd-värde: den har egna pinnar.'
+Homing: Referenskörning
+Position counts from 0 at start: Positionen räknas från 0 vid start
+? For a drive that keeps its position from an earlier run. The position the drive reports when the bus reaches OP is taken as 0 (pin pos-zero); nothing is written to the drive. Homing by the drive clears it. Instead of an SDO such as the ECT60's 0x2010 (Zero Position).
+: För en drivenhet som behåller sin position från en tidigare körning. Positionen drivenheten rapporterar när bussen når OP tas som 0 (pinne pos-zero); inget skrivs till drivenheten. Referenskörning i drivenheten nollställer den. I stället för en SDO som ECT60:s 0x2010 (Zero Position).
+Start position: Startposition
+The ESI file's predefined PDO assignments. Choosing one proposes the slave again with it (asks first).: ESI-filens fördefinierade PDO-tilldelningar. Väljs en föreslås slaven på nytt med den (frågar först).
+? 'Untick for a slave that is only on the bus: ecat checks that it is the slave the file says (at start), and then leaves it alone (no configuration, no pins, it stays in PREOP). What the entry holds is kept for when this is ticked again. A slave with a network address (EoE) is used.'
+: 'Avmarkera för en slav som bara sitter på bussen: ecat kontrollerar att det är den slav filen säger (vid start) och lämnar den sedan ifred (ingen konfiguration, inga pinnar, den stannar i PREOP). Det posten innehåller behålls till när detta markeras igen. En slav med nätverksadress (EoE) används.'
+Used by LinuxCNC: Används av LinuxCNC
+Propose again from the bus...: Föreslå igen från bussen...
+? Read the slave and replace its whole entry (process data, pins, DC, settings, init-cmds) with a new proposal for the chosen profile and mode. The name and the pin names of objects still mapped are kept; asks first. To change only the PDOs, use the PDO boxes on the Process data card.
+: Läs slaven och ersätt hela dess post (processdata, pinnar, DC, inställningar, init-cmds) med ett nytt förslag för vald profil och läge. Namnet och pinnamnen för objekt som fortfarande är mappade behålls; frågar först. För att bara ändra PDO:erna, använd PDO-rutorna på kortet Process data.
+? 'AssignActivate: which sync signals the slave uses, in hex, such as 0x0300 (SYNC0). Typed here only with "DC mode with user settings"; a mode sets it.'
+: 'AssignActivate: vilka synksignaler slaven använder, i hex, som 0x0300 (SYNC0). Skrivs här bara med "DC mode with user settings"; ett läge sätter det.'
+'cycle ': 'cykel '
+'shift ': 'förskjutning '
+SYNC1: SYNC1
+'every ': 'var '
+' SYNC0': ' SYNC0'
+'SYNC1 every n SYNC0 cycles (0: none); from the DC mode in the ESI file': 'SYNC1 var n:te SYNC0-cykel (0: ingen); från DC-läget i ESI-filen'
+SYNC1 after SYNC0, in ns (less than the SYNC0 cycle): SYNC1 efter SYNC0, i ns (mindre än SYNC0-cykeln)
+Homing by the drive: Referenskörning i drivenheten
+? The drive's own homing (0x6098), used by the workbench's Home button and by LinuxCNC when the joint homes through the drive. The choice is written to Settings.
+: Drivenhetens egen referenskörning (0x6098), som Workbenchs Home-knapp använder, och LinuxCNC när leden referenskörs via drivenheten. Valet skrivs till Settings.
+Axis: Axel
+Method: Metod
+Enable the drive again after homing: Aktivera drivenheten igen efter referenskörning
+? 'Some drives ignore their target after homing (by some methods) until they are enabled again, and go on pressing where homing ended: then the profile takes the drive down to "Switched on" and up again before it follows. Set from the drive''s device file when a method is chosen; the Move card''s homing test tells whether a drive needs it.'
+: 'Vissa drivenheter ignorerar sitt mål efter referenskörning (med vissa metoder) tills de aktiveras igen, och fortsätter trycka där referenskörningen slutade: då tar profilen ner drivenheten till "Switched on" och upp igen innan den följer. Sätts från drivenhetens enhetsfil när en metod väljs; Move-kortets referenskörningstest visar om en drivenhet behöver det.'
+LinuxCNC's index-enable (standard): LinuxCNC:s index-enable (standard)
+The homing module cia402_homecomp (test): Referenskörningsmodulen cia402_homecomp (test)
+? 'How LinuxCNC starts the drive''s homing for this joint. index-enable works with every LinuxCNC: motion waits for the drive as for an index pulse. cia402_homecomp is a homing module from linuxcnc-ethercat ([EMCMOT]HOMEMOD), not released yet: offered only when LinuxCNC has it. Apply writes the nets and the INI line.'
+: 'Hur LinuxCNC startar drivenhetens referenskörning för denna led. index-enable fungerar med alla LinuxCNC: motion väntar på drivenheten som på en indexpuls. cia402_homecomp är en referenskörningsmodul från linuxcnc-ethercat ([EMCMOT]HOMEMOD), inte släppt än: erbjuds bara när LinuxCNC har den. Apply skriver nets och INI-raden.'
+Started by: Startas av
+Show the lines for LinuxCNC (INI and HAL): Visa raderna för LinuxCNC (INI och HAL)
+? 'The [JOINT_n] lines for a joint that homes through the drive, and the HAL lines: the index-enable net Apply writes, and the guards home-max-travel and home-timeout-ms, to copy into the machine''s files: Apply writes only the index-enable net'
+: '[JOINT_n]-raderna för en led som referenskörs via drivenheten, och HAL-raderna: index-enable-net som Apply skriver, och skydden home-max-travel och home-timeout-ms, att kopiera in i maskinens filer: Apply skriver bara index-enable-net'
+Copy the INI lines: Kopiera INI-raderna
+Copy the HAL lines: Kopiera HAL-raderna
+Serial ports: Serieportar
+? Each channel of the terminal is a serial port on the computer (a program such as mb2hal opens it). The program's baud rate is used; parity and data bits are the frame's here.
+: Varje kanal i modulen är en serieport på datorn (ett program som mb2hal öppnar den). Programmets baudhastighet används; paritet och databitar är ramens här.
+'For mb2hal''s INI file (a transaction on this port):': 'För mb2hals INI-fil (en transaktion på den här porten):'
+Copy the mb2hal lines: Kopiera mb2hal-raderna
+Network (EoE): Nätverk (EoE)
+? The slave speaks Ethernet over EtherCAT. With an address here the computer reaches it (ping, its web page) while LinuxCNC or a test runs.
+: Slaven talar Ethernet över EtherCAT. Med en adress här når datorn den (ping, dess webbsida) medan LinuxCNC eller ett test körs.
+Give the slave an IP address: Ge slaven en IP-adress
+Process data: Processdata
+Pins are named <name>.<pin>. Clear a pin to map the entry without one; entries the profile handles have no pins.: Pinnar heter <name>.<pin>. Töm en pinne för att mappa posten utan pinne; poster som profilen hanterar har inga pinnar.
+All columns: Alla kolumner
+Scale, Offset, Bit pins and Invert are shown when an entry uses them; tick this to see them all, to set one: Scale, Offset, Bit pins och Invert visas när en post använder dem; markera detta för att se alla, för att sätta en
+Add object...: Lägg till objekt...
+Map one more object in an open PDO (one the ESI file lets be mapped): Mappa ytterligare ett objekt i en öppen PDO (ett som ESI-filen tillåter)
+Remove entry: Ta bort post
+Take the selected entry out of its PDO (not from a fixed PDO): Ta ut den valda posten ur dess PDO (inte från en fast PDO)
+Add PDO...: Lägg till PDO...
+Assign another of the device's PDOs, with its entries: Tilldela ytterligare en av enhetens PDO:er, med dess poster
+Add what is missing: Lägg till det som saknas
+Map the objects the mode set needs and the file lacks: Mappa objekten som lägesuppsättningen behöver och filen saknar
+Settings: Inställningar
+? SDOs written at every start, in PREOP. Add them from the slave's dictionary, or type an object such as 0x2000:01 (it completes); name and type come from the dictionary.
+: SDO:er som skrivs vid varje start, i PREOP. Lägg till dem från slavens katalog, eller skriv ett objekt som 0x2000:01 (det kompletteras); namn och typ kommer från katalogen.
+Add setting...: Lägg till inställning...
+Choose from the objects the slave's dictionary (or its ESI file) lists: Välj bland objekten som slavens katalog (eller dess ESI-fil) listar
+Remove setting: Ta bort inställning
+Read present values: Läs aktuella värden
+Read each setting's object from the slave, to compare: Läs varje inställnings objekt från slaven, för jämförelse
+Values in hex: Värden i hex
+'Show the values (and what the slave has now) as 0x hex. A value can be typed in either form: 255 or 0xFF': 'Visa värdena (och vad slaven har nu) som 0x-hex. Ett värde kan skrivas på båda sätten: 255 eller 0xFF'
+Add what the device needs: Lägg till det enheten behöver
+? Add the settings the device's ESI file writes at start (its InitCmds) and, for a drive whose 0x6060 is not in the process data, its mode
+: Lägg till inställningarna som enhetens ESI-fil skriver vid start (dess InitCmds) och, för en drivenhet vars 0x6060 inte finns i processdata, dess läge
+Remember for the device type...: Kom ihåg för enhetstypen...
+? Keep the chosen setting in the local device file for this device type, with where it comes from, so the next one gets it and it can be shared (Device data...)
+: Behåll den valda inställningen i den lokala enhetsfilen för den här enhetstypen, med var den kommer ifrån, så att nästa får den och den kan delas (Device data...)
+Written at start by the device's description (InitCmds): Skrivs vid start enligt enhetens beskrivning (InitCmds)
+? Every command of the device's ESI file, and the file's own rows, each with what happens to it. Ticked rows are written before the settings above whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
+: Varje kommando i enhetens ESI-fil, och filens egna rader, var och en med vad som händer med den. Markerade rader skrivs före inställningarna ovan varje gång mastern konfigurerar slaven. Markera en rad som inte finns i filen för att lägga till den; avmarkera en för att utelämna den (den stannar i filen, så att Update inte tar tillbaka den). Läget följer drivenhetens läge; cykeltiden är servoperioden.
+About the proposal: Om förslaget
+Device files (*.yaml): Enhetsfiler (*.yaml)
+The slave's address: Slavens adress
+The slave's IPv4 address with the prefix length (/24 is the mask 255.255.255.0): Slavens IPv4-adress med prefixlängd (/24 är masken 255.255.255.0)
+Subnet mask: Nätmask
+'Instead of the prefix length in the slave''s address: not both': 'I stället för prefixlängden i slavens adress: inte båda'
+The computer's address: Datorns adress
+? 'This computer''s own address in the slave''s subnet. The master gives it to the slave''s network device and brings the device up. Empty: the device is left down, left to configure by hand'
+: 'Datorns egen adress i slavens subnät. Mastern ger den till slavens nätverksenhet och tar upp enheten. Tom: enheten lämnas nere, att konfigurera för hand'
+Gateway: Gateway
+An IPv4 address, sent to the slave: En IPv4-adress, skickas till slaven
+DNS server: DNS-server
+Host name: Värdnamn
+At most 31 characters, sent to the slave: Högst 31 tecken, skickas till slaven
+MAC address: MAC-adress
+the slave's own: slavens egen
+Such as 02:00:00:00:10:21: Till exempel 02:00:00:00:10:21
+? 'Several transactions on one port: give these in the first; the next ones take them over. The HAL check warns when mb2hal''s frame differs from the one here.'
+: 'Flera transaktioner på en port: ange dessa i den första; de följande tar över dem. HAL-kontrollen varnar när mb2hals ram skiljer sig från den här.'
+Free run (no DC): Frikörning (ingen DC)
+DC mode with user settings: DC-läge med användarinställningar
+Any AssignActivate, typed in the field: Valfri AssignActivate, skriven i fältet
+' (the default: no INI file chosen, none typed on the Master page)': ' (standard: ingen INI-fil vald, ingen skriven på sidan Master)'
+Not set here (the drive's own 0x6098, or a setting on the Settings card): Inte satt här (drivenhetens egen 0x6098, eller en inställning på kortet Settings)
+'cia402_homecomp is chosen per joint: give this drive a joint first (LinuxCNC tab, Joints card).': 'cia402_homecomp väljs per led: ge den här drivenheten en led först (fliken LinuxCNC, kortet Joints).'
+' (no ESI file: whether the device takes this mapping is not known)': ' (ingen ESI-fil: om enheten tar denna mappning är okänt)'
+? 'The HAL parameter %s.%s: starts with Value (empty: the slave''s own), is written to the slave at start when it differs from the slave''s own, after the HAL files have set it; a change while LinuxCNC runs (halcmd setp) is written too, not more often than every 5 s. The window''s tests use Value.'
+: 'HAL-parametern %s.%s: börjar med Value (tom: slavens eget), skrivs till slaven vid start när den skiljer sig från slavens eget, efter att HAL-filerna har satt den; en ändring medan LinuxCNC körs (halcmd setp) skrivs också, inte oftare än var 5:e s. Fönstrets tester använder Value.'
+? 'What ecatsetup-load.hal sets the HAL parameter to: %s of the INI file (the key goes there by hand), or a number. Empty: the parameter is set in the machine''s own HAL files.'
+: 'Vad ecatsetup-load.hal sätter HAL-parametern till: %s i INI-filen (nyckeln läggs dit för hand), eller ett tal. Tom: parametern sätts i maskinens egna HAL-filer.'
+Filter: Filter
+Read the bus or open a configuration file (File > Open).: Läs bussen eller öppna en konfigurationsfil (File > Open).
+What runs: Vad som körs
+Watch LinuxCNC: Bevaka LinuxCNC
+? Show the pins of the ecat component in a running LinuxCNC, live. Inputs of ecat that LinuxCNC does not connect can be set; nothing moves from here.
+: Visa ecat-komponentens pinnar i en körande LinuxCNC, live. Ingångar på ecat som LinuxCNC inte ansluter kan sättas; inget rör sig härifrån.
+Workbench: Workbench
+'Start the workbench there: the bus in OP without LinuxCNC; its values show here too.': 'Starta Workbench där: bussen i OP utan LinuxCNC; dess värden visas här också.'
+Stop watching: Sluta bevaka
+Pins (the chosen slave): Pinnar (den valda slaven)
+? 'Live, every 200 ms (while LinuxCNC is watched, the inputs of ecat it does not connect can be set; they go back to 0 when the watching stops): from the workbench or from LinuxCNC being watched.'
+: 'Live, var 200:e ms (medan LinuxCNC bevakas kan ecats ingångar som den inte ansluter sättas; de går tillbaka till 0 när bevakningen slutar): från Workbench eller från bevakad LinuxCNC.'
+Slaves: Slavar
+Each slave's state, from the component's pins. Click one to choose it (its Run shows its pins).: Varje slavs tillstånd, från komponentens pinnar. Klicka på en för att välja den (dess Run visar dess pinnar).
+<b>%s</b> &nbsp; %s: <b>%s</b> &nbsp; %s
+' Live values need the bus in OP: watch LinuxCNC, or start the workbench.': ' Livevärden kräver bussen i OP: bevaka LinuxCNC eller starta Workbench.'
+✓ reached: ✓ nått
+✕ refused: ✕ nekat
+? 'its late datagrams (unmatched, timed out) come from a master without real-time priority: they say little about LinuxCNC''s timing; the workbench is what tells'
+: 'dess sena datagram (omatchade, timeout) kommer från en master utan realtidsprioritet: de säger lite om LinuxCNC:s timing; Workbench är det som visar'
+Examine again: Undersök igen
+? Read the slave's state, its error counters (watched for 2 s), its messages and, for a drive, the CiA 402 state. Only reads.
+: Läs slavens tillstånd, dess felräknare (bevakade i 2 s), dess meddelanden och, för en drivenhet, CiA 402-tillståndet. Läser bara.
+Examine all: Undersök alla
+Save report...: Spara rapport...
+? 'Write one file to attach when asking for help: versions, the configuration, the INI lines, a diagnosis of the bus and the event logs. Only reads; nothing is sent anywhere.'
+: 'Skriv en fil att bifoga när du ber om hjälp: versioner, konfigurationen, INI-raderna, en diagnos av bussen och händelseloggarna. Läser bara; inget skickas någonstans.'
+Save capture...: Spara inspelning...
+? 'For a device the developer does not have: one file with every slave''s identity, SII, object dictionary and values, PDOs and registers, the report, the ESI descriptions and, if tcpdump may run as root, a few seconds of frames. Takes about a minute; only reads. Run it while the workbench runs to have the frames of a bus in OP.'
+: 'För en enhet utvecklaren inte har: en fil med varje slavs identitet, SII, objektkatalog och värden, PDO:er och register, rapporten, ESI-beskrivningarna och, om tcpdump får köras som root, några sekunders ramar. Tar ungefär en minut; läser bara. Kör den medan Workbench körs för att få ramarna från en buss i OP.'
+Bus health: Bussens hälsa
+When something goes wrong in a running machine: När något går fel i en maskin som körs
+'A guide: what to do then, in this order. None of it changes anything on the machine.': 'En guide: vad du gör då, i den här ordningen. Inget av det ändrar något på maskinen.'
+Not examined yet: Inte undersökt än
+? 'Examining only reads: the slave''s state (INIT, PREOP, SAFEOP, OP) and AL status code, the error counters per port while they are watched for 2 s, whether its own processor runs (PDI watchdog and errors) and its synchronisation (0x1C32/0x1C33), the slave''s own diagnosis history, and for a CiA 402 drive its state and error code. It starts by itself when a master answers; Examine again reads again.'
+: 'Undersökningen läser bara: slavens tillstånd (INIT, PREOP, SAFEOP, OP) och AL-statuskod, felräknarna per port medan de bevakas i 2 s, om dess egen processor körs (PDI-watchdog och fel) och dess synkronisering (0x1C32/0x1C33), slavens egen diagnoshistorik, och för en CiA 402-drivenhet dess tillstånd och felkod. Den startar av sig själv när en master svarar; Examine again läser igen.'
+State and messages: Tillstånd och meddelanden
+Cable and link: Kabel och länk
+The slave's own processor: Slavens egen processor
+? Whether the processor behind the EtherCAT chip (the PDI) runs, and how its cycle fits (0x1C32/0x1C33). The chip answers the master even when the processor has stopped, so a slave can look fine on the bus while its program hangs.
+: Om processorn bakom EtherCAT-kretsen (PDI) körs, och hur dess cykel passar (0x1C32/0x1C33). Kretsen svarar mastern även när processorn har stannat, så en slav kan se bra ut på bussen medan dess program hänger sig.
+Messages from the slave (0x10F3): Meddelanden från slaven (0x10F3)
+Newest first, from the slave's diagnosis history.: Nyast först, från slavens diagnoshistorik.
+Messages from the master: Meddelanden från mastern
+? 'Oldest first: what the master said about this slave while ecat ran (the workbench or LinuxCNC), from the event log, and while the free master ran (reading the bus, SDOs), from the system journal.'
+: 'Äldst först: vad mastern sa om den här slaven medan ecat körde (Workbench eller LinuxCNC), från händelseloggen, och medan den fria mastern körde (läsning av bussen, SDO:er), från systemjournalen.'
+Long-term (the chosen slave): Långsiktigt (den valda slaven)
+Event log: Händelselogg
+? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages ("master: ..."). It is kept after LinuxCNC stops; the run before is kept too.'
+: 'Vad ecat-komponenten registrerade: länk, tillstånd, working counter, fel i drivenheter, stoppskyddet, och masterns egna meddelanden ("master: ..."). Den behålls efter att LinuxCNC stoppar; körningen innan behålls också.'
+This run (or the last): Den här körningen (eller den senaste)
+The run before: Körningen innan
+Only this slave and the master: Bara den här slaven och mastern
+Refresh: Uppdatera
+Computer tab: Fliken Computer
+Measure how late the servo thread runs on this computer.: Mät hur sent servotråden körs på den här datorn.
+Read every slave's port error counters (cable, connectors).: Läs varje slavs felräknare per port (kabel, kontakter).
+Symptoms: Symptom
+What is seen in LinuxCNC, what it usually comes from, and where to look here.: Vad som syns i LinuxCNC, vad det oftast kommer av och var man ska titta här.
+Type a value and press Enter: Skriv ett värde och tryck Enter
+position: position
+following error: följefel
+velocity: hastighet
+'Computer: send → answer received': 'Dator: sänt → svar mottaget'
+'Wire: NIC stamps (cables + slaves)': 'Kabel: NIC-stämplar (kablar + slavar)'
+share of frames (log): andel av ramarna (log)
+Scale (counts per mm): Skala (pulser per mm)
+Max velocity (mm/s): Max hastighet (mm/s)
+Max acceleration (mm/s²): Max acceleration (mm/s²)
+Travel from start (± mm): Rörelse från start (± mm)
+Stop at following error (mm): Stoppa vid följefel (mm)
+Move: Move
+'The drive has several axes: the one to move': 'Drivenheten har flera axlar: den som ska röras'
+Write limits to the drive: Skriv gränser till drivenheten
+? Reads the drive's own values, writes the workbench's limits to it, and sets velocity, acceleration and travel in HAL. The drive stays disabled; its values are written back at the end.
+: Läser drivenhetens egna värden, skriver Workbenchs gränser till den och sätter hastighet, acceleration och rörelseväg i HAL. Drivenheten förblir avaktiverad; dess värden skrivs tillbaka i slutet.
+Hold to enable (no motion): Håll för att aktivera (ingen rörelse)
+'Enables the drive while held, without moving it: to see that it reaches "Operation enabled". Not needed for jogging.': 'Aktiverar drivenheten medan den hålls, utan att röra den: för att se att den når "Operation enabled". Behövs inte för jogg.'
+– Jog: – Jogga
+Jog +: Jogga +
+– Run: – Kör
+Run +: Kör +
+Home (hold): Home (håll)
+'Hold alone: enables the drive and homes it by its own method (0x6098); releasing stops the homing': 'Håll ensam: aktiverar drivenheten och referenskör den med dess egen metod (0x6098); släpp för att stoppa referenskörningen'
+The homing may move the axis: Referenskörningen kan röra axeln
+? The drive's homing method drives the axis to a switch or a stop. Tick it only when the axis is free to move that way and the emergency stop is within reach.
+: Drivenhetens referenskörningsmetod kör axeln mot en givare eller ett stopp. Markera bara när axeln kan röra sig fritt åt det hållet och nödstoppet är inom räckhåll.
+Reset fault: Kvittera fel
+'Done: put the drive''s limits back': 'Klar: lägg tillbaka drivenhetens gränser'
+. In PP the drive plans the step itself, from where it stands: . I PP planerar drivenheten steget själv, från där den står
+Switches: Givare
+The drive's home and limit switches as it sees them (0x60FD, or its bit pins), live. Nothing moves.: Drivenhetens referens- och gränslägesgivare som den ser dem (0x60FD, eller dess bitpinnar), live. Inget rör sig.
+Watch 0x60FD on the SDO card: Bevaka 0x60FD på SDO-kortet
+Read the drive's digital inputs once a second by SDO, without changing its process data: Läs drivenhetens digitala ingångar en gång i sekunden via SDO, utan att ändra dess processdata
+Distance (mm, ±): Sträcka (mm, ±)
+Velocity (mm/s): Hastighet (mm/s)
+Acceleration (mm/s²): Acceleration (mm/s²)
+Back and forth (times): Fram och tillbaka (gånger)
+Dwell at each end (s): Paus vid varje ände (s)
+Response: Respons
+'A test move recorded every servo cycle: how far the drive lags and why. Nothing in the drive is changed.': 'En teströrelse registrerad varje servocykel: hur mycket drivenheten släpar och varför. Inget i drivenheten ändras.'
+Add them to the process data: Lägg till dem i processdata
+? Adds the objects to the drive's first input PDO in the configuration; they are recorded once the workbench is started again
+: Lägger till objekten i drivenhetens första ingångs-PDO i konfigurationen; de registreras när Workbench startas igen
+Measure (hold): Mät (håll)
+? 'Hold alone: enables the drive and moves it out by the distance and back, at the velocity and acceleration above, recording every cycle; releasing stops it'
+: 'Håll ensam: aktiverar drivenheten och flyttar den ut sträckan och tillbaka, med hastigheten och accelerationen ovan, och registrerar varje cykel; släpp för att stoppa'
+Try on the workbench: Prova i Workbench
+? Sets the drive's ff-* parameters in the workbench's HAL; measure again to see the difference. The drive must be set to use 0x60B1 / 0x60B2 (a vendor setting in its Settings).
+: Sätter drivenhetens ff-*-parametrar i Workbenchs HAL; mät igen för att se skillnaden. Drivenheten måste vara inställd att använda 0x60B1 / 0x60B2 (en tillverkarinställning i dess Settings).
+'Off': Av
+Feedforward 0 on the workbench: Feedforward 0 i Workbench
+Keep in the configuration: Behåll i konfigurationen
+? Writes the values as cia402.feedforward of the slave; Write (LinuxCNC page) keeps it and sets the joint's velo-scale for it
+: Skriver värdena som slavens cia402.feedforward; Write (sidan LinuxCNC) behåller det och sätter ledens velo-scale för det
+Look for settings in the drive: Leta efter inställningar i drivenheten
+? Reads the drive's settings whose names suggest a filter, a gain or feedforward; what the measurement points at comes first, and what the notes on the device say of one shows with it. Nothing is written.
+: Läser drivenhetens inställningar vars namn tyder på ett filter, en förstärkning eller feedforward; det mätningen pekar på kommer först, och vad anteckningarna om enheten säger om en visas med den. Inget skrivs.
+Try it (write to the drive's RAM): Prova (skriv till drivenhetens RAM)
+? Writes the value to the drive with the drive disabled; its own value is kept and put back by Undo, or when the workbench stops
+: Skriver värdet till drivenheten med drivenheten avaktiverad; dess eget värde behålls och läggs tillbaka av Undo, eller när Workbench stoppar
+Being tried in the drive (RAM). Measure again to see the difference; keep a value that helps, undo one that does not.: Provas i drivenheten (RAM). Mät igen för att se skillnaden; behåll ett värde som hjälper, ångra ett som inte gör det.
+? 'Try one at a time: write it in the SDO card on this page (the drive keeps it in RAM until it is switched off), then measure again; the last measurement stays grey in the plot. One that helps belongs in the slave''s Settings, which ecat writes at every start.'
+: 'Prova en i taget: skriv den i SDO-kortet på den här sidan (drivenheten behåller den i RAM tills den stängs av), mät sedan igen; den senaste mätningen ligger kvar grå i grafen. En som hjälper hör hemma i slavens Settings, som ecat skriver vid varje start.'
+'Recorded: pos-cmd, pos-fb%s.': 'Registrerat: pos-cmd, pos-fb%s.'
+' Added since the workbench started: stop it and start it again to record them.': ' Tillagda sedan Workbench startade: stoppa och starta den igen för att registrera dem.'
+? 'Tune %s with %s?
+
+
+  The workbench stops first (the drive''s own limits are written back). Then %s starts in its own window and runs the bus, with this drive as axis %s: %g counts per mm, up to %g mm either way from where it stands, at most %g mm/s and %g mm/s². Tune there and close it; the free master then starts again, and the workbench can measure the drive once more.
+
+
+  %s keeps what it tunes in the drive (its EEPROM), not in this configuration.'
+: 'Trimma %s med %s?
+
+
+  Workbench stoppar först (drivenhetens egna gränser skrivs tillbaka). Sedan startar %s i sitt eget fönster och kör bussen, med den här drivenheten som axel %s: %g pulser per mm, upp till %g mm åt båda håll från där den står, högst %g mm/s och %g mm/s². Trimma där och stäng det; den fria mastern startar då igen, och Workbench kan mäta drivenheten en gång till.
+
+
+  %s behåller det den trimmar i drivenheten (dess EEPROM), inte i den här konfigurationen.'
+'%d min %d s': '%d min %d s'
+'%s are on CPU %s; no CPU is isolated for real time (isolcpus=)': '%s ligger på CPU %s; ingen CPU är isolerad för realtid (isolcpus=)'
+pll-err %s ns, %d..%d ns over the last %d samples: pll-err %s ns, %d..%d ns över de senaste %d mätningarna
+Synchronisation: Synkronisering
+Distributed clocks, where SYNC0 falls in the cycle and when the frame is sent; from the component's ecat.0 pins.: Distributed clocks, var SYNC0 hamnar i cykeln och när ramen skickas; från komponentens ecat.0-pinnar.
+Remember this period for the drives...: Kom ihåg den här perioden för drivenheterna...
+? 'Keep what this run shows about the drives'' SYNC0 cycle: after a minute or more with all slaves in OP and the turn-around at two cycles, that the servo period works; when a drive does not go to OP because it does not take the cycle (AL status 0x0030, 0x0035, 0x0036), that it refused it. Written to a local file, ~/.config/ecatsetup/measured/sync0.yaml, and shown on the slave''s page; only the periods that were tried count.'
+: 'Behåll vad den här körningen visar om drivenheternas SYNC0-cykel: efter en minut eller mer med alla slavar i OP och vändningen på två cykler, att servoperioden fungerar; när en drivenhet inte går till OP för att den inte tar cykeln (AL-status 0x0030, 0x0035, 0x0036), att den nekade den. Skrivs till en lokal fil, ~/.config/ecatsetup/measured/sync0.yaml, och visas på slavens sida; bara perioderna som provats räknas.'
+The workbench: Workbench
+Start the workbench: Starta Workbench
+Drive state (CiA 402): Drivenhetens tillstånd (CiA 402)
+Live values: Livevärden
+Status word: Statusord
+Outputs (to the slave): Utgångar (till slaven)
+Set here; back to 0 when the workbench stops.: Sätts här; tillbaka till 0 när Workbench stoppar.
+Inputs (from the slave): Ingångar (från slaven)
+Live.: Live.
+All pins: Alla pinnar
+As the component shows them; a drive's pins are not set on the workbench.: Som komponenten visar dem; en drivenhets pinnar sätts inte i Workbench.
+SDO (CoE object): SDO (CoE-objekt)
+'Read and write whenever a master runs: the workbench, or the free master.': 'Läs och skriv när en master körs: Workbench eller den fria mastern.'
+type from the slave: typ från slaven
+Read: Läs
+Watch: Bevaka
+Read this object again about once a second, in a list below: Läs det här objektet igen ungefär en gång i sekunden, i en lista nedan
+Write...: Skriv...
+Run command...: Kör kommando...
+'For an object that does something when written (zero position, store parameters): once, on request, never at start': 'För ett objekt som gör något när det skrivs (nollposition, spara parametrar): en gång, på begäran, aldrig vid start'
+Hex: Hex
+'Show a value read as 0x hex instead of decimal. A value can be written in either form: 255 or 0xFF': 'Visa ett läst värde som 0x-hex i stället för decimalt. Ett värde kan skrivas på båda sätten: 255 eller 0xFF'
+? 'The drive''s pos-scale: counts per machine unit (mm or degree), with . as the decimal point. Kept in the INI file as [JOINT_n]SCALE: a change there shows here'
+: 'Drivenhetens pos-scale: pulser per maskinenhet (mm eller grad), med . som decimaltecken. Sparas i INI-filen som [JOINT_n]SCALE: en ändring där syns här'
+Calculate...: Beräkna...
+The scale from the drive's counts per motor revolution and the screw's or pulley's lead: Skalan från drivenhetens pulser per motorvarv och skruvens eller remskivans stigning
+not connected here: inte ansluten här
+Counts per unit: Pulser per enhet
+What is written ↓: Vad som skrivs ↓
+'To the Write into LinuxCNC card: what is written, and why': 'Till kortet Write into LinuxCNC: vad som skrivs, och varför'
+LinuxCNC that runs: LinuxCNC som körs
+Compare with the files: Jämför med filerna
+? 'Whether LinuxCNC''s running HAL has what ecat''s two HAL files say: a change made by hand with halcmd, or one Write could not make while LinuxCNC ran'
+: 'Om LinuxCNC:s körande HAL har det ecats två HAL-filer säger: en ändring gjord för hand med halcmd, eller en som Write inte kunde göra medan LinuxCNC körde'
+Machine INI file: Maskinens INI-fil
+Open the INI file...: Öppna INI-filen...
+Choose the drive for each joint.: Välj drivenhet för varje led.
+Choose the machine's INI file, or the same one to read it again: Välj maskinens INI-fil, eller samma för att läsa den igen
+Take over from the HAL files: Ta över från HAL-filerna
+Connect the joints to the drives as the machine's HAL files connect them now, with their pos-scale: Anslut lederna till drivenheterna så som maskinens HAL-filer ansluter dem nu, med deras pos-scale
+From lcec: Från lcec
+? The machine's HAL files use lcec. Each pin of lcec (and of the cia402 component, where the profile does not replace it) needs the ecat pin that takes its place, or to be taken out; writing then comments those lines out and puts them back with the new pins.
+: Maskinens HAL-filer använder lcec. Varje pinne i lcec (och i cia402-komponenten, där profilen inte ersätter den) behöver ecat-pinnen som tar dess plats, eller att tas bort; när det skrivs kommenteras de raderna bort och läggs tillbaka med de nya pinnarna.
+Name the slaves as lcec did: Namnge slavarna som lcec gjorde
+Take lcec's bit pins: Ta lcecs bitpinnar
+Use the suggestions: Använd förslagen
+Choose the suggested pin for every old pin that has no choice yet: Välj den föreslagna pinnen för varje gammal pinne som inte har något val än
+Only those without a new pin: Bara de utan ny pinne
+Add all these settings: Lägg till alla dessa inställningar
+Still to connect: Kvar att ansluta
+? LinuxCNC's inputs and outputs to the machine that the simulation still drives or reads, or that nothing does. Choose the slave's pin for each.
+: LinuxCNC:s in- och utgångar mot maskinen som simuleringen fortfarande driver eller läser, eller som inget gör. Välj slavens pinne för var och en.
+Inputs and outputs: In- och utgångar
+? The pins this configuration gives. Connect a slave's pin to LinuxCNC pins here (several separated by spaces), or in the machine's own HAL files.
+: Pinnarna den här konfigurationen ger. Anslut en slavs pinne till LinuxCNC-pinnar här (flera åtskilda med mellanslag), eller i maskinens egna HAL-filer.
+? 'Show the slaves'' pins here as the machine''s HAL files (not the POSTGUI ones) connect them now; those lines stay where they are and apply: a connection is changed there'
+: 'Visa slavarnas pinnar här så som maskinens HAL-filer (inte POSTGUI-filerna) ansluter dem nu; de raderna stannar där de är och gäller: en anslutning ändras där'
+Parameters: Parametrar
+Values for the slaves' parameters, written as setp lines in ecatsetup.hal. Leave the value empty to keep the default.: Värden för slavarnas parametrar, skrivna som setp-rader i ecatsetup.hal. Lämna värdet tomt för att behålla standardvärdet.
+Only those with a value: Bara de med ett värde
+HAL check: HAL-kontroll
+? 'The machine''s HAL files, ecatsetup-load.hal and ecatsetup.hal against this configuration, as LinuxCNC would read them: pins that do not exist (a slave renamed, an entry removed), pins on two signals, two writers.'
+: 'Maskinens HAL-filer, ecatsetup-load.hal och ecatsetup.hal mot den här konfigurationen, som LinuxCNC skulle läsa dem: pinnar som inte finns (en slav omdöpt, en post borttagen), pinnar på två signaler, två skrivare.'
+Write into LinuxCNC: Skriv in i LinuxCNC
+Check the HAL files when LinuxCNC starts: Kontrollera HAL-filerna när LinuxCNC startar
+? 'ecatsetup-load.hal runs ecatsetup --check-hal first: LinuxCNC stops with a clear message when a HAL file uses a pin the configuration does not have. Takes a second.'
+: 'ecatsetup-load.hal kör ecatsetup --check-hal först: LinuxCNC stoppar med ett tydligt meddelande när en HAL-fil använder en pinne som konfigurationen inte har. Tar en sekund.'
+Export HAL files...: Exportera HAL-filer...
+? 'ecatsetup-load.hal, ecatsetup.hal, the configuration and what the INI file needs (ecatsetup-ini.txt), into a chosen folder: the files as they are in a configuration of their own. No INI file is needed or changed.'
+: 'ecatsetup-load.hal, ecatsetup.hal, konfigurationen och vad INI-filen behöver (ecatsetup-ini.txt), till en vald mapp: filerna som de är i en egen konfiguration. Ingen INI-fil behövs eller ändras.'
+Make a configuration to try...: Gör en konfiguration att prova...
+? 'A LinuxCNC configuration of its own in a new folder (~/linuxcnc/configs/ecat-try): AXIS, a joint per drive in bus order, the scales guessed (100 counts per unit), slow and careful limits, the e-stop only in the program. Jog each axis and put right what is wrong.'
+: 'En egen LinuxCNC-konfiguration i en ny mapp (~/linuxcnc/configs/ecat-try): AXIS, en led per drivenhet i bussordning, skalorna gissade (100 pulser per enhet), långsamma och försiktiga gränser, nödstoppet bara i programmet. Jogga varje axel och rätta det som är fel.'
+? Start LinuxCNC with this INI file (the workbench is stopped first) and watch it read only. Nothing moves until the machine is switched on in its GUI; closing the GUI gives the bus back.
+: Starta LinuxCNC med den här INI-filen (Workbench stoppas först) och bevaka den läsande. Inget rör sig förrän maskinen slås på i dess GUI; när GUI:t stängs lämnas bussen tillbaka.
+Write: Skriv
+Show all changes...: Visa alla ändringar...
+Everything here is connected to the machine.: Allt här är anslutet till maskinen.
+? ' The slaves give no bit pins yet: on the Bus page, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
+: ' Slavarna ger inga bitpinnar än: på sidan Bus, välj "bit field" som HAL-typ för en digital in- eller utgångspost för att få en pinne per bit.'
+Export the HAL files to: Exportera HAL-filerna till
+run-time change: ändring vid körning
+needs a restart: kräver omstart
+in the BIOS: i BIOS
+measure again: mät igen
+Try: Prova
+? Run the command(s) below as root now (sudo), and measure again the same way to see what it did. Undo is one press; no restart is needed.
+: Kör kommandot/kommandona nedan som root nu (sudo), och mät igen på samma sätt för att se vad det gjorde. Ångra är ett tryck; ingen omstart behövs.
+'Evidence:': 'Belägg:'
+'Cause:': 'Orsak:'
+'Action:': 'Åtgärd:'
+'Risk:': 'Risk:'
+'Cost:': 'Kostnad:'
+'Verify:': 'Verifiera:'
+'Undo:': 'Ångra:'
+', and EtherCAT frames came back every cycle': ', och EtherCAT-ramar kom tillbaka varje cykel'
+', but EtherCAT frames were lost: see the findings': ', men EtherCAT-ramar förlorades: se fynden'
+'<b>Suitable.</b> This computer keeps up with ease: %s%s.': '<b>Lämplig.</b> Datorn hänger med med god marginal: %s%s.'
+<b>Suitable, with less margin.</b> %s%s. The findings below say what would give more.: <b>Lämplig, med mindre marginal.</b> %s%s. Fynden nedan säger vad som skulle ge mer.
+Measure only: Bara mät
+Measure and change (sudo): Mät och ändra (sudo)
+Reads and measures; changes nothing on this computer.: Läser och mäter; ändrar inget på datorn.
+? Also allows Try on a finding's run-time change (asks first, with the command). No restart needed; Undo takes it back, and a restart does too.
+: Tillåter också Try på ett fynds ändring vid körning (frågar först, med kommandot). Ingen omstart behövs; Undo tar tillbaka den, och en omstart gör det också.
+'One file with the computer, every run, the changes and what is left: what was seen, done and got. Only reads.': 'En fil med datorn, varje körning, ändringarna och vad som återstår: vad som setts, gjorts och uppnåtts. Läser bara.'
+? Lost cycles at the configured servo period, beside the running LinuxCNC with ecat, per load; estimated minimum period. Read-only.
+: Förlorade cykler vid den konfigurerade servoperioden, bredvid den körande LinuxCNC med ecat, per last; uppskattad minsta period. Läser bara.
+Target: Mål
+None (always measured): Ingen (mäts alltid)
+'Memory: stress-ng on non-isolated CPUs': 'Minne: stress-ng på icke isolerade CPU:er'
+stress-ng --stream on the CPUs that are not isolated, for one step.: stress-ng --stream på CPU:erna som inte är isolerade, under ett steg.
+'Memory + graphics: stress-ng + full-screen glxgears': 'Minne + grafik: stress-ng + glxgears i helskärm'
+? For one step a window with spinning gears (glxgears) covers the whole screen, with stress-ng beside it; it closes by itself at the end of the step or at the first lost cycle. Like a browser with moving pages, but harder. Needs the package mesa-utils.
+: Under ett steg täcker ett fönster med snurrande kugghjul (glxgears) hela skärmen, med stress-ng bredvid; det stängs av sig självt vid stegets slut eller vid första förlorade cykel. Som en webbläsare med rörliga sidor, men hårdare. Kräver paketet mesa-utils.
+Loads: Laster
+Duration per load: Tid per last
+Measure: Mät
+? The load runs on the CPUs that are not isolated. It is stopped at the first lost cycle (a single one is held), so that it does not stop a machine that moves.
+: Lasten körs på CPU:erna som inte är isolerade. Den stoppas vid första förlorade cykel (en enstaka hålls), så att den inte stoppar en maskin som rör sig.
+Stop: Stopp
+Procedure: Procedur
+Steps advance automatically; stopping is possible at any step (change log and undo commands kept).: Stegen går vidare automatiskt; det går att stoppa vid varje steg (ändringslogg och ångra-kommandon behålls).
+Keep change: Behåll ändringen
+Undo change: Ångra ändringen
+New baseline: Ny baslinje
+A new baseline (the change log stays).: En ny baslinje (ändringsloggen stannar).
+? Start latency of each real-time thread, every cycle, with system events at the spikes. For a period that does not hold, a short period, or I/O other than ecat (Mesa, parport).
+: Startlatens för varje realtidstråd, varje cykel, med systemhändelser vid topparna. För en period som inte håller, en kort period, eller I/O annat än ecat (Mesa, parport).
+Load: Last
+Duration: Tid
+'rtla is never run beside LinuxCNC: starting and stopping it can delay the machine''s real-time threads.': 'rtla körs aldrig bredvid LinuxCNC: att starta och stoppa det kan fördröja maskinens realtidstrådar.'
+EtherCAT frame round trip: EtherCAT-ramens rundtid
+? Beside the running HAL with ecat only. The master stamps every frame; nothing on the network card or in the kernel is switched for it, so it can run beside a machine that runs. Needs the EtherCAT master 1.8 or newer. The time on the wire needs the raw transport and a card that stamps frames (e.g. Intel igc).
+: Bara bredvid den körande HAL med ecat. Mastern tidsstämplar varje ram; inget på nätverkskortet eller i kärnan slås om för det, så den kan köras bredvid en maskin som kör. Kräver EtherCAT-mastern 1.8 eller nyare. Tiden på kabeln kräver transporten raw och ett kort som tidsstämplar ramar (t.ex. Intel igc).
+A new baseline, to measure another way (the change log stays).: En ny baslinje, för att mäta på ett annat sätt (ändringsloggen stannar).
+Findings: Fynd
+Full result: Fullständigt resultat
+Manual changes...: Manuella ändringar...
+The lasting changes, as a list to save (the same as in Findings).: De bestående ändringarna, som en lista att spara (samma som i Findings).
+Latest run: Senaste körningen
+Budget, spikes and counters per thread; comparison with the previous run.: Budget, toppar och räknare per tråd; jämförelse med föregående körning.
+'Largest gain first. Run-time changes: Try (with Measure and change). Kernel parameters, BIOS: manual, restart required.': 'Störst vinst först. Ändringar vid körning: Try (med Measure and change). Kärnparametrar, BIOS: manuellt, omstart krävs.'
+Manual changes (GRUB, sysctl, BIOS)...: Manuella ändringar (GRUB, sysctl, BIOS)...
+? 'A list to save: kernel parameters (one new GRUB line), sysctl, a start-up service and the BIOS, from the changes kept and the findings; each with how to take it back. EtherCAT Setup itself changes nothing that lasts after a restart.'
+: 'En lista att spara: kärnparametrar (en ny GRUB-rad), sysctl, en starttjänst och BIOS, från de behållna ändringarna och fynden; var och en med hur den tas tillbaka. EtherCAT Setup ändrar självt inget som består efter en omstart.'
+Change log: Ändringslogg
+Undo selected: Ångra valda
+System inventory: Systeminventering
+Show all: Visa alla
+Re-read: Läs igen
+Read what the computer is again (after a change made elsewhere).: Läs vad datorn är igen (efter en ändring gjord någon annanstans).
+No run yet.: Ingen körning än.
+Starting...: Startar...
+Done.: Klart.
+Report (*.md);;All files (*): Rapport (*.md);;Alla filer (*)
+Save...: Spara...
+Copy: Kopiera
+Close: Stäng
 'The workbench runs: the slaves'' outputs and drives under Bus, Run.': 'Workbench körs: slavarnas utgångar och drivenheter under Bus, Run.'
-Run: Run
 'LinuxCNC watched: its pins and the bus under Bus, Run.': 'LinuxCNC bevakas: dess pinnar och bussen under Bus, Run.'
 'Next: the slaves on the bus, what they can do, and a proposal for each.': 'Nästa: slavarna på bussen, vad de kan, och ett förslag för var och en.'
-Read the bus: Läs bussen
 'Next: the machine''s INI file, or a configuration from the bus''s proposals (Update the file from the bus).': 'Nästa: maskinens INI-fil, eller en konfiguration av bussens förslag (Uppdatera filen från bussen).'
-Open the INI file...: Öppna INI-filen...
 'Next: a configuration to try the bus in, or the machine''s INI file.': 'Nästa: en konfiguration att prova bussen i, eller maskinens INI-fil.'
-Make a configuration to try...: Gör en konfiguration att prova...
 Changes not saved.: Ändringar inte sparade.
-Save: Spara
 LinuxCNC runs with this configuration; watching it shows its pins.: LinuxCNC körs med den här konfigurationen; bevakning visar dess pinnar.
-Watch LinuxCNC: Bevaka LinuxCNC
 LinuxCNC is starting; watched once ecat is loaded.: LinuxCNC startar; bevakas när ecat är laddad.
 'Everything written. Next: LinuxCNC (homing, then each axis jogged a little), or the drives on the workbench first.': 'Allt är skrivet. Nästa: LinuxCNC (referenskörning, sedan varje axel joggad en bit), eller drivenheterna i Workbench först.'
 '%d slave read.': '%d slav läst.'
@@ -43,10 +659,7 @@ No master runs.: Ingen master körs.
 Not read yet.: Inte läst än.
 '%s: the bus alone, without a LinuxCNC machine.': '%s: bara bussen, utan LinuxCNC-maskin.'
 No machine chosen.: Ingen maskin vald.
-Start the master...: Starta mastern...
-Workbench: Workbench
 Joints and pins: Leder och pinnar
-Write...: Skriv...
 'Written: LinuxCNC''s folder has what the configuration gives.': 'Skrivet: LinuxCNC:s mapp har det konfigurationen ger.'
 ? 'Start LinuxCNC: home (nothing moves) and jog each axis a little. Is it the right axis, the right way, the right distance? Closing AXIS gives the bus back for the workbench.'
 : 'Starta LinuxCNC: referenskör (inget rör sig) och jogga varje axel en bit. Rätt axel, rätt håll, rätt sträcka? När AXIS stängs får Workbench bussen igen.'
@@ -57,6 +670,360 @@ Write...: Skriv...
 Close the guide (Start, or the step in the header, opens it again): Stäng guiden (Start, eller steget i rubrikraden, öppnar den igen)
 Step-by-step guide: Guide steg för steg
 'A bar under the tabs leads through the steps: what to do in each, its button, Back and Next': 'En list under flikarna leder genom stegen: vad som görs i varje, dess knapp, Bakåt och Nästa'
+Start: Start
+Real-time: Real-time
+Help: Hjälp
+Import lcec XML...: Importera lcec-XML...
+Save as...: Spara som...
+Check: Kontrollera
+Add ESI files...: Lägg till ESI-filer...
+Watch LinuxCNC that runs: Bevaka LinuxCNC som körs
+Stop the workbench or the watching: Stoppa Workbench eller bevakningen
+Expert view: Expertvy
+Appearance: Utseende
+'No master running: Start the master (sudo ethercat-uspace start), then Read the bus.': 'Ingen master körs: starta mastern (sudo ethercat-uspace start), läs sedan bussen.'
+the saved configuration: den sparade konfigurationen
+the configuration: konfigurationen
+The bus matches %s, except slave %s.: Bussen stämmer med %s, utom slav %s.
+The bus matches %s, except slaves %s.: Bussen stämmer med %s, utom slavarna %s.
+Bus, Run: Bus, Run
+Bus, Diagnose: Bus, Diagnose
+No master is running. Start one with this command?: Ingen master körs. Starta en med det här kommandot?
+Don't ask again this session: Fråga inte igen under den här sessionen
+? 'No master is running, and nothing names its network card (no configuration file yet, and no INTERFACE in ethercat-uspace.conf).
+
+
+  Which network card are the slaves connected to?'
+: 'Ingen master körs, och inget anger dess nätverkskort (ingen konfigurationsfil än, och ingen INTERFACE i ethercat-uspace.conf).
+
+
+  Vilket nätverkskort är slavarna anslutna till?'
+A folder of ESI files: En mapp med ESI-filer
+Capture (*.tar.gz);;All files (*): Inspelning (*.tar.gz);;Alla filer (*)
+Starting the workbench...: Startar Workbench...
+'The workbench is running: its live values are under Bus, Run.': 'Workbench körs: dess livevärden finns under Bus, Run.'
+? Watching LinuxCNC is for a LinuxCNC that runs, and LinuxCNC cannot run while the workbench has the bus. Stop the workbench first, then start LinuxCNC and press Watch LinuxCNC again.
+: Bevakning av LinuxCNC är för en LinuxCNC som körs, och LinuxCNC kan inte köras medan Workbench har bussen. Stoppa Workbench först, starta sedan LinuxCNC och tryck Watch LinuxCNC igen.
+Show Bus, Run: Visa Bus, Run
+Stop the workbench: Stoppa Workbench
+write it into LinuxCNC to keep it: skriv in det i LinuxCNC för att behålla det
+save the configuration to keep it: spara konfigurationen för att behålla det
+The configuration has changes that are not saved. Save them?: Konfigurationen har ändringar som inte är sparade. Spara dem?
+Open the INI file: Öppna INI-filen
+INI file (*.ini);;Old ecat configuration (*.yaml *.yml);;All files (*): INI-fil (*.ini);;Gammal ecat-konfiguration (*.yaml *.yml);;Alla filer (*)
+Import an lcec XML file: Importera en lcec-XML-fil
+lcec configuration (*.xml);;All files (*): lcec-konfiguration (*.xml);;Alla filer (*)
+Save the ecat configuration: Spara ecat-konfigurationen
+ecat configuration (*.ini): ecat-konfiguration (*.ini)
+LinuxCNC INI file (*.ini): LinuxCNC INI-fil (*.ini)
+Not now: Inte nu
+Write would change %s in %s.: Write skulle ändra %s i %s.
+Start the free master again after the workbench: Starta den fria mastern igen efter Workbench
+? 'New since last looked at: %s from the master or the event log%s.
+
+  Bus, the master, Diagnose: the event log card shows them in bold.'
+: 'Nytt sedan senaste titt: %s från mastern eller händelseloggen%s.
+
+  Bus, the master, Diagnose: kortet Event log visar dem i fetstil.'
+No master runs, so the bus cannot be read.: Ingen master körs, så bussen kan inte läsas.
+All %d slaves answer, %s. <i>Examine all</i> also reads their error counters (cables, connectors).: Alla %d slavar svarar, %s. <i>Examine all</i> läser också deras felräknare (kablar, kontakter).
+Connect it to a joint: Anslut den till en led
+? 'Connected in the machine''s HAL files:
+
+  '
+: 'Ansluten i maskinens HAL-filer:
+
+  '
+Help on this card (F1 for the page): Hjälp om det här kortet (F1 för sidan)
+a card: ett kort
+'%s has an error or a warning. It shows only in the expert view, where it is put right.': '%s har ett fel eller en varning. Det visas bara i expertvyn, där det rättas.'
+'%s have an error or a warning. They show only in the expert view, where they are put right.': '%s har ett fel eller en varning. De visas bara i expertvyn, där de rättas.'
+for LinuxCNC: för LinuxCNC
+' (isolated for real time: recommended)': ' (isolerad för realtid: rekommenderas)'
+' (isolated: keep it for the servo thread)': ' (isolerad: behåll den för servotråden)'
+'Not read from the bus: Read the bus to see the slave''s own data': 'Inte läst från bussen: läs bussen för att se slavens egna data'
+'CoE dictionary read from the slave: settings with their names and types': 'CoE-katalog läst från slaven: inställningar med namn och typer'
+'No CoE dictionary: names come from the SII': 'Ingen CoE-katalog: namnen kommer från SII'
+'No ESI file: predefined PDO sets, DC modes, and the units and value names of settings come from one (Choose ESI files...)': 'Ingen ESI-fil: fördefinierade PDO-uppsättningar, DC-lägen och enheter och värdenamn för inställningar kommer från en (Choose ESI files...)'
+'Process data: %s': 'Processdata: %s'
+'DC: %s': 'DC: %s'
+Add settings - %s: Lägg till inställningar - %s
+Bit pins - %s: Bitpinnar - %s
+no pin: ingen pinne
+'Invert this pin: a normally closed switch then reads 0 when it is open': 'Invertera den här pinnen: en normalt sluten givare läser då 0 när den är öppen'
+'Give every bit without a name one: %s-0, %s-1 ...': 'Ge varje bit utan namn ett: %s-0, %s-1 ...'
+'%d of %d bits have a pin%s; mask 0x%0*X': '%d av %d bitar har en pinne%s; mask 0x%0*X'
+NAME (PIN PREFIX): NAMN (PINPREFIX)
+'Goal:': 'Mål:'
+Profile: Profil
+Sync: Synk
+Output PDO: Utgångs-PDO
+Input PDO: Ingångs-PDO
+'No settings: the slave starts with the values it has. Most slaves need none.': 'Inga inställningar: slaven startar med de värden den har. De flesta slavar behöver inga.'
+At: Vid
+From: Från
+'  what the device''s description writes at start, notes on the proposal, where the configuration comes from': '  vad enhetens beskrivning skriver vid start, anteckningar om förslaget, var konfigurationen kommer ifrån'
+This slave has no vendor and product: Den här slaven har ingen tillverkare och produkt
+Choose a setting first: Välj en inställning först
+Setting %s %s: Inställning %s %s
+Save as device file - %s: Spara som enhetsfil - %s
+' It is read only from %s; move it there to use it.': ' Den läses bara från %s; flytta den dit för att använda den.'
+'Device file saved: %s.%s': 'Enhetsfil sparad: %s.%s'
+Slave %d · %s: Slav %d · %s
+'On the bus: vendor 0x%08X, product 0x%08X, revision 0x%08X': 'På bussen: tillverkare 0x%08X, produkt 0x%08X, revision 0x%08X'
+'PDO assignment: the ESI file''s default': 'PDO-tilldelning: ESI-filens standard'
+'PDO assignment: the slave''s own': 'PDO-tilldelning: slavens egen'
+Device notes (none yet): Enhetsanteckningar (inga än)
+<i>No notes on this device yet.</i>: <i>Inga anteckningar om den här enheten än.</i>
+Came with the program: Följde med programmet
+'slave %s (%s): ': 'slav %s (%s): '
+'The port''s path: a program opens it like /dev/ttyUSB0. It is a link that the ecat component makes when it is loaded': 'Portens sökväg: ett program öppnar den som /dev/ttyUSB0. Det är en länk som ecat-komponenten skapar när den laddas'
+? At start, until a program sets its own on the port. 300-1200 only on the EL6002/EL6022; 12000 and 14400 on the EL6001/EL6021 from firmware 07
+: Vid start, tills ett program sätter sin egen på porten. 300-1200 bara på EL6002/EL6022; 12000 och 14400 på EL6001/EL6021 från firmware 07
+? 'Data bits, parity, stop bits: the device''s. A program on the port cannot change parity and data bits (a pty does not pass them on); its stop bits are used'
+: 'Databitar, paritet, stoppbitar: enhetens. Ett program på porten kan inte ändra paritet och databitar (en pty skickar inte vidare dem); dess stoppbitar används'
+The terminal sends what the program wrote as a whole, without a pause (0x8000:04). For Modbus RTU above 38400 baud: Modulen skickar det programmet skrev som en helhet, utan paus (0x8000:04). För Modbus RTU över 38400 baud
+Read the bus to see which DC modes the slave has.: Läs bussen för att se vilka DC-lägen slaven har.
+'The drive gets the pin opmode-cmd: %s. Try it at the machine first: it is not yet tried on a drive.': 'Drivenheten får pinnen opmode-cmd: %s. Prova vid maskinen först: det är inte provat på en drivenhet än.'
+'  (the drive does not support it)': '  (drivenheten stöder det inte)'
+'Supported methods: %s.': 'Metoder som stöds: %s.'
+'Read the bus to change the profile: the slave''s PDOs are proposed again': 'Läs bussen för att ändra profilen: slavens PDO:er föreslås igen'
+its ESI file: dess ESI-fil
+recognised as %s from %s: känd som %s från %s
+'Ways to get this (choose one: the PDOs are proposed again with it, the rest of the slave''s entry stays):': 'Sätt att få detta (välj ett: PDO:erna föreslås igen med det, resten av slavens post stannar):'
+Use this: Använd detta
+Mapped %s: Mappade %s
+Select the entry to remove: Välj posten som ska tas bort
+Removed %s: Tog bort %s
+'PDO to add:': 'PDO att lägga till:'
+Added PDO 0x%04X: Lade till PDO 0x%04X
+Added %s: Lade till %s
+handled by the %s: hanteras av %s
+' (complete access)': ' (complete access)'
+'Empty: the slave keeps its own value; the HAL parameter starts with it (read when LinuxCNC starts)': 'Tom: slaven behåller sitt eget värde; HAL-parametern börjar med det (läses när LinuxCNC startar)'
+Empty is allowed with a HAL parameter only (the slave's own value): Tomt är tillåtet bara med en HAL-parameter (slavens eget värde)
+? 'Give a name to make this setting a HAL parameter (%s.<name>): its value is then set in HAL, such as from the INI file (HAL value), written at start, and a change while LinuxCNC runs written too (not more often than every 5 s). Type true for sdo-<index>-<sub>.'
+: 'Ge ett namn för att göra inställningen till en HAL-parameter (%s.<name>): dess värde sätts då i HAL, som från INI-filen (HAL value), skrivs vid start, och en ändring medan LinuxCNC körs skrivs också (inte oftare än var 5:e s). Skriv true för sdo-<index>-<sub>.'
+A bit field needs an entry of more than one bit: Ett bitfält kräver en post med mer än en bit
+Bit pins of %s %s (%d bits): Bitpinnar för %s %s (%d bitar)
+'The machine''s HAL files still use the old name: rename the pins there by hand, or the HAL check (LinuxCNC tab) lists them': 'Maskinens HAL-filer använder fortfarande det gamla namnet: döp om pinnarna där för hand, eller så listar HAL-kontrollen (fliken LinuxCNC) dem'
+Renamed in %s: Omdöpt i %s
+'No object dictionary (the slave was not read and no ESI file matches): type the object': 'Ingen objektkatalog (slaven lästes inte och ingen ESI-fil passar): skriv objektet'
+Read the settings' present values from slave %s: Läs inställningarnas aktuella värden från slav %s
+State: Tillstånd
+<b>CiA 402:</b> %s &nbsp; status word %s%s: <b>CiA 402:</b> %s &nbsp; statusord %s%s
+it has lost %d of %d frames since it started%s: den har förlorat %d av %d ramar sedan den startade%s
+CIA 402 DRIVE: CIA 402-DRIVENHET
+Link: Länk
+RX errors: RX-fel
+PHY errors: PHY-fel
+? 'What ecat recorded about this slave while LinuxCNC or the workbench ran: its DC clock against the reference clock (the largest difference in each %d minutes) and the error counters that grew, with when they began. From the run chosen in the event log below.'
+: 'Vad ecat registrerade om den här slaven medan LinuxCNC eller Workbench körde: dess DC-klocka mot referensklockan (största skillnaden under varje %d minuter) och felräknarna som ökade, med när de började. Från körningen vald i händelseloggen nedan.'
+WHAT THIS MEANS: VAD DETTA BETYDER
+ecat %s since %s, %s%s%s: ecat %s sedan %s, %s%s%s
+; %d new since last looked at, in bold: ; %d nya sedan senaste titt, i fetstil
+No error counter grew.: Ingen felräknare ökade.
+'The bus: event log and symptoms': 'Bussen: händelselogg och symptom'
+The slave keeps no diagnosis history (0x10F3).: Slaven har ingen diagnoshistorik (0x10F3).
+PDI running: PDI körs
+? The master said nothing about this slave in the last two runs of ecat (its messages are recorded by ecat 0.16 and later), nor while the free master ran with this window open.
+: Mastern sa inget om den här slaven under ecats två senaste körningar (dess meddelanden registreras av ecat 0.16 och senare), inte heller medan den fria mastern körde med det här fönstret öppet.
+one cycle (%s µs): en cykel (%s µs)
+? 'Every button here enables the drive only while it is held; release to stop. Use one at a time: the jog buttons enable the drive by themselves.'
+: 'Varje knapp här aktiverar drivenheten bara medan den hålls; släpp för att stoppa. Använd en i taget: joggknapparna aktiverar drivenheten själva.'
+Step: Steg
+'Hold alone: enables the drive and runs it at the max velocity; release to stop (it ramps down with its own deceleration)': 'Håll ensam: aktiverar drivenheten och kör den med maxhastigheten; släpp för att stoppa (den bromsar med sin egen retardation)'
+'LinuxCNC is only watched: nothing here moves the drive.': 'LinuxCNC bevakas bara: inget här rör drivenheten.'
+The drive's own limits are back: Drivenhetens egna gränser är tillbaka
+'Tick "The homing may move the axis" above first: this method moves the axis': 'Markera "The homing may move the axis" ovan först: den här metoden rör axeln'
+position %+.3f mm from start, velocity %s mm/s: position %+.3f mm från start, hastighet %s mm/s
+position %+.3f mm from start, target %+.3f mm: position %+.3f mm från start, mål %+.3f mm
+? '
+
+  homing: %s'
+: '
+
+  referenskörning: %s'
+? '0x60FD (Digital inputs) is not in the drive''s process data, or has no pin: add it on the drive''s page (Process data), or watch it by SDO.'
+: '0x60FD (digitala ingångar) finns inte i drivenhetens processdata, eller har ingen pinne: lägg till den på drivenhetens sida (Process data), eller bevaka den via SDO.'
+' The homing method chosen needs the %s.': ' Den valda referenskörningsmetoden kräver %s.'
+? 'The drive''s limits on the Move card hold here too: raise its following error and max torque for a fast move, or the drive stops it. The travel limits the distance.'
+: 'Drivenhetens gränser på kortet Move gäller här också: höj dess följefel och maxmoment för en snabb rörelse, annars stoppar drivenheten den. Rörelsevägen begränsar sträckan.'
+Feedforward from LinuxCNC: Feedforward från LinuxCNC
+Velocity: Hastighet
+'ff-velocity-gain: the share of the command''s velocity written to 0x60B1 (1.0 for all of it)': 'ff-velocity-gain: andelen av kommandots hastighet som skrivs till 0x60B1 (1.0 för hela)'
+Torque per acceleration (% per mm/s²): Moment per acceleration (% per mm/s²)
+? 'ff-torque-per-accel: written to 0x60B2 times the command''s acceleration; a measurement with the torque (0x6077) recorded fills it in'
+: 'ff-torque-per-accel: skrivs till 0x60B2 gånger kommandots acceleration; en mätning med momentet (0x6077) registrerat fyller i det'
+Limit (%): Gräns (%)
+'ff-torque-max: the torque offset''s limit, % of rated': 'ff-torque-max: momentoffsetens gräns, % av nominellt'
+Drive's own: Drivenhetens eget
+Trying: Provas
+' Not in the process data: %s.': ' Inte i processdata: %s.'
+? '
+
+
+  The configuration sets objects it tunes, at every start, over what it stores: %s. Remove them from the slave''s Settings to keep its tuning.'
+: '
+
+
+  Konfigurationen sätter objekt som den trimmar, vid varje start, över det den sparar: %s. Ta bort dem från slavens Settings för att behålla dess trimning.'
+'On the workbench now: velocity %g, torque %g %% per mm/s², limit %g %%. In the configuration: %s.': 'I Workbench nu: hastighet %g, moment %g %% per mm/s², gräns %g %%. I konfigurationen: %s.'
+'Feedforward on the workbench: %s; measure again to compare': 'Feedforward i Workbench: %s; mät igen för att jämföra'
+'cia402.feedforward of %s: %s; Write (LinuxCNC page) keeps it and sets the joint''s velo-scale': 'cia402.feedforward för %s: %s; Write (sidan LinuxCNC) behåller det och sätter ledens velo-scale'
+Added %s to %s's inputs; stop and start the workbench to record them, and %s: Lade till %s i %s ingångar; stoppa och starta Workbench för att registrera dem, och %s
+No settings found that look like a filter, a gain or feedforward: Inga inställningar hittade som ser ut som ett filter, en förstärkning eller feedforward
+'%s = %d in %s''s RAM (its own %d is kept); measure again': '%s = %d i %s RAM (dess eget %d behålls); mät igen'
+Keep as setting: Behåll som inställning
+? Adds it to the slave's Settings in the configuration (written at every start); Write (or Save without a machine) keeps it. ecat does not ask the drive to store it in its EEPROM (some drives store every write themselves).
+: Lägger till den i slavens Settings i konfigurationen (skrivs vid varje start); Write (eller Save utan maskin) behåller den. ecat ber inte drivenheten spara den i sin EEPROM (vissa drivenheter sparar varje skrivning själva).
+Undo: Ångra
+Writes the drive's own value back: Skriver tillbaka drivenhetens eget värde
+'%s = %s is now a setting of %s: %s': '%s = %s är nu en inställning för %s: %s'
+'%s back to the drive''s own %d': '%s tillbaka till drivenhetens egna %d'
+'Moving: hold the button for about %.0f s, until it says done': 'Rör sig: håll knappen i ungefär %.0f s, tills det står klart'
+the workbench stopped: Workbench stoppade
+Done%s: Klart%s
+'Samples: %s (ecatsetup --response FILE shows this again)': 'Mätvärden: %s (ecatsetup --response FILE visar detta igen)'
+'%s are on CPU %s, isolated for real time (the servo thread''s)': '%s ligger på CPU %s, isolerad för realtid (servotrådens)'
+? '%s are on CPU %s, while CPU %s is the isolated one: a frame''s arrival waits behind the GUI and other work (master: irq-cpu: %d pins them there)'
+: '%s ligger på CPU %s, medan CPU %s är den isolerade: en rams ankomst väntar bakom GUI:t och annat arbete (master: irq-cpu: %d låser dem där)'
+'%s %+d ns': '%s %+d ns'
+All slaves in OP: Alla slavar i OP
+Not all slaves in OP: Inte alla slavar i OP
+'No slave uses distributed clocks: no SYNC0 to place': 'Ingen slav använder distributed clocks: ingen SYNC0 att placera'
+? 'The master''s DC sync check timed out for a slave: its clock was not within 10 us when SYNC0 started (Troubleshoot, Event log)'
+: 'Masterns DC-synkkontroll fick timeout för en slav: dess klocka var inte inom 10 us när SYNC0 startade (Troubleshoot, Event log)'
+'SYNC0 shift: measuring the frame''s timing (2 s after all OP)': 'SYNC0-förskjutning: mäter ramens timing (2 s efter alla OP)'
+There is no servo period, or no slave that uses SYNC0.: Det finns ingen servoperiod, eller ingen slav som använder SYNC0.
+'Synchronisation card: all slaves in OP for %s, turn-around %s': 'Kortet Synchronisation: alla slavar i OP under %s, vändning %s'
+Kept in %s: Sparat i %s
+? 'Runs this configuration (as edited, saved or not) without LinuxCNC and takes the slaves to OP. Then set outputs, read inputs, and move a drive: only after limits are written to it, and only while a button is held. Outputs go back to 0 when it stops.
+
+
+  Before starting: LinuxCNC stopped, and nothing wired to the outputs that can do harm.'
+: 'Kör den här konfigurationen (som den är redigerad, sparad eller inte) utan LinuxCNC och tar slavarna till OP. Sätt sedan utgångar, läs ingångar och rör en drivenhet: bara efter att gränser skrivits till den, och bara medan en knapp hålls. Utgångar går tillbaka till 0 när den stoppar.
+
+
+  Innan start: LinuxCNC stoppad, och inget anslutet till utgångarna som kan göra skada.'
+A LinuxCNC that runs is watched from the LinuxCNC tab.: En LinuxCNC som körs bevakas från fliken LinuxCNC.
+Object numbers: Objektnummer
+Show the object each pin is in the process data (0x60FD:00, 0x6041:00 bit 2 ...); the pin's tooltip has it always: Visa objektet varje pinne är i processdata (0x60FD:00, 0x6041:00 bit 2 ...); pinnens tooltip har det alltid
+? 'Watch reads the object again about once a second, from whatever master runs (nothing is written): for what the process data does not carry, such as the drive''s physical inputs. A value that changed is marked for a moment.'
+: 'Watch läser objektet igen ungefär en gång i sekunden, från vilken master som körs (inget skrivs): för det processdata inte bär, som drivenhetens fysiska ingångar. Ett värde som ändrats markeras en stund.'
+Bits on: Bitar på
+'Read and write while a master runs: the free master, the workbench or LinuxCNC''s.': 'Läs och skriv medan en master körs: den fria mastern, Workbench eller LinuxCNC:s.'
+? '<b>LinuxCNC runs and owns the bus</b> &nbsp; Its live values are under Bus, Run, where the inputs of ecat it does not connect can be set; SDOs are read and written below. Nothing moves from here: move in AXIS. STOP (top right) ends the watching only, and puts the pins set here back to 0.'
+: '<b>LinuxCNC körs och äger bussen</b> &nbsp; Dess livevärden finns under Bus, Run, där ecats ingångar som den inte ansluter kan sättas; SDO:er läses och skrivs nedan. Inget rör sig härifrån: rör i AXIS. STOP (uppe till höger) avslutar bara bevakningen, och sätter pinnarna som satts här tillbaka till 0.'
+Slave %d · %s · %s: Slav %d · %s · %s
+Watching 0x%04X:%02X of slave %d: Bevakar 0x%04X:%02X på slav %d
+Remove: Ta bort
+Type the value the command takes: Skriv värdet kommandot tar
+Ran command 0x%04X:%02X = %s on slave %d: Körde kommando 0x%04X:%02X = %s på slav %d
+Wrote 0x%04X:%02X = %s to slave %d: Skrev 0x%04X:%02X = %s till slav %d
+to the slave: till slaven
+from the slave: från slaven
+counts per unit: pulser per enhet
+Scale of joint.%d - %s: Skala för joint.%d - %s
+Counts per motor revolution: Pulser per motorvarv
+? 'What the drive counts per revolution in its position units: for a stepper drive its pulses per revolution setting, for a servo its encoder resolution (0x608F) through its gear (0x6091)'
+: 'Vad drivenheten räknar per varv i sina positionsenheter: för en stegmotordrivenhet dess inställning för pulser per varv, för en servo dess pulsgivarupplösning (0x608F) genom dess växel (0x6091)'
+Units per screw revolution: Enheter per skruvvarv
+The lead of the screw, or the travel per pulley revolution, in machine units (mm or inch; degrees for a rotary axis): Skruvens stigning, eller rörelsen per remskivevarv, i maskinenheter (mm eller tum; grader för en roterande axel)
+Motor revolutions per screw revolution: Motorvarv per skruvvarv
+The belt or gear reduction; 1 for a motor on the screw: Rem- eller växelutväxlingen; 1 för en motor direkt på skruven
+? 'EtherCAT Setup writes the EtherCAT part into a LinuxCNC configuration: the joints connected to the drives, the slaves'' pins to the machine''s, and two HAL files beside the INI file. Choose the machine''s INI file to start.'
+: 'EtherCAT Setup skriver EtherCAT-delen in i en LinuxCNC-konfiguration: lederna anslutna till drivenheterna, slavarnas pinnar till maskinens, och två HAL-filer bredvid INI-filen. Välj maskinens INI-fil för att börja.'
+? 'No machine yet? Copy one of LinuxCNC''s simulated configurations with its configuration picker (sim, axis), then choose its INI file here: Start, Tasks, New machine from a sim configuration, has the steps.'
+: 'Ingen maskin än? Kopiera en av LinuxCNC:s simulerade konfigurationer med dess konfigurationsväljare (sim, axis), välj sedan dess INI-fil här: Start, Tasks, New machine from a sim configuration, har stegen.'
+? 'A configuration to try the bus in: beside each joint, what the program put on it (guessed, kept) or that you changed it. What the program does not see: whether it is the right axis, the right way and the right distance. That is yours to see in the machine.'
+: 'En konfiguration att prova bussen i: bredvid varje led, vad programmet satte på den (gissat, behållet) eller att du ändrade den. Vad programmet inte ser: om det är rätt axel, rätt håll och rätt sträcka. Det ser du i maskinen.'
+Used in: Används i
+New pin: Ny pinne
+lcec wrote: lcec skrev
+Status: Status
+Slave pin: Slavpinne
+Signal: Signal
+Direction: Riktning
+Parameter: Parameter
+Default: Standard
+Where: Var
+? LinuxCNC runs. Watch it to see its pins and the bus (Bus, Run) and to set the inputs of ecat it does not connect; nothing moves, starts or stops from here.
+: LinuxCNC körs. Bevaka den för att se dess pinnar och bussen (Bus, Run) och för att sätta ecats ingångar som den inte ansluter; inget rör sig, startar eller stoppar härifrån.
+'LinuxCNC is watched: Bus, Run shows its pins (a slave) and the synchronisation (the master).': 'LinuxCNC bevakas: Bus, Run visar dess pinnar (en slav) och synkroniseringen (mastern).'
+true or false: true eller false
+a whole number, not negative: ett heltal, inte negativt
+Choose the machine's INI file to check its HAL files.: Välj maskinens INI-fil för att kontrollera dess HAL-filer.
+The HAL files match the configuration.: HAL-filerna stämmer med konfigurationen.
+'Also connected: ': 'Också ansluten: '
+Every old pin has its new pin, or is taken out.: Varje gammal pinne har sin nya pinne, eller är borttagen.
+'Rename ': 'Döp om '
+? 'Give these entries a pin per bit, named as in the XML file (its complexEntry lines), in place of one pin for the whole entry: '
+: 'Ge dessa poster en pinne per bit, namngiven som i XML-filen (dess complexEntry-rader), i stället för en pinne för hela posten: '
+? lcec wrote these settings at every start; the configuration does not have them, or has another value. A drive that does not keep them has its own values again after a power cycle. Add those that are still wanted.
+: lcec skrev dessa inställningar vid varje start; konfigurationen har dem inte, eller har ett annat värde. En drivenhet som inte behåller dem har sina egna värden igen efter en strömcykel. Lägg till dem som fortfarande behövs.
+'Renamed ': 'Omdöpt '
+'Bit pins taken for ': 'Bitpinnar tagna för '
+'%d still simulated or not connected.': '%d fortfarande simulerade eller inte anslutna.'
+Select a pin to see what it does.: Välj en pinne för att se vad den gör.
+'<b>%s</b>: %s<br><a href="%s">Documentation of the pin</a> &nbsp;|&nbsp; <a href="%s">The whole %s page</a>': '<b>%s</b>: %s<br><a href="%s">Dokumentation av pinnen</a> &nbsp;|&nbsp; <a href="%s">Hela sidan %s</a>'
+Choose the machine's INI file to connect its joints to drives.: Välj maskinens INI-fil för att ansluta dess leder till drivenheter.
+Other INI file or read again...: Annan INI-fil eller läs igen...
+the INI file: INI-filen
+'Choose the machine''s INI file first (Joints card): the files are written in its folder.': 'Välj maskinens INI-fil först (kortet Joints): filerna skrivs i dess mapp.'
+? 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives ecat''s HAL files as they are on their own (shown here).'
+: 'Välj maskinens INI-fil (sidan Bus, Master, eller kortet Joints): filerna skrivs i dess mapp. Utan en ger Export HAL files ecats HAL-filer som de är för sig själva (visas här).'
+? Written in the configuration folder %s. In the machine's own HAL files only what stands in for hardware is commented out (the simulation's lines, lcec's); their other lines stay and apply before the window's. Every changed file is kept as .bak.
+: Skrivet i konfigurationsmappen %s. I maskinens egna HAL-filer kommenteras bara det som står i stället för hårdvara bort (simuleringens rader, lcecs); deras andra rader stannar och gäller före fönstrets. Varje ändrad fil behålls som .bak.
+Write to %s: Skriv till %s
+Exported %s to %s: Exporterade %s till %s
+Changes - %s: Ändringar - %s
+? '
+
+
+  LinuxCNC runs with this configuration: %d change made in it now as well%s; the rest at its next start.'
+: '
+
+
+  LinuxCNC körs med den här konfigurationen: %d ändring görs i den nu också%s; resten vid nästa start.'
+? '
+
+
+  LinuxCNC runs with this configuration: %d changes made in it now as well%s; the rest at its next start.'
+: '
+
+
+  LinuxCNC körs med den här konfigurationen: %d ändringar görs i den nu också%s; resten vid nästa start.'
+Wrote %s: Skrev %s
+The running HAL has what ecat's two HAL files say.: Den körande HAL har det ecats två HAL-filer säger.
+Real-time timing: Realtidstiming
+2 min: 2 min
+Measured: Mätt
+? ⚠ stress-ng is not installed, so there is no load to measure with. Install it (sudo apt install stress-ng) or choose another load.
+: ⚠ stress-ng är inte installerat, så det finns ingen last att mäta med. Installera det (sudo apt install stress-ng) eller välj en annan last.
+? A run with no spike over a limit says there are fewer than %s per hour (95 %%); to claim fewer than one per hour, a run of %s is needed.
+: En körning utan topp över en gräns säger att det är färre än %s per timme (95 %%); för att påstå färre än en per timme krävs en körning på %s.
+'How long to measure. ': 'Hur länge det mäts. '
+'sudo would ask for a password, which the window cannot give: use ecatsetup --rt-check --rt-root in a terminal': 'sudo skulle fråga efter ett lösenord, som fönstret inte kan ge: använd ecatsetup --rt-check --rt-root i en terminal'
+No LinuxCNC running. Best measured with a program running.: Ingen LinuxCNC körs. Mäts bäst med ett program igång.
+No cycles were recorded.: Inga cykler registrerades.
+'No finding: no rule applies to this run.': 'Inget fynd: ingen regel gäller för den här körningen.'
+Keep: Behåll
+? What was already done, here or with ecatsetup --rt-check --improve; changes to try are the findings above. "undone" means taken back. Each change with its undo command is in %s; the undo script %s has every undo command of what is still in force, newest first (read it, then sudo sh it).
+: Vad som redan gjorts, här eller med ecatsetup --rt-check --improve; ändringar att prova är fynden ovan. "undone" betyder tagen tillbaka. Varje ändring med sitt ångra-kommando finns i %s; ångra-skriptet %s har varje ångra-kommando för det som fortfarande gäller, nyast först (läs det, kör det sedan med sudo sh).
+Read the computer%s: Läs datorn%s
+Stopping...: Stoppar...
+'Saved in ': 'Sparat i '
+Nothing measured.: Inget mätt.
+'Done: %s': 'Klart: %s'
+Measured; the run is saved in %s: Mätt; körningen är sparad i %s
+'Tried: %s. Measure again the same way.': 'Provat: %s. Mät igen på samma sätt.'
+Save report - %s: Spara rapport - %s
+Wrote %s; look it through before sending it: Skrev %s; läs igenom den innan den skickas
+To do by hand - %s: Att göra för hand - %s
+? EtherCAT Setup changes nothing that lasts after a restart. These are the changes in the forms that do last, to make by hand one group at a time, measuring again after each. Save the list or copy it.
+: EtherCAT Setup ändrar inget som består efter en omstart. Detta är ändringarna i de former som består, att göra för hand en grupp i taget, med ny mätning efter varje. Spara listan eller kopiera den.
+Markdown (*.md);;Text (*.txt);;All files (*): Markdown (*.md);;Text (*.txt);;Alla filer (*)
 'No master runs. Next: the free master, then the bus.': 'Ingen master körs. Nästa: den fria mastern, sedan bussen.'
 '%d error in the configuration, listed on the Bus tab.': '%d fel i konfigurationen, listat på fliken Bus.'
 '%d errors in the configuration, listed on the Bus tab.': '%d fel i konfigurationen, listade på fliken Bus.'
@@ -84,14 +1051,426 @@ Everything LinuxCNC needs from the machine is connected.: Allt LinuxCNC behöver
 To the workbench: Till Workbench
 Back: Bakåt
 Next: Nästa
-Start: Start
 The guide at this stage, and the page where it is done: Guiden vid det här steget, och sidan där det görs
 Tasks: Uppgifter
 Steps in order, per task.: Stegen i ordning, per uppgift.
 'machine: %s': 'maskin: %s'
 'configuration: %s': 'konfiguration: %s'
 'bus: %s': 'buss: %s'
+'LinuxCNC: ': 'LinuxCNC: '
+The LinuxCNC the tests (halrun) and the HAL files' library come from; set `linuxcnc:` in %s: Den LinuxCNC som testerna (halrun) och HAL-filernas bibliotek kommer från; sätt `linuxcnc:` i %s
 'Click: the guide, one step at a time.': 'Klick: guiden, ett steg i taget.'
+not in file: inte i filen
+not on bus: inte på bussen
+'%d slaves on the bus.': '%d slavar på bussen.'
+'The bus differs from %s: %s. Update the file from the bus keeps the names and pins of slaves that moved.': 'Bussen skiljer sig från %s: %s. Update the file from the bus behåller namn och pinnar för slavar som flyttats.'
+The bus matches %s.: Bussen stämmer med %s.
+new configuration: ny konfiguration
+? '
+
+  Click for what can be started or stopped from here.'
+: '
+
+  Klicka för vad som kan startas eller stoppas härifrån.'
+Starting the master...: Startar mastern...
+The master that runs %s. Restart it?: Mastern som körs %s. Starta om den?
+Restarting the master...: Startar om mastern...
+? 'The bus differs from the configuration:
+
+
+  '
+: 'Bussen skiljer sig från konfigurationen:
+
+
+  '
+? '
+
+
+  Update the configuration? (The file is written only on %s.)'
+: '
+
+
+  Uppdatera konfigurationen? (Filen skrivs först vid %s.)'
+Updated from the bus: Uppdaterad från bussen
+The file matches the bus: Filen stämmer med bussen
+'%d device descriptions read': '%d enhetsbeskrivningar lästa'
+'Error: ': 'Fel: '
+'ESI file: ': 'ESI-fil: '
+'Bus: ': 'Buss: '
+'Warning: ': 'Varning: '
+Writing the report (diagnosing the bus if a master runs)...: Skriver rapporten (diagnostiserar bussen om en master körs)...
+Save capture - %s: Spara inspelning - %s
+Capturing the bus (about a minute)...: Spelar in bussen (ungefär en minut)...
+'Watching LinuxCNC needs a configuration: open the INI file LinuxCNC runs with.': 'Att bevaka LinuxCNC kräver en konfiguration: öppna INI-filen som LinuxCNC körs med.'
+Discard: Kasta
+'the bus was not read: imported from the XML file alone': 'bussen lästes inte: importerat från XML-filen enbart'
+Wrote %s%s: Skrev %s%s
+'%s changed on disk: read again': '%s ändrades på disk: läst igen'
+'Read the bus first: the configuration to try is made from it': 'Läs bussen först: konfigurationen att prova görs från den'
+Where to make the configuration to try - %s: Var konfigurationen att prova ska göras - %s
+'Made %s: start it with  linuxcnc %s': 'Gjorde %s: starta den med  linuxcnc %s'
+? "Made in %s:\n%s\n\nStart it with\n\n  linuxcnc %s\n\nor from LinuxCNC's configuration picker (My Configurations, %s)."
+: "Gjord i %s:\n%s\n\nStarta den med\n\n  linuxcnc %s\n\neller från LinuxCNC:s konfigurationsväljare (My Configurations, %s)."
+Choose the machine's INI file first: Välj maskinens INI-fil först
+Into the INI file - %s: In i INI-filen - %s
+? 'The configuration is in %s. EtherCAT Setup now keeps it in %s itself: the bus in its [ETHERCAT] section, the joints and connections in ecat''s HAL files, so that there is one place for each and a line changed by hand applies. %s is kept as %s.bak.%s
+
+
+  The changes:'
+: 'Konfigurationen finns i %s. EtherCAT Setup håller den nu i %s själv: bussen i dess [ETHERCAT]-sektion, lederna och anslutningarna i ecats HAL-filer, så att det finns ett ställe för varje och en rad ändrad för hand gäller. %s behålls som %s.bak.%s
+
+
+  Ändringarna:'
+Move into %s: Flytta in i %s
+'Moved into %s: %s': 'Flyttat in i %s: %s'
+Starting the free master again...: Startar den fria mastern igen...
+'The free master runs again: the slaves wait in PREOP': 'Den fria mastern körs igen: slavarna väntar i PREOP'
+? 'EtherCAT Setup: reading %d ESI files (%d MB) for the first time.
+
+  This takes about %d s once; later starts take them from a cache.'
+: 'EtherCAT Setup: läser %d ESI-filer (%d MB) för första gången.
+
+  Det tar ungefär %d s en gång; senare starter tar dem från en cache.'
+'%s is in the file but not on the bus.': '%s finns i filen men inte på bussen.'
+'%s needs attention: choose it in the list for what was found.': '%s behöver åtgärd: välj den i listan för vad som hittades.'
+'%s is %s.': '%s är %s.'
+'%s: not connected to a joint yet.': '%s: inte ansluten till en led än.'
+CPU %d%s: CPU %d%s
+CPU %d (not on this computer): CPU %d (inte på den här datorn)
+Written: Skrivet
+? 'Changes not written into the machine''s configuration yet: press to write them (its INI file and ecat''s HAL files; every old file kept as .bak)'
+: 'Ändringar som inte skrivits in i maskinens konfiguration än: tryck för att skriva dem (dess INI-fil och ecats HAL-filer; varje gammal fil behålls som .bak)'
+Everything is written into the machine's configuration: Allt är skrivet in i maskinens konfiguration
+? The configuration proposed from the bus is not in a file yet. Writing it into LinuxCNC (LinuxCNC tab) puts it into the machine's INI file; without a machine, save it as an INI file of the bus alone here.
+: Konfigurationen som föreslogs från bussen finns inte i en fil än. Att skriva in den i LinuxCNC (fliken LinuxCNC) lägger den i maskinens INI-fil; utan maskin, spara den här som en INI-fil för bara bussen.
+BUS · %s: BUSS · %s
+'%s can do xdp-native': '%s klarar xdp-native'
+from %s: från %s
+'typed in: no INI file chosen': 'inskrivet: ingen INI-fil vald'
+'Pin the interrupts on CPU %d, the isolated one (above): then none were lost.': 'Lås avbrotten på CPU %d, den isolerade (ovan): då förlorades inga.'
+not used: används inte
+Profile %s from %s: Profil %s från %s
+Device file %s: Enhetsfil %s
+? 'Objects of the slave''s dictionary (%s). Bold: manufacturer-specific (0x2000-0x5FFF). Commands, which do something when written, cannot be settings.'
+: 'Objekt i slavens katalog (%s). Fetstil: tillverkarspecifika (0x2000-0x5FFF). Kommandon, som gör något när de skrivs, kan inte vara inställningar.'
+'%d objects. Select the ones to add; double-click adds one.': '%d objekt. Markera dem som ska läggas till; dubbelklick lägger till ett.'
+bit %d has this name too: bit %d har också det här namnet
+another pin of the slave has this name: en annan pinne på slaven har det här namnet
+bit %d: bit %d
+'bit %d: %s%s': 'bit %d: %s%s'
+? Lets the drive switch between the mode above and %s while it runs, with the pin opmode-cmd. The mode above is the one it starts in.
+: Låter drivenheten växla mellan läget ovan och %s medan den kör, med pinnen opmode-cmd. Läget ovan är det den startar i.
+? The device's %s PDOs, each with what it gives for the profile and its modes. Choosing one takes it at once (pins of objects that stay keep their names); an open PDO is filled with what the profile needs.
+: Enhetens %s PDO:er, var och en med vad den ger för profilen och dess lägen. Väljs en tas den direkt (pinnar för objekt som stannar behåller sina namn); en öppen PDO fylls med det profilen behöver.
+'Details ': 'Detaljer '
+'Profile: %s': 'Profil: %s'
+not read from the bus: inte läst från bussen
+'not in the file: add it with Update the file from the bus': 'inte i filen: lägg till den med Update the file from the bus'
+'PDO assignment: ': 'PDO-tilldelning: '
+Local (%s): Lokal (%s)
+'the slave''s SII does not list the EoE mailbox protocol: the master cannot set its IP address': 'slavens SII listar inte EoE-mailboxprotokollet: mastern kan inte sätta dess IP-adress'
+? 'The computer reaches the slave through its own network device %s, which the master sets up while LinuxCNC or a test runs. Try it then: ping %s, or http://%s/ in a browser. Only this computer reaches the slave.'
+: 'Datorn når slaven genom sin egen nätverksenhet %s, som mastern sätter upp medan LinuxCNC eller ett test körs. Prova då: ping %s, eller http://%s/ i en webbläsare. Bara den här datorn når slaven.'
+? 'The slave gets its address, but the computer''s network device %s is left down: give the computer''s address to reach the slave from here.'
+: 'Slaven får sin adress, men datorns nätverksenhet %s lämnas nere: ange datorns adress för att nå slaven härifrån.'
+This terminal has no half duplex (or its dictionary is not read): Den här modulen har ingen halv duplex (eller dess katalog är inte läst)
+? '%sLINK_TYPE=serial
+
+  SERIAL_PORT=%s
+
+  SERIAL_BAUD=%s
+
+  SERIAL_BITS=%s
+
+  SERIAL_PARITY=%s
+
+  SERIAL_STOP=%s'
+: '%sLINK_TYPE=serial
+
+  SERIAL_PORT=%s
+
+  SERIAL_BAUD=%s
+
+  SERIAL_BITS=%s
+
+  SERIAL_PARITY=%s
+
+  SERIAL_STOP=%s'
+DC mode %s · %s: DC-läge %s · %s
+'Distributed clocks, as the slave describes them: ': 'Distributed clocks, som slaven beskriver dem: '
+'SYNC0 every %s: the servo period %s%s times cycle %d.': 'SYNC0 var %s: servoperioden %s%s gånger cykel %d.'
+Servo period %s%s; this slave runs without SYNC0.: Servoperiod %s%s; den här slaven körs utan SYNC0.
+The axis does not move.: Axeln rör sig inte.
+not known for this drive, every method of the standard is offered: inte känt för den här drivenheten, varje metod i standarden erbjuds
+Method (%s): Metod (%s)
+Homing by the drive is on again, with the choice it had: Referenskörning i drivenheten är på igen, med valet den hade
+? 'This LinuxCNC has no cia402_homecomp (%s not found): it comes with linuxcnc-ethercat''s homing module, not with LinuxCNC itself.'
+: 'Den här LinuxCNC har ingen cia402_homecomp (%s hittades inte): den följer med linuxcnc-ethercats referenskörningsmodul, inte med LinuxCNC själv.'
+the slave's 0x1000: slavens 0x1000
+the slave: slaven
+; %s chosen: ; %s vald
+not reported by the drive: rapporteras inte av drivenheten
+The slave's own PDO mapping: Slavens egen PDO-mappning
+Reads the slave and takes this PDO mapping: Läser slaven och tar denna PDO-mappning
+'Read the bus first: the slave is read for this': 'Läs bussen först: slaven läses för detta'
+'Object to map (such as 0x60F4):': 'Objekt att mappa (som 0x60F4):'
+'Object to map:': 'Objekt att mappa:'
+'no other PDO can be added: the device''s ESI file lists none that is free of the PDOs in use, or it is not known': 'ingen annan PDO kan läggas till: enhetens ESI-fil listar ingen som är fri från de PDO:er som används, eller det är okänt'
+CiA 402 profile: CiA 402-profil
+? 'A normally closed switch reads 1 when it is open: invert the pin so that it reads 0 then. A bit pin: yes. A bit field: the names of the bit pins to invert, comma separated'
+: 'En normalt sluten givare läser 1 när den är öppen: invertera pinnen så att den då läser 0. En bitpinne: ja. Ett bitfält: namnen på bitpinnarna att invertera, kommaseparerade'
+'%s %d ms': '%s %d ms'
+'Adds what the device''s ESI file writes at start (init-cmds), its timeouts and, for PP and PV, its limits: %s': 'Lägger till det enhetens ESI-fil skriver vid start (init-cmds), dess timeouts och, för PP och PV, dess gränser: %s'
+data %s: data %s
+? 'The machine''s HAL files use the old name:
+
+
+  %s
+
+
+  Rename the pins there too? Each file is kept as .bak first; comments are left as they are.'
+: 'Maskinens HAL-filer använder det gamla namnet:
+
+
+  %s
+
+
+  Döp om pinnarna där också? Varje fil behålls som .bak först; kommentarer lämnas som de är.'
+'slave %s:': 'slav %s:'
+'slave %s ': 'slav %s '
+Enabled: Aktiverad
+? Nothing recorded about this slave in this run. ecat records it while LinuxCNC or the workbench runs (a run of an ecat older than this program has none).
+: Inget registrerat om den här slaven i den här körningen. ecat registrerar det medan LinuxCNC eller Workbench körs (en körning med en ecat äldre än det här programmet har inget).
+Choose a slave.: Välj en slav.
+'DC clock: at most %d ns off the reference clock over %.1f h (each point: the largest in %d min; the dashed line: %d ns)%s': 'DC-klocka: högst %d ns från referensklockan under %.1f h (varje punkt: den största under %d min; streckad linje: %d ns)%s'
+'DC clock: not watched (no dc:, or the reference clock itself), or no %d minutes have passed yet.': 'DC-klocka: inte bevakad (ingen dc:, eller själva referensklockan), eller så har inte %d minuter gått än.'
+'Began to grow (the last %d):': 'Började öka (de senaste %d):'
+Choose a slave: Välj en slav
+Slave %d · %s is in OP: Slav %d · %s är i OP
+AL status 0x%04X  %s: AL-status 0x%04X  %s
+The master stopped bringing the slave up: Mastern slutade ta upp slaven
+? 'The slave reports no AL status code: either the master gave up configuring it (such as a DC setting the slave cannot take) or the slave refused and acknowledging the error cleared its code. The master''s messages below say which.'
+: 'Slaven rapporterar ingen AL-statuskod: antingen gav mastern upp att konfigurera den (som en DC-inställning slaven inte klarar) eller så nekade slaven och kvitteringen av felet rensade dess kod. Masterns meddelanden nedan säger vilket.'
+'Error register 0x1001: 0x%02X': 'Felregister 0x1001: 0x%02X'
+'Errors grew on port %s while watched for %g s: the cable or connector at that port, or the device on its other end.': 'Fel ökade på port %s under bevakning i %g s: kabeln eller kontakten vid den porten, eller enheten i andra änden.'
+PDI watchdog %g ms, %s: PDI-watchdog %g ms, %s
+'PDI watchdog off: the chip cannot tell whether the processor runs': 'PDI-watchdog av: kretsen kan inte avgöra om processorn körs'
+From the run before (%s).: Från körningen innan (%s).
+The %s.: '%s.'
+? 'A coarse check that the drive follows at all (CSP): the drive is stopped when |pos-cmd - pos-fb| is larger, in the servo thread, as LinuxCNC''s FERROR does. Nothing is written to the drive; its own window is left as it is. The exact FERROR comes from the Response card.'
+: 'En grov kontroll att drivenheten följer alls (CSP): drivenheten stoppas när |pos-cmd - pos-fb| är större, i servotråden, som LinuxCNC:s FERROR gör. Inget skrivs till drivenheten; dess eget fönster lämnas som det är. Exakt FERROR kommer från kortet Response.'
+'%s mm': '%s mm'
+'Homing: ': 'Referenskörning: '
+Only cia402 drives in CSP, PP or PV, or with hm in their modes, can be moved on the workbench.: Bara cia402-drivenheter i CSP, PP eller PV, eller med hm i sina lägen, kan röras i Workbench.
+? 'The scale is 1 count per mm, so a 1 mm step is 1 count and nothing seems to move (the velocity is in counts too). Enter the drive''s counts per mm in the Scale field first.
+
+
+  Continue with a scale of 1?'
+: 'Skalan är 1 puls per mm, så ett steg på 1 mm är 1 puls och inget verkar röra sig (hastigheten är också i pulser). Ange drivenhetens pulser per mm i fältet Scale först.
+
+
+  Fortsätta med skala 1?'
+⚠ Homed, but the drive did not follow: ⚠ Referenskörd, men drivenheten följde inte
+? '%s: homed, but afterwards the drive did not follow its target (moved %g both ways): it may need enabling again after this homing method. Tick "Enable the drive again after homing" on its page (Homing by the drive), %s, and home again.'
+: '%s: referenskörd, men efteråt följde drivenheten inte sitt mål (rörde sig %g åt båda hållen): den kan behöva aktiveras igen efter den här metoden. Markera "Enable the drive again after homing" på dess sida (Homing by the drive), %s, och referenskör igen.'
+'✓ Homed: position is 0': '✓ Referenskörd: positionen är 0'
+✕ Homing failed: ✕ Referenskörningen misslyckades
+'%s: homing done%s': '%s: referenskörning klar%s'
+'%s: homing failed%s': '%s: referenskörning misslyckades%s'
+', done': ', klar'
+in progress: pågår
+drive (0x60F4): drivenhet (0x60F4)
+torque: moment
+'0x60FD bit %d: lit while the drive sees the %s': '0x60FD bit %d: tänd medan drivenheten ser %s'
+'0x60FD bit %d, pin %s: lit while the drive sees that input on': '0x60FD bit %d, pinne %s: tänd medan drivenheten ser den ingången på'
+? 'A box per bit of 0x60FD that has a pin (Process data), named after its pin: it changes colour (green) while the drive sees that input on.%s If a switch''s box stays grey, the drive''s settings decide which input it is (its manual, under digital inputs; set it under Settings).'
+: 'En ruta per bit i 0x60FD som har en pinne (Process data), namngiven efter sin pinne: den byter färg (grön) medan drivenheten ser den ingången på.%s Om en givares ruta förblir grå avgör drivenhetens inställningar vilken ingång det är (dess manual, under digitala ingångar; sätt det under Settings).'
+? 'A box changes colour (green) while the drive sees that switch pressed: press the home switch and the Home switch box lights up, let go and it turns grey again.%s If it stays grey, the drive''s settings decide which input is the home switch (its manual, under digital inputs; set it under Settings).'
+: 'En ruta byter färg (grön) medan drivenheten ser den givaren intryckt: tryck på referensgivaren och rutan Home switch tänds, släpp och den blir grå igen.%s Om den förblir grå avgör drivenhetens inställningar vilken ingång som är referensgivaren (dess manual, under digitala ingångar; sätt det under Settings).'
+Tune with %s...: Trimma med %s...
+? '%s is made for this drive: the workbench stops, it runs the bus in its own window with this drive as its axis, and the free master comes back when it is closed'
+: '%s är gjort för den här drivenheten: Workbench stoppar, det kör bussen i sitt eget fönster med den här drivenheten som sin axel, och den fria mastern kommer tillbaka när det stängs'
+'Feedforward: the velocity share is 0 to 2 (1.0 for all of it)': 'Feedforward: hastighetsandelen är 0 till 2 (1.0 för hela)'
+'Feedforward: the limit is 0 to 300 % of rated torque': 'Feedforward: gränsen är 0 till 300 % av nominellt moment'
+Reading %s's settings...: Läser %s inställningar...
+'New value for %s %s%s:': 'Nytt värde för %s %s%s:'
+'Moving: %d of %d strokes; keep holding': 'Rör sig: %d av %d slag; fortsätt hålla'
+Reading the samples...: Läser mätvärdena...
+Nothing was recorded%s: Inget registrerades%s
+': the button may be released': ': knappen kan släppas'
+'DC clocks against the reference clock (%s): %s; at most %d ns since the bus started, %d ns since watching began': 'DC-klockor mot referensklockan (%s): %s; högst %d ns sedan bussen startade, %d ns sedan bevakningen började'
+'Error counters grew since the bus started: %s (Bus, the master, Diagnose: the event log says which, and when)': 'Felräknare ökade sedan bussen startade: %s (Bus, the master, Diagnose: händelseloggen säger vilka, och när)'
+No error counter of a slave grew since the bus started: Ingen slavs felräknare ökade sedan bussen startade
+'%d cycles in OP with the working counter not complete: frames lost or late': '%d cykler i OP med working counter ofullständig: ramar förlorade eller sena'
+'%d frames lost since the bus started (sent, never came back)': '%d ramar förlorade sedan bussen startade (skickade, kom aldrig tillbaka)'
+'DC: %d slave, clocks in step': 'DC: %d slav, klockor i takt'
+'DC: %d slaves, clocks in step': 'DC: %d slavar, klockor i takt'
+The servo thread follows the reference clock%s (%s): Servotråden följer referensklockan%s (%s)
+The slaves follow the servo thread (the servo period is not adjusted; %s is only measured): Slavarna följer servotråden (servoperioden justeras inte; %s mäts bara)
+Frame sent %d..%d us into the cycle (%d samples)%s: Ram skickad %d..%d us in i cykeln (%d mätningar)%s
+'Room for two cycles: %+d us (%g + %g us of margin, the frames'' send time spreads %g us)%s': 'Utrymme för två cykler: %+d us (%g + %g us marginal, ramarnas sändtid sprider sig %g us)%s'
+'%s (%s), measured on the bus: %s': '%s (%s), mätt på bussen: %s'
+Running well for %s at %s.: Har kört bra i %s vid %s.
+Not running well yet (all slaves in OP, two cycles).: Kör inte bra än (alla slavar i OP, två cykler).
+The servo period is not known.: Servoperioden är okänd.
+2 cycles: 2 cykler
+'heartbeat %d ms: the drive is disabled if this program stops answering. %s': 'hjärtslag %d ms: drivenheten avaktiveras om det här programmet slutar svara. %s'
+'Not now: %s.': 'Inte nu: %s.'
+'following error above %g mm, the Move card''s Stop at following error: jog slower, or raise that value and Prepare again': 'följefel över %g mm, Move-kortets Stop at following error: jogga långsammare, eller höj det värdet och förbered igen'
+'Last stop %s: %d, %s': 'Senaste stopp %s: %d, %s'
+Type an object as 0xIIII:SS, such as 0x2000:01: Skriv ett objekt som 0xIIII:SS, som 0x2000:01
+'Not in the dictionary read from the slave: choose a type': 'Inte i katalogen läst från slaven: välj en typ'
+'At most %d objects are watched: remove one first': 'Högst %d objekt bevakas: ta bort ett först'
+? 'Run the command 0x%04X:%02X on slave %d, writing %s?
+
+
+  %s%s
+
+
+  It runs once, now; it is not written at start.'
+: 'Kör kommandot 0x%04X:%02X på slav %d, och skriv %s?
+
+
+  %s%s
+
+
+  Det körs en gång, nu; det skrivs inte vid start.'
+? 'Write %s to 0x%04X:%02X of slave %d?
+
+
+  The slave keeps it until it restarts (or for good, if it stores it). To have it written at every start, add it under Settings on the Bus page.'
+: 'Skriv %s till 0x%04X:%02X på slav %d?
+
+
+  Slaven behåller det tills den startar om (eller för gott, om den sparar det). För att få det skrivet vid varje start, lägg till det under Settings på sidan Bus.'
+'the profile''s pins: Help, CiA 402 drives': 'profilens pinnar: Help, CiA 402 drives'
+joint.%d: joint.%d
+'Written: %s has what the configuration gives. Start LinuxCNC with it.': 'Skrivet: %s har det konfigurationen ger. Starta LinuxCNC med den.'
+the scale must not be 0: skalan får inte vara 0
+'%s, %s. Errors are what HAL would refuse at start, or what cannot work.': '%s, %s. Fel är det HAL skulle neka vid start, eller det som inte kan fungera.'
+Not connected; type LinuxCNC pins, or choose one: Inte ansluten; skriv LinuxCNC-pinnar, eller välj en
+'The machine''s HAL files connect ': 'Maskinens HAL-filer ansluter '
+Suggestions from %s.: Förslag från %s.
+'%d pin of the cia402 component and the lcec pins it connects to is taken care of by the profile.': '%d pinne i cia402-komponenten och lcec-pinnarna den ansluter till sköts av profilen.'
+'%d pins of the cia402 component and the lcec pins it connects to are taken care of by the profile.': '%d pinnar i cia402-komponenten och lcec-pinnarna de ansluter till sköts av profilen.'
+'%d of %d old pins still need a choice.': '%d av %d gamla pinnar behöver fortfarande ett val.'
+'The ecat pin that takes the place of %s in the machine''s HAL files, or %s: its lines go': 'ecat-pinnen som tar platsen för %s i maskinens HAL-filer, eller %s: dess rader tas bort'
+lcec's settings are all in the configuration.: lcecs inställningar finns alla i konfigurationen.
+'%s is not a pin or parameter of this configuration': '%s är inte en pinne eller parameter i den här konfigurationen'
+→ LinuxCNC: → LinuxCNC
+LinuxCNC →: LinuxCNC →
+': a .tcl file, change it by hand': ': en .tcl-fil, ändra den för hand'
+' (at %s)': ' (vid %s)'
+? 'Make the slave''s pin the opposite of its bit (for a normally closed switch such as an E-stop). It is a property of the pin: every net it is in gets it, and the Process data page shows it in the Invert column'
+: 'Gör slavens pinne till motsatsen av dess bit (för en normalt sluten givare som ett nödstopp). Det är en egenskap hos pinnen: varje net den finns i får det, och sidan Process data visar det i kolumnen Invert'
+'<b>%s</b>: no documentation known (a pin of the machine''s own component, or one LinuxCNC does not document).': '<b>%s</b>: ingen dokumentation känd (en pinne i maskinens egen komponent, eller en som LinuxCNC inte dokumenterar).'
+Signal with another writer: Signal med en annan skrivare
+'INI file: %s': 'INI-fil: %s'
+? '%s is the file LinuxCNC writes from %s at every start. It may be out of date (joints that were removed since), and nothing can be written into it: choose %s with INI file...'
+: '%s är filen LinuxCNC skriver från %s vid varje start. Den kan vara inaktuell (leder som tagits bort sedan dess), och inget kan skrivas in i den: välj %s med INI file...'
+Joints from %s. Choose the drive for each; ecatsetup.hal connects them.: Leder från %s. Välj drivenhet för var och en; ecatsetup.hal ansluter dem.
+the bus: bussen
+'✗ %d thing to settle before writing: %s': '✗ %d sak att reda ut före skrivning: %s'
+'✗ %d things to settle before writing: %s': '✗ %d saker att reda ut före skrivning: %s'
+Ready to write %d file into %s.: Redo att skriva %d fil i %s.
+Ready to write %d files into %s.: Redo att skriva %d filer i %s.
+'Nothing to change: the files in %s are up to date': 'Inget att ändra: filerna i %s är aktuella'
+? 'Write these files in %s?
+
+
+  %s
+
+
+  Every existing file is kept as .bak.'
+: 'Skriv dessa filer i %s?
+
+
+  %s
+
+
+  Varje befintlig fil behålls som .bak.'
+'%s: ecat reads it at its start (a bit pin''s invert is changed at once)': '%s: ecat läser den vid start (en bitpinnes invertering ändras direkt)'
+? 'Write these files in %s?
+
+
+  %s
+
+
+  Every existing file is kept as .bak.%s'
+: 'Skriv dessa filer i %s?
+
+
+  %s
+
+
+  Varje befintlig fil behålls som .bak.%s'
+LinuxCNC does not run with %s.: LinuxCNC körs inte med %s.
+? 'The running HAL differs from ecat''s files:
+
+
+  %s
+
+
+  Write makes the files'' connections and values in it; what is not in it at all comes with the next start.'
+: 'Den körande HAL skiljer sig från ecats filer:
+
+
+  %s
+
+
+  Write gör filernas anslutningar och värden i den; det som inte finns i den alls kommer med nästa start.'
+? 'These changes move an axis, so they are made only with the machine off:
+
+
+  %s
+
+
+  Switch the machine off in AXIS (F2) and press Retry; Ignore leaves them for the next start.'
+: 'Dessa ändringar rör en axel, så de görs bara med maskinen avslagen:
+
+
+  %s
+
+
+  Slå av maskinen i AXIS (F2) och tryck Retry; Ignore lämnar dem till nästa start.'
+'%s · gain %s': '%s · vinst %s'
+no restart: ingen omstart
+<b>Source:</b> %s &nbsp; <b>Seen where ecat is developed:</b> %s: <b>Källa:</b> %s &nbsp; <b>Sett där ecat utvecklas:</b> %s
+Settings locked to the baseline (New baseline to change).: Inställningar låsta till baslinjen (New baseline för att ändra).
+' (locked by baseline)': ' (låst av baslinjen)'
+<b>%s</b> (%s), running.: <b>%s</b> (%s), körs.
+'halrun without LinuxCNC: less work per cycle than LinuxCNC.': 'halrun utan LinuxCNC: mindre arbete per cykel än LinuxCNC.'
+Where the check is now.: Var kontrollen är nu.
+kernel %s%s: kärna %s%s
+isolated CPU %s: isolerad CPU %s
+'<b>%s</b>: <span style=''color:%s''>%s</span>, %.0f µs of %s left (%.0f %%); started at most %.1f µs late': '<b>%s</b>: <span style=''color:%s''>%s</span>, %.0f µs av %s kvar (%.0f %%); startade högst %.1f µs sent'
+'<b>EtherCAT frames</b>: <span style=''color:%s''>%s</span>': '<b>EtherCAT-ramar</b>: <span style=''color:%s''>%s</span>'
+'Compared with the run before: <b>%s</b>': 'Jämfört med körningen innan: <b>%s</b>'
+'<b>%d finding</b> (%s). Most to gain: %s.': '<b>%d fynd</b> (%s). Mest att vinna: %s.'
+'<b>%d findings</b> (%s). Most to gain: %s.': '<b>%d fynd</b> (%s). Mest att vinna: %s.'
+<br>: <br>
+Measure again first, to see what it did.: Mät igen först, för att se vad det gjorde.
+Keep it in force (until the next restart).: Behåll den i kraft (till nästa omstart).
+'Done as root: %s. Next: measure again (Measure, above), same way and load; then Keep or Undo.': 'Gjort som root: %s. Nästa: mät igen (Measure, ovan), samma sätt och last; sedan Keep eller Undo.'
+'Measured after it: %s. Next: Keep or Undo.': 'Mätt efter den: %s. Nästa: Keep eller Undo.'
+'Measure and change (sudo) at the top first: then this runs the command(s) below as root; measure again to see what it did.': 'Measure and change (sudo) överst först: då kör detta kommandot/kommandona nedan som root; mät igen för att se vad det gjorde.'
+? 'Measure and change: the findings'' run-time changes, one at a time, with sudo. Every change is logged with the command that takes it back, and run-time changes are gone after a restart anyway.
+
+
+  Allow changes?'
+: 'Measure and change: fyndens ändringar vid körning, en i taget, med sudo. Varje ändring loggas med kommandot som tar tillbaka den, och ändringar vid körning är borta efter en omstart ändå.
+
+
+  Tillåta ändringar?'
+'Not saved: %s': 'Inte sparat: %s'
+? 'Not measured yet. With LinuxCNC and ecat running, <b>Measure</b> here tests the servo period; <b>Measure</b> under <i>%s</i> times the threads, also without LinuxCNC or with other I/O. Both only read: they change nothing on this computer.'
+: 'Inte mätt än. Med LinuxCNC och ecat igång testar <b>Measure</b> här servoperioden; <b>Measure</b> under <i>%s</i> tar tid på trådarna, också utan LinuxCNC eller med annan I/O. Båda läser bara: de ändrar inget på datorn.'
+Measured %s at %.0f µs.: Mätt %s vid %.0f µs.
+? "Try \"%s\"?\n\nThis runs as root now:\n  %s\n\nNo restart is needed. Undo it takes it back at once (it runs: %s), and a restart takes it back too.\n\nThen measure again the same way to see what it did."
+: "Prova \"%s\"?\n\nDetta körs som root nu:\n  %s\n\nIngen omstart behövs. Undo tar tillbaka det direkt (det kör: %s), och en omstart tar också tillbaka det.\n\nMät sedan igen på samma sätt för att se vad det gjorde."
+'sudo needs a password, which the window cannot give. Run this in a terminal, then press "I ran it":': 'sudo behöver ett lösenord, som fönstret inte kan ge. Kör detta i en terminal, tryck sedan "I ran it":'
+I ran it: Jag körde det
+Save the list - %s: Spara listan - %s
 Not written into LinuxCNC.: Inte skrivet i LinuxCNC.
 The configuration has %d error (Bus tab).: Konfigurationen har %d fel (fliken Bus).
 The configuration has %d errors (Bus tab).: Konfigurationen har %d fel (fliken Bus).
@@ -100,7 +1479,6 @@ Joints connected.: Lederna kopplade.
 Not all is written.: Allt är inte skrivet.
 Not written yet.: Inte skrivet än.
 '%d slaves read. Take them into a configuration.': '%d slavar lästa. Ta in dem i en konfiguration.'
-Update the file from the bus: Uppdatera filen från bussen
 'Every drive has its joint. Check the counts per unit: Calculate... works them out from the screw.': 'Varje drivenhet har sin led. Kontrollera pulser per enhet: Calculate... räknar ut dem från skruven.'
 'Every joint has its drive. Check the counts per unit: Calculate... works them out from the screw.': 'Varje led har sin drivenhet. Kontrollera pulser per enhet: Calculate... räknar ut dem från skruven.'
 'The file has %d error: it goes first. The slave marked red in the list says what.': 'Filen har %d fel: det går först. Slaven markerad röd i listan visar vad.'
@@ -115,7 +1493,223 @@ More tasks (%d): Fler uppgifter (%d)
 Steps: Steg
 none: ingen
 not read: inte läst
+'LinuxCNC: %s: ecat does not load in it': 'LinuxCNC: %s: ecat laddas inte i den'
 'Step %d of %d: %s': 'Steg %d av %d: %s'
+'%d problem': '%d problem'
+'%d problems': '%d problem'
+'%s now in the running HAL%s': '%s nu i den körande HAL%s'
+bus not read: bussen inte läst
+Bus, the master: Bus, the master
+Read %d slaves: Läste %d slavar
+? '
+
+
+  What depends on the missing slaves:
+
+  '
+: '
+
+
+  Vad som beror på de saknade slavarna:
+
+  '
+Run slave %d as %s? Its PDOs are proposed again for that profile (pins may change); its name, settings and DC stay.: Kör slav %d som %s? Dess PDO:er föreslås igen för den profilen (pinnar kan ändras); dess namn, inställningar och DC stannar.
+Examining %d slave (watching the error counters for 2 s)...: Undersöker %d slav (bevakar felräknarna i 2 s)...
+Examining %d slaves (watching the error counters for 2 s)...: Undersöker %d slavar (bevakar felräknarna i 2 s)...
+Examined %d slave; %d need attention: Undersökte %d slav; %d behöver åtgärd
+Examined %d slaves; %d need attention: Undersökte %d slavar; %d behöver åtgärd
+Wrote %s; look it through before posting it: Skrev %s; läs igenom den innan den publiceras
+? 'Wrote %s.
+
+
+  %s
+
+
+  It holds bus data, the configuration and the INI lines the report holds, and no other files. Look it through before sending it.'
+: 'Skrev %s.
+
+
+  %s
+
+
+  Den innehåller bussdata, konfigurationen och INI-raderna som rapporten innehåller, och inga andra filer. Läs igenom den innan den skickas.'
+? 'Start the workbench?
+
+
+  This window then runs the bus: the ecat component runs this configuration (as edited, saved or not) in halrun with a servo thread of %s, and takes the slaves to OP. LinuxCNC must not run.
+
+
+  Outputs of I/O slaves can then be set: make sure nothing wired to them can do harm. CiA 402 drives stay disabled until limits are written to one and a button is held.'
+: 'Starta Workbench?
+
+
+  Det här fönstret kör då bussen: ecat-komponenten kör den här konfigurationen (som den är redigerad, sparad eller inte) i halrun med en servotråd på %s, och tar slavarna till OP. LinuxCNC får inte köras.
+
+
+  Utgångar på I/O-slavar kan då sättas: se till att inget anslutet till dem kan göra skada. CiA 402-drivenheter förblir avaktiverade tills gränser skrivits till en och en knapp hålls.'
+Writing back the settings that were being tried: Skriver tillbaka inställningarna som provades
+'%s: finish there first, then try again.': '%s: gör klart där först, försök sedan igen.'
+'%s still runs the bus (closing its page in the browser does not end it). End it and give the bus back?': '%s kör fortfarande bussen (att stänga dess sida i webbläsaren avslutar den inte). Avsluta den och lämna tillbaka bussen?'
+? 'A drive test ended without writing these drive values back:
+
+
+  %s
+
+
+  Write them back now? (A master must run.)'
+: 'Ett drivenhetstest slutade utan att skriva tillbaka dessa drivenhetsvärden:
+
+
+  %s
+
+
+  Skriva tillbaka dem nu? (En master måste köras.)'
+'Written back: %s': 'Skrivet tillbaka: %s'
+The configuration has changes that are not written into %s. Write them?: Konfigurationen har ändringar som inte är skrivna in i %s. Skriva dem?
+? 'Make a LinuxCNC configuration to try the bus in?
+
+
+  %s
+
+
+  AXIS, the axes in bus order:
+
+  %s
+
+
+  What the bus cannot say is guessed: jog each axis in AXIS and see whether the order, the direction and the distance are right, then put them right here (Joints card) or in the INI file. Slow, +-%g around where each axis is homed; homing does not move.
+
+
+  The e-stop is only in the program (F1). No input of the machine stops it.%s'
+: 'Göra en LinuxCNC-konfiguration att prova bussen i?
+
+
+  %s
+
+
+  AXIS, axlarna i bussordning:
+
+  %s
+
+
+  Det bussen inte kan säga gissas: jogga varje axel i AXIS och se om ordningen, riktningen och sträckan stämmer, rätta dem sedan här (kortet Joints) eller i INI-filen. Långsamt, +-%g runt där varje axel referenskörs; referenskörningen rör sig inte.
+
+
+  Nödstoppet finns bara i programmet (F1). Ingen ingång på maskinen stoppar den.%s'
+'Write into LinuxCNC first: %s': 'Skriv in i LinuxCNC först: %s'
+Starting LinuxCNC with %s (its messages in %s): Startar LinuxCNC med %s (dess meddelanden i %s)
+The workbench has the bus. Stop it (the drives' own limits are written back) and start LinuxCNC?: Workbench har bussen. Stoppa den (drivenheternas egna gränser skrivs tillbaka) och starta LinuxCNC?
+'LinuxCNC has stopped: the workbench can start again': 'LinuxCNC har stoppat: Workbench kan starta igen'
+'LinuxCNC runs, but ecat is not loaded in it yet: Watch LinuxCNC by hand when it is': 'LinuxCNC körs, men ecat är inte laddad i den än: Watch LinuxCNC för hand när den är det'
+'Not moved into %s: %s': 'Inte flyttat in i %s: %s'
+<br>... and %d more.: <br>... och %d till.
+? 'Cannot reach a master: %s
+
+  Start one with: sudo ethercat-uspace start'
+: 'Kan inte nå en master: %s
+
+  Starta en med: sudo ethercat-uspace start'
+'Workbench: %s': 'Workbench: %s'
+Write to %s ●: Skriv till %s ●
+Save changes ●: Spara ändringar ●
+Saved: Sparat
+'There are changes not written to the file yet: press to write the configuration (the old file is kept as .bak)': 'Det finns ändringar som inte skrivits till filen än: tryck för att skriva konfigurationen (den gamla filen behålls som .bak)'
+Everything is written to the file: Allt är skrivet till filen
+'%s cannot do xdp-native: use raw or xdp-skb': '%s klarar inte xdp-native: använd raw eller xdp-skb'
+Not known whether %s can do xdp-native: Okänt om %s klarar xdp-native
+'typed in: no SERVO_PERIOD in %s': 'inskrivet: ingen SERVO_PERIOD i %s'
+ESI file %s, for this revision: ESI-fil %s, för den här revisionen
+'ESI file %s is for revision 0x%08X, the slave is 0x%08X: check what it gave': 'ESI-filen %s är för revision 0x%08X, slaven är 0x%08X: kontrollera vad den gav'
+Type a name for each bit that should be a pin; a bit left empty gets none. The pins are %s<name>.: Skriv ett namn för varje bit som ska vara en pinne; en bit som lämnas tom får ingen. Pinnarna är %s<name>.
+output (RxPDO): utgång (RxPDO)
+input (TxPDO): ingång (TxPDO)
+'0x%04X:06 "Enable half duplex" as a setting: for a two-wire RS485 bus': '0x%04X:06 "Enable half duplex" som en inställning: för en tvåtrådig RS485-buss'
+'The axis MOVES. ': 'Axeln RÖR SIG. '
+'%s (from the %s)': '%s (från %s)'
+? 'Homing by the drive is off: the homing choice (method %s) and its settings are taken out; they come back if it is ticked again'
+: 'Referenskörning i drivenheten är av: referenskörningsvalet (metod %s) och dess inställningar tas ut; de kommer tillbaka om det markeras igen'
+'  (recognised)': '  (igenkänd)'
+The drive does not report %s in 0x6502 (supported drive modes): Drivenheten rapporterar inte %s i 0x6502 (lägen som stöds)
+the PDOs cannot give it: PDO:erna kan inte ge det
+'Not advised: the slave''s own (not written; read the bus to see what it has)': 'Avråds: slavens egen (inte skriven; läs bussen för att se vad den har)'
+'Take the PDOs the slave has now and write none (configure-pdos: false). ': 'Ta de PDO:er slaven har nu och skriv inga (configure-pdos: false). '
+? '
+
+
+  Use the slave''s own mapping anyway?'
+: '
+
+
+  Använda slavens egen mappning ändå?'
+'Recommended: ': 'Rekommenderat: '
+'As:': 'Som:'
+encoder function: pulsgivarfunktion
+Double-click to name the bit pins: Dubbelklicka för att namnge bitpinnarna
+'ecat does not write this command: ': 'ecat skriver inte det här kommandot: '
+; this ecat is older and does not record the master's messages: ; den här ecat är äldre och registrerar inte masterns meddelanden
+' bold': ' fetstil'
+'The explanation could not be made: %s': 'Förklaringen kunde inte göras: %s'
+Slave %d · %s waits in PREOP: Slav %d · %s väntar i PREOP
+Slave %d · %s does not reach OP: Slav %d · %s når inte OP
+? '
+
+  Kept by the master: the slave''s own code was cleared when the master acknowledged the error.'
+: '
+
+  Behållen av mastern: slavens egen kod rensades när mastern kvitterade felet.'
+No error reported (AL status 0x%04X): Inget fel rapporterat (AL-status 0x%04X)
+' (in)': ' (in)'
+' (out)': ' (ut)'
+'%s: no frames': '%s: inga ramar'
+'%s: median %s µs, max %s%s': '%s: median %s µs, max %s%s'
+'%s: %d frames': '%s: %d ramar'
+' (the drive reported an error)': ' (drivenheten rapporterade ett fel)'
+command: kommando
+' (the standard''s %s)': ' (standardens %s)'
+' and the ': ' och '
+'Feedforward not set: %s': 'Feedforward inte satt: %s'
+' (ended early: %s)': ' (avslutades tidigt: %s)'
+' Torque per acceleration measured: %.4g (in the field; Try on the workbench to use it).': ' Moment per acceleration mätt: %.4g (i fältet; Try on the workbench för att använda det).'
+SYNC0 %d us after the start of the cycle%s: SYNC0 %d us efter cykelns början%s
+? 'Turn-around %d cycles, SYNC0 at %d us: the frame''s timing varies too much for 2 (servo thread latency); drive profiles count on 2'
+: 'Vändning %d cykler, SYNC0 vid %d us: ramens timing varierar för mycket för 2 (servotrådens latens); drivenhetsprofiler räknar med 2'
+? 'The bus has run well for %s. Let it run for a minute or more first: a result is worth more after a while under the machine''s usual load.'
+: 'Bussen har kört bra i %s. Låt den köra en minut eller mer först: ett resultat är värt mer efter en stund under maskinens vanliga last.'
+'Keep that %s works at the servo period %s: all slaves in OP for %s?': 'Behålla att %s fungerar vid servoperioden %s: alla slavar i OP under %s?'
+'%s not in OP, with AL status %s: that is not a SYNC0 cycle problem, so nothing is kept.': '%s inte i OP, med AL-status %s: det är inte ett problem med SYNC0-cykeln, så inget behålls.'
+Keep that %s refused the servo period %s?%s: Behålla att %s nekade servoperioden %s?%s
+'Synchronisation card: did not go to OP': 'Kortet Synchronisation: gick inte till OP'
+nothing written to the drive<br>: inget skrivet till drivenheten<br>
+'The choice is not kept: %s': 'Valet behålls inte: %s'
+? '<b>The workbench runs</b> &nbsp; ecat in halrun, servo %s. Outputs set here go back to 0 when it stops (STOP, top right). A drive moves only while a button is held, and stops if this program stops answering.<br>Log: %s'
+: '<b>Workbench körs</b> &nbsp; ecat i halrun, servo %s. Utgångar satta här går tillbaka till 0 när den stoppar (STOP, uppe till höger). En drivenhet rör sig bara medan en knapp hålls, och stoppar om det här programmet slutar svara.<br>Logg: %s'
+Slave %d is not in the file: Slav %d finns inte i filen
+'the channel''s pins: Help, Encoder channels': 'kanalens pinnar: Help, Encoder channels'
+'joint.%d: %r is not a number (use . as the decimal point)': 'joint.%d: %r är inte ett tal (använd . som decimaltecken)'
+a number: ett tal
+a whole number: ett heltal
+Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.: Tar platsen för %s (kortet From lcec); skrivs in i maskinens HAL-filer av Apply, på den här sidan.
+'In the machine''s HAL files: %s %s': 'I maskinens HAL-filer: %s %s'
+Use the suggestion %s for %s: Använd förslaget %s för %s
+'Start position (optional, not needed with ecat: not added by Add all)': 'Startposition (valfri, behövs inte med ecat: läggs inte till av Add all)'
+'The HAL files could not be read: %s': 'HAL-filerna kunde inte läsas: %s'
+'replaces ': 'ersätter '
+The slave's %s pin to connect to %s: Slavens %s-pinne att ansluta till %s
+'No slave pin of type %s %s: make one on the Bus page': 'Ingen slavpinne av typen %s %s: gör en på sidan Bus'
+'Only a bit pin (a bool pin or a bit of a bit field) can be inverted: connect one first': 'Bara en bitpinne (en bool-pinne eller en bit i ett bitfält) kan inverteras: anslut en först'
+Only a bit pin can be inverted: Bara en bitpinne kan inverteras
+? '%s is written by %s in the machine''s HAL files. A signal has one writer: take that line out there, or choose another signal.'
+: '%s skrivs av %s i maskinens HAL-filer. En signal har en skrivare: ta bort den raden där, eller välj en annan signal.'
+'%s: %s gives way (it is a simulation)': '%s: %s viker undan (det är en simulering)'
+Comes later; the check moves on by itself.: Kommer senare; kontrollen går vidare av sig själv.
+'%d can be tried now, no restart': '%d kan provas nu, ingen omstart'
+'%d need a restart, the BIOS or are advice': '%d kräver omstart, BIOS eller är råd'
+'On trial: %s': 'Provas: %s'
+'One change at a time: keep or undo the change being tried first (or this one is in force already).': 'En ändring i taget: behåll eller ångra ändringen som provas först (eller så gäller den här redan).'
+'Inventory missing: Re-read.': 'Inventering saknas: Re-read.'
+No findings.: Inga fynd.
+' and %s': ' och %s'
+'From the threads'' measurement (<i>%s</i>, below): ': 'Från trådarnas mätning (<i>%s</i>, nedan): '
 'drives without a joint: %s': 'drivenheter utan led: %s'
 'still to connect: %d': 'kvar att koppla: %d'
 with this configuration.: med den här konfigurationen.
@@ -124,12 +1718,237 @@ No configuration open.: Ingen konfiguration öppen.
 Commissioning: Driftsättning
 in the machine's INI file: i maskinens INI-fil
 '%d slaves read': '%d slavar lästa'
+'Invert not changed in the running HAL: %s': 'Invertering inte ändrad i den körande HAL: %s'
+● Workbench: ● Workbench
+● Watching: ● Bevakar
+'%d slave needs attention': '%d slav behöver åtgärd'
+'%d slaves need attention': '%d slavar behöver åtgärd'
+slave %s (%s), %s: slav %s (%s), %s
+← Back to %s: ← Tillbaka till %s
+The workbench did not start.: Workbench startade inte.
+no link: ingen länk
+'moved: %s (%s), position %d -> %d; keeps its name and pins': 'flyttad: %s (%s), position %d -> %d; behåller sitt namn och sina pinnar'
+'new: position %d, %s; proposed from its own data': 'ny: position %d, %s; föreslagen från sina egna data'
+'missing: %s (%s) at position %d; left out': 'saknas: %s (%s) på position %d; utelämnad'
+'modules: %s at %d has other modules; propose it again afterwards': 'moduler: %s på %d har andra moduler; föreslå den igen efteråt'
+'revision: %s at %d, %s -> %s; check its process data': 'revision: %s på %d, %s -> %s; kontrollera dess processdata'
+? '
+
+  ... and %d more (the HAL check lists them)'
+: '
+
+  ... och %d till (HAL-kontrollen listar dem)'
+? Replace slave %d's process data, pins, DC and settings with a new proposal from the bus? Its name, and the pin names of objects it still maps, are kept; other changes made to it are lost (until %s, the file is not changed).
+: Ersätta slav %d:s processdata, pinnar, DC och inställningar med ett nytt förslag från bussen? Dess namn, och pinnamnen för objekt den fortfarande mappar, behålls; andra ändringar som gjorts i den går förlorade (tills %s ändras inte filen).
+'%d errors': '%d fel'
+'Checked: no errors': 'Kontrollerat: inga fel'
+Writing the drive's own limits back to %s: Skriver tillbaka drivenhetens egna gränser till %s
+? 'Settings were being tried in drives when EtherCAT Setup ended:
+
+
+  %s
+
+
+  Write the drives'' own values back now? (A master must run.)'
+: 'Inställningar provades i drivenheter när EtherCAT Setup avslutades:
+
+
+  %s
+
+
+  Skriva tillbaka drivenheternas egna värden nu? (En master måste köras.)'
+Watching LinuxCNC: Bevakar LinuxCNC
+nothing moves: inget rör sig
+all OP: alla OP
+NOT all OP: INTE alla OP
+', link DOWN': ', länk NERE'
+? 'The folder does not exist:
+
+  %s
+
+
+  Create it and save %s there?'
+: 'Mappen finns inte:
+
+  %s
+
+
+  Skapa den och spara %s där?'
+? '%s changed on disk (edited outside EtherCAT Setup).
+
+
+  Read it again? What was changed here and not saved is dropped. Keep mine keeps what is shown here; saving then writes it over the file.'
+: '%s ändrades på disk (redigerad utanför EtherCAT Setup).
+
+
+  Läsa den igen? Det som ändrats här och inte sparats kastas. Keep mine behåller det som visas här; att spara skriver då över filen.'
+Kept what is shown here; %s on disk differs: Behöll det som visas här; %s på disk skiljer sig
+'%s changed on disk and cannot be read yet: %s': '%s ändrades på disk och kan inte läsas än: %s'
+simulated (no drive): simulerad (ingen drivenhet)
+? '%s is the file LinuxCNC writes from %s at every start, with its #INCLUDEs in place. It is not up to date until the next start, and what is written into it is lost then.
+
+
+  Use %s instead?'
+: '%s är filen LinuxCNC skriver från %s vid varje start, med dess #INCLUDE på plats. Den är inte aktuell förrän nästa start, och det som skrivs in i den går då förlorat.
+
+
+  Använda %s i stället?'
+? '%s names %s, the configuration LinuxCNC runs with.
+
+
+  Open it? The new configuration shown now is not saved and is dropped.'
+: '%s anger %s, konfigurationen LinuxCNC körs med.
+
+
+  Öppna den? Den nya konfigurationen som visas nu är inte sparad och kastas.'
+'Cannot plan the move into %s: %s': 'Kan inte planera flytten in i %s: %s'
+'%d error': '%d fel'
+'%d warning': '%d varning'
+'%d warnings': '%d varningar'
+' and ': ' och '
+? ', the first:
+
+  '
+: ', den första:
+
+  '
+not in the file: inte i filen
+' The whole word stays as %s%s.': ' Hela ordet stannar som %s%s.'
+' (inverted)': ' (inverterad)'
+': bits ': ': bitar '
+'Note: ': 'Notering: '
+own PDO mapping: egen PDO-mappning
+' (as in the file)': ' (som i filen)'
+serial channel %s: seriekanal %s
+A pin for the whole entry, beside its bit pins (an input may have both): En pinne för hela posten, bredvid dess bitpinnar (en ingång kan ha båda)
+'A bit field has no pin name: its bit pins are named in the Bit pins column (double-click here to go there)': 'Ett bitfält har inget pinnamn: dess bitpinnar namnges i kolumnen Bit pins (dubbelklicka här för att gå dit)'
+the servo period, ns: servoperioden, ns
+SDO answer timeout: SDO-svarstimeout
+max velocity: max hastighet
+software position limit: mjukvarugräns för position
+' &nbsp; error %s': ' &nbsp; fel %s'
+', %d in the last second': ', %d under senaste sekunden'
+; %d older events were overwritten: ; %d äldre händelser skrevs över
+No errors grew in %g s; counts since power-on can be old.: Inga fel ökade på %g s; räknare sedan påslag kan vara gamla.
+' Port 1 is open: this is the last slave.': ' Port 1 är öppen: det här är sista slaven.'
+? ' The counts at their limit (255+: port %s) cannot show whether the fault is still there: write to the counter''s register (0x0300, 0x0310 for lost links) or power the slave off, then look again.'
+: ' Räknarna vid sin gräns (255+: port %s) kan inte visa om felet finns kvar: skriv till räknarens register (0x0300, 0x0310 för förlorade länkar) eller slå av slaven, titta sedan igen.'
+not available: inte tillgänglig
+; the drive follows its target, the position is the homed one and the drive is disabled: ; drivenheten följer sitt mål, positionen är den referenskörda och drivenheten är avaktiverad
+; the position is the homed one and the drive is disabled: ; positionen är den referenskörda och drivenheten är avaktiverad
+not homed: inte referenskörd
+'Feedforward: %r is not a number': 'Feedforward: %r är inte ett tal'
+': not locked yet': ': inte låst än'
+': it varies by more than a quarter cycle, check the latency': ': den varierar mer än en kvarts cykel, kontrollera latensen'
+': with less than a tenth of the period left, a late frame puts SYNC0 in the three-cycle position': ': med mindre än en tiondel av perioden kvar sätter en sen ram SYNC0 i trecykelsläget'
+'written to the drive: %s<br>': 'skrivet till drivenheten: %s<br>'
+Check in the drive's manual what writing it does.: Kontrollera i drivenhetens manual vad det gör att skriva den.
+CiA 402 axis %d: CiA 402-axel %d
+encoder %s: pulsgivare %s
+No new pin chosen yet: Ingen ny pinne vald än
+not set: inte satt
+' (%d with the machine off)': ' (%d med maskinen avslagen)'
+', PREEMPT_RT': ', PREEMPT_RT'
+', not PREEMPT_RT': ', inte PREEMPT_RT'
+', by hand': ', för hand'
+? 'sudo needs a password. Run this in a terminal, then press Yes:
+
+
+  %s'
+: 'sudo behöver ett lösenord. Kör detta i en terminal, tryck sedan Yes:
+
+
+  %s'
 from the bus, not written yet: från bussen, inte skriven än
-Bus trial in LinuxCNC: Prova bussen i LinuxCNC
+'Could not save the view: %s': 'Kunde inte spara vyn: %s'
+'Could not save the language: %s': 'Kunde inte spara språket: %s'
+'Could not save the mode: %s': 'Kunde inte spara läget: %s'
+; Write keeps it for the next start: ; Write behåller det till nästa start
+encoder channel: pulsgivarkanal
+serial channel: seriekanal
+modular device: modulär enhet
+drive can move: drivenhet kan röra sig
+' (the old file is %s.bak)': ' (den gamla filen är %s.bak)'
+'Needs: %s.': 'Kräver: %s.'
+'The device''s ready PDOs lack what %s needs: the open PDOs are filled with it': 'Enhetens färdiga PDO:er saknar det %s behöver: de öppna PDO:erna fylls med det'
+? '
+
+  In the ESI file''s default assignment'
+: '
+
+  I ESI-filens standardtilldelning'
+'%s is not an object number': '%s är inte ett objektnummer'
+the mode (%s): läget (%s)
+the profile: profilen
+the cycle time: cykeltiden
+'state timeout ': 'tillståndstimeout '
+unknown code: okänd kod
+; beyond the limit %d times, the last at %s: ; över gränsen %d gånger, senast vid %s
+' + ERROR': ' + FEL'
+? 'The slave waits in PREOP: normal while only the free master runs (ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.'
+: 'Slaven väntar i PREOP: normalt när bara den fria mastern körs (ethercat-uspace start). LinuxCNC, eller Workbench, tar den till OP.'
+? '
+
+  in PDO 0x%04X'
+: '
+
+  i PDO 0x%04X'
+over 5000 µs: över 5000 µs
+The joint's scale ([JOINT_%d]SCALE): Ledens skala ([JOINT_%d]SCALE)
+From the configuration's HAL files: Från konfigurationens HAL-filer
+', turn-around 2 cycles': ', vändning 2 cykler'
+both ways: båda hållen
+The signal: Signalen
+' … (the list is on that card)': ' … (listan finns på det kortet)'
+'# optional, later, to keep it for good (a kernel parameter: needs a restart; not done here): %s': '# valfritt, senare, för att behålla det för gott (en kärnparameter: kräver omstart; görs inte här): %s'
+'# kernel parameter (needs a restart; not done here): %s': '# kärnparameter (kräver omstart; görs inte här): %s'
+'config: %s%s': 'konfig: %s%s'
+cycle %s%s: cykel %s%s
+'%s: homed; checking that the drive follows its target...': '%s: referenskörd; kontrollerar att drivenheten följer sitt mål...'
+no joints: inga leder
+', scale guessed': ', skala gissad'
+Its messages are in the window LinuxCNC showed when it stopped.: Dess meddelanden finns i fönstret LinuxCNC visade när den stoppade.
+? '
+
+  Cannot be used with '
+: '
+
+  Kan inte användas med '
+'%s must be a number': '%s måste vara ett tal'
+' (%d times)': ' (%d gånger)'
+', %d later than a cycle': ', %d senare än en cykel'
+? '
+
+
+  Not kept: %s (another reason).'
+: '
+
+
+  Inte behållet: %s (en annan orsak).'
+handshake pin (both ways): handskakningspinne (båda hållen)
+from the machine: från maskinen
+to the machine: till maskinen
+that both sides drive (such as an encoder channel's index-enable): som båda sidor driver (som en pulsgivarkanals index-enable)
+', and the bus matches it': ', och bussen stämmer med den'
+; the bus was not read: ; bussen lästes inte
+'%d joint': '%d led'
+'%d joints': '%d leder'
+? 'What it said (all of it in %s):
+
+
+  %s'
+: 'Vad den sa (allt i %s):
+
+
+  %s'
+Only bit pins can be inverted: Bara bitpinnar kan inverteras
+'%s bit %d': '%s bit %d'
+' (from INI)': ' (från INI)'
+cycle %s: cykel %s
+'Not a bit pin of this entry: %s': 'Inte en bitpinne i den här posten: %s'
+' (default)': ' (standard)'
 'No LinuxCNC configuration yet, or one not to touch: a configuration of its own, made from the bus.': 'Ingen LinuxCNC-konfiguration än, eller en som inte ska röras: en egen konfiguration, gjord av bussen.'
-New machine from a sim configuration: Ny maskin från en sim-konfiguration
 A LinuxCNC sim configuration copied into configs/, its axes to go on real drives.: En sim-konfiguration från LinuxCNC kopierad till configs/, dess axlar ska gå på riktiga drivenheter.
-Conversion from lcec: Konvertering från lcec
 ? 'The machine runs lcec (lcec_conf and an XML file) and is to run on ecat instead. Work in a copy of its configuration folder: the original is the way back.'
 : 'Maskinen kör lcec (lcec_conf och en XML-fil) och ska köra ecat i stället. Arbeta i en kopia av dess konfigurationsmapp: originalet är vägen tillbaka.'
 Changes to a running configuration: Ändringar i en konfiguration i drift
@@ -171,7 +1990,6 @@ See what changed on the bus and what depends on it.: Se vad som ändrats på bus
 Check the machine's HAL files against the configuration.: Kontrollera maskinens HAL-filer mot konfigurationen.
 Write the files again; edits by hand are noticed first.: Skriv filerna igen; ändringar för hand upptäcks först.
 'Give it ESI files where there are some: they add PDO sets, DC modes and names.': 'Ge den ESI-filer där sådana finns: de ger PDO-uppsättningar, DC-lägen och namn.'
-Choose ESI files...: Välj ESI-filer...
 Read the bus, and look at where the proposal comes from.: Läs bussen och se var förslaget kommer ifrån.
 ? Check its process data, pins, sync and settings; for a drive the card Bring-up says what is known, what is missing and what shows only on the workbench.
 : Kontrollera dess processdata, pinnar, synk och inställningar; för en drivenhet visar kortet Bring-up vad som är känt, vad som saknas och vad som bara syns i Workbench.
@@ -179,7 +1997,6 @@ Run it on the workbench.: Kör den i Workbench.
 Watch the synchronisation and the slaves' state.: Bevaka synkroniseringen och slavarnas tillstånd.
 Keep the choices and findings in its device file (Save as device file..., Notes).: Spara valen och iakttagelserna i dess enhetsfil (Save as device file..., Notes).
 'If it does not work, save a capture of the bus for the developer: the device as the program sees it.': 'Fungerar den inte: spara en inspelning av bussen åt utvecklaren, enheten som programmet ser den.'
-Diagnose: Diagnose
 Read the bus.: Läs bussen.
 Start the workbench, pick the slave, set outputs or move a drive in small steps.: Starta Workbench, välj slaven, sätt utgångar eller flytta en drivenhet i små steg.
 On the drive's page, tick homing by the drive's own method, choose the method and the speeds on the homing card, and save.: 'På drivenhetens sida: kryssa i referenskörning med drivenhetens egen metod, välj metod och hastigheter på referenskortet och spara.'
@@ -198,7 +2015,6 @@ Write into LinuxCNC, and set FERROR from the card's last line.: Skriv i LinuxCNC
 Choose the machine's INI file (its threads and I/O).: Välj maskinens INI-fil (dess trådar och I/O).
 ? 'Read the computer and measure twice the same way: beside LinuxCNC while the machine is used, or the threads alone with load.'
 : 'Läs av datorn och mät två gånger på samma sätt: bredvid LinuxCNC medan maskinen används, eller trådarna ensamma med last.'
-Real-time: Real-time
 ? Read the findings; with Measure and change, try one run-time change, measure again, keep or undo it. Kernel parameters and the BIOS are changed by hand.
 : 'Läs fynden; med Measure and change: prova en ändring under drift, mät igen, behåll eller ångra. Kärnparametrar och BIOS ändras för hand.'
 'Save the report: what was seen, done and got.': 'Spara rapporten: vad som sågs, gjordes och blev.'
@@ -207,4 +2023,3 @@ Real-time: Real-time
 Watch the pins live without touching anything.: Bevaka pinnarna live utan att röra något.
 Read the slaves' states and error counters, the event log and the symptom guide.: Läs slavarnas tillstånd och felräknare, händelseloggen och symptomguiden.
 Save a report to attach when asking for help.: Spara en rapport att bifoga till en fråga om hjälp.
-'Baseline measured attached to running HAL: start LinuxCNC, or New baseline for threads only.': 'Baslinjen mättes ansluten till en körande HAL: starta LinuxCNC, eller New baseline för enbart trådarna.'

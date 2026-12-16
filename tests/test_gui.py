@@ -1157,7 +1157,7 @@ class TestWindow(WindowBase):
         w = self.window()
         w.worker = mock.Mock()
         with mock.patch.object(gui.QMessageBox, "warning") as warn:
-            w._failed("Workbench: The kernel EtherCAT master is loaded.\nStop it first")
+            w._failed("Arbetsbänk: The kernel EtherCAT master is loaded.\nStop it first", kind="workbench")
         self.assertIn("did not start", warn.call_args[0][2])
         self.assertIn("kernel EtherCAT master", warn.call_args[0][2])
 
