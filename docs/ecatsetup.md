@@ -4636,7 +4636,7 @@ machine, for any LinuxCNC computer (EtherCAT, Mesa Ethernet, a parallel
 port): how late the real-time threads start, what comes with the late
 cycles, and what to change. "Fast enough" is always for a servo period, and a
 longer period is the simplest cure for most of what makes a computer too
-slow, so the top card is about the period: **Servo period check**. It needs *+ EtherCAT* beside the title (ecat in LinuxCNC or the workbench: it measures ecat's send time and the frames); otherwise the card says so and its *Measure* is grey. With LinuxCNC and ecat running, its *Measure* tests the
+slow, so the top card is about the period: **Servo period check**. It needs *+ EtherCAT* beside the title (ecat in LinuxCNC, best with a G-code program running, or the workbench: it measures ecat's send time and the frames); otherwise the card says so and its *Measure* is grey. With LinuxCNC and ecat running, its *Measure* tests the
 period beside the machine with load in steps ([Servo period check](#servo-period-check)); the latest test
 stays shown, with its time, until the next. Without one it answers from the
 threads' measurement: *Suitable*, *Suitable, with less margin* or *Not reliable*, with
@@ -4844,7 +4844,7 @@ per microsecond) and `stop`, beside any running master.
 *Servo period check* (the top of the *Real-time* tab)
 answers whether the servo period LinuxCNC runs now suits this computer, with
 this bus and your LinuxCNC configuration, and estimates a longer or a shorter
-one. Start LinuxCNC as usual and, best, run a program: what LinuxCNC does in a cycle while the
+one. Start LinuxCNC as usual and, best, run a G-code program: what LinuxCNC does in a cycle while the
 machine moves is part of what is measured. The card's *Target* line names the configuration it measures beside (the INI's `[EMC]MACHINE` and its path,
 from the running LinuxCNC); with no LinuxCNC running it says so and the card
 is grey until one starts. Choose the *Loads* and the *Duration per load*, then *Measure*.

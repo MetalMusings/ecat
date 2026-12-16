@@ -10401,7 +10401,7 @@ class TimingPage(QWidget):
         # (ecat in a running HAL); the card stays readable and says so
         ecat_runs = st.level == rtstate.CYCLE
         needs = tr("Needs + EtherCAT (ecat in a running HAL): Start the workbench above, or start "
-                   "LinuxCNC with this configuration, best with a program running.")
+                   "LinuxCNC with this configuration, best with a G-code program running.")
         if not ecat_runs and not running:
             self.period_target.setText(needs)
         elif lcnc:

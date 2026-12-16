@@ -227,7 +227,7 @@ class PeriodRun:
         else:
             out.append(tr("Conservative: the two maxima rarely coincide; lost cycles decide."))
         if self.moving() < MOVING_ENOUGH:
-            out.append(tr("Motion %d %%: send times too low; measure with a program running.")
+            out.append(tr("Motion %d %%: send times too low; measure with a G-code program running.")
                        % round(100 * self.moving()))
         out += [tr("Note: %s") % tr(n) for n in self.notes]
         return out
@@ -349,7 +349,7 @@ def measure(seconds=60, progress=print, cancel=None, steps=STEPS, hal=None, load
     """Measure each step for `seconds` beside the running HAL: a PeriodRun."""
     hal = hal or Hal()
     if not rtcheck.hal_running(hal.run):
-        raise rtcheck.RtError(tr("LinuxCNC is not running: start it, best with a program running"))
+        raise rtcheck.RtError(tr("LinuxCNC is not running: start it, best with a G-code program running"))
     period_ns = rtcheck.ecat_period(rtcheck.parse_threads(hal.text("show", "thread")))
     ms = masters(hal.text("show", "param", "ecat."))
     if not period_ns or not ms:
