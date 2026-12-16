@@ -1513,9 +1513,8 @@ Reads and measures; changes nothing on this computer.: Liest und misst; ändert 
 ? Also allows Try on a finding's run-time change (asks first, with the command). No restart needed; Undo takes it back, and a restart does too.
 : Erlaubt auch Try für die Laufzeitänderung eines Befunds (fragt vorher, mit dem Befehl). Kein Neustart nötig; Undo nimmt sie zurück, ein Neustart auch.
 'One file with the computer, every run, the changes and what is left: what was seen, done and got. Only reads.': 'Eine Datei mit dem Rechner, jedem Lauf, den Änderungen und dem, was bleibt: was gesehen, getan und erreicht wurde. Liest nur.'
-? Lost cycles at the configured servo period, beside the running LinuxCNC with ecat, per load; estimated minimum period. Read-only.
-: Verlorene Zyklen bei der eingestellten Servoperiode, neben dem laufenden LinuxCNC mit ecat, je Last; geschätzte kleinste Periode. Nur lesend.
-Target: Ziel
+? Estimated minimum period; lost cycles at the configured servo period, beside the running LinuxCNC with ecat, per load. Read-only.
+: Geschätzte kleinste Periode; verlorene Zyklen bei der eingestellten Servoperiode, neben dem laufenden LinuxCNC mit ecat, je Last. Nur lesend.
 None (always measured): Keine (immer gemessen)
 'Memory: stress-ng on non-isolated CPUs': 'Speicher: stress-ng auf nicht isolierten CPUs'
 stress-ng --stream on the CPUs that are not isolated, for one step.: stress-ng --stream auf den nicht isolierten CPUs, für einen Schritt.

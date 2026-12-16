@@ -1509,9 +1509,8 @@ Reads and measures; changes nothing on this computer.: Reads and measures; chang
 ? Also allows Try on a finding's run-time change (asks first, with the command). No restart needed; Undo takes it back, and a restart does too.
 : Also lets you try a finding's change now (it asks first and shows the command). No restart is needed; Undo takes it back, and so does a restart.
 'One file with the computer, every run, the changes and what is left: what was seen, done and got. Only reads.': 'One file with the computer, every run, the changes and what is left: what was seen, done and achieved. Only reads.'
-? Lost cycles at the configured servo period, beside the running LinuxCNC with ecat, per load; estimated minimum period. Read-only.
-: Lost cycles at the set cycle time, alongside the running LinuxCNC, under different loads; and the shortest cycle time that would work. Only reads.
-Target: Target
+? Estimated minimum period; lost cycles at the configured servo period, beside the running LinuxCNC with ecat, per load. Read-only.
+: The shortest cycle time that would work; and the lost cycles at the set cycle time, alongside the running LinuxCNC, under different loads. Only reads.
 None (always measured): None (always measured)
 'Memory: stress-ng on non-isolated CPUs': 'Memory: stress-ng on the other cores'
 stress-ng --stream on the CPUs that are not isolated, for one step.: A memory load (stress-ng --stream) on the cores not kept for machine control, for one step.

@@ -10067,8 +10067,8 @@ class TimingPage(QWidget):
         # below answers (timing_answer).
         self.period_card = Card(
             PERIOD_CARD,
-            tr("Lost cycles at the configured servo period, beside the running LinuxCNC with ecat, per load; "
-            "estimated minimum period. Read-only."))
+            tr("Estimated minimum period; lost cycles at the configured servo period, beside the running "
+            "LinuxCNC with ecat, per load. Read-only."))
         self.answer_card = self.period_card
         self.answer = label("", wrap=True)
         self.answer.setTextFormat(Qt.RichText)
@@ -10077,7 +10077,6 @@ class TimingPage(QWidget):
         pform = QFormLayout()
         self.period_target = label("", wrap=True)
         self.period_target.setTextFormat(Qt.RichText)
-        pform.addRow(tr("Target"), self.period_target)
         loads = QVBoxLayout()
         loads.setSpacing(4)
         self.period_rest = QCheckBox(tr("None (always measured)"))
@@ -10111,6 +10110,9 @@ class TimingPage(QWidget):
         self.period_stop = QPushButton(tr("Stop"))
         self.period_stop.clicked.connect(self.stop)
         prow.addWidget(self.period_stop)
+        # what it measures beside, right of the buttons: grey when ecat runs, amber with what it needs
+        prow.addSpacing(8)
+        prow.addWidget(self.period_target, 1)
         self.period_progress = label("", "hint", wrap=True)
         prow.addWidget(self.period_progress, 1)
         self.period_card.add(prow)
@@ -10409,6 +10411,8 @@ class TimingPage(QWidget):
                 html_escape(lcnc[0]), html_escape(lcnc[1])))
         else:
             self.period_target.setText(tr("halrun without LinuxCNC: less work per cycle than LinuxCNC."))
+        self.period_target.setObjectName("hint" if ecat_runs or running else "warnText")
+        restyle(self.period_target)
         self.period_button.setEnabled(not running and ecat_runs)
         self.period_button.setToolTip(
             tr("The load runs on the CPUs that are not isolated. It is stopped at the first lost cycle (a single "
