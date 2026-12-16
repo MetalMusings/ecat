@@ -8,6 +8,8 @@ import contextlib
 import copy
 import io
 import os
+# the user's own settings.yaml (theme, language) must not count
+os.environ["ECATSETUP_SETTINGS"] = os.path.join(os.path.dirname(__file__), "no-such-dir", "settings.yaml")
 import re
 import sys
 import tempfile

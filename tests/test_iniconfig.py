@@ -4,6 +4,8 @@ component/ecat_iniconfig.c; experiment, branch ini-config)."""
 import contextlib
 import io
 import os
+# the user's own settings.yaml (theme, language) must not count
+os.environ["ECATSETUP_SETTINGS"] = os.path.join(os.path.dirname(__file__), "no-such-dir", "settings.yaml")
 import subprocess
 import sys
 import tempfile

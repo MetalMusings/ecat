@@ -70,7 +70,7 @@ class TestTheDocuments(unittest.TestCase):
         release, 2026-11-26): a new card needs its TOPICS entry."""
         import re
         with open(os.path.join(os.path.dirname(helpdocs.__file__), "gui.py")) as f:
-            titles = set(re.findall(r'Card\("([^"]+)"', f.read()))
+            titles = set(re.findall(r'Card\((?:N_\()?"([^"]+)"', f.read()))
         no_help = {"Not examined yet"}      # a placeholder until Examine
         self.assertTrue(titles)
         self.assertEqual(sorted(titles - no_help - set(helpdocs.TOPICS)), [])

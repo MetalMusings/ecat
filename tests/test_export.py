@@ -8,6 +8,8 @@ Run with: python3 -m unittest discover -s tests
 import contextlib
 import io
 import os
+# the user's own settings.yaml (theme, language) must not count
+os.environ["ECATSETUP_SETTINGS"] = os.path.join(os.path.dirname(__file__), "no-such-dir", "settings.yaml")
 import sys
 import tempfile
 import unittest
