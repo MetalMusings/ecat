@@ -3383,6 +3383,19 @@ class TestPdoEditing(WindowBase):
         self.assertEqual(s["init-cmds"], [{"at": "PS", "object": "0x6060:00", "from": "profile"}])
         self.assertEqual(page.ic.item(0, 5).text(), "written at start")
 
+    def test_a_table_is_filled_without_sizing_at_every_cell(self):
+        # (7 s for the LinuxCNC page's pin table, 2026-12-17): sized once, at the end
+        t = gui.table(["a", "b", "c"], 2)
+        modes = [t.horizontalHeader().sectionResizeMode(c) for c in range(3)]
+        with gui.filling(t):
+            self.assertEqual(t.horizontalHeader().sectionResizeMode(0), gui.QHeaderView.Fixed)
+            self.assertFalse(t.updatesEnabled())
+            t.setRowCount(1)
+            t.setItem(0, 0, gui.QTableWidgetItem("a long text that wants a wide column"))
+        self.assertEqual([t.horizontalHeader().sectionResizeMode(c) for c in range(3)], modes)
+        self.assertTrue(t.updatesEnabled())
+        self.assertGreater(t.columnWidth(0), 150)
+
     def test_the_pin_table_in_the_simple_view(self):
         # read only; a CiA 402 drive's pins one by one; without an INI file its joint in
         # bus order, then in PP its open nets named

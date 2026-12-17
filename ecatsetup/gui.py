@@ -956,6 +956,31 @@ def table(columns, stretch=None):
     return t
 
 
+class filling:
+    """with filling(t): a table filled without its columns sized to their contents
+    for every cell (ResizeToContents measured the whole column at each setItem: the
+    LinuxCNC page's pin table took 7 s for 230 rows, 2026-12-17); sized once at the end."""
+
+    def __init__(self, t):
+        self.t = t
+
+    def __enter__(self):
+        h = self.t.horizontalHeader()
+        self.modes = [h.sectionResizeMode(c) for c in range(h.count())]
+        for c in range(h.count()):
+            if self.modes[c] == QHeaderView.ResizeToContents:
+                h.setSectionResizeMode(c, QHeaderView.Fixed)
+        self.t.setUpdatesEnabled(False)
+        return self.t
+
+    def __exit__(self, *_):
+        h = self.t.horizontalHeader()
+        for c, mode in enumerate(self.modes):
+            h.setSectionResizeMode(c, mode)
+        self.t.setUpdatesEnabled(True)
+        return False
+
+
 def rtcheck_running_linuxcnc():
     from . import rtcheck
     return rtcheck.running_linuxcnc()
@@ -9264,88 +9289,89 @@ class HalPage(QWidget):
                     for _, _, pins in integrate.open_net_pins(view) for pin in pins}
         editable = bool(self.win.expert)
         self.pin_status = []
-        self.pins.setRowCount(0)
-        for row in config_pins(s.cfg):
-            r = self.pins.rowCount()
-            self.pins.insertRow(r)
-            self.pin_status.append(status_pin(row[2]))
-            for c, v in enumerate(row):
-                self.pins.setItem(r, c, item(v, font=mono() if c in (1, 2) else None))
-            pin = row[2]
-            if pin in joint_of:
-                # a joint's connection: the Joints card's (without an INI file: as Make
-                # a configuration to try would make it, a joint per CSP drive in bus order)
-                n = joint_of[pin]
-                self.pins.setItem(r, 5, item(
-                    (tr("joint %d (Joints card)") if ini else tr("joint %d, in bus order")) % n,
-                    colour=GREY))
-                continue
-            if pin not in own or s.cfg is None:
-                self.pins.setItem(r, 5, item(""))
-                continue
-            shown.add(pin)
-            htype, way = own[pin]
-            net = integrate.net_of(s.cfg, pin)
-            elsewhere = [u for u in self.hal_uses.get(pin, []) if u.signal and
-                         u.file not in own_files]
-            if net is None and elsewhere:
-                # connected by the HAL files as they are now (by hand, or by the From lcec
-                # card): shown, not edited here, since a net here would be a second signal
-                self.pins.setItem(r, 5, hal_connection_item(pin, elsewhere, self.hal_sigs))
-                continue
-            olds = sorted(o for o, n in chosen.items() if n == pin)
-            planned = {sig: sorted(chosen.get(x, x) or "" for x in pins if x not in olds)
-                       for sig, pins in self.hal_signals.items() if any(o in pins for o in olds)}
-            if net is None and planned:
-                # chosen on the From lcec card, in the HAL files once applied
-                it = item("  ".join("%s: %s" % (sig, " ".join(x for x in ps if x)) if any(ps)
-                                    else sig for sig, ps in sorted(planned.items())),
-                          font=mono(), colour=GREY)
-                it.setToolTip(tr("Takes the place of %s (From lcec card); written into the machine's HAL "
-                              "files by Apply, on this page.") % ", ".join(olds))
-                self.pins.setItem(r, 5, it)
-                continue
-            others = [x for x in (net or {}).get("pins", []) if x != pin]
-            if not editable:
-                # the simple view shows what the configuration is; changed in the advanced view
-                text = " ".join(others) or (tr("open net %s") % open_sig[pin] if pin in open_sig else "")
-                self.pins.setItem(r, 5, item(text, font=mono() if others else None,
-                                             colour=None if others else GREY))
-                continue
-            box = QuietCombo()
-            box.setEditable(True)
-            box.setInsertPolicy(QComboBox.NoInsert)
-            box.addItem("")
-            for x in offered:
-                k = integrate.known_pin(x)
-                if k and k[0] == htype and (k[1] == "io" if way == "io" else k[1] not in (way, "io")):
-                    box.addItem(x)
-            for sig, sig_pins in sorted(self.hal_signals.items()):
-                # a signal of the HAL files that has a LinuxCNC pin of the right kind on it
-                if any((k := integrate.known_pin(x)) and k[0] == htype and
-                       (k[1] == "io" if way == "io" else k[1] not in (way, "io"))
-                       for x in sig_pins):
-                    box.addItem(sig)
-            box.setEditText(" ".join(others))
-            if pin in open_sig and not others:
-                box.lineEdit().setPlaceholderText(tr("open net %s") % open_sig[pin])
-            box.lineEdit().setCursorPosition(0)
-            box.setFont(mono())
-            box.setMinimumWidth(260)
-            tip = ["Signal %s" % net["signal"]] if net else []
-            theirs = [(sig, sorted(p for p in pins if p != pin))
-                      for sig, pins in self.hal_signals.items() if pin in pins]
-            for sig, pins in theirs:
-                tip.append(tr("In the machine's HAL files: %s %s") % (sig, " ".join(pins)))
-            for u in self.hal_uses.get(pin, []):
-                tip.append("  %s:%d %s" % (u.file, u.line, "net %s" % u.signal if u.signal
-                                           else "setp"))
-            if not tip:
-                tip.append(tr("Not connected; type LinuxCNC pins, or choose one"))
-            box.setToolTip("\n".join(tip))
-            box.lineEdit().editingFinished.connect(lambda p=pin, b=box: self.pin_edited(p, b))
-            box.activated.connect(lambda _i, p=pin, b=box: self.pin_edited(p, b))
-            self.pins.setCellWidget(r, 5, box)
+        with filling(self.pins):
+            self.pins.setRowCount(0)
+            for row in config_pins(s.cfg):
+                r = self.pins.rowCount()
+                self.pins.insertRow(r)
+                self.pin_status.append(status_pin(row[2]))
+                for c, v in enumerate(row):
+                    self.pins.setItem(r, c, item(v, font=mono() if c in (1, 2) else None))
+                pin = row[2]
+                if pin in joint_of:
+                    # a joint's connection: the Joints card's (without an INI file: as Make
+                    # a configuration to try would make it, a joint per CSP drive in bus order)
+                    n = joint_of[pin]
+                    self.pins.setItem(r, 5, item(
+                        (tr("joint %d (Joints card)") if ini else tr("joint %d, in bus order")) % n,
+                        colour=GREY))
+                    continue
+                if pin not in own or s.cfg is None:
+                    self.pins.setItem(r, 5, item(""))
+                    continue
+                shown.add(pin)
+                htype, way = own[pin]
+                net = integrate.net_of(s.cfg, pin)
+                elsewhere = [u for u in self.hal_uses.get(pin, []) if u.signal and
+                             u.file not in own_files]
+                if net is None and elsewhere:
+                    # connected by the HAL files as they are now (by hand, or by the From lcec
+                    # card): shown, not edited here, since a net here would be a second signal
+                    self.pins.setItem(r, 5, hal_connection_item(pin, elsewhere, self.hal_sigs))
+                    continue
+                olds = sorted(o for o, n in chosen.items() if n == pin)
+                planned = {sig: sorted(chosen.get(x, x) or "" for x in pins if x not in olds)
+                           for sig, pins in self.hal_signals.items() if any(o in pins for o in olds)}
+                if net is None and planned:
+                    # chosen on the From lcec card, in the HAL files once applied
+                    it = item("  ".join("%s: %s" % (sig, " ".join(x for x in ps if x)) if any(ps)
+                                        else sig for sig, ps in sorted(planned.items())),
+                              font=mono(), colour=GREY)
+                    it.setToolTip(tr("Takes the place of %s (From lcec card); written into the machine's HAL "
+                                  "files by Apply, on this page.") % ", ".join(olds))
+                    self.pins.setItem(r, 5, it)
+                    continue
+                others = [x for x in (net or {}).get("pins", []) if x != pin]
+                if not editable:
+                    # the simple view shows what the configuration is; changed in the advanced view
+                    text = " ".join(others) or (tr("open net %s") % open_sig[pin] if pin in open_sig else "")
+                    self.pins.setItem(r, 5, item(text, font=mono() if others else None,
+                                                 colour=None if others else GREY))
+                    continue
+                box = QuietCombo()
+                box.setEditable(True)
+                box.setInsertPolicy(QComboBox.NoInsert)
+                box.addItem("")
+                for x in offered:
+                    k = integrate.known_pin(x)
+                    if k and k[0] == htype and (k[1] == "io" if way == "io" else k[1] not in (way, "io")):
+                        box.addItem(x)
+                for sig, sig_pins in sorted(self.hal_signals.items()):
+                    # a signal of the HAL files that has a LinuxCNC pin of the right kind on it
+                    if any((k := integrate.known_pin(x)) and k[0] == htype and
+                           (k[1] == "io" if way == "io" else k[1] not in (way, "io"))
+                           for x in sig_pins):
+                        box.addItem(sig)
+                box.setEditText(" ".join(others))
+                if pin in open_sig and not others:
+                    box.lineEdit().setPlaceholderText(tr("open net %s") % open_sig[pin])
+                box.lineEdit().setCursorPosition(0)
+                box.setFont(mono())
+                box.setMinimumWidth(260)
+                tip = ["Signal %s" % net["signal"]] if net else []
+                theirs = [(sig, sorted(p for p in pins if p != pin))
+                          for sig, pins in self.hal_signals.items() if pin in pins]
+                for sig, pins in theirs:
+                    tip.append(tr("In the machine's HAL files: %s %s") % (sig, " ".join(pins)))
+                for u in self.hal_uses.get(pin, []):
+                    tip.append("  %s:%d %s" % (u.file, u.line, "net %s" % u.signal if u.signal
+                                               else "setp"))
+                if not tip:
+                    tip.append(tr("Not connected; type LinuxCNC pins, or choose one"))
+                box.setToolTip("\n".join(tip))
+                box.lineEdit().editingFinished.connect(lambda p=pin, b=box: self.pin_edited(p, b))
+                box.activated.connect(lambda _i, p=pin, b=box: self.pin_edited(p, b))
+                self.pins.setCellWidget(r, 5, box)
         fit_table(self.pins, minimum=1)
         self.status_box.setText(tr("Status pins (%d)") % sum(self.pin_status))
         rest = [n for n in integrate.nets(s.cfg)
@@ -12561,7 +12587,12 @@ class MainWindow(QMainWindow):
         elif page is self.test_page:
             self.test_page.show_slave()
         elif page is self.hal_page:
-            self.hal_page.refresh()
+            # the slowest page to build (the plan reads the machine's files): an hourglass
+            QApplication.setOverrideCursor(Qt.WaitCursor)
+            try:
+                self.hal_page.refresh()
+            finally:
+                QApplication.restoreOverrideCursor()
         elif page is self.start_page:
             self.start_page.show_state(self)
         elif page is self.timing_page:
