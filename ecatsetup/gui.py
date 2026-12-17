@@ -9619,9 +9619,7 @@ class HalPage(QWidget):
         own = integrate.slave_pins(s.cfg)
         todo = [r for r in self.wiring_rows if r.todo]
         has_bits = any(ht == "bool" for ht, _ in own.values())
-        # how many are left: in the title (the user, 2026-12-17)
-        title = casual_keeps("Common LinuxCNC pins", "Still to connect").upper()
-        self.wiring_card.title.setText(title + ("  \u00b7  " + tr("%d to connect") % len(todo) if todo else ""))
+        # no count in the title: the table shows it, and not every row needs a pin (the user, 2026-12-17)
         text = "" if todo else tr("Everything here is connected to the machine.")
         if todo and not has_bits:
             text += (tr("The slaves give no bit pins yet: on the Bus page, choose \"bit field\" "
@@ -9636,7 +9634,10 @@ class HalPage(QWidget):
             t.setItem(i, 0, item(r.pin, font=mono(), tip="%s (%s)%s" % (
                 r.pin, arrow, "\n" + doc.text if doc else "")))
             t.setItem(i, 1, item(r.htype))
-            now = r.now if r.status != "connected" else (tr("replaces ") + r.now if r.now else "")
+            # connected: what the slave's pin takes the place of; nothing when the HAL files'
+            # writer is the slave's pin itself (it said "replaces io.in-1" of io.in-1, 2026-12-17)
+            now = r.now if r.status != "connected" else (
+                tr("replaces ") + r.now if r.now and r.now != r.slave and r.now not in own else "")
             where = r.where + (tr(": a .tcl file, change it by hand") if r.tcl and r.status != "open"
                                else "")
             t.setItem(i, 2, item(now, tip="\n".join(x for x in (now, where) if x)))

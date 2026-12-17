@@ -759,7 +759,7 @@ written** (its tooltip names the files); a click brings you here.
   E-stop input and the home switch of each joint that homes to one), with
   what drives or reads each now (connected, the simulation, nothing), and
   a choice of the slaves' pins of the right type for each. Pins of your own
-  logic are not listed; the title says how many are left to connect (see
+  logic are not listed (see
   [what is still simulated](#from-a-simulated-configuration)). Select a row to
   read what the LinuxCNC pin does (for example `plasmac.breakaway`), with
   links to the pin's section and to the whole page (QtPlasmaC, motion,

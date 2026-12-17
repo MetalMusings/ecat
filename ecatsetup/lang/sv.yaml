@@ -1921,7 +1921,6 @@ Every old pin has its new pin, or is taken out.: Varje gammal pinne har sin nya 
 : lcec skrev dessa inställningar vid varje start; konfigurationen har dem inte, eller har ett annat värde. En drivenhet som inte behåller dem har sina egna värden igen efter en strömcykel. Lägg till dem som fortfarande behövs.
 'Renamed ': 'Omdöpt '
 'Bit pins taken for ': 'Bitpinnar tagna för '
-Still to connect: Kvar att ansluta
 Select a pin to see what it does.: Välj en pinne för att se vad den gör.
 '<b>%s</b>: %s<br><a href="%s">Documentation of the pin</a> &nbsp;|&nbsp; <a href="%s">The whole %s page</a>': '<b>%s</b>: %s<br><a href="%s">Dokumentation av pinnen</a> &nbsp;|&nbsp; <a href="%s">Hela sidan %s</a>'
 Choose the machine's INI file to connect its joints to drives.: Välj maskinens INI-fil för att ansluta dess leder till drivenheter.
@@ -2990,7 +2989,6 @@ Takes the place of %s (From lcec card); written into the machine's HAL files by 
 open net %s: öppet nät %s
 'In the machine''s HAL files: %s %s': 'I maskinens HAL-filer: %s %s'
 No new pin chosen yet: Ingen ny pinne vald än
-'%d to connect': '%d att ansluta'
 ' (%d with the machine off)': ' (%d med maskinen avslagen)'
 ', PREEMPT_RT': ', PREEMPT_RT'
 ', not PREEMPT_RT': ', inte PREEMPT_RT'

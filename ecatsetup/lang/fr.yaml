@@ -1920,7 +1920,6 @@ Every old pin has its new pin, or is taken out.: Chaque ancien pin a son nouveau
 : lcec écrivait ces paramètres à chaque démarrage ; la configuration ne les a pas, ou a une autre valeur. Un variateur qui ne les garde pas retrouve ses propres valeurs après une coupure de courant. Ajouter ceux qui sont encore voulus.
 'Renamed ': 'Renommé '
 'Bit pins taken for ': 'Pins de bits repris pour '
-Still to connect: Reste à connecter
 Select a pin to see what it does.: Sélectionner un pin pour voir ce qu'il fait.
 '<b>%s</b>: %s<br><a href="%s">Documentation of the pin</a> &nbsp;|&nbsp; <a href="%s">The whole %s page</a>': '<b>%s</b> : %s<br><a href="%s">Documentation du pin</a> &nbsp;|&nbsp; <a href="%s">Toute la page %s</a>'
 Choose the machine's INI file to connect its joints to drives.: Choisir le fichier INI de la machine pour raccorder ses joints aux variateurs.
@@ -2989,7 +2988,6 @@ Takes the place of %s (From lcec card); written into the machine's HAL files by 
 open net %s: net ouvert %s
 'In the machine''s HAL files: %s %s': 'Dans les fichiers HAL de la machine : %s %s'
 No new pin chosen yet: Aucun nouveau pin choisi
-'%d to connect': '%d à connecter'
 ' (%d with the machine off)': ' (%d avec la machine à l''arrêt)'
 ', PREEMPT_RT': ', PREEMPT_RT'
 ', not PREEMPT_RT': ', pas PREEMPT_RT'

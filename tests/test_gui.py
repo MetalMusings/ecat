@@ -599,6 +599,23 @@ class TestWindow(WindowBase):
         page.wiring_inverted(pin, False)
         self.assertIs(integrate.pin_inverted(s.cfg, pin), False)
 
+    def test_now_of_a_connected_pin(self):
+        # "replaces" names what the slave's pin takes the place of, never the pin itself
+        from ecatsetup import integrate, wiring
+        w = self.window()
+        page = self.hal(w)
+        pin = next(p for p, (ht, way) in sorted(integrate.slave_pins(w.session.cfg).items())
+                   if ht == "bool" and way == "out")
+        rows = [wiring.Row("motion.digital-in-00", "bool", "in", "connected", now=pin,
+                           target="motion.digital-in-00", slave=pin),
+                wiring.Row("joint.0.home-sw-in", "bool", "in", "connected", now="sim_home.out",
+                           target="joint.0.home-sw-in", slave=pin)]
+        with mock.patch.object(page, "ini", return_value="/x/machine.ini"), \
+                mock.patch.object(wiring, "rows", return_value=rows):
+            page.show_wiring()
+        self.assertEqual([page.wiring.item(r, 2).text() for r in range(2)], ["", "replaces sim_home.out"])
+        self.assertEqual(page.wiring_card.title.text(), "COMMON LINUXCNC PINS")     # no count
+
     def test_show_value_in_hex(self):
         self.assertEqual(gui.show_value(255, "UINT", True), "0x00FF")
         self.assertEqual(gui.show_value(255, "UINT", False), 255)
@@ -1466,10 +1483,6 @@ class TestWindow(WindowBase):
         self.assertEqual((steps["ini"], steps["joints"], steps["connect"], steps["write"]),
                          ("done", "done", "now", "later"))
         self.assertIn("Common LinuxCNC pins has 1", gui.guide_step(w, "connect")[0])
-        page = self.hal(w)
-        page.refresh()
-        # how many are left, in the title
-        self.assertEqual(page.wiring_card.title.text(), "COMMON LINUXCNC PINS  \u00b7  1 to connect")
         s.save(os.path.join(self.dir.name, "ethercat.yaml"))
         with mock.patch.object(gui.MainWindow, "linuxcnc_stale", return_value=None):
             self.assertEqual(gui.path_steps(w)["try"], "now")

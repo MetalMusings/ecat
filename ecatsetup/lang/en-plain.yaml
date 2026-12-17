@@ -1920,7 +1920,6 @@ Every old pin has its new pin, or is taken out.: Every old signal has its new on
 : lcec wrote these settings at every start; these settings do not have them, or have another value. A drive that does not save them goes back to its own values after power off. Add those that are still wanted.
 'Renamed ': 'Renamed '
 'Bit pins taken for ': 'Bit signals taken for '
-Still to connect: Still to connect
 Select a pin to see what it does.: Choose a signal to see what it does.
 '<b>%s</b>: %s<br><a href="%s">Documentation of the pin</a> &nbsp;|&nbsp; <a href="%s">The whole %s page</a>': '<b>%s</b>: %s<br><a href="%s">What this signal does</a> &nbsp;|&nbsp; <a href="%s">The whole %s page</a>'
 Choose the machine's INI file to connect its joints to drives.: Choose the machine's INI file to connect its axes to drives.
@@ -2989,7 +2988,6 @@ Takes the place of %s (From lcec card); written into the machine's HAL files by 
 open net %s: left open as %s, for you to connect
 'In the machine''s HAL files: %s %s': 'In the machine''s HAL files: %s %s'
 No new pin chosen yet: No new signal chosen yet
-'%d to connect': '%d to connect'
 ' (%d with the machine off)': ' (%d with the machine off)'
 ', PREEMPT_RT': ', real-time kernel'
 ', not PREEMPT_RT': ', not a real-time kernel'

@@ -1920,7 +1920,6 @@ Every old pin has its new pin, or is taken out.: Cada pin antiguo tiene su pin n
 : lcec escribía estos ajustes en cada arranque; la configuración no los tiene, o tiene otro valor. Un accionamiento que no los guarda vuelve a sus propios valores tras un ciclo de alimentación. Añadir los que aún se quieran.
 'Renamed ': 'Renombrado '
 'Bit pins taken for ': 'Pines de bits adoptados para '
-Still to connect: Falta por conectar
 Select a pin to see what it does.: Seleccionar un pin para ver qué hace.
 '<b>%s</b>: %s<br><a href="%s">Documentation of the pin</a> &nbsp;|&nbsp; <a href="%s">The whole %s page</a>': '<b>%s</b>: %s<br><a href="%s">Documentación del pin</a> &nbsp;|&nbsp; <a href="%s">Toda la página %s</a>'
 Choose the machine's INI file to connect its joints to drives.: Elegir el archivo INI de la máquina para conectar sus joints a los accionamientos.
@@ -2989,7 +2988,6 @@ Takes the place of %s (From lcec card); written into the machine's HAL files by 
 open net %s: red abierta %s
 'In the machine''s HAL files: %s %s': 'En los archivos HAL de la máquina: %s %s'
 No new pin chosen yet: Ningún pin nuevo elegido aún
-'%d to connect': '%d por conectar'
 ' (%d with the machine off)': ' (%d con la máquina apagada)'
 ', PREEMPT_RT': ', PREEMPT_RT'
 ', not PREEMPT_RT': ', no PREEMPT_RT'
