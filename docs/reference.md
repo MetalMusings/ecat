@@ -740,7 +740,7 @@ ecatsetup --from-run ~/.local/state/ecatsetup/rt-runs/<file>.json
 ecatsetup --apply ethercat.ini --ini <machine>.ini
 ecatsetup --export-hal <machine>.ini <folder>
 ecatsetup --try-config ethercat.ini [<folder>]
-ecatsetup --gui --ini <machine>.ini --esi <ESI folder>
+ecatsetup --gui [--ini] <machine>.ini --esi <ESI folder>
 ```
 
 - Without options, the bus is read and the proposals are reported;

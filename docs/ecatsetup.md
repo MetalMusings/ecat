@@ -49,6 +49,8 @@ Contents:
 ## The window
 
 `ecatsetup --gui` opens EtherCAT Setup's window (needs `python3-pyqt5`).
+`ecatsetup --gui machine.ini` opens it with that machine chosen, as `--ini`
+does (its `[ETHERCAT]` is the configuration).
 It is a shell around the same functions the command line uses
 (`ecatsetup/session.py`): whatever the window does with a file, `--check`,
 `--update`, `--diagnose` and `--apply` do too. The screenshots below were
