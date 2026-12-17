@@ -503,6 +503,32 @@ class TestHalPage(Folder):
             self.assertIn("Written: machine.ini", page.bar_text.text())
             self.assertEqual(page.start_button.objectName(), "primary")
 
+    def test_a_machine_ini_on_the_command_line_chooses_the_machine(self):
+        # ecatsetup --gui machine.ini: as Open the INI file... (it was read as the
+        # configuration only, and the LinuxCNC page asked for an INI file, 2026-12-17)
+        seen = {}
+
+        def made(session):
+            w = real(session)
+            seen["w"] = w
+            return w
+        real = gui.MainWindow
+        with mock.patch.object(gui, "MainWindow", side_effect=made), \
+                mock.patch.object(gui.QApplication, "exec_", return_value=0), \
+                mock.patch.object(gui.QTimer, "singleShot"), \
+                mock.patch.object(gui.QMessageBox, "exec_", return_value=gui.QMessageBox.No), \
+                mock.patch.object(gui.QMessageBox, "question", return_value=gui.QMessageBox.No), \
+                mock.patch.object(gui.QMessageBox, "warning"), \
+                mock.patch.object(gui.QMessageBox, "information"):
+            # (no dialog waits for an answer, also with the code broken on purpose)
+            self.assertEqual(gui.main(self.ini, read_bus=False), 0)
+        w = seen["w"]
+        self.addCleanup(lambda: (w.session.__setattr__("saved", w.session.cfg), w.close()))
+        self.assertEqual(w.session.ini_path, os.path.abspath(self.ini))
+        w.tabs.setCurrentWidget(w.hal_page)
+        w.hal_page.refresh()
+        self.assertTrue(w.hal_page.no_ini.isHidden())
+
     def test_scale_calculator(self):
         s = session.Session(ini_path=self.ini)
         s.cfg, s.path = cfg(), os.path.join(self.dir.name, "ethercat.yaml")

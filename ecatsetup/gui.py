@@ -13992,6 +13992,12 @@ def main(path=None, esi_paths=(), ini_path=None, mode="csp", read_bus=True):
         notice.setContentsMargins(24, 18, 24, 18)
         notice.show()
         app.processEvents()
+    if path and not ini_path and os.path.exists(path) and iniconfig.is_ini(path) \
+            and not iniconfig.is_bus_only(path):
+        # a machine's INI file on the command line chooses the machine, as Open the
+        # INI file... does (it was only read as the configuration: the LinuxCNC page
+        # asked for an INI file, 2026-12-17)
+        ini_path, path = os.path.abspath(path), None
     win = MainWindow(Session(esi_paths, ini_path, mode))
     if notice is not None:
         notice.close()
