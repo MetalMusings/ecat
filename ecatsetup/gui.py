@@ -2581,12 +2581,11 @@ class SlaveView(QWidget):
         lay.addWidget(expert_only(win, st, lambda: not self.st_problems.isHidden()))
 
         # what the device's ESI file writes at start (init-cmds), apart from the user's settings
-        ic = Card(N_("Written at start by the device's description (InitCmds)"),
-                  tr("Every command of the device's ESI file, and the file's own rows, each with what "
-                  "happens to it. Ticked rows are written before the settings above whenever the master "
-                  "configures the slave. Tick a row that is not in the file to add it; untick one to "
-                  "leave it out (it stays in the file, so that Update does not bring it back). The mode "
-                  "follows the drive's mode; the cycle time is the servo period."))
+        ic = Card(N_("InitCmds"), tr("From the ESI file and user-added."))
+        ic.setToolTip(tr("Ticked rows are written before the settings whenever the master configures "
+                         "the slave. Tick a row that is not in the file to add it; untick one to leave it "
+                         "out (it stays in the file, so that Update does not bring it back). The mode "
+                         "follows the drive's mode; the cycle time is the servo period."))
         self.ic = table(["Use", tr("At"), tr("Object"), tr("Value"), tr("From"), "Status"], 5)
         self.ic.itemChanged.connect(self.init_cmd_toggled)
         ic.add(self.ic)
@@ -3867,8 +3866,11 @@ class SlaveView(QWidget):
                 use.setToolTip(tr("ecat does not write this command: ") + v["text"])
             self.ic.setItem(n, 0, use)
             f = r.get("from")
-            value = {"profile": tr("the mode (%s)") % ((s.get("cia402") or {}).get("mode") or "").upper(),
-                     "cycle-time": tr("the servo period, ns")}.get(f) or str(r.get("value", r.get("data", "")))
+            # numbers, as written: the drive's mode (0x6060) and the servo period in ns
+            mode = (s.get("cia402") or {}).get("mode") or ""
+            period = self.win.session.period or 1000000
+            value = {"profile": str(pdoreq.MODE_NUMBERS.get(mode, "")),
+                     "cycle-time": str(period)}.get(f) or str(r.get("value", r.get("data", "")))
             if r.get("complete"):
                 value += tr(" (complete access)")
             colour = {"AMBER": AMBER, "GREY": GREY}.get(self.IC_COLOURS.get(v["state"]))

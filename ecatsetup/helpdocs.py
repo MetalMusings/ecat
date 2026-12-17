@@ -216,7 +216,7 @@ TOPICS = {
     "guide:homing": ("ecatsetup.md", "from-linuxcncs-homing-to-the-drives"),
     "Network (EoE)": ("ecatsetup.md", "a-devices-web-page-over-eoe"),
     "Serial ports": ("ecatsetup.md", "a-modbus-vfd-on-a-serial-terminal-el6021"),
-    "Written at start by the device's description (InitCmds)": ("ecatsetup.md", "bus"),
+    "InitCmds": ("ecatsetup.md", "bus"),
     "About the proposal": ("ecatsetup.md", "where-the-proposal-comes-from"),
     "Cable and link": ("ecatsetup.md", "step-3-cable-and-connectors"),
     "State and messages": ("ecatsetup.md", "step-2-why-it-is-not-in-op"),

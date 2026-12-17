@@ -1233,9 +1233,10 @@ Add what the device needs: Hinzufügen, was das Gerät braucht
 Remember for the device type...: Für den Gerätetyp merken...
 ? Keep the chosen setting in the local device file for this device type, with where it comes from, so the next one gets it and it can be shared (Device data...)
 : Die gewählte Einstellung in der lokalen Gerätedatei für diesen Gerätetyp behalten, mit Herkunft, damit das nächste Gerät sie bekommt und sie geteilt werden kann (Gerätedaten...)
-Written at start by the device's description (InitCmds): Beim Start laut Gerätebeschreibung geschrieben (InitCmds)
-? Every command of the device's ESI file, and the file's own rows, each with what happens to it. Ticked rows are written before the settings above whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
-: Jedes Kommando der ESI-Datei des Geräts und die eigenen Zeilen der Datei, jeweils mit dem, was damit geschieht. Gewählte Zeilen werden vor den Einstellungen oben geschrieben, wann immer der Master den Slave konfiguriert. Eine Zeile wählen, die nicht in der Datei ist, um sie hinzuzufügen; eine abwählen, um sie wegzulassen (sie bleibt in der Datei, damit Update sie nicht zurückbringt). Die Betriebsart folgt der des Antriebs; die Zykluszeit ist die Servoperiode.
+InitCmds: InitCmds
+From the ESI file and user-added.: Aus der ESI-Datei und vom Anwender hinzugefügt.
+? Ticked rows are written before the settings whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
+: Gewählte Zeilen werden vor den Einstellungen geschrieben, wann immer der Master den Slave konfiguriert. Eine Zeile wählen, die nicht in der Datei ist, um sie hinzuzufügen; eine abwählen, um sie wegzulassen (sie bleibt in der Datei, damit Update sie nicht zurückbringt). Die Betriebsart folgt der des Antriebs; die Zykluszeit ist die Servoperiode.
 About the proposal: Zum Vorschlag
 Device files (*.yaml): Gerätedateien (*.yaml)
 The slave's address: Adresse des Slaves
@@ -2952,7 +2953,6 @@ own PDO mapping: eigenes PDO-Mapping
 serial channel %s: serieller Kanal %s
 A pin for the whole entry, beside its bit pins (an input may have both): Ein Pin für den ganzen Eintrag, neben seinen Bit-Pins (ein Eingang kann beides haben)
 'A bit field has no pin name: its bit pins are named in the Bit pins column (double-click here to go there)': 'Ein Bitfeld hat keinen Pin-Namen: seine Bit-Pins werden in der Spalte Bit-Pins benannt (hier doppelklicken, um dorthin zu gehen)'
-the servo period, ns: die Servoperiode, ns
 SDO answer timeout: SDO-Antwort-Timeout
 max velocity: max. Geschwindigkeit
 software position limit: Software-Positionsgrenze
@@ -3028,7 +3028,6 @@ drive can move: Antrieb kann sich bewegen
 
   In der Standardzuordnung der ESI-Datei'
 '%s is not an object number': '%s ist keine Objektnummer'
-the mode (%s): die Betriebsart (%s)
 the profile: das Profil
 the cycle time: die Zykluszeit
 'state timeout ': 'Zustands-Timeout '

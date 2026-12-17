@@ -4039,7 +4039,7 @@ the rest when a device needs it; SO: refused until a device needs it.
   0x1C33:02 = cycle-time; 0x6060 of cia402 = from: profile; skipped as before);
   `Proposal.init_cmds` (and the modules' InitCmds, 0xF030 at IP); `config.mode_setting`
   reads settings and init-cmds; `config.init_cmd_errors`; `Session.missing_init_cmds`
-  / `add_device_needs`. Window: the card "Written at start by the device's description
+  / `add_device_needs`. Window: the card "InitCmds" (was "Written at start by the device's description
   (InitCmds)" with Use boxes.
 - Tests: C `test_init_cmds`; Python `tests/test_initcmds.py`, test_slots, the window's
   card; mutation-checked.

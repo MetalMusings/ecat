@@ -1229,9 +1229,10 @@ Add what the device needs: Add what the device needs
 Remember for the device type...: Remember for this kind of device...
 ? Keep the chosen setting in the local device file for this device type, with where it comes from, so the next one gets it and it can be shared (Device data...)
 : Keep the chosen setting for this kind of device on this computer, so the next one gets it and it can be shared (Device data...)
-Written at start by the device's description (InitCmds): Written at start, as the maker's file says
-? Every command of the device's ESI file, and the file's own rows, each with what happens to it. Ticked rows are written before the settings above whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
-: Each start-up command from the maker's file, with what happens to it. Ticked rows are written before the settings above every time the device starts. Tick a row to add it; untick one to leave it out. The mode follows the drive's mode; the cycle time is the control cycle.
+InitCmds: InitCmds
+From the ESI file and user-added.: From the device's description file (ESI) and the ones you added.
+? Ticked rows are written before the settings whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
+: Ticked rows are written before the settings every time the device starts. Tick a row to add it; untick one to leave it out. The mode follows the drive's mode; the cycle time is the control cycle.
 About the proposal: About the suggested settings
 Device files (*.yaml): Device files (*.yaml)
 The slave's address: The device's address
@@ -2948,7 +2949,6 @@ own PDO mapping: own data layout
 serial channel %s: serial channel %s
 A pin for the whole entry, beside its bit pins (an input may have both): A signal for the whole value, beside its bit signals (an input may have both)
 'A bit field has no pin name: its bit pins are named in the Bit pins column (double-click here to go there)': 'Separate bits have no name of their own: the bits are named in the Bit signals column (double-click here to go there)'
-the servo period, ns: the control cycle, ns
 SDO answer timeout: time to wait for a settings answer
 max velocity: top speed
 software position limit: position limit set in the drive
@@ -3024,7 +3024,6 @@ drive can move: a drive can move
 
   In the maker''s default layout'
 '%s is not an object number': '%s is not a setting number'
-the mode (%s): the mode (%s)
 the profile: ecat's drive handling
 the cycle time: the cycle time
 'state timeout ': 'time to wait for a state '

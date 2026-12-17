@@ -473,7 +473,7 @@ Choosing a slave shows:
   its entries. A PDO that the ESI file marks fixed cannot be edited: the
   window says so and what to do (choose another PDO in *Output PDO* /
   *Input PDO*: one that has the objects, or the open PDO, which is filled);
-- **Written at start by the device's description (InitCmds)**: what the
+- **InitCmds**: what the
   device's ESI file writes at every start (its InitCmds, such as
   Beckhoff's channel settings or StepperOnline's mode), a modular
   device's configured module list (`0xF030`) and a drive's mode where
@@ -546,7 +546,7 @@ Choosing a slave shows:
   setting's value come from HAL, such as from the INI file, instead of the
   configuration ([Settings set in HAL](#settings-set-in-hal));
 - **At the end of the page** (expert view): the cards an expert looks at.
-  They are *Written at start by the device's description (InitCmds)* (above), **About
+  They are *InitCmds* (above), **About
   the proposal** with *Propose again from the bus...* (reads the slave and
   replaces its whole entry with a new proposal for the profile and mode
   chosen, after asking; the name is kept, and so are the pin names, bit pins,

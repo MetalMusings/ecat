@@ -3373,7 +3373,7 @@ class TestPdoEditing(WindowBase):
         page.show_settings(s)
         self.assertFalse(page.ic_card.isHidden())
         self.assertEqual(page.ic.rowCount(), 3)
-        self.assertEqual(page.ic.item(0, 3).text(), "the mode (CSP)")
+        self.assertEqual(page.ic.item(0, 3).text(), "8")        # CSP, as written to 0x6060
         self.assertEqual(page.ic.item(1, 3).text(), "00 03 (complete access)")
         self.assertEqual(page.ic.item(2, 4).text(), "the cycle time")
         page.ic.item(1, 0).setCheckState(gui.Qt.Unchecked)    # turned off: kept, marked

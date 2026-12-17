@@ -1230,9 +1230,10 @@ Add what the device needs: Lägg till det enheten behöver
 Remember for the device type...: Kom ihåg för enhetstypen...
 ? Keep the chosen setting in the local device file for this device type, with where it comes from, so the next one gets it and it can be shared (Device data...)
 : Behåll den valda inställningen i den lokala enhetsfilen för den här enhetstypen, med var den kommer ifrån, så att nästa får den och den kan delas (Enhetsdata...)
-Written at start by the device's description (InitCmds): Skrivs vid start enligt enhetens beskrivning (InitCmds)
-? Every command of the device's ESI file, and the file's own rows, each with what happens to it. Ticked rows are written before the settings above whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
-: Varje kommando i enhetens ESI-fil, och filens egna rader, var och en med vad som händer med den. Markerade rader skrivs före inställningarna ovan varje gång mastern konfigurerar slaven. Markera en rad som inte finns i filen för att lägga till den; avmarkera en för att utelämna den (den stannar i filen, så att Update inte tar tillbaka den). Läget följer drivenhetens läge; cykeltiden är servoperioden.
+InitCmds: InitCmds
+From the ESI file and user-added.: Från ESI-filen och tillagda av användaren.
+? Ticked rows are written before the settings whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
+: Markerade rader skrivs före inställningarna varje gång mastern konfigurerar slaven. Markera en rad som inte finns i filen för att lägga till den; avmarkera en för att utelämna den (den stannar i filen, så att Update inte tar tillbaka den). Läget följer drivenhetens läge; cykeltiden är servoperioden.
 About the proposal: Om förslaget
 Device files (*.yaml): Enhetsfiler (*.yaml)
 The slave's address: Slavens adress
@@ -2949,7 +2950,6 @@ own PDO mapping: egen PDO-mappning
 serial channel %s: seriekanal %s
 A pin for the whole entry, beside its bit pins (an input may have both): En pinne för hela posten, bredvid dess bitpinnar (en ingång kan ha båda)
 'A bit field has no pin name: its bit pins are named in the Bit pins column (double-click here to go there)': 'Ett bitfält har inget pinnamn: dess bitpinnar namnges i kolumnen Bitpinnar (dubbelklicka här för att gå dit)'
-the servo period, ns: servoperioden, ns
 SDO answer timeout: SDO-svarstimeout
 max velocity: max hastighet
 software position limit: mjukvarugräns för position
@@ -3025,7 +3025,6 @@ drive can move: drivenhet kan röra sig
 
   I ESI-filens standardtilldelning'
 '%s is not an object number': '%s är inte ett objektnummer'
-the mode (%s): läget (%s)
 the profile: profilen
 the cycle time: cykeltiden
 'state timeout ': 'tillståndstimeout '

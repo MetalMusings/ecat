@@ -1229,9 +1229,10 @@ Add what the device needs: Ajouter ce dont l'appareil a besoin
 Remember for the device type...: Mémoriser pour le type d'appareil...
 ? Keep the chosen setting in the local device file for this device type, with where it comes from, so the next one gets it and it can be shared (Device data...)
 : Garder le paramètre choisi dans le fichier local de ce type d'appareil, avec son origine, pour que le suivant l'obtienne et qu'il puisse être partagé (Données de l'appareil...)
-Written at start by the device's description (InitCmds): Écrit au démarrage selon la description de l'appareil (InitCmds)
-? Every command of the device's ESI file, and the file's own rows, each with what happens to it. Ticked rows are written before the settings above whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
-: Chaque commande du fichier ESI de l'appareil, et les lignes propres au fichier, chacune avec ce qu'il en advient. Les lignes cochées sont écrites avant les paramètres ci-dessus chaque fois que le maître configure l'esclave. Cocher une ligne absente du fichier pour l'ajouter ; en décocher une pour l'omettre (elle reste dans le fichier, pour que Update ne la remette pas). Le mode suit celui du variateur ; le temps de cycle est la période servo.
+InitCmds: InitCmds
+From the ESI file and user-added.: Du fichier ESI et ajoutées par l'utilisateur.
+? Ticked rows are written before the settings whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
+: Les lignes cochées sont écrites avant les paramètres chaque fois que le maître configure l'esclave. Cocher une ligne absente du fichier pour l'ajouter ; en décocher une pour l'omettre (elle reste dans le fichier, pour que Update ne la remette pas). Le mode suit celui du variateur ; le temps de cycle est la période servo.
 About the proposal: À propos de la proposition
 Device files (*.yaml): Fichiers d'appareil (*.yaml)
 The slave's address: Adresse de l'esclave
@@ -2948,7 +2949,6 @@ own PDO mapping: mapping PDO propre
 serial channel %s: canal série %s
 A pin for the whole entry, beside its bit pins (an input may have both): Un pin pour l'entrée entière, à côté de ses pins de bits (une entrée peut avoir les deux)
 'A bit field has no pin name: its bit pins are named in the Bit pins column (double-click here to go there)': 'Un champ de bits n''a pas de nom de pin : ses pins de bits sont nommés dans la colonne Pins de bits (double-cliquer ici pour y aller)'
-the servo period, ns: la période servo, ns
 SDO answer timeout: délai de réponse SDO
 max velocity: vitesse max
 software position limit: limite de position logicielle
@@ -3024,7 +3024,6 @@ drive can move: le variateur peut bouger
 
   Dans l''affectation par défaut du fichier ESI'
 '%s is not an object number': '%s n''est pas un numéro d''objet'
-the mode (%s): le mode (%s)
 the profile: le profil
 the cycle time: le temps de cycle
 'state timeout ': 'délai d''état '

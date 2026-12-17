@@ -1229,9 +1229,10 @@ Add what the device needs: Añadir lo que necesita el dispositivo
 Remember for the device type...: Recordar para el tipo de dispositivo...
 ? Keep the chosen setting in the local device file for this device type, with where it comes from, so the next one gets it and it can be shared (Device data...)
 : Guardar el ajuste elegido en el archivo local de este tipo de dispositivo, con su origen, para que el siguiente lo reciba y se pueda compartir (Datos del dispositivo...)
-Written at start by the device's description (InitCmds): Escrito al arrancar según la descripción del dispositivo (InitCmds)
-? Every command of the device's ESI file, and the file's own rows, each with what happens to it. Ticked rows are written before the settings above whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
-: Cada comando del archivo ESI del dispositivo, y las filas propias del archivo, cada una con lo que pasa con ella. Las filas marcadas se escriben antes de los ajustes de arriba cada vez que el maestro configura el esclavo. Marcar una fila que no está en el archivo para añadirla; desmarcar una para omitirla (queda en el archivo, para que Update no la vuelva a traer). El modo sigue el del accionamiento; el tiempo de ciclo es el periodo servo.
+InitCmds: InitCmds
+From the ESI file and user-added.: Del archivo ESI y añadidos por el usuario.
+? Ticked rows are written before the settings whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
+: Las filas marcadas se escriben antes de los ajustes cada vez que el maestro configura el esclavo. Marcar una fila que no está en el archivo para añadirla; desmarcar una para omitirla (queda en el archivo, para que Update no la vuelva a traer). El modo sigue el del accionamiento; el tiempo de ciclo es el periodo servo.
 About the proposal: Acerca de la propuesta
 Device files (*.yaml): Archivos de dispositivo (*.yaml)
 The slave's address: Dirección del esclavo
@@ -2948,7 +2949,6 @@ own PDO mapping: mapeo PDO propio
 serial channel %s: canal serie %s
 A pin for the whole entry, beside its bit pins (an input may have both): Un pin para la entrada completa, junto a sus pines de bits (una entrada puede tener ambos)
 'A bit field has no pin name: its bit pins are named in the Bit pins column (double-click here to go there)': 'Un campo de bits no tiene nombre de pin: sus pines de bits se nombran en la columna Pines de bits (doble clic aquí para ir)'
-the servo period, ns: el periodo servo, ns
 SDO answer timeout: tiempo de espera de respuesta SDO
 max velocity: velocidad máx
 software position limit: límite de posición por software
@@ -3024,7 +3024,6 @@ drive can move: el accionamiento puede moverse
 
   En la asignación por defecto del archivo ESI'
 '%s is not an object number': '%s no es un número de objeto'
-the mode (%s): el modo (%s)
 the profile: el perfil
 the cycle time: el tiempo de ciclo
 'state timeout ': 'tiempo de espera de estado '
