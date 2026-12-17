@@ -1194,13 +1194,13 @@ class BusList(Card):
         self.start_master.setToolTip(tr("Run sudo ethercat-uspace start, after the command "
                                      "is shown and confirmed"))
         self.start_master.clicked.connect(lambda: win.offer_master_start(force=True))
-        self.start_master.setMinimumWidth(self.start_master.sizeHint().width())   # as Read the bus
-        self.head.addWidget(self.start_master)
         self.list = QListWidget()
         self.list.setObjectName("slaves")
         self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.list.setResizeMode(QListWidget.Adjust)
         self.list.currentItemChanged.connect(self.changed)
+        # a row of its own above the list: beside the title it did not fit the 300 px card
+        self.add(self.start_master)
         self.add(self.list, 1)
         line = QFrame()
         line.setFrameShape(QFrame.HLine)
@@ -1288,8 +1288,8 @@ class BusList(Card):
         self.summary.setText(win.bus_summary())
         self.update_button.setEnabled(bool(s.bus) and not win.busy)
         self.rescan.setEnabled(not win.busy)
-        # one button in the 300 px card's title row: without a master Start the master...
-        # in Read the bus's place (it could not read anything; both did not fit, 2026-12-17)
+        # without a master Start the master... instead of Read the bus (it could not read
+        # anything; side by side neither was readable, 2026-12-17)
         no_master = bool(s.bus_error) and not s.bus and win.test is None
         self.start_master.setVisible(no_master)
         self.rescan.setVisible(not no_master)
