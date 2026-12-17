@@ -23,12 +23,12 @@ the slave has not been read from the bus (Read the bus): l'esclave n'a pas été
 Process data: Données process
 Settings: Paramètres
 Mode: Mode
-Sync: Sync
+Synchronization: Synchronisation
 'free run: a CSP drive usually needs DC (SYNC0); no DC mode is chosen': 'fonctionnement libre : un variateur CSP a généralement besoin de DC (SYNC0) ; aucun mode DC n''est choisi'
 Reaches OP: Atteint OP
 Enables: S'active
 Follows: Suit
-'not among the drive''s modes: Homing (hm) under Operation and sync gives the homing card': 'pas parmi les modes du variateur : Prise d''origine (hm) sous Fonctionnement et sync donne la carte de prise d''origine'
+'not among the drive''s modes: Homing (hm) under Operation and synchronization gives the homing card': 'pas parmi les modes du variateur : Prise d''origine (hm) sous Fonctionnement et synchronisation donne la carte de prise d''origine'
 Methods: Méthodes
 'not known: every method of the standard may be tried; the drive''s manual lists them (the notes on this device may say)': 'inconnu : toute méthode de la norme peut être essayée ; le manuel du variateur les liste (les notes de l''appareil peuvent le dire)'
 Method: Méthode
@@ -419,11 +419,10 @@ it is for another device (vendor %s, product %s): il est pour un autre appareil 
   Les noms de pins et les échelles ne sont jamais partagés.'
 Move: Move
 Response: Réponse
-Synchronisation: Synchronisation
-Operation and sync: Fonctionnement et sync
+Operation and synchronization: Fonctionnement et synchronisation
 Where the configuration comes from: Origine de la configuration
 Diagnose: Diagnose
-'It shows for a CiA 402 drive with homing among its modes: tick Homing (hm) under Operation and sync.': 'Elle apparaît pour un variateur CiA 402 ayant la prise d''origine parmi ses modes : cocher Prise d''origine (hm) sous Fonctionnement et sync.'
+'It shows for a CiA 402 drive with homing among its modes: tick Homing (hm) under Operation and synchronization.': 'Elle apparaît pour un variateur CiA 402 ayant la prise d''origine parmi ses modes : cocher Prise d''origine (hm) sous Fonctionnement et synchronisation.'
 'It shows under Bus, Run while something runs: the workbench, or a watched LinuxCNC.': 'Elle apparaît sous Bus, Run quand quelque chose tourne : le Workbench, ou un LinuxCNC surveillé.'
 Tried on this machine: Essayé sur cette machine
 The device's manual: Le manuel de l'appareil
@@ -996,10 +995,10 @@ Baud rate: Débit (baud)
 Frame: Trame
 Send continuous: Envoi continu
 RS485 (half duplex): RS485 (half duplex)
-Cyclic synchronous position (CSP): Position synchrone cyclique (CSP)
-Cyclic synchronous velocity (CSV): Vitesse synchrone cyclique (CSV)
-Profile velocity (PV), a spindle or conveyor: Vitesse profilée (PV), une broche ou un convoyeur
-Profile position (PP), positioning that is not a joint: Position profilée (PP), positionnement qui n'est pas un joint
+CSP - Cyclic synchronous position: CSP - Position synchrone cyclique
+CSV - Cyclic synchronous velocity: CSV - Vitesse synchrone cyclique
+PV - Profile velocity, a spindle or conveyor: PV - Vitesse profilée, une broche ou un convoyeur
+PP - Profile position, positioning that is not a joint: PP - Position profilée, positionnement qui n'est pas un joint
 Configure: Configure
 Run: Run
 Slave answers; identity read.: L'esclave répond ; identité lue.
@@ -1215,8 +1214,8 @@ Add PDO...: Ajouter un PDO...
 Assign another of the device's PDOs, with its entries: Affecter un autre PDO de l'appareil, avec ses entrées
 Add what is missing: Ajouter ce qui manque
 Map the objects the mode set needs and the file lacks: Mapper les objets requis par les modes et absents du fichier
-? SDOs written at every start, in PREOP. Add them from the slave's dictionary, or type an object such as 0x2000:01 (it completes); name and type come from the dictionary.
-: SDO écrits à chaque démarrage, en PREOP. Les ajouter depuis le dictionnaire de l'esclave, ou saisir un objet tel que 0x2000:01 (il se complète) ; nom et type viennent du dictionnaire.
+SDOs written at every start.: SDO écrits à chaque démarrage.
+Type an object such as 0x2000:01 (it completes); name and type come from the dictionary.: Saisir un objet tel que 0x2000:01 (il se complète) ; nom et type viennent du dictionnaire.
 Add setting...: Ajouter un paramètre...
 Choose from the objects the slave's dictionary (or its ESI file) lists: Choisir parmi les objets du dictionnaire de l'esclave (ou de son fichier ESI)
 Remove setting: Supprimer le paramètre
@@ -1701,7 +1700,6 @@ Input PDO: PDO d'entrée
 'No settings: the slave starts with the values it has. Most slaves need none.': 'Aucun paramètre : l''esclave démarre avec les valeurs qu''il a. La plupart des esclaves n''en ont pas besoin.'
 At: À
 From: De
-'  what the device''s description writes at start, notes on the proposal, where the configuration comes from': '  ce que la description de l''appareil écrit au démarrage, notes sur la proposition, d''où vient la configuration'
 This slave has no vendor and product: Cet esclave n'a ni fabricant ni produit
 Choose a setting first: Choisir d'abord un paramètre
 Setting %s %s: Paramètre %s %s
@@ -2111,7 +2109,6 @@ bit %d: bit %d
 : Permet au variateur de passer, en marche, entre le mode ci-dessus et %s, avec le pin opmode-cmd. Le mode ci-dessus est celui dans lequel il démarre.
 ? The device's %s PDOs, each with what it gives for the profile and its modes. Choosing one takes it at once (pins of objects that stay keep their names); an open PDO is filled with what the profile needs.
 : Les PDO %s de l'appareil, chacun avec ce qu'il donne pour le profil et ses modes. En choisir un le prend aussitôt (les pins des objets qui restent gardent leur nom) ; un PDO ouvert est rempli de ce dont le profil a besoin.
-'Details ': 'Détails '
 'Profile: %s': 'Profil : %s'
 not read from the bus: non lu depuis le bus
 'not in the file: add it with Update the file from the bus': 'absent du fichier : l''ajouter avec Mettre à jour le fichier depuis le bus'
@@ -3405,7 +3402,7 @@ the drive does not report %s in 0x6502: le variateur n'indique pas %s dans 0x650
 predefined set "%s": jeu prédéfini "%s"
 fixed PDOs %s: PDO fixes %s
 'cannot run as CiA 402 in %s: %s missing': 'ne peut pas fonctionner en CiA 402 en %s : %s manque'
-enough for CiA 402 in %s: suffisant pour CiA 402 en %s
+PDOs meet CiA 402 for %s: PDO conformes à CiA 402 pour %s
 'fixed: %d entries': 'fixe : %d entrées'
 'open, but the ESI file does not let the master change it (PdoConfig): its entries stay as the device has them': 'ouvert, mais le fichier ESI ne laisse pas le maître le modifier (PdoConfig) : ses entrées restent telles que l''appareil les a'
 ? 'no serial port: the file''s PDOs have no serial channel (the serial function handles up to %d data bytes per cycle); the device''s %s has one'
@@ -3418,8 +3415,8 @@ no open %s PDO to build in: aucun PDO %s ouvert où construire
 'open: its entries can be changed (Add object, Remove entry)': 'ouvert : ses entrées peuvent être modifiées (Ajouter un objet..., Retirer l''entrée)'
 ? the ESI file says the device's PDO assignment cannot be changed (PdoAssign is off), but the file assigns other PDOs than its default
 : le fichier ESI indique que l'affectation des PDO de l'appareil ne peut pas être modifiée (PdoAssign désactivé), mais le fichier affecte d'autres PDO que ceux par défaut
-? 'the file runs this CiA 402 drive as generic: the drive profile''s protections (enable, fault handling, mode) do not apply; its PDOs would be enough for CiA 402 in CSP'
-: 'le fichier fait tourner ce variateur CiA 402 en générique : les protections du profil de variateur (activation, gestion des défauts, mode) ne s''appliquent pas ; ses PDO suffiraient pour CiA 402 en CSP'
+? 'the file runs this CiA 402 drive as generic: the drive profile''s protections (enable, fault handling, mode) do not apply; its PDOs meet CiA 402 for CSP'
+: 'le fichier fait tourner ce variateur CiA 402 en générique : les protections du profil de variateur (activation, gestion des défauts, mode) ne s''appliquent pas ; ses PDO sont conformes à CiA 402 pour CSP'
 'serial %s: %d data bytes per cycle; the device''s set "%s" gives %d, so a frame goes out in fewer cycles': 'série %s : %d octets de données par cycle ; le jeu "%s" de l''appareil en donne %d, une trame part donc en moins de cycles'
 '0x%04X is not mapped: the mode is written at every start (0x%04X:00 = %d)': '0x%04X n''est pas mappé : le mode est écrit à chaque démarrage (0x%04X:00 = %d)'
 '0x%04X not mapped: mode not read back, a wrong mode not detected': '0x%04X non mappé : mode non relu, un mauvais mode n''est pas détecté'

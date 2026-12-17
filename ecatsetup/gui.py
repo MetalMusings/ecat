@@ -2150,16 +2150,13 @@ class SlaveView(QWidget):
         self.source.add(esi_row)
         self.source.lay.addStretch(1)
 
-        op = self.op_card = Card(N_("Operation and sync"))
+        op = self.op_card = Card(N_("Operation and synchronization"))
         self.cia402 = QWidget()
         cform = QFormLayout(self.cia402)
         cform.setContentsMargins(0, 0, 0, 0)
         self.mode = QuietCombo()
-        for m, text in (("csp", tr("Cyclic synchronous position (CSP)")),
-                        ("csv", tr("Cyclic synchronous velocity (CSV)")),
-                        ("pv", tr("Profile velocity (PV), a spindle or conveyor")),
-                        ("pp", tr("Profile position (PP), positioning that is not a joint"))):
-            self.mode.addItem(text, m)
+        for m, text in self.MODE_TEXTS.items():
+            self.mode.addItem(tr(text), m)
         self.mode.activated.connect(self.general_edited)
         cform.addRow(tr("Mode of operation"), self.mode)
         # modes the drive may switch to while it runs (opmode-cmd), and homing by the
@@ -2254,7 +2251,7 @@ class SlaveView(QWidget):
         sync_lay.setSpacing(8)
         sync = QHBoxLayout()
         sync.setSpacing(self.OP_GAP)
-        self.op_labels.append(label(tr("Sync")))
+        self.op_labels.append(label(tr("Synchronization")))
         sync.addWidget(self.op_labels[-1])
         self.dc_mode = QuietCombo()
         self.dc_mode_tip = (
@@ -2533,10 +2530,12 @@ class SlaveView(QWidget):
                                   or not self.pd_warn.isHidden()))
 
         # settings
-        st = self.settings_card = Card(N_("Settings"), tr("SDOs written at every start, in PREOP. Add them from the slave's "
-                              "dictionary, or type an object such as 0x2000:01 (it completes); "
-                              "name and type come from the dictionary."))
+        # one sentence, so that the card's line is not cut (" …"); how to add one is in the
+        # Add button's and the Object column's tooltips
+        st = self.settings_card = Card(N_("Settings"), tr("SDOs written at every start."))
         self.st = table([tr(c) for c in self.SET_COLUMNS], 1)
+        self.st.horizontalHeaderItem(0).setToolTip(tr("Type an object such as 0x2000:01 (it completes); "
+                                                      "name and type come from the dictionary."))
         self.st.itemChanged.connect(self.st_edited)
         self.st.setItemDelegateForColumn(0, ObjectDelegate(self.st, self.dictionary_lines))
         st.add(self.st)
@@ -2600,31 +2599,16 @@ class SlaveView(QWidget):
         over.addWidget(self.again)
         over.addStretch(1)
         self.notes.add(over)
-        # what an expert looks at: folded, so that a slave's page is about one screen
-        self.details_button = QToolButton()
-        self.details_button.setCheckable(True)
-        self.details_button.setAutoRaise(True)
-        self.details_button.toggled.connect(self.show_details)
-        lay.addWidget(expert_only(win, self.details_button), 0, Qt.AlignLeft)
+        # what an expert looks at, at the end of the page: shown in the expert view (no fold
+        # of its own: one switch, the expert view, shows more; the user, 2026-12-17)
         self.details = QWidget()
         dl = QVBoxLayout(self.details)
         dl.setContentsMargins(0, 0, 0, 0)
         dl.setSpacing(16)
         for card in (ic, self.notes, self.source):
             dl.addWidget(card)
-        self.details.hide()
         lay.addWidget(expert_only(win, self.details))
-        self.show_details(False)
         lay.addStretch(1)
-
-    def show_details(self, on):
-        """The folded cards: what the ESI file writes at start, the proposal's notes and
-        where the configuration comes from."""
-        self.details.setVisible(on)
-        self.details_button.setText(
-            (tr("Details ") + ("▾" if on else "▸")) +
-            tr("  what the device's description writes at start, notes on the proposal, "
-            "where the configuration comes from"))
 
     def device_data(self):
         from . import devicedataview
@@ -3301,10 +3285,10 @@ class SlaveView(QWidget):
         return next((j.get("joint") for j in integrate.joints(self.win.session.cfg)
                      if j.get("slave") == drive), None)
 
-    OP_GAP = 8      # between a row's name and its field, in the Operation and sync card
+    OP_GAP = 8      # between a row's name and its field, in the Operation and synchronization card
 
     def align_op_labels(self):
-        """The names of the Operation and sync card's rows (Profile, the drive's rows, Used
+        """The names of the Operation and synchronization card's rows (Profile, the drive's rows, Used
         by LinuxCNC, Sync) as one column, so that their fields and boxes line up."""
         labels = list(self.op_labels)
         for i in range(self.cform.rowCount()):
@@ -3444,10 +3428,11 @@ class SlaveView(QWidget):
             # cancelled: the box back to the profile in use
             self.profile_box.setCurrentIndex(max(self.profile_box.findData(s.get("profile")), 0))
 
-    MODE_TEXTS = {"csp": N_("Cyclic synchronous position (CSP)"),
-                  "csv": N_("Cyclic synchronous velocity (CSV)"),
-                  "pv": N_("Profile velocity (PV), a spindle or conveyor"),
-                  "pp": N_("Profile position (PP), positioning that is not a joint")}
+    # the abbreviation first: CSP, CSV, PV and PP are what a reader recognises
+    MODE_TEXTS = {"csp": N_("CSP - Cyclic synchronous position"),
+                  "csv": N_("CSV - Cyclic synchronous velocity"),
+                  "pv": N_("PV - Profile velocity, a spindle or conveyor"),
+                  "pp": N_("PP - Profile position, positioning that is not a joint")}
 
     def mode_judgement(self, s):
         """{mode: (selectable, mark, why)} for the drive: whether it reports the mode in 0x6502
@@ -3490,7 +3475,7 @@ class SlaveView(QWidget):
         for n in range(self.mode.count()):
             m = self.mode.itemData(n)
             ok, mark, why = marks.get(m, (True, "", ""))
-            self.mode.setItemText(n, tr(self.MODE_TEXTS[m]) + (" - " + mark if mark else ""))
+            self.mode.setItemText(n, tr(self.MODE_TEXTS[m]) + (" (%s)" % mark if mark else ""))
             self.mode.setItemData(n, why or None, Qt.ToolTipRole)
             model.item(n).setEnabled(ok or m == c.get("mode"))
         for m, cb in self.other_modes.items():
@@ -7563,12 +7548,12 @@ def pll_text(get, pll):
 
 
 class SyncCard(Card):
-    """The Synchronisation card (Bus, Run): the ecat.0 pins of the workbench or
+    """The Synchronization card (Bus, Run): the ecat.0 pins of the workbench or
     of a LinuxCNC being watched, the long-term monitoring's rows (monitor),
     and Remember this period."""
 
     def __init__(self, win):
-        super().__init__(tr("Synchronisation"), tr("Distributed clocks, where SYNC0 falls in the "
+        super().__init__(tr("Synchronization"), tr("Distributed clocks, where SYNC0 falls in the "
                          "cycle and when the frame is sent; from the component's ecat.0 pins."))
         self.win = win
         self.sync_rows = []

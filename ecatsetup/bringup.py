@@ -219,7 +219,7 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
         ok = [r for r in res if r.get("result") == "ok"]
         refused = sorted(r["period-us"] for r in res if r.get("result") == "refused")
         if period_us and any(period_us <= x for x in refused):
-            out.append(Row("sync", BAD, tr("Sync"), tr("DC; the device refused SYNC0 at %g us, and the "
+            out.append(Row("sync", BAD, tr("Synchronization"), tr("DC; the device refused SYNC0 at %g us, and the "
                            "servo period is %g us: a longer one is needed") % (max(refused), period_us),
                            "sync"))
         elif ok:
@@ -227,15 +227,15 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
             text = (tr("measured: runs at %g us (refused %s us)") % (shortest, ", ".join("%g" % x for x in refused))
                     if refused else tr("measured: runs at %g us") % shortest)
             if period_us and period_us < shortest:
-                out.append(Row("sync", MISSING, tr("Sync"), tr("DC; the period %g us is shorter than any "
+                out.append(Row("sync", MISSING, tr("Synchronization"), tr("DC; the period %g us is shorter than any "
                                "measured on this device (%s)") % (period_us, text), "sync"))
             else:
-                out.append(Row("sync", OK, tr("Sync"), "DC, SYNC0; " + text, "operation"))
+                out.append(Row("sync", OK, tr("Synchronization"), "DC, SYNC0; " + text, "operation"))
         else:
-            out.append(Row("sync", TRY, tr("Sync"), tr("DC, SYNC0; the shortest period the device takes is not "
+            out.append(Row("sync", TRY, tr("Synchronization"), tr("DC, SYNC0; the shortest period the device takes is not "
                            "known: shows when the workbench runs (Remember this period)"), "sync"))
     else:
-        out.append(Row("sync", MISSING, tr("Sync"), tr("free run: a CSP drive usually needs DC (SYNC0); "
+        out.append(Row("sync", MISSING, tr("Synchronization"), tr("free run: a CSP drive usually needs DC (SYNC0); "
                        "no DC mode is chosen"), "operation"))
 
     # PP and PV: the drive plans its own moves, so its velocity limit belongs in the settings
@@ -308,7 +308,7 @@ def homing_rows(slave, seen=None, support=(None, None), axis=0):
     c = slave.get("cia402") or {}
     if "hm" not in (c.get("modes") or []):
         return [Row("hm", MISSING, tr("Homing by the drive"),
-                    tr("not among the drive's modes: Homing (hm) under Operation and sync gives the "
+                    tr("not among the drive's modes: Homing (hm) under Operation and synchronization gives the "
                     "homing card"), "operation")]
     out.append(Row("hm", OK, tr("Homing by the drive"), tr("among the drive's modes")))
     nums, where = support or (None, None)

@@ -129,7 +129,7 @@ that scrolling never picks a homing method or connects a pin by itself.
 The window starts in the **simple view**: what a new machine needs, in
 words. The **expert view** (*Expert* in the strip on top, or *File > Expert
 view*) shows everything besides: on a slave's page the process data, the
-PDO assignment, DC and sync, the settings (SDOs) and *Details*; on the
+PDO assignment, DC and synchronization, the settings (SDOs) and the cards at the end of the page; on the
 workbench the drive's CiA 402 state and status word, the response
 measurement, every pin and the SDO card; in Diagnose the slave's own
 processor, its and the master's messages, the long-term history and the
@@ -303,7 +303,7 @@ Choosing a slave shows:
 - **Bring-up**, for a drive: the way to OP and a first move, row by
   row, each leading to the card where it is done;
 - **Problems**, when the proposal or the check found any;
-- **Operation and sync**: first the *Profile*: how ecat runs the slave.
+- **Operation and synchronization**: first the *Profile*: how ecat runs the slave.
   *CiA 402 drive* (enable, fault handling and the modes below), *Modular
   device* (I/O terminals, with their encoder and serial channels) or
   *Generic* (every entry a pin, nothing handled for you). The profile the
@@ -545,9 +545,8 @@ Choosing a slave shows:
 - **Settings** (continued): *HAL parameter* and *HAL value* make a
   setting's value come from HAL, such as from the INI file, instead of the
   configuration ([Settings set in HAL](#settings-set-in-hal));
-- **Details**, folded at the end of the page (a click opens it): the cards
-  an expert looks at, so that a slave's page is about one screen. They are
-  *Written at start by the device's description (InitCmds)* (above), **About
+- **At the end of the page** (expert view): the cards an expert looks at.
+  They are *Written at start by the device's description (InitCmds)* (above), **About
   the proposal** with *Propose again from the bus...* (reads the slave and
   replaces its whole entry with a new proposal for the profile and mode
   chosen, after asking; the name is kept, and so are the pin names, bit pins,
@@ -848,7 +847,7 @@ Homing and switches:
 
 | Row | Known from |
 |---|---|
-| Homing by the drive | Homing (hm) among the drive's modes (*Operation and sync*). |
+| Homing by the drive | Homing (hm) among the drive's modes (*Operation and synchronization*). |
 | Methods | The drive (0x60E3); else every method may be tried (the manual, and the notes on the device, list them). |
 | Method | The one chosen on the homing card; a number the standard leaves to the drive (36, 37, negatives) shows when it homes: what it does is in the manual and the notes on the device. |
 | Settings it needs | For a method of the drive's own: the manual and the notes on the device say which (such as the ECT60's torque limits for torque homing); add them under Settings. |

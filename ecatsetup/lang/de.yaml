@@ -27,12 +27,12 @@ the slave has not been read from the bus (Read the bus): der Slave wurde nicht v
 Process data: Prozessdaten
 Settings: Einstellungen
 Mode: Betriebsart
-Sync: Sync
+Synchronization: Synchronisation
 'free run: a CSP drive usually needs DC (SYNC0); no DC mode is chosen': 'Freilauf: ein CSP-Antrieb braucht meist DC (SYNC0); keine DC-Betriebsart gewählt'
 Reaches OP: Erreicht OP
 Enables: Gibt frei
 Follows: Folgt
-'not among the drive''s modes: Homing (hm) under Operation and sync gives the homing card': 'nicht unter den Betriebsarten des Antriebs: Homing (hm) unter Betrieb und Sync bringt die Referenzfahrt-Karte'
+'not among the drive''s modes: Homing (hm) under Operation and synchronization gives the homing card': 'nicht unter den Betriebsarten des Antriebs: Homing (hm) unter Betrieb und Synchronisation bringt die Referenzfahrt-Karte'
 Methods: Methoden
 'not known: every method of the standard may be tried; the drive''s manual lists them (the notes on this device may say)': 'nicht bekannt: jede Methode der Norm kann versucht werden; das Handbuch des Antriebs nennt sie (die Notizen zu diesem Gerät eventuell auch)'
 Method: Methode
@@ -423,11 +423,10 @@ it is for another device (vendor %s, product %s): sie ist für ein anderes Gerä
   Pin-Namen und Skalierungen werden nie geteilt.'
 Move: Move
 Response: Antwortverhalten
-Synchronisation: Synchronisation
-Operation and sync: Betrieb und Sync
+Operation and synchronization: Betrieb und Synchronisation
 Where the configuration comes from: Woher die Konfiguration stammt
 Diagnose: Diagnose
-'It shows for a CiA 402 drive with homing among its modes: tick Homing (hm) under Operation and sync.': 'Es erscheint für einen CiA-402-Antrieb mit Referenzfahrt unter seinen Betriebsarten: Homing (hm) unter Betrieb und Sync ankreuzen.'
+'It shows for a CiA 402 drive with homing among its modes: tick Homing (hm) under Operation and synchronization.': 'Es erscheint für einen CiA-402-Antrieb mit Referenzfahrt unter seinen Betriebsarten: Homing (hm) unter Betrieb und Synchronisation ankreuzen.'
 'It shows under Bus, Run while something runs: the workbench, or a watched LinuxCNC.': 'Es erscheint unter Bus, Run, während etwas läuft: die Workbench oder ein überwachtes LinuxCNC.'
 Tried on this machine: An dieser Maschine erprobt
 The device's manual: Das Handbuch des Geräts
@@ -1000,10 +999,10 @@ Baud rate: Baudrate
 Frame: Rahmen
 Send continuous: Kontinuierlich senden
 RS485 (half duplex): RS485 (Halbduplex)
-Cyclic synchronous position (CSP): Zyklisch synchrone Position (CSP)
-Cyclic synchronous velocity (CSV): Zyklisch synchrone Geschwindigkeit (CSV)
-Profile velocity (PV), a spindle or conveyor: Profilgeschwindigkeit (PV), eine Spindel oder ein Förderband
-Profile position (PP), positioning that is not a joint: Profilposition (PP), Positionierung, die kein Joint ist
+CSP - Cyclic synchronous position: CSP - Zyklisch synchrone Position
+CSV - Cyclic synchronous velocity: CSV - Zyklisch synchrone Geschwindigkeit
+PV - Profile velocity, a spindle or conveyor: PV - Profilgeschwindigkeit, eine Spindel oder ein Förderband
+PP - Profile position, positioning that is not a joint: PP - Profilposition, Positionierung, die kein Joint ist
 Configure: Configure
 Run: Run
 Slave answers; identity read.: Slave antwortet; Identität gelesen.
@@ -1219,8 +1218,8 @@ Add PDO...: PDO hinzufügen...
 Assign another of the device's PDOs, with its entries: Ein weiteres PDO des Geräts zuordnen, mit seinen Einträgen
 Add what is missing: Fehlendes hinzufügen
 Map the objects the mode set needs and the file lacks: Die Objekte mappen, die die Betriebsarten brauchen und die der Datei fehlen
-? SDOs written at every start, in PREOP. Add them from the slave's dictionary, or type an object such as 0x2000:01 (it completes); name and type come from the dictionary.
-: SDOs, die bei jedem Start in PREOP geschrieben werden. Aus dem Verzeichnis des Slaves hinzufügen oder ein Objekt wie 0x2000:01 eingeben (es wird ergänzt); Name und Typ kommen aus dem Verzeichnis.
+SDOs written at every start.: SDOs, die bei jedem Start geschrieben werden.
+Type an object such as 0x2000:01 (it completes); name and type come from the dictionary.: Ein Objekt wie 0x2000:01 eingeben (es wird ergänzt); Name und Typ kommen aus dem Verzeichnis.
 Add setting...: Einstellung hinzufügen...
 Choose from the objects the slave's dictionary (or its ESI file) lists: Aus den Objekten wählen, die das Verzeichnis des Slaves (oder seine ESI-Datei) listet
 Remove setting: Einstellung entfernen
@@ -1337,11 +1336,11 @@ Max acceleration (mm/s²): Max. Beschleunigung (mm/s²)
 Travel from start (± mm): Weg ab Start (± mm)
 Stop at following error (mm): Stopp bei Schleppfehler (mm)
 'The drive has several axes: the one to move': 'Der Antrieb hat mehrere Achsen: die zu bewegende'
-? 'The mode to move the drive in: its Mode of operation, or one it can also switch to (opmode-cmd; the process data stay as they are). Switched while the drive is disabled, and back at Done.'
-: 'Die Betriebsart, in der der Antrieb bewegt wird: seine Mode of operation oder eine, in die er auch wechseln kann (opmode-cmd; die Prozessdaten bleiben, wie sie sind). Gewechselt bei abgeschaltetem Antrieb, zurück bei Fertig.'
 Write limits to the drive: Grenzen in den Antrieb schreiben
 ? Reads the drive's own values, writes the workbench's limits to it, and sets velocity, acceleration and travel in HAL. The drive stays disabled; its values are written back at the end.
 : Liest die eigenen Werte des Antriebs, schreibt die Grenzen der Workbench hinein und setzt Geschwindigkeit, Beschleunigung und Weg in HAL. Der Antrieb bleibt gesperrt; seine Werte werden am Ende zurückgeschrieben.
+? 'The mode to move the drive in: its Mode of operation, or one it can also switch to (opmode-cmd; the process data stay as they are). Switched while the drive is disabled, and back at Done.'
+: 'Die Betriebsart, in der der Antrieb bewegt wird: seine Mode of operation oder eine, in die er auch wechseln kann (opmode-cmd; die Prozessdaten bleiben, wie sie sind). Gewechselt bei abgeschaltetem Antrieb, zurück bei Fertig.'
 Hold to enable (no motion): Halten zum Freigeben (keine Bewegung)
 'Enables the drive while held, without moving it: to see that it reaches "Operation enabled". Not needed for jogging.': 'Gibt den Antrieb frei, solange gehalten, ohne ihn zu bewegen: um zu sehen, dass er "Betrieb freigegeben" erreicht. Zum Joggen nicht nötig.'
 – Jog: – Joggen
@@ -1705,7 +1704,6 @@ Input PDO: Eingangs-PDO
 'No settings: the slave starts with the values it has. Most slaves need none.': 'Keine Einstellungen: der Slave startet mit seinen Werten. Die meisten Slaves brauchen keine.'
 At: Bei
 From: Von
-'  what the device''s description writes at start, notes on the proposal, where the configuration comes from': '  was die Gerätebeschreibung beim Start schreibt, Notizen zum Vorschlag, woher die Konfiguration stammt'
 This slave has no vendor and product: Dieser Slave hat keinen Hersteller und kein Produkt
 Choose a setting first: Zuerst eine Einstellung wählen
 Setting %s %s: Einstellung %s %s
@@ -2115,7 +2113,6 @@ bit %d: Bit %d
 : Lässt den Antrieb im Lauf zwischen der Betriebsart oben und %s wechseln, mit dem Pin opmode-cmd. Die Betriebsart oben ist die beim Start.
 ? The device's %s PDOs, each with what it gives for the profile and its modes. Choosing one takes it at once (pins of objects that stay keep their names); an open PDO is filled with what the profile needs.
 : Die %s PDOs des Geräts, jeweils mit dem, was es für das Profil und seine Betriebsarten liefert. Die Wahl gilt sofort (Pins bleibender Objekte behalten ihre Namen); ein offenes PDO wird mit dem gefüllt, was das Profil braucht.
-'Details ': 'Details '
 'Profile: %s': 'Profil: %s'
 not read from the bus: nicht vom Bus gelesen
 'not in the file: add it with Update the file from the bus': 'nicht in der Datei: mit Datei aus dem Bus aktualisieren hinzufügen'
@@ -3409,7 +3406,7 @@ the drive does not report %s in 0x6502: der Antrieb meldet %s nicht in 0x6502
 predefined set "%s": vordefinierter Satz "%s"
 fixed PDOs %s: feste PDOs %s
 'cannot run as CiA 402 in %s: %s missing': 'nicht als CiA 402 in %s betreibbar: %s fehlt'
-enough for CiA 402 in %s: ausreichend für CiA 402 in %s
+PDOs meet CiA 402 for %s: PDOs erfüllen CiA 402 für %s
 'fixed: %d entries': 'fest: %d Einträge'
 'open, but the ESI file does not let the master change it (PdoConfig): its entries stay as the device has them': 'offen, aber die ESI-Datei lässt den Master sie nicht ändern (PdoConfig): ihre Einträge bleiben wie im Gerät'
 ? 'no serial port: the file''s PDOs have no serial channel (the serial function handles up to %d data bytes per cycle); the device''s %s has one'
@@ -3422,8 +3419,8 @@ no open %s PDO to build in: kein offenes %s-PDO zum Aufbauen
 'open: its entries can be changed (Add object, Remove entry)': 'offen: ihre Einträge können geändert werden (Add object, Eintrag entfernen)'
 ? the ESI file says the device's PDO assignment cannot be changed (PdoAssign is off), but the file assigns other PDOs than its default
 : laut ESI-Datei ist die PDO-Zuordnung des Geräts nicht änderbar (PdoAssign aus), aber die Datei ordnet andere PDOs als die Vorgabe zu
-? 'the file runs this CiA 402 drive as generic: the drive profile''s protections (enable, fault handling, mode) do not apply; its PDOs would be enough for CiA 402 in CSP'
-: 'die Datei betreibt diesen CiA-402-Antrieb generisch: die Schutzfunktionen des Antriebsprofils (Freigabe, Fehlerbehandlung, Betriebsart) gelten nicht; seine PDOs würden für CiA 402 in CSP reichen'
+? 'the file runs this CiA 402 drive as generic: the drive profile''s protections (enable, fault handling, mode) do not apply; its PDOs meet CiA 402 for CSP'
+: 'die Datei betreibt diesen CiA-402-Antrieb generisch: die Schutzfunktionen des Antriebsprofils (Freigabe, Fehlerbehandlung, Betriebsart) gelten nicht; seine PDOs erfüllen CiA 402 für CSP'
 'serial %s: %d data bytes per cycle; the device''s set "%s" gives %d, so a frame goes out in fewer cycles': 'seriell %s: %d Datenbytes pro Zyklus; der Satz "%s" des Geräts gibt %d, so geht ein Frame in weniger Zyklen hinaus'
 '0x%04X is not mapped: the mode is written at every start (0x%04X:00 = %d)': '0x%04X ist nicht gemappt: die Betriebsart wird bei jedem Start geschrieben (0x%04X:00 = %d)'
 '0x%04X not mapped: mode not read back, a wrong mode not detected': '0x%04X nicht gemappt: Betriebsart wird nicht zurückgelesen, eine falsche nicht erkannt'

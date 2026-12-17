@@ -360,7 +360,7 @@ def cia402_status(mode, modes, axes, have, data=None, mode_settings=None, esi_mo
                 out.append(Status("warn", tr("0x%04X not mapped: mode not read back, a wrong mode not "
                                   "detected") % md, [(md, "tx")]))
     if not out:
-        out.append(Status("ok", tr("enough for CiA 402 in %s") % ", ".join(m.upper() for m in chosen)))
+        out.append(Status("ok", tr("PDOs meet CiA 402 for %s") % ", ".join(m.upper() for m in chosen)))
     return out
 
 
@@ -783,8 +783,8 @@ def check_slave(slave, esi_dev, exact=True):
         req = cia402("csp")
         if (req.rx | req.tx) <= have:
             out.append(("note", tr("the file runs this CiA 402 drive as generic: the drive profile's "
-                        "protections (enable, fault handling, mode) do not apply; its PDOs would "
-                        "be enough for CiA 402 in CSP")))
+                        "protections (enable, fault handling, mode) do not apply; its PDOs meet "
+                        "CiA 402 for CSP")))
     out += encoder_status(slave, esi_dev)
     out += serial_status(slave, esi_dev)
     return out

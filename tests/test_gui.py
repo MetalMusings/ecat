@@ -2924,7 +2924,7 @@ class TestWindow(WindowBase):
 
 @unittest.skipIf(gui is None, "PyQt5 is not installed")
 class TestMonitorRows(unittest.TestCase):
-    """The Synchronisation card's rows from the long-term monitoring pins."""
+    """The Synchronization card's rows from the long-term monitoring pins."""
 
     CFG = {"slaves": [
         {"position": 0, "name": "drive-0", "dc": {"assign-activate": "0x0300"}},
@@ -3078,8 +3078,8 @@ class TestPdoEditing(WindowBase):
         w, page, s = self.page([(0x1600, 2, [(0x6040, 16)])], [(0x1A00, 3, [(0x6041, 16)])])
         # the ESI file's 0x6502 has CSP and CSV only
         texts = {page.mode.itemData(n): page.mode.itemText(n) for n in range(page.mode.count())}
-        self.assertEqual(texts["csp"], "Cyclic synchronous position (CSP)")
-        self.assertEqual(texts["csv"], "Cyclic synchronous velocity (CSV) - own PDO mapping")
+        self.assertEqual(texts["csp"], "CSP - Cyclic synchronous position")
+        self.assertEqual(texts["csv"], "CSV - Cyclic synchronous velocity (own PDO mapping)")
         self.assertIn("not reported by the drive", texts["pv"])
         model = page.mode.model()
         enabled = {page.mode.itemData(n): model.item(n).isEnabled() for n in range(page.mode.count())}
@@ -4774,7 +4774,7 @@ class TestBringup(WindowBase):
         self.assertFalse(any("0x607D" in r.text for r in page.bringup_found))
 
     def test_the_slave_page_order(self):
-        # bringing it up first, then Operation and sync; where the configuration comes from
+        # bringing it up first, then Operation and synchronization; where the configuration comes from
         # last on the page (the user, 2026-11-28)
         w = self.window()
         w.select_slave(0)
@@ -4787,17 +4787,13 @@ class TestBringup(WindowBase):
         self.assertEqual(at, sorted(at))
         self.assertTrue(all(i >= 0 for i in at))
         self.assertEqual(at_(p.details), lay.count() - 2)     # then the stretch
-        # the expert cards folded at the end, where the configuration comes from last
+        # the expert cards at the end, where the configuration comes from last
         # (newbie review 2026-12-01)
         dl = p.details.layout()
         self.assertEqual([dl.indexOf(c) for c in (p.ic_card, p.notes, p.source)], [0, 1, 2])
         # starting a slave over is on About the proposal, not among the settings (user, 2026-12-01)
         self.assertTrue(p.notes.isAncestorOf(p.again))
-        self.assertTrue(p.details.isHidden())
-        p.details_button.setChecked(True)
-        self.assertFalse(p.details.isHidden())
-        self.assertIn("▾", p.details_button.text())
-        p.details_button.setChecked(False)
+        self.assertFalse(p.details.isHidden())          # no fold: the expert view shows it
         # the DC description is the DC mode list's tooltip, not a paragraph
         self.assertTrue(p.dc_hint.isHidden())
         self.assertIn(p.dc_hint.text(), p.dc_mode.toolTip())
@@ -5227,7 +5223,7 @@ class TestNewUser(WindowBase):
         self.assertFalse(w.expert)              # a new user starts simple
         w.select_slave(0)
         p = w.slave_page
-        expert = (p.pd_card, p.settings_card, p.sync_box, p.details_button, w.test_page.sdo_card,
+        expert = (p.pd_card, p.settings_card, p.sync_box, p.details, w.test_page.sdo_card,
                   w.test_page.all_card, w.trouble_page.events, w.hal_page.params_card)
         self.assertTrue(p.name.isVisibleTo(p))      # the slave's head is there
         self.assertFalse(p.pd_card.isVisibleTo(p))

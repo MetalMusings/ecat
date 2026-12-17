@@ -23,12 +23,12 @@ the slave has not been read from the bus (Read the bus): the device has not been
 Process data: Data exchanged every cycle
 Settings: Settings
 Mode: Mode
-Sync: Timing
+Synchronization: Timing
 'free run: a CSP drive usually needs DC (SYNC0); no DC mode is chosen': 'no shared clock: a motor drive in position mode (CSP) usually needs the shared clock (DC, SYNC0); none is chosen'
 Reaches OP: Reaches running (OP)
 Enables: Switches on
 Follows: Follows
-'not among the drive''s modes: Homing (hm) under Operation and sync gives the homing card': 'not among the motor drive''s modes: Homing (hm) under Mode and timing gives the homing card'
+'not among the drive''s modes: Homing (hm) under Operation and synchronization gives the homing card': 'not among the motor drive''s modes: Homing (hm) under Mode and timing gives the homing card'
 Methods: Methods
 'not known: every method of the standard may be tried; the drive''s manual lists them (the notes on this device may say)': 'not known: every method of the standard may be tried; the motor drive''s manual lists them (the notes on this device may say)'
 Method: Method
@@ -419,11 +419,10 @@ it is for another device (vendor %s, product %s): it is for another device (make
   Signal names and scales are never shared.'
 Move: Move
 Response: How the drive follows
-Synchronisation: Timing
-Operation and sync: Mode and timing
+Operation and synchronization: Mode and timing
 Where the configuration comes from: Where these settings come from
 Diagnose: Diagnose
-'It shows for a CiA 402 drive with homing among its modes: tick Homing (hm) under Operation and sync.': 'It shows for a standard (CiA 402) motor drive that can home itself: tick Homing (hm) under Mode and timing.'
+'It shows for a CiA 402 drive with homing among its modes: tick Homing (hm) under Operation and synchronization.': 'It shows for a standard (CiA 402) motor drive that can home itself: tick Homing (hm) under Mode and timing.'
 'It shows under Bus, Run while something runs: the workbench, or a watched LinuxCNC.': 'It shows under Bus, Run while something runs: the Workbench, or a LinuxCNC that is being watched.'
 Tried on this machine: Tried on this machine
 The device's manual: The device's manual
@@ -996,10 +995,10 @@ Baud rate: Speed (baud)
 Frame: Character format
 Send continuous: Send continuously
 RS485 (half duplex): RS485 (one direction at a time)
-Cyclic synchronous position (CSP): 'Position, every cycle (CSP): for an axis'
-Cyclic synchronous velocity (CSV): Speed, every cycle (CSV)
-Profile velocity (PV), a spindle or conveyor: 'Speed, the drive ramps itself (PV): a spindle or conveyor'
-Profile position (PP), positioning that is not a joint: 'Move to a position, the drive plans it (PP): not an axis'
+CSP - Cyclic synchronous position: 'CSP - Position, every cycle: for an axis'
+CSV - Cyclic synchronous velocity: CSV - Speed, every cycle
+PV - Profile velocity, a spindle or conveyor: 'PV - Speed, the drive ramps itself: a spindle or conveyor'
+PP - Profile position, positioning that is not a joint: 'PP - Move to a position, the drive plans it: not an axis'
 Configure: Set up
 Run: Run
 Slave answers; identity read.: The device answers and says what it is.
@@ -1215,8 +1214,8 @@ Add PDO...: Add a data group...
 Assign another of the device's PDOs, with its entries: Use one more of the device's ready-made data groups, with its values
 Add what is missing: Add what is missing
 Map the objects the mode set needs and the file lacks: Add the values the chosen mode needs and that are missing
-? SDOs written at every start, in PREOP. Add them from the slave's dictionary, or type an object such as 0x2000:01 (it completes); name and type come from the dictionary.
-: Settings written to the device every time it starts. Add them from the device's list, or type a number such as 0x2000:01; the name and type are filled in.
+SDOs written at every start.: Settings written to the device every time it starts.
+Type an object such as 0x2000:01 (it completes); name and type come from the dictionary.: Type a number such as 0x2000:01; the name and type are filled in.
 Add setting...: Add a setting...
 Choose from the objects the slave's dictionary (or its ESI file) lists: Choose from the settings the device (or its maker's file) lists
 Remove setting: Remove setting
@@ -1333,11 +1332,11 @@ Max acceleration (mm/s²): Top acceleration (mm/s²)
 Travel from start (± mm): How far from the start (± mm)
 Stop at following error (mm): Stop if it lags this much (mm)
 'The drive has several axes: the one to move': 'This drive has several axes: the one to move'
-? 'The mode to move the drive in: its Mode of operation, or one it can also switch to (opmode-cmd; the process data stay as they are). Switched while the drive is disabled, and back at Done.'
-: 'Which mode the drive moves in here: its normal Mode of operation, or another one it may switch to (with opmode-cmd, so the process data don''t change). The switch happens while the drive is off, and it goes back when you press Done.'
 Write limits to the drive: Set safe limits in the drive
 ? Reads the drive's own values, writes the workbench's limits to it, and sets velocity, acceleration and travel in HAL. The drive stays disabled; its values are written back at the end.
 : Reads the drive's own values, writes the Workbench's careful limits to it, and limits speed, acceleration and travel. The drive stays off. Its own values are put back at the end.
+? 'The mode to move the drive in: its Mode of operation, or one it can also switch to (opmode-cmd; the process data stay as they are). Switched while the drive is disabled, and back at Done.'
+: 'Which mode the drive moves in here: its normal Mode of operation, or another one it may switch to (with opmode-cmd, so the process data don''t change). The switch happens while the drive is off, and it goes back when you press Done.'
 Hold to enable (no motion): Hold to switch on (no movement)
 'Enables the drive while held, without moving it: to see that it reaches "Operation enabled". Not needed for jogging.': 'Switches the drive on while you hold it, without moving: to see that it switches on properly. Not needed for jogging.'
 – Jog: – Jog
@@ -1701,7 +1700,6 @@ Input PDO: Data from the device
 'No settings: the slave starts with the values it has. Most slaves need none.': 'No settings: the device starts with the values it has. Most devices need none.'
 At: When
 From: From
-'  what the device''s description writes at start, notes on the proposal, where the configuration comes from': '  what the maker''s file writes at start, notes on the suggestions, where these settings come from'
 This slave has no vendor and product: This device does not say who made it or what it is
 Choose a setting first: Choose a setting first
 Setting %s %s: Setting %s %s
@@ -2111,7 +2109,6 @@ bit %d: bit %d
 : Lets the drive switch between the mode above and %s while running, through a signal. It starts in the mode above.
 ? The device's %s PDOs, each with what it gives for the profile and its modes. Choosing one takes it at once (pins of objects that stay keep their names); an open PDO is filled with what the profile needs.
 : The device's %s data groups, each with what it gives for this kind and its modes. Choosing one applies it at once (signals that stay keep their names); an open group is filled with what is needed.
-'Details ': 'Details '
 'Profile: %s': 'Kind: %s'
 not read from the bus: not read from the device
 'not in the file: add it with Update the file from the bus': 'not in the settings: add it with Use the found devices'
@@ -3405,7 +3402,7 @@ the drive does not report %s in 0x6502: the motor drive does not list %s in 0x65
 predefined set "%s": ready-made layout "%s"
 fixed PDOs %s: fixed data blocks %s
 'cannot run as CiA 402 in %s: %s missing': 'cannot run as a motor drive (CiA 402) in %s: %s is missing'
-enough for CiA 402 in %s: enough to run as a motor drive (CiA 402) in %s
+PDOs meet CiA 402 for %s: the data meets what a motor drive (CiA 402) needs in %s
 'fixed: %d entries': 'fixed: %d values'
 'open, but the ESI file does not let the master change it (PdoConfig): its entries stay as the device has them': 'open, but the maker''s file does not let the master change it (PdoConfig): its values stay as the device has them'
 ? 'no serial port: the file''s PDOs have no serial channel (the serial function handles up to %d data bytes per cycle); the device''s %s has one'
@@ -3418,8 +3415,8 @@ no open %s PDO to build in: no changeable %s data block to build in
 'open: its entries can be changed (Add object, Remove entry)': 'open: its values can be changed (Add object, Remove value)'
 ? the ESI file says the device's PDO assignment cannot be changed (PdoAssign is off), but the file assigns other PDOs than its default
 : the maker's file says the device's data layout cannot be changed (PdoAssign is off), but the file uses other data blocks than its default
-? 'the file runs this CiA 402 drive as generic: the drive profile''s protections (enable, fault handling, mode) do not apply; its PDOs would be enough for CiA 402 in CSP'
-: 'the file runs this motor drive as a plain device: the drive profile''s protections (enable, fault handling, mode) do not apply; its data would be enough to run it as a drive in position mode (CSP)'
+? 'the file runs this CiA 402 drive as generic: the drive profile''s protections (enable, fault handling, mode) do not apply; its PDOs meet CiA 402 for CSP'
+: 'the file runs this motor drive as a plain device: the drive profile''s protections (enable, fault handling, mode) do not apply; its data meets what a drive in position mode (CSP) needs'
 'serial %s: %d data bytes per cycle; the device''s set "%s" gives %d, so a frame goes out in fewer cycles': 'serial %s: %d data bytes per cycle; the device''s layout "%s" gives %d, so a message goes out in fewer cycles'
 '0x%04X is not mapped: the mode is written at every start (0x%04X:00 = %d)': '0x%04X is not in the data exchanged every cycle: the mode is written at every start (0x%04X:00 = %d)'
 '0x%04X not mapped: mode not read back, a wrong mode not detected': '0x%04X not in the data exchanged every cycle: the mode is not read back, so a wrong mode goes unnoticed'

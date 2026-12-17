@@ -28,7 +28,7 @@ CARDS = {
     "process-data": (lambda w: w.bus_page, lambda w: w.slave_page.pd_card, None, ""),
     "homing": (lambda w: w.bus_page, lambda w: w.slave_page.homing_card, lambda w: w.slave_page.op_card,
                N_("It shows for a CiA 402 drive with homing among its modes: tick Homing (hm) under "
-               "Operation and sync.")),
+               "Operation and synchronization.")),
     "sdo": (lambda w: w.test_page, lambda w: w.test_page.sdo_card, None, ""),
     "switches": (lambda w: w.test_page, lambda w: w.test_page.switches,
                  lambda w: w.test_page.start_card, _BENCH),
@@ -45,7 +45,7 @@ CARDS = {
 }
 CARD_NAMES = {"settings": N_("Settings"), "process-data": N_("Process data"), "homing": N_("Homing by the drive"),
               "sdo": "SDO", "switches": N_("Switches"), "move": N_("Move"), "response": N_("Response"),
-              "sync": N_("Synchronisation"), "operation": N_("Operation and sync"),
+              "sync": N_("Synchronization"), "operation": N_("Operation and synchronization"),
               "source": N_("Where the configuration comes from"), "workbench": N_("Workbench"),
               "diagnose": N_("Diagnose")}
 UNKNOWNS_SETTING = "device-data-unknowns"

@@ -204,11 +204,11 @@ TOPICS = {
     "Move": ("ecatsetup.md", "moving-a-drive"),
     "Response": ("ecatsetup.md", "measuring-a-drives-response"),
     "Master": ("ecatsetup.md", "bus"),
-    "Operation and sync": ("ecatsetup.md", "bus"),
+    "Operation and synchronization": ("ecatsetup.md", "bus"),
     "Process data": ("ecatsetup.md", "bus"),
     "Settings": ("ecatsetup.md", "bus"),
     "Distributed clocks": ("ecatsetup.md", "distributed-clocks"),
-    "Synchronisation": ("ecatsetup.md", "synchronisation-in-the-masters-run"),
+    "Synchronization": ("ecatsetup.md", "synchronisation-in-the-masters-run"),
     # how it works; it points to the step-by-step guide early on
     "Homing by the drive": ("ecatsetup.md", "homing-by-the-drive"),
     "Drive homing": ("ecatsetup.md", "homing-by-the-drive"),     # the start page's task

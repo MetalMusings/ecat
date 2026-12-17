@@ -3595,7 +3595,7 @@ never written) and *build* (an own mapping in the open PDOs).
   (`pdoreq.cia402_status`): error "cannot run as CiA 402 in CSP: 0x6040
   Controlword missing" (with what to add), info for 0x6060/0x6061 not mapped
   with a single mode (the mode is set by SDO at start / not read back), ok
-  "enough for CiA 402 in CSP". Errors are also notes, so the window already
+  "PDOs meet CiA 402 for CSP". Errors are also notes, so the window already
   shows them; the window's own status line and the Add buttons are step 3.
 - Run for this step: `scripts/run-tests prototype capture pdoreq` (the full
   suite is left for the release). The old note "the default PDOs lack ...; the
