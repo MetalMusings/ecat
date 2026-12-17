@@ -307,10 +307,16 @@ class IndicatorStyle(QProxyStyle):
         edge = QColor(c["text3"] if enabled else c["boxborder"])
         fill = QColor(c["accent"] if (on or partly) and enabled else
                       c["accentdis"] if (on or partly) else c["hover"])
+        tick = QColor("#ffffff")
         if on or partly:
             edge = fill
         elif option.state & QStyle.State_MouseOver and enabled:
             edge = QColor(c["text2"])
+        if widget is not None and widget.property("onSelectedRow"):
+            # on a selected (blue) table row: white, so that it neither vanishes nor looks ticked
+            edge = QColor("#ffffff")
+            fill = QColor("#ffffff") if on or partly else QColor(0, 0, 0, 0)
+            tick = QColor(c["accent"])
         painter.setPen(QPen(edge, 1.5))
         painter.setBrush(fill)
         if element == QStyle.PE_IndicatorRadioButton:
@@ -322,7 +328,7 @@ class IndicatorStyle(QProxyStyle):
                 painter.drawEllipse(r.center(), d / 2 + 0.5, d / 2 + 0.5)
         else:
             painter.drawRoundedRect(r, 3, 3)
-            painter.setPen(QPen(QColor("#ffffff"), max(1.6, side / 8.0), Qt.SolidLine, Qt.RoundCap,
+            painter.setPen(QPen(tick, max(1.6, side / 8.0), Qt.SolidLine, Qt.RoundCap,
                                 Qt.RoundJoin))
             x, y, w = r.x(), r.y(), float(side)
             if partly:
@@ -591,6 +597,19 @@ class InCell(QWidget):
         if getattr(self, "_selected", False) != on:
             self._selected = on
             self.setStyleSheet(self.SELECTED if on else self.STYLE)
+            if isinstance(self.inner, QCheckBox):
+                # the dark theme's IndicatorStyle draws it white on the row; the light
+                # theme's style draws it with the palette: the row's colours
+                self.inner.setProperty("onSelectedRow", on)
+                pal = QPalette(self.inner.palette())
+                if on:
+                    pal.setColor(QPalette.Base, self.palette().color(QPalette.Highlight))
+                    pal.setColor(QPalette.Text, self.palette().color(QPalette.HighlightedText))
+                    pal.setColor(QPalette.WindowText, self.palette().color(QPalette.HighlightedText))
+                    self.inner.setPalette(pal)
+                else:
+                    self.inner.setPalette(QPalette())
+                self.inner.update()
 
     def __init__(self, inner, margins=(3, 2, 3, 2)):
         super().__init__()

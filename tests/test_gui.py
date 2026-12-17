@@ -630,6 +630,9 @@ class TestWindow(WindowBase):
         page.wiring.selectRow(2)
         self.assertEqual([page.wiring.cellWidget(r, 4).styleSheet() == gui.InCell.SELECTED for r in range(3)],
                          [False, False, True])
+        # and its Invert box is drawn for the row (white on blue: not taken for ticked)
+        self.assertEqual([bool(gui.cell_widget(page.wiring, r, 5).property("onSelectedRow")) for r in range(3)],
+                         [False, False, True])
         self.assertEqual(page.wiring_card.title.text(), "COMMON LINUXCNC PINS")     # no count
 
     def test_show_value_in_hex(self):
