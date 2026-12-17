@@ -195,7 +195,7 @@ class TestTestMode(unittest.TestCase):
         self.assertTrue(run.writable(pins["io.out-1"]))
 
     def test_watch_sets_only_what_linuxcnc_does_not_connect(self):
-        """Watching LinuxCNC: an input of ecat with no signal may be set and
+        """Watching LinuxCNC: an input of ecat with no net may be set and
         goes back to 0 when the watching stops; a connected one, a drive's
         and the master's are not set (the user, 2026-12-14)."""
         pins = dict(PINS)

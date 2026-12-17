@@ -56,7 +56,7 @@ SYMPTOMS = [
      "this goes wrong when the servo thread stops early or LinuxCNC is killed."),
      N_("Event log: the stop guard (did the slaves reach PREOP?).")),
     (N_("A pin does nothing in LinuxCNC"),
-     N_("Nothing writes its signal, it is renamed, or two signals fight over it."),
+     N_("Nothing writes its net, it is renamed, or two nets fight over it."),
      N_("LinuxCNC tab, HAL check: the HAL files against the configuration; or Watch "
      "LinuxCNC and look at the pin under Bus, Run.")),
     (N_("LinuxCNC will not start ecat, or says the slaves do not match"),

@@ -626,7 +626,7 @@ its pins, and the inputs of ecat that LinuxCNC does not connect can be set.)
   choose it (as in the list on the left): its Run then shows its pins.
 - **Pins (the chosen slave)**: a slave's Run while LinuxCNC is watched:
   every pin of the slave with its value; an input of ecat that LinuxCNC's
-  HAL does not connect (no signal) has a setter, as on the workbench, and
+  HAL does not connect (no net) has a setter, as on the workbench, and
   goes back to 0 when the watching stops; for a drive its
   CiA 402 state, status word and error code in one line.
 
@@ -778,7 +778,7 @@ written** (its tooltip names the files); a click brings you here.
   the filter finds them. A pin both
   sides read and write (a handshake such as `index-enable`) is connected
   to such a pin (`spindle.0.index-enable`, `joint.N.index-enable`) and
-  written with `<=>`; of a simulated spindle encoder on the same signal
+  written with `<=>`; of a simulated spindle encoder on the same net
   only the simulation's pins give way, never your own logic;
 - **HAL check**: your HAL files against the configuration;
 - **Write into LinuxCNC**, last: what will be written (`ecatsetup-load.hal`,
@@ -969,7 +969,7 @@ has not been tried at a machine yet.
    (the spindle position in revolutions) and `<slave>.enc.index-enable`
    for `spindle.0.index-enable` (a handshake pin both sides drive, so
    it is connected with `<=>`). Writing replaces the simulated encoder on
-   those signals; the rest of the simulation (the speed command) stays
+   those nets; the rest of the simulation (the speed command) stays
    until you take it out.
 5. **Check it by hand.** In the workbench (`halrun`,
    no LinuxCNC) turn the spindle by hand: `enc.pos` counts one
@@ -1997,7 +1997,7 @@ stopping LinuxCNC, changing and starting it again (decided 2026-12-14):
 
 - an input of ecat (an output to a slave) that LinuxCNC's HAL does not
   connect can be set, as on the workbench; it goes back to 0 when the
-  watching stops. A pin linked to a signal is LinuxCNC's and is not set;
+  watching stops. A pin linked to a net is LinuxCNC's and is not set;
   a drive's pins and the master's are never set from here;
 - the SDO card reads and writes through LinuxCNC's master (a written value
   stays until the slave restarts; Settings on the Bus page writes it at
@@ -2226,7 +2226,7 @@ many; afterwards a window lists what was made, what was not, and what waits
 for the next start:
 
 - a connection added or moved (a home or limit switch, an output):
-  `net` in the running HAL, and `unlinkp` for a pin taken off its signal
+  `net` in the running HAL, and `unlinkp` for a pin taken off its net
   (also a line of the machine's own files that *Write* comments out);
 - a value (`setp`), also one that comes from the INI file such as a
   joint's `[JOINT_n]SCALE` behind the drive's `pos-scale`;
@@ -2250,7 +2250,7 @@ moved in AXIS.
 
 *Compare with the files*, on the card *LinuxCNC that runs*, says whether
 LinuxCNC's running HAL has what ecat's two HAL files say: each pin on its
-signal, each `setp` value (with the INI file's values). A change made by
+net, each `setp` value (with the INI file's values). A change made by
 hand with `halcmd`, or one *Write* could not make while LinuxCNC ran, shows
 there; the machine's own HAL files are not compared.
 
@@ -2328,7 +2328,7 @@ ecatsetup --export-hal <machine>.ini <folder>
 
 | File | |
 |---|---|
-| `ecatsetup-load.hal`, `ecatsetup.hal` | The two files as *Write* gives them in a configuration where nothing of your own connects the slaves' pins: the joints to `joint.<n>.*` on signals `j<n>-pos-cmd` and so on (*Write* uses the axis letter where the INI file gives one), the inputs and outputs as connected in the window, each with its signal; a pin connected to nothing is left out. |
+| `ecatsetup-load.hal`, `ecatsetup.hal` | The two files as *Write* gives them in a configuration where nothing of your own connects the slaves' pins: the joints to `joint.<n>.*` on nets `j<n>-pos-cmd` and so on (*Write* uses the axis letter where the INI file gives one), the inputs and outputs as connected in the window, each with its net; a pin connected to nothing is left out. |
 | `ecatsetup-ini.txt` | What the INI file needs: the bus as `[ETHERCAT]` lines, the two `HALFILE` lines and where they go, each joint's `[JOINT_n]SCALE` with the window's value, `[EMCMOT]HOMEMOD` when a joint homes through `cia402_homecomp`, and the INI values the settings' *HAL value* read. |
 
 The HAL files read the scales and the configuration file from the INI file
@@ -2336,7 +2336,7 @@ The HAL files read the scales and the configuration file from the INI file
 lines of `ecatsetup-ini.txt` in the INI file they work unchanged, and a
 later *Write* into that configuration takes them over as its own. Nothing
 is checked against a machine: the number of joints, your own lines on the
-same pins and the signal names in use are *Write*'s to check. A folder
+same pins and the net names in use are *Write*'s to check. A folder
 that holds the INI file is refused: *Write* is the way there. Existing
 files are kept as `.bak`; an `ecatsetup*.hal` changed by hand is named
 first.
@@ -2565,11 +2565,11 @@ needs CSP, and the old connection would otherwise stop the new mode.
 
 A drive whose mode is PP or PV is no joint, and how it is used (an
 indexer from G-code, a spindle, a loader of its own HAL) is not known to
-the program. `ecatsetup.hal` puts its pins on signals of their own, with
+the program. `ecatsetup.hal` puts its pins on nets of their own, with
 nothing else on them, for the machine's HAL files to connect:
 
 ```
-# y (PP): to connect in the machine's HAL files, as net <signal> <pin>
+# y (PP): to connect in the machine's HAL files, as net <net> <pin>
 net y-enable y.enable
 net y-pp-target y.pp-target
 net y-pp-start y.pp-start
@@ -2582,8 +2582,8 @@ PP gives `enable`, `pp-target`, `pp-start`, `pp-done`, `pp-halt`,
 `drv-fault` and `fault-reset`; PV `enable`, `velocity-cmd`, `velocity-fb`,
 `at-speed`, `zero-speed`, `drv-fault` and `fault-reset`. A line of the
 machine's own, such as `net y-pp-target motion.analog-out-00` in
-`custom.hal`, joins the signal (see [From G-code](#from-g-code)). A pin a
-line of the machine's connects already, under any signal, gets no signal
+`custom.hal`, joins the net (see [From G-code](#from-g-code)). A pin a
+line of the machine's connects already, under any net, gets no net
 here; nor does one the HAL page connects. A pin added by hand to such a
 line in `ecatsetup.hal` makes it a connection of the configuration, and
 it stays.
@@ -2598,12 +2598,12 @@ EtherCAT Setup and replace the simulation with the bus:
 - **Joints.** The simulation loops each joint's `motor-pos-cmd` back to
   its `motor-pos-fb` (`core_sim.hal`). Connecting a joint to a drive
   takes the loop out: the command goes to the drive, and the feedback
-  comes from the drive on a signal of its own. Other pins on the
-  command's signal (the `ddt` blocks behind the velocity display) keep
+  comes from the drive on a net of its own. Other pins on the
+  command's net (the `ddt` blocks behind the velocity display) keep
   it.
 - **Home and limit switches, E-stop.** Connect an input to
   `joint.N.home-sw-in`, `iocontrol.0.emc-enable-in` and so on
-  (*Inputs and outputs*). The simulation's writer on that signal (a
+  (*Inputs and outputs*). The simulation's writer on that net (a
   `sim_home_switch`, a `comp`, the E-stop loop-back
   `iocontrol.0.user-enable-out`) is taken off it. A simulated switch the
   simulation shared between joints (X and Z on one `or2`) is not given to
@@ -2651,17 +2651,17 @@ EtherCAT Setup and replace the simulation with the bus:
 - **POSTGUI files.** A simulation's line there with a pin `ecatsetup.hal`
   now connects is commented out when that pin exists before the GUI (a
   slave's, or a component a HALFILE loads); a line of yours stays, and
-  `ecatsetup.hal`, read before it, puts the window's pins on its signal. The simulation panel itself,
+  `ecatsetup.hal`, read before it, puts the window's pins on its net. The simulation panel itself,
   QtPlasmaC's `qtplasmac_sim`, is taken out when you write: its `loadusr` line
   and every line with one of its pins are commented out with `#ecatsetup: `,
-  and what else was on those signals (the simulated torch's
+  and what else was on those nets (the simulated torch's
   `net plasmac:torch-on => sim-torch.start`) stays on a line of its own marked
   `#ecatsetup: added`. The simulated E-stop chain has no special treatment:
   connect `iocontrol.0.emc-enable-in` to an input like any pin, and the
-  simulated writer on its signal gives way; the chain's other lines stay.
+  simulated writer on its net gives way; the chain's other lines stay.
   A pin only the GUI has cannot be connected in `ecatsetup.hal`, which
-  runs before the GUI: put it on a signal in your POSTGUI file, and the
-  slave's pin joins that signal.
+  runs before the GUI: put it on a net in your POSTGUI file, and the
+  slave's pin joins that net.
 - **What is still simulated** is noted when writing: `simulated_home.hal`
   for switches not connected yet, `sim_spindle_encoder.hal` for the
   spindle. Take them out of the INI file once the real ones are
@@ -2733,8 +2733,8 @@ than one master is refused: ecat drives one.
   choices follow a rename.
 - **What is written.** Each line with an old pin is commented out with
   `#ecatsetup: `, and the line with the new pins follows it, marked
-  `#ecatsetup: added`: your HAL files keep their order, comments and signal
-  names. A pin taken out leaves the line's other pins on the signal; a line
+  `#ecatsetup: added`: your HAL files keep their order, comments and net
+  names. A pin taken out leaves the line's other pins on the net; a line
   with nothing left goes. lcec's own lines (`loadusr lcec_conf`, `loadrt
   lcec`, `addf lcec.*`, `initf lcec.activate`) are commented out as always. A `.tcl` HAL file with
   old pins is turned into a `.hal` file, as for a simulation.
@@ -2799,17 +2799,17 @@ A slave's pin can be connected to LinuxCNC pins in the program: the
 of the offered LinuxCNC pins (only those of the pin's HAL type and the
 other direction are offered: an input of the slave is offered
 `motion.digital-in-00`, `joint.0.home-sw-in`, `iocontrol.0.emc-enable-in`
-and so on). You can also type the name of a signal that the HAL files already have
+and so on). You can also type the name of a net that the HAL files already have
 (`spindle-revs`): the slave's pin then takes the place of what the simulation
-wrote or read there. The signal keeps its name and its other pins; pins
+wrote or read there. The net keeps its name and its other pins; pins
 that only a simulation wrote or read give way (the status bar says which),
-and a signal that a real pin already writes is not joined by a second writer:
+and a net that a real pin already writes is not joined by a second writer:
 the window tells you instead. For a handshake pin (`index-enable`) all the
-signal's pins are joined.
+net's pins are joined.
 A pin that your HAL files already connect (by hand, or by the *From lcec*
-card) shows that signal and its other pins in grey, with the file and line
+card) shows that net and its other pins in grey, with the file and line
 in the tooltip; it is changed there, not here, since a connection here would
-put the pin on a second signal. A pin chosen on the *From lcec* card is shown
+put the pin on a second net. A pin chosen on the *From lcec* card is shown
 the same way before *Apply* writes it into the HAL files.
 Pins of other components, such as `not.0.in` or
 `plasmac.arc-voltage-in`, can be typed too; the component must be loaded
@@ -2824,8 +2824,8 @@ net io-dout-1 motion.digital-out-00 => io.dout-1
 
 A line of your HAL files with one of the connection's pins stays in your
 file where you wrote it ([Your HAL files](#your-hal-files)): `ecatsetup.hal`
-puts the connection's other pins on your signal (`net io-out io.out-2`),
-or nothing when your line makes all of it. When your signal has a writer
+puts the connection's other pins on your net (`net io-out io.out-2`),
+or nothing when your line makes all of it. When your net has a writer
 already and the window's connection would add another, the window's is left
 out and *Apply* names your line. Lines that earlier versions moved
 (commented out with `#ecatsetup: ` in your file, the connection in
@@ -2844,12 +2844,12 @@ ecatsetup --apply <machine>.ini --ini <machine>.ini --net io.din-0=      # remov
 ```
 
 **Taking over from the HAL files.** *Take over from the HAL files* (or
-`--take-over-io`) puts the signals that carry a slave's pin into the
+`--take-over-io`) puts the nets that carry a slave's pin into the
 configuration, with their names and with the pins your HAL files in the
-configuration folder put on them. A signal that one line makes stays on
+configuration folder put on them. A net that one line makes stays on
 that line in your file (above); one spread over several lines goes into
 `ecatsetup.hal`. Lines in LinuxCNC's `hallib` and in POSTGUI files that use
-the same signal keep working, since the signal keeps its name. A signal
+the same net keep working, since the net keeps its name. A net
 with only the slave's pin in the folder (the rest in `hallib`) is left
 where it is.
 
@@ -2858,10 +2858,10 @@ moving every connection is a larger change than most need.
 
 **POSTGUI files.** They are read after `ecatsetup.hal`, when a GUI's pins
 (PyVCP, QtVCP) exist. A pin connected here must not be connected in a
-POSTGUI file; the program refuses to write then. Connect the signal there
+POSTGUI file; the program refuses to write then. Connect the net there
 instead (`net home-x => pyvcp.home-x-led`).
 
-**Names.** Signals keep the name your HAL files gave them. A new
+**Names.** Nets keep the name your HAL files gave them. A new
 connection gets the slave's pin name with `-` for `.` (`io-din-0`); a name
 already used in your HAL files for something else is refused.
 
@@ -2891,21 +2891,21 @@ hardware:
   their functions, and lines with lcec's pins, which come back with the new
   pins below the commented line ([From an lcec configuration](#from-an-lcec-configuration));
 - the simulation's, where the window connects a real pin in its place: a
-  line whose signal is written by the simulation (a simulated home switch,
+  line whose net is written by the simulation (a simulated home switch,
   QtPlasmaC's panel, a file of LinuxCNC's simulation such as
   `simulated_home.hal`), or by LinuxCNC's own pin looped back (the
   simulated joint's `motor-pos-cmd` to `motor-pos-fb`, the E-stop loop
   `user-enable-out` to `emc-enable-in`).
 
-The signal names of those lines are kept in `ecatsetup.hal`. Other lines
-using the signals, such as `net x-enable => pyvcp.x-led` in a POSTGUI file,
+The net names of those lines are kept in `ecatsetup.hal`. Other lines
+using the nets, such as `net x-enable => pyvcp.x-led` in a POSTGUI file,
 keep working. Other pins of a commented `net` line are put on the same
-signal in `ecatsetup.hal`.
+net in `ecatsetup.hal`.
 
 Every other line is yours and stays, even one with a pin the window connects
 (a line with a slave's pin is always yours):
 
-- a `net` line: the window's pins join your signal; when your signal has a
+- a `net` line: the window's pins join your net; when your net has a
   writer already (`hm2_7i96.0.gpio.010.in` for the E-stop) and the window
   would add another, the window's connection is left out, and *Apply* names
   your line. Take your line out to use the window's;
@@ -2940,9 +2940,9 @@ reports:
 | | |
 |---|---|
 | error | a pin of a slave, an axis or `ecat` that the configuration does not have, with the nearest one (`the nearest pin is io.out-1`), also under the slaves' old names (`lcec.0.E7000.out-1` after a rename) |
-| error | a pin on two signals, a `setp` of a connected pin, a `setp` of an output of a slave: HAL refuses these |
-| error | a signal with two writers |
-| warning | a signal on a slave's input with other pins but nothing that writes it (a signal with only the slave's pin may be written by a GUI's Python code, as in QtPlasmaC, and is not reported) |
+| error | a pin on two nets, a `setp` of a connected pin, a `setp` of an output of a slave: HAL refuses these |
+| error | a net with two writers |
+| warning | a net on a slave's input with other pins but nothing that writes it (a net with only the slave's pin may be written by a GUI's Python code, as in QtPlasmaC, and is not reported) |
 | warning | `ecatsetup-load.hal` or `ecatsetup.hal` changed by hand (below) |
 | warning | an mb2hal transaction (in the file a HAL file gives mb2hal with `loadusr ... mb2hal config=FILE`) on a serial channel's port whose `SERIAL_BITS` or `SERIAL_PARITY` differ from the channel's `frame` (the terminal uses the file's: a pty does not pass them on), or whose `SERIAL_BAUD` the serial terminals do not have; a transaction without these takes the one before it, as in mb2hal |
 
@@ -2984,7 +2984,7 @@ I/O board, QtPlasmaC), 2026-11-09:
 - the joints were taken over from its HAL file with their scales;
 - 27 lines in `QtPlasma.hal` were commented out (the `ecat` lines, the
   joints' connections and scales);
-- the signals `x-enable`, `y-pos-fb` and `z-pos-cmd` stayed connected to
+- the nets `x-enable`, `y-pos-fb` and `z-pos-cmd` stayed connected to
   `custom_postgui.hal`, `ddt` and `sampler`;
 - the HAL files loaded in `halrun` (without `iocontrol` and `halui`,
   which need LinuxCNC) with `ecat.read-all` first and `ecat.write-all`
@@ -3047,8 +3047,8 @@ hand)
 1. Watch `<slave>.enc.pos` and `raw-count`: one turn of the spindle is
    1.0 in `pos` (negate `pos-scale` if it is backwards), and
    `status-of-input-a` and `-b` change as you turn.
-2. Set the index handshake through its signal (the pin is connected, so
-   use `sets`, not `setp`): `halcmd sets <signal> 1`, where the signal is
+2. Set the index handshake through its net (the pin is connected, so
+   use `sets`, not `setp`): `halcmd sets <net> 1`, where the net is
    the one `spindle.0.index-enable` is on, then turn the spindle at least
    one turn past the index. `pos` becomes 0 there and the pin goes back
    to 0.
@@ -3066,9 +3066,9 @@ hand)
    later. The drives stay shut down until the machine is switched off and
    on (the drive's `enable` has to drop first); then `fault-reason` is 0
    again.
-2. *E-stop in software.* Where LinuxCNC's E-stop goes through a signal
+2. *E-stop in software.* Where LinuxCNC's E-stop goes through a net
    into `iocontrol.0.emc-enable-in` (a real input, or a constant such as
-   `sets estop-ok 1` in your own HAL file), set the signal to 0 with
+   `sets estop-ok 1` in your own HAL file), set the net to 0 with
    `halcmd sets` and back to 1. The GUI's own E-stop button does the same
    from LinuxCNC. LinuxCNC enters E-stop, the drives' `enable` drops, and
    the bus stays in OP: there is no event in the log, because nothing

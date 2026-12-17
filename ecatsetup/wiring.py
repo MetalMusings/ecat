@@ -305,7 +305,7 @@ def _trace_in(g, own, pin, htype):
         if not w:
             w = [x for x in g.unknown.get(sig, []) if x != cur]
         if not w:
-            return Row(pin, htype, "in", "open", now=tr("signal %s, nothing writes it") % sig,
+            return Row(pin, htype, "in", "open", now=tr("net %s") % sig,      # "Not connected" says the rest (the user, 2026-12-17)
                        target=cur)
         if any(x in own for x in w):
             return Row(pin, htype, "in", "connected", now=w[0], target=cur,
@@ -355,7 +355,7 @@ def _trace_io(g, own, pin, htype):
         return Row(pin, htype, "io", "connected", now=", ".join(others), target=pin,
                    slave=next(x for x in others if x in own))
     if not others:
-        return Row(pin, htype, "io", "open", now=tr("signal %s, nothing else on it") % sig, target=pin)
+        return Row(pin, htype, "io", "open", now=tr("net %s, nothing else on it") % sig, target=pin)
     if all(is_sim(g, x) for x in others):
         f, line, tcl = g.where.get((sig, others[0])) or ("", 0, False)
         return Row(pin, htype, "io", "simulated", now=", ".join(others), target=pin,

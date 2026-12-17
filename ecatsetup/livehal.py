@@ -267,7 +267,7 @@ def drift(folder, ini, pins, params):
                         out.append(tr("%s: %s is not in the running HAL (at the next start)") % (name, p))
                     elif have.signal != sig:
                         out.append(tr("%s: %s is on %s, the file has %s") % (
-                            name, p, have.signal or tr("no signal"), sig))
+                            name, p, have.signal or tr("no net"), sig))
             elif words[0] == "setp" and len(words) == 3:
                 have = params.get(words[1]) or pins.get(words[1])
                 if have is None:

@@ -550,7 +550,7 @@ def hal_connection_item(pin, uses, sigs):
     it.setToolTip(tr("Connected in the machine's HAL files:\n") + "\n".join(
         "  %s:%d net %s" % (u.file, u.line, u.signal) for u in uses) +
         tr("\nChange it there (or on the From lcec card); a connection here would put the pin "
-        "on a second signal."))
+        "on a second net."))
     return it
 
 
@@ -8938,9 +8938,7 @@ class HalPage(QWidget):
 
         # what the machine still gets from the simulation, or from nothing
         self.wiring_card = Card(N_("Still to connect"),
-                                tr("LinuxCNC's inputs and outputs to the machine that the "
-                                "simulation still drives or reads, or that nothing does. "
-                                "Choose the slave's pin for each."))
+                                tr("Connect ecat pins to LinuxCNC as needed."))
         self.wiring_text = self.wiring_card.add(label("", "hint", wrap=True))
         self.wiring = table([tr("LinuxCNC pin"), tr("Type"), tr("Now"), tr("Status"), tr("Slave pin"), "Invert"], 2)
         self.wiring.setWordWrap(True)
@@ -8958,7 +8956,7 @@ class HalPage(QWidget):
         pins = Card(N_("Inputs and outputs"),
                     tr("The pins this configuration gives. Connect a slave's pin to LinuxCNC pins "
                     "here (several separated by spaces), or in the machine's own HAL files."))
-        self.pins = table(["Slave", tr("Signal"), tr("HAL pin"), tr("Type"), tr("Direction"), tr("Connected to")], 5)
+        self.pins = table(["Slave", tr("Source"), tr("HAL pin"), tr("Type"), tr("Direction"), tr("Connected to")], 5)
         pins.add(self.pins)
         self.status_box = QCheckBox(tr("Status pins"))
         self.status_box.setToolTip(tr("Also the pins that tell the state (stat-*, drv-*, opmode-*, "
@@ -9003,7 +9001,7 @@ class HalPage(QWidget):
         self.check_card = Card(N_("HAL check"), tr("The machine's HAL files, ecatsetup-load.hal and ecatsetup.hal "
                                             "against this configuration, as LinuxCNC would read "
                                             "them: pins that do not exist (a slave renamed, an "
-                                            "entry removed), pins on two signals, two writers."))
+                                            "entry removed), pins on two nets, two writers."))
         self.check_text = self.check_card.add(label("", wrap=True))
         self.check_table = table(["", tr("Where"), "What"], 2)
         self.check_table.setWordWrap(True)      # a long message is read whole, not cut off
@@ -9738,10 +9736,10 @@ class HalPage(QWidget):
                 pins, signal, dropped, conflicts = others, None, [], []
             if conflicts:
                 QMessageBox.information(
-                    self, tr("Signal with another writer"),
-                    tr("%s is written by %s in the machine's HAL files. A signal has one writer: take that "
-                    "line out there, or choose another signal.") % (
-                        signal or tr("The signal"), ", ".join(conflicts)))
+                    self, tr("Net with another writer"),
+                    tr("%s is written by %s in the machine's HAL files. A net has one writer: take that "
+                    "line out there, or choose another net.") % (
+                        signal or tr("The net"), ", ".join(conflicts)))
                 QTimer.singleShot(0, self.win.changed)
                 return
             if dropped:

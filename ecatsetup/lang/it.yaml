@@ -188,7 +188,7 @@ not set: non impostato
 '%s: joint must be a number': '%s: joint deve essere un numero'
 '%s: %r is not a cia402 drive in mode csp': '%s: %r non è un azionamento cia402 in modalità csp'
 '%s: scale must be a number other than 0': '%s: scale deve essere un numero diverso da 0'
-'%s: signal must be a HAL name (no blanks or #, at most 47 characters)': '%s: signal deve essere un nome HAL (senza spazi né #, al massimo 47 caratteri)'
+'%s: net must be a HAL name (no blanks or #, at most 47 characters)': '%s: net deve essere un nome HAL (senza spazi né #, al massimo 47 caratteri)'
 '%s: pins must be a list of at least two pin names': '%s: pins deve essere una lista di almeno due nomi di pin'
 '%s: none of its pins is a slave''s pin': '%s: nessuno dei suoi pin è un pin di uno slave'
 '%s: pins of different HAL types (%s)': '%s: pin di tipi HAL diversi (%s)'
@@ -229,7 +229,7 @@ not set: non impostato
 '%s: %s is connected to another joint too': '%s: %s è collegato anche a un altro joint'
 '%s: homing must be homecomp (left out: index-enable)': '%s: homing deve essere homecomp (omesso: index-enable)'
 '%s: %r is not a HAL pin name': '%s: %r non è un nome di pin HAL'
-'%s: %s is in signal %s too': '%s: %s è anche nel segnale %s'
+'%s: %s is in net %s too': '%s: %s è anche nel net %s'
 '%s: %s is connected by joint %d': '%s: %s è collegato dal joint %d'
 '%s: must be true or false': '%s: deve essere true o false'
 (missing): (mancante)
@@ -1074,10 +1074,10 @@ All %d slaves answer, %s, and nothing was found when they were examined.: Tutti 
 'Not on the bus that was read: the cable, its power, or another bus.': 'Non sul bus letto: il cavo, la sua alimentazione o un altro bus.'
 ? '
 
-  Change it there (or on the From lcec card); a connection here would put the pin on a second signal.'
+  Change it there (or on the From lcec card); a connection here would put the pin on a second net.'
 : '
 
-  Modificarlo lì (o nella scheda Da lcec); un collegamento qui metterebbe il pin su un secondo segnale.'
+  Modificarlo lì (o nella scheda Da lcec); un collegamento qui metterebbe il pin su un secondo net.'
 To put right in the advanced view: Da correggere nella vista avanzata
 Show it in the advanced view: Mostrarlo nella vista avanzata
 Advanced: Avanzata
@@ -1465,8 +1465,7 @@ Choose the suggested pin for every old pin that has no choice yet: Scegliere il 
 Only those without a new pin: Solo quelli senza nuovo pin
 Add all these settings: Aggiungere tutte queste impostazioni
 Still to connect: Ancora da collegare
-? LinuxCNC's inputs and outputs to the machine that the simulation still drives or reads, or that nothing does. Choose the slave's pin for each.
-: Gli ingressi e le uscite di LinuxCNC verso la macchina che la simulazione ancora pilota o legge, o che nulla pilota. Scegliere il pin dello slave per ciascuno.
+Connect ecat pins to LinuxCNC as needed.: Collegare i pin ecat a LinuxCNC secondo necessità.
 Inputs and outputs: Ingressi e uscite
 ? The pins this configuration gives. Connect a slave's pin to LinuxCNC pins here (several separated by spaces), or in the machine's own HAL files.
 : I pin che questa configurazione fornisce. Collegare qui il pin di uno slave a pin di LinuxCNC (più pin separati da spazi), o nei file HAL propri della macchina.
@@ -1478,8 +1477,8 @@ Parameters: Parametri
 Values for the slaves' parameters, written as setp lines in ecatsetup.hal. Leave the value empty to keep the default.: Valori per i parametri degli slave, scritti come righe setp in ecatsetup.hal. Lasciare vuoto il valore per mantenere il predefinito.
 Only those with a value: Solo quelli con un valore
 HAL check: Verifica HAL
-? 'The machine''s HAL files, ecatsetup-load.hal and ecatsetup.hal against this configuration, as LinuxCNC would read them: pins that do not exist (a slave renamed, an entry removed), pins on two signals, two writers.'
-: 'I file HAL della macchina, ecatsetup-load.hal ed ecatsetup.hal confrontati con questa configurazione, come li leggerebbe LinuxCNC: pin inesistenti (uno slave rinominato, una voce rimossa), pin su due segnali, due scrittori.'
+? 'The machine''s HAL files, ecatsetup-load.hal and ecatsetup.hal against this configuration, as LinuxCNC would read them: pins that do not exist (a slave renamed, an entry removed), pins on two nets, two writers.'
+: 'I file HAL della macchina, ecatsetup-load.hal ed ecatsetup.hal confrontati con questa configurazione, come li leggerebbe LinuxCNC: pin inesistenti (uno slave rinominato, una voce rimossa), pin su due net, due scrittori.'
 Write into LinuxCNC: Scrivere in LinuxCNC
 Check the HAL files when LinuxCNC starts: Verificare i file HAL all'avvio di LinuxCNC
 ? 'ecatsetup-load.hal runs ecatsetup --check-hal first: LinuxCNC stops with a clear message when a HAL file uses a pin the configuration does not have. Takes a second.'
@@ -1895,7 +1894,7 @@ lcec wrote: lcec scriveva
 LinuxCNC pin: Pin LinuxCNC
 Status: Stato
 Slave pin: Pin dello slave
-Signal: Segnale
+Source: Origine
 Direction: Direzione
 Connected to: Collegato a
 Parameter: Parametro
@@ -2328,7 +2327,7 @@ LinuxCNC →: LinuxCNC →
 ? 'Make the slave''s pin the opposite of its bit (for a normally closed switch such as an E-stop). It is a property of the pin: every net it is in gets it, and the Process data page shows it in the Invert column'
 : 'Rendere il pin dello slave l''opposto del suo bit (per un contatto normalmente chiuso come un arresto di emergenza). È una proprietà del pin: ogni net in cui si trova la riceve, e la pagina Dati di processo la mostra nella colonna Invert'
 '<b>%s</b>: no documentation known (a pin of the machine''s own component, or one LinuxCNC does not document).': '<b>%s</b>: nessuna documentazione nota (un pin del componente proprio della macchina, o uno che LinuxCNC non documenta).'
-Signal with another writer: Segnale con un altro scrittore
+Net with another writer: Net con un altro scrittore
 'INI file: %s': 'File INI: %s'
 ? '%s is the file LinuxCNC writes from %s at every start. It may be out of date (joints that were removed since), and nothing can be written into it: choose %s with INI file...'
 : '%s è il file che LinuxCNC scrive da %s a ogni avvio. Può essere superato (joint rimossi nel frattempo), e non vi si può scrivere nulla: scegliere %s con File INI...'
@@ -2716,8 +2715,7 @@ The slave's %s pin to connect to %s: Il pin %s dello slave da collegare a %s
 'No slave pin of type %s %s: make one on the Bus page': 'Nessun pin di slave del tipo %s %s: crearne uno nella pagina Bus'
 'Only a bit pin (a bool pin or a bit of a bit field) can be inverted: connect one first': 'Solo un pin di bit (un pin bool o un bit di un campo di bit) può essere invertito: collegarne uno prima'
 Only a bit pin can be inverted: Solo un pin di bit può essere invertito
-? '%s is written by %s in the machine''s HAL files. A signal has one writer: take that line out there, or choose another signal.'
-: '%s è scritto da %s nei file HAL della macchina. Un segnale ha un solo scrittore: togliere quella riga lì, o scegliere un altro segnale.'
+'%s is written by %s in the machine''s HAL files. A net has one writer: take that line out there, or choose another net.': '%s è scritto da %s nei file HAL della macchina. Un net ha un solo scrittore: togliere quella riga lì, o scegliere un altro net.'
 '%s: %s gives way (it is a simulation)': '%s: %s cede il posto (è una simulazione)'
 ? '%s in %s was changed by hand since EtherCAT Setup wrote it. Exporting replaces the change.
 
@@ -3053,7 +3051,7 @@ over 5000 µs: oltre 5000 µs
 The joint's scale ([JOINT_%d]SCALE): La scala del joint ([JOINT_%d]SCALE)
 From the configuration's HAL files: Dai file HAL della configurazione
 ', turn-around 2 cycles': ', ritardo di risposta 2 cicli'
-The signal: Il segnale
+The net: Il net
 ' … (the list is on that card)': ' … (l''elenco è su quella scheda)'
 '# optional, later, to keep it for good (a kernel parameter: needs a restart; not done here): %s': '# facoltativo, più tardi, per mantenerlo in modo permanente (un parametro del kernel: richiede un riavvio; non fatto qui): %s'
 '# kernel parameter (needs a restart; not done here): %s': '# parametro del kernel (richiede un riavvio; non fatto qui): %s'
@@ -3134,12 +3132,12 @@ does not exist: non esiste
 is in the INI file but does not exist: è nel file INI ma non esiste
 ? 'was changed by hand since EtherCAT Setup wrote it; writing again replaces it: move the change into a HAL file of the machine''s own'
 : 'è stato modificato a mano da quando EtherCAT Setup lo ha scritto; scrivere di nuovo lo sostituisce: spostare la modifica in un file HAL proprio della macchina'
-'%s is on two signals, %s; HAL refuses the second': '%s è su due segnali, %s; HAL rifiuta il secondo'
-signal %s has two writers, %s: il segnale %s ha due scrittori, %s
-nothing writes signal %s, so %s stays at its default: nulla scrive il segnale %s, quindi %s resta al suo valore predefinito
+'%s is on two nets, %s; HAL refuses the second': '%s è su due net, %s; HAL rifiuta il secondo'
+net %s has two writers, %s: il net %s ha due scrittori, %s
+nothing writes net %s, so %s stays at its default: nulla scrive il net %s, quindi %s resta al suo valore predefinito
 '%s is not a pin of the configuration; the nearest pin is %s': '%s non è un pin della configurazione; il pin più vicino è %s'
 '%s is not a pin of the configuration (renamed or removed?)': '%s non è un pin della configurazione (rinominato o rimosso?)'
-setp of %s, which is on signal %s; HAL refuses to set a connected pin: setp di %s, che è sul segnale %s; HAL rifiuta di impostare un pin collegato
+setp of %s, which is on net %s; HAL refuses to set a connected pin: setp di %s, che è sul net %s; HAL rifiuta di impostare un pin collegato
 setp of %s, an output of the slave: setp di %s, un'uscita dello slave
 mb2hal's file %s cannot be read: il file di mb2hal %s non si può leggere
 ? 'mb2hal uses %s with %s data bits and parity %s, serial channel %s has frame %s: the terminal uses the file''s frame (a pty does not pass parity and data bits on); make them the same'
@@ -3212,12 +3210,12 @@ the configuration goes into the INI file's [ETHERCAT], not into %s: la configura
 ? '%s is in LinuxCNC''s own files, the %s: writing here changes LinuxCNC''s sample configuration, not a copy of the user''s own. Copy the folder to ~/linuxcnc/configs first (start LinuxCNC with debug_pickconfig=1 to be asked to copy a sample configuration, which a run-in-place build otherwise runs where it is), and write there'
 : '%s si trova nei file propri di LinuxCNC, le %s: scrivere qui modifica la configurazione di esempio di LinuxCNC, non una copia dell''utente. Copiare prima la cartella in ~/linuxcnc/configs (avviare LinuxCNC con debug_pickconfig=1 perché proponga di copiare una configurazione di esempio, che altrimenti una build run-in-place esegue dove si trova) e scrivere lì'
 'homing through %s is a test: the module comes from linuxcnc-ethercat and is not released yet; [EMCMOT]HOMEMOD is set': 'la ricerca di zero tramite %s è una prova: il modulo viene da linuxcnc-ethercat e non è ancora rilasciato; [EMCMOT]HOMEMOD è impostato'
-'The simulation panel (%s) is taken out: its lines are commented out with %s, what else was on its signals stays': 'Il pannello di simulazione (%s) viene tolto: le sue righe sono commentate con %s, il resto sui suoi segnali rimane'
+'The simulation panel (%s) is taken out: its lines are commented out with %s, what else was on its nets stays': 'Il pannello di simulazione (%s) viene tolto: le sue righe sono commentate con %s, il resto sui suoi net rimane'
 ? '[EMCMOT]COMM_TIMEOUT: %g s becomes %g s: task''s first command to motion waits that long while the HAL files load, ecat''s with a bus scan; shorter gives "USRMOT: ERROR: command 33 timeout" at the start'
 : '[EMCMOT]COMM_TIMEOUT: %g s diventa %g s: il primo comando di task a motion attende tanto mentre si caricano i file HAL, quello di ecat con una scansione del bus; più breve dà "USRMOT: ERROR: command 33 timeout" all''avvio'
 '[ETHERCAT] (the bus)': '[ETHERCAT] (il bus)'
-? '%s: not connected here: signal %s (%s line %d) is written by %s already, and that line applies; take it out there to use the window''s connection'
-: '%s: non collegato qui: il segnale %s (%s riga %d) è già scritto da %s, e quella riga si applica; toglierla lì per usare il collegamento della finestra'
+? '%s: not connected here: net %s (%s line %d) is written by %s already, and that line applies; take it out there to use the window''s connection'
+: '%s: non collegato qui: il net %s (%s riga %d) è già scritto da %s, e quella riga si applica; toglierla lì per usare il collegamento della finestra'
 '%d connection of the configuration is in the machine''s HAL files already, and stays there': '%d collegamento della configurazione è già nei file HAL della macchina e vi rimane'
 '%d connections of the configuration are in the machine''s HAL files already, and stay there': '%d collegamenti della configurazione sono già nei file HAL della macchina e vi rimangono'
 'a joint homes through %s: [EMCMOT]HOMEMOD in %s': 'un joint esegue la ricerca di zero tramite %s: [EMCMOT]HOMEMOD in %s'
@@ -3254,7 +3252,7 @@ joint %d is not connected here (it is connected in the machine's HAL files, or n
 '%s adds %s to the servo thread after ecat.write-all: their outputs reach the slaves a cycle later': '%s aggiunge %s al thread servo dopo ecat.write-all: le loro uscite raggiungono gli slave un ciclo più tardi'
 '%s is set in %s line %d too (to %s): that line applies in LinuxCNC, not %s': '%s è impostato anche in %s riga %d (a %s): in LinuxCNC si applica quella riga, non %s'
 the window's %s: '%s della finestra'
-'%s: not connected here: the machine''s HAL files put them on different signals (%s); those lines apply': '%s: non collegati qui: i file HAL della macchina li mettono su segnali diversi (%s); quelle righe si applicano'
+'%s: not connected here: the machine''s HAL files put them on different nets (%s); those lines apply': '%s: non collegati qui: i file HAL della macchina li mettono su net diversi (%s); quelle righe si applicano'
 'joint %r: the INI file has %d joints': 'joint %r: il file INI ha %d joint'
 'joint %s: %r is not a CSP drive in the configuration': 'joint %s: %r non è un azionamento CSP della configurazione'
 '%s is connected to two joints': '%s è collegato a due joint'
@@ -3272,7 +3270,7 @@ that INI file: quel file INI
 ? '%s (lines %s) connects %s, which ecatsetup.hal connects now. EtherCAT Setup does not change .tcl files and cannot turn this one into HAL (%s): take those lines out there, or the file out of the INI file'
 : '%s (righe %s) collega %s, che ora collega ecatsetup.hal. EtherCAT Setup non modifica i file .tcl e non può convertire questo in HAL (%s): togliere quelle righe lì, o il file dal file INI'
 '%s has lines that ecatsetup.hal replaces, and would be turned into %s, which exists: rename one': '%s ha righe che ecatsetup.hal sostituisce, e verrebbe convertito in %s, che esiste: rinominarne uno'
-'%s (a POSTGUI file, read after ecatsetup.hal) connects %s: connect the signal there, not the pin, or connect it by hand': '%s (un file POSTGUI, letto dopo ecatsetup.hal) collega %s: collegare lì il segnale, non il pin, o collegarlo a mano'
+'%s (a POSTGUI file, read after ecatsetup.hal) connects %s: connect the net there, not the pin, or connect it by hand': '%s (un file POSTGUI, letto dopo ecatsetup.hal) collega %s: collegare lì il net, non il pin, o collegarlo a mano'
 '%s: %s no longer connected (a real input or output takes its place)': '%s: %s non è più collegato (un ingresso o un''uscita reale ne prende il posto)'
 '%s is in the folder and in %s: rename one': '%s è nella cartella e in %s: rinominarne uno'
 copied from LinuxCNC's %s, %d line commented out: copiato da %s di LinuxCNC, %d riga commentata
@@ -3281,15 +3279,15 @@ copied from LinuxCNC's %s, %d lines commented out: copiato da %s di LinuxCNC, %d
 '%s as HAL, %d lines commented out': '%s come HAL, %d righe commentate'
 now %s (kept as %s.bak): ora %s (conservato come %s.bak)
 '[JOINT_%d]SCALE: %s in the INI file becomes %s, the joint''s scale': '[JOINT_%d]SCALE: %s nel file INI diventa %s, la scala del joint'
-'joint %d: the simulation looped motor-pos-cmd back to motor-pos-fb (signal %s); the feedback comes from %s now': 'joint %d: la simulazione riportava motor-pos-cmd su motor-pos-fb (segnale %s); la retroazione ora viene da %s'
-'%s and %s: not connected here: the machine''s HAL files put them on different signals (%s, %s); those lines apply': '%s e %s: non collegati qui: i file HAL della macchina li mettono su segnali diversi (%s, %s); quelle righe si applicano'
-? '%s and %s are on different signals in the machine''s HAL files (%s, %s): something sits between the joint and the drive; connect them by hand'
-: '%s e %s sono su segnali diversi nei file HAL della macchina (%s, %s): c''è qualcosa tra il joint e l''azionamento; collegarli a mano'
-'%s => %s: not connected here: %s is on signal %s (%s line %d), and that line applies': '%s => %s: non collegato qui: %s è sul segnale %s (%s riga %d), e quella riga si applica'
+'joint %d: the simulation looped motor-pos-cmd back to motor-pos-fb (net %s); the feedback comes from %s now': 'joint %d: la simulazione riportava motor-pos-cmd su motor-pos-fb (net %s); la retroazione ora viene da %s'
+'%s and %s: not connected here: the machine''s HAL files put them on different nets (%s, %s); those lines apply': '%s e %s: non collegati qui: i file HAL della macchina li mettono su net diversi (%s, %s); quelle righe si applicano'
+? '%s and %s are on different nets in the machine''s HAL files (%s, %s): something sits between the joint and the drive; connect them by hand'
+: '%s e %s sono su net diversi nei file HAL della macchina (%s, %s): c''è qualcosa tra il joint e l''azionamento; collegarli a mano'
+'%s => %s: not connected here: %s is on net %s (%s line %d), and that line applies': '%s => %s: non collegato qui: %s è sul net %s (%s riga %d), e quella riga si applica'
 'ecatsetup-load.hal sets %s from %s, which is not in the INI file: LinuxCNC stops at that line until it is there': 'ecatsetup-load.hal imposta %s da %s, che non è nel file INI: LinuxCNC si ferma a quella riga finché non c''è'
-'%s are on different signals in the machine''s HAL files (%s): connect them by hand': '%s sono su segnali diversi nei file HAL della macchina (%s): collegarli a mano'
-signal %s is called %s in the machine's HAL files; that name is kept: il segnale %s si chiama %s nei file HAL della macchina; quel nome viene mantenuto
-'signal %s is used in the machine''s HAL files already: choose another name or connect it there': 'il segnale %s è già usato nei file HAL della macchina: scegliere un altro nome o collegarlo lì'
+'%s are on different nets in the machine''s HAL files (%s): connect them by hand': '%s sono su net diversi nei file HAL della macchina (%s): collegarli a mano'
+net %s is called %s in the machine's HAL files; that name is kept: il net %s si chiama %s nei file HAL della macchina; quel nome viene mantenuto
+'net %s is used in the machine''s HAL files already: choose another name or connect it there': 'il net %s è già usato nei file HAL della macchina: scegliere un altro nome o collegarlo lì'
 joint %r is not a joint number: joint %r non è un numero di joint
 ? '%s line %d sets %s in a POSTGUI file, read after the master has started: the drive gets the start value first and this one a moment later. Set it in a HALFILE (or with hal-value in the window) for the drive to start with it'
 : '%s riga %d imposta %s in un file POSTGUI, letto dopo l''avvio del master: l''azionamento riceve prima il valore iniziale e questo poco dopo. Impostarlo in un HALFILE (o con hal-value nella finestra) perché l''azionamento parta con esso'
@@ -3302,15 +3300,15 @@ nothing drives %s: nulla pilota %s
 '%d line commented out': '%d riga commentata'
 '%d lines commented out': '%d righe commentate'
 '%d back as originally written': '%d ripristinato come scritto in origine'
-'signal %s: %s no longer writes it (a real input does now)': 'segnale %s: %s non lo scrive più (ora lo fa un ingresso reale)'
-'signal %s: %s no longer on it (a real pin takes its place)': 'segnale %s: %s non vi è più (un pin reale ne prende il posto)'
+'net %s: %s no longer writes it (a real input does now)': 'net %s: %s non lo scrive più (ora lo fa un ingresso reale)'
+'net %s: %s no longer on it (a real pin takes its place)': 'net %s: %s non vi è più (un pin reale ne prende il posto)'
 '%s has a line EtherCAT Setup cannot make again, which Write takes out: %s (move it into a HAL file of the machine''s own)': '%s ha una riga che EtherCAT Setup non può rigenerare, che Scrivere toglie: %s (spostarla in un file HAL proprio della macchina)'
 '%s has lines EtherCAT Setup cannot make again, which Write takes out: %s (move them into a HAL file of the machine''s own)': '%s ha righe che EtherCAT Setup non può rigenerare, che Scrivere toglie: %s (spostarle in un file HAL proprio della macchina)'
 '%s line %d reads [JOINT_%s]SCALE, which is the drive''s scale now (counts per unit)': '%s riga %d legge [JOINT_%s]SCALE, che ora è la scala dell''azionamento (incrementi per unità)'
 '%s (#INCLUDEd by %s)': '%s (incluso con #INCLUDE da %s)'
 '%s is connected in the machine''s HAL files': '%s è collegato nei file HAL della macchina'
 it is not a HALFILE: non è un HALFILE
-'signal %s: %s left unconnected; the simulation shared the switch, a machine has one each: connect its own input': 'segnale %s: %s lasciato scollegato; la simulazione condivideva il sensore, una macchina ne ha uno ciascuno: collegare il suo ingresso'
+'net %s: %s left unconnected; the simulation shared the switch, a machine has one each: connect its own input': 'net %s: %s lasciato scollegato; la simulazione condivideva il sensore, una macchina ne ha uno ciascuno: collegare il suo ingresso'
 ? '%s line %d uses %s, which the configuration does not have (the nearest pin is %s): LinuxCNC stops at that line; change it there (renaming a slave in the window offers to rename its pins in the machine''s files)'
 : '%s riga %d usa %s, che la configurazione non ha (il pin più vicino è %s): LinuxCNC si ferma a quella riga; modificarla lì (rinominare uno slave nella finestra propone di rinominarne i pin nei file della macchina)'
 ? '%s line %d uses %s, which the configuration does not have: LinuxCNC stops at that line; change it there (renaming a slave in the window offers to rename its pins in the machine''s files)'
@@ -3337,7 +3335,7 @@ the machine is on: la macchina è accesa
 '%s: %s is not in the running HAL': '%s: %s non è nell''HAL in esecuzione'
 '%s: %s is on %s, the file has %s': '%s: %s è su %s, il file ha %s'
 '%s: %s is %s, the file has %s': '%s: %s è %s, il file ha %s'
-no signal: nessun segnale
+no net: nessun net
 idle master: Master (idle)
 ? 'the idle master''s messages are in the system journal, which this user cannot read: add the user to the group systemd-journal (sudo usermod -aG systemd-journal $USER, then log in again)'
 : 'i messaggi del Master (idle) sono nel journal di sistema, che questo utente non può leggere: aggiungere l''utente al gruppo systemd-journal (sudo usermod -aG systemd-journal $USER, poi accedere di nuovo)'
@@ -3999,7 +3997,7 @@ A slave stops with an error when LinuxCNC ends: Uno slave si ferma con un errore
 : Ha perso i dati di processo mentre era in OP. Il componente porta prima gli slave in PREOP; questo fallisce quando il thread servo si ferma presto o LinuxCNC viene terminato a forza.
 'Event log: the stop guard (did the slaves reach PREOP?).': 'Registro eventi: la guardia di arresto (gli slave hanno raggiunto PREOP?).'
 A pin does nothing in LinuxCNC: Un pin non fa nulla in LinuxCNC
-Nothing writes its signal, it is renamed, or two signals fight over it.: Niente scrive il suo segnale, è stato rinominato, o due segnali se lo contendono.
+Nothing writes its net, it is renamed, or two nets fight over it.: Niente scrive il suo net, è stato rinominato, o due net se lo contendono.
 'LinuxCNC tab, HAL check: the HAL files against the configuration; or Watch LinuxCNC and look at the pin under Bus, Run.': 'Scheda LinuxCNC, verifica HAL: i file HAL confrontati con la configurazione; oppure Osservare LinuxCNC e guardare il pin in Bus, Run.'
 LinuxCNC will not start ecat, or says the slaves do not match: LinuxCNC non avvia ecat, o dice che gli slave non corrispondono
 The start check found other slaves on the bus than ethercat.yaml describes.: La verifica all'avvio ha trovato sul bus slave diversi da quelli descritti in ethercat.yaml.
@@ -4151,18 +4149,18 @@ unknown device: dispositivo sconosciuto
 '%d with other modules': '%d con altri moduli'
 'slave %s at position %d: not on the bus, left out': 'slave %s in posizione %d: non presente sul bus, omesso'
 'joint %d is connected to %s, which is missing: the connection is removed': 'il joint %d è collegato a %s, che manca: il collegamento viene rimosso'
-signal %s connects %s, which will not exist: il segnale %s collega %s, che non esisterà
+net %s connects %s, which will not exist: il net %s collega %s, che non esisterà
 'slave %s: moved from position %d to %d': 'slave %s: spostato dalla posizione %d alla %d'
 'slave %d: new, %s, proposed from its own data': 'slave %d: nuovo, %s, proposto dai suoi stessi dati'
 'slave %d %s: revision %s, the file had %s; check its process data': 'slave %d %s: revisione %s, il file aveva %s; verificarne i dati di processo'
 'slave %d %s: its modules changed (%s, the file had %s); propose it again, since its process data depends on them': 'slave %d %s: i suoi moduli sono cambiati (%s, il file aveva %s); proporlo di nuovo, poiché i suoi dati di processo ne dipendono'
 'joint %s: its drive %s is not on the bus; the connection is removed': 'joint %s: il suo azionamento %s non è sul bus; il collegamento viene rimosso'
-'signal %s: pins of slaves not on the bus removed': 'segnale %s: rimossi i pin di slave non presenti sul bus'
+'net %s: pins of slaves not on the bus removed': 'net %s: rimossi i pin di slave non presenti sul bus'
 '%s:%d uses %s, which will not exist': '%s:%d usa %s, che non esisterà'
 '%s (through %s)': '%s (tramite %s)'
 '%s: nothing connected at %s': '%s: niente collegato a %s'
-signal %s, nothing else on it: segnale %s, nient'altro collegato
-signal %s, nothing writes it: segnale %s, niente lo scrive
+net %s, nothing else on it: net %s, nient'altro collegato
+net %s: net %s
 the inputs of %s: gli ingressi di %s
 SMT sibling of the real-time CPU not isolated: Gemella SMT della CPU in tempo reale non isolata
 CPU {rt_cpus_text} shares a core with CPU {rt_siblings_text}, which is not isolated: La CPU {rt_cpus_text} condivide un core con la CPU {rt_siblings_text}, che non è isolata

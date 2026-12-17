@@ -138,13 +138,13 @@ class TestCheck(Folder):
         found = self.check()
         texts = [t for _, _, _, t in found]
         self.assertIn("io.out1 is not a pin of the configuration; the nearest pin is io.out-1", texts)
-        self.assertIn("x.pos-fb is on two signals, b and c; HAL refuses the second", texts)
-        self.assertIn("setp of x.pos-fb, which is on signal b; HAL refuses to set a connected pin",
+        self.assertIn("x.pos-fb is on two nets, b and c; HAL refuses the second", texts)
+        self.assertIn("setp of x.pos-fb, which is on net b; HAL refuses to set a connected pin",
                       texts)
         self.assertIn("setp of x.pos-fb, an output of the slave", texts)
-        self.assertIn("signal d has two writers, motion.digital-out-01 and halui.machine.is-on",
+        self.assertIn("net d has two writers, motion.digital-out-01 and halui.machine.is-on",
                       texts)
-        self.assertIn("io.out-1 is on two signals, d and f; HAL refuses the second", texts)
+        self.assertIn("io.out-1 is on two nets, d and f; HAL refuses the second", texts)
         self.assertTrue(any(t.startswith("io.out-9 is not a pin") for t in texts))
         self.assertIn(("error", "machine.hal", 1, texts[texts.index(
             "io.out1 is not a pin of the configuration; the nearest pin is io.out-1")]), found)
@@ -166,9 +166,9 @@ class TestCheck(Folder):
                                   "net h => io.out-1-not-there\n"
                                   "net plasmac:laser-on => io.out-1\n")
         texts = [t for _, _, _, t in self.check()]
-        self.assertNotIn("nothing writes signal plasmac:laser-on", " ".join(texts))
+        self.assertNotIn("nothing writes net plasmac:laser-on", " ".join(texts))
         # g: two readers and no writer; but io.out-1 is on g and plasmac:laser-on
-        self.assertIn("nothing writes signal g, so io.out-1 stays at its default", texts)
+        self.assertIn("nothing writes net g, so io.out-1 stays at its default", texts)
 
     def test_mb2hal_frame_against_a_serial_channel(self):
         c = cfg()

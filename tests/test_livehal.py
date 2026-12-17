@@ -144,7 +144,7 @@ class TestDrift(unittest.TestCase):
             out = livehal.drift(d, ini, pins, params)
         self.assertEqual(out, [
             "ecatsetup-load.hal: x.pos-scale is 100, the file has -100",
-            "ecatsetup.hal: io.out-1 is on no signal, the file has out",
+            "ecatsetup.hal: io.out-1 is on no net, the file has out",
             "ecatsetup.hal: motion.digital-out-00 is on o, the file has out",
             "ecatsetup.hal: io.in-9 is not in the running HAL (at the next start)"])
 

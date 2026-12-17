@@ -1424,7 +1424,7 @@ class TestUpdate(unittest.TestCase):
         self.assertEqual(cfg["linuxcnc"]["nets"], [
             {"signal": "both", "pins": ["x-drive.out", "motion.digital-in-00"]}])
         self.assertEqual(cfg["linuxcnc"]["joints"], self.old["linuxcnc"]["joints"])
-        self.assertIn("signal home: pins of slaves not on the bus removed", notes)
+        self.assertIn("net home: pins of slaves not on the bus removed", notes)
         # one drive left: matched at its position, so y-drive is gone, and its joint
         self.old["linuxcnc"]["joints"].append({"joint": 1, "slave": "y-drive", "scale": 1.0})
         cfg, notes = update.merge(self.old, self.fresh(slave(0, "d0", "0x1", "0xA"),
@@ -1475,7 +1475,7 @@ class TestUpdate(unittest.TestCase):
             with open(os.path.join(d, "m.hal"), "w") as f:
                 f.write("net led io.out-3 => pyvcp.led\n")
             then = update.consequences(self.old, ch, ini)
-        self.assertEqual(then, ["signal home connects io.in-1, which will not exist",
+        self.assertEqual(then, ["net home connects io.in-1, which will not exist",
                                 "m.hal:1 uses io.out-3, which will not exist"])
 
 

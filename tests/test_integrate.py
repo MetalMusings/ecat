@@ -303,7 +303,7 @@ class TestPlan(Folder):
         integrate.set_joint(c, 0, "x", 100.0)
         p = integrate.plan(self.ini, c)
         self.assertEqual(p.errors, [])
-        self.assertIn("x.pos-fb: not connected here: signal x-pos-fb (machine.hal line 1) is "
+        self.assertIn("x.pos-fb: not connected here: net x-pos-fb (machine.hal line 1) is "
                       "written by hm2_7i96.0.encoder.00.position already, and that line applies; "
                       "take it out there to use the window's connection", p.notes)
         main = next(ch.new for ch in p.changes if ch.name == integrate.MAIN_FILE)
@@ -603,7 +603,7 @@ class TestHalPage(Folder):
         # the user's line (io.out-1 <= motion.digital-out-00) applies: the window
         # says so rather than writing a second writer
         self.assertNotIn("spindle.0.on", page.code.toPlainText())
-        self.assertTrue(any(n.startswith("spindle.0.on: not connected here: signal io-out")
+        self.assertTrue(any(n.startswith("spindle.0.on: not connected here: net io-out")
                             for n in page.plan.notes), page.plan.notes)
         self.assertTrue(s.dirty)
 
@@ -691,7 +691,7 @@ class TestNets(Folder):
         integrate.set_net(c, "io.out-1", ["motion.digital-out-00", "io.out-2"], "my-name")
         p = integrate.plan(self.ini, c)
         self.assertEqual(p.errors, [])
-        self.assertIn("signal my-name is called io-out in the machine's HAL files; that name is kept",
+        self.assertIn("net my-name is called io-out in the machine's HAL files; that name is kept",
                       p.notes)
         integrate.apply(p)
         self.assertIn("\nnet io-out       io.out-1 <= motion.digital-out-00\n", self.read("machine.hal"))
@@ -704,7 +704,7 @@ class TestNets(Folder):
         integrate.set_net(c, "io.out-1", ["spindle.0.on"])
         p = integrate.plan(self.ini, c)
         self.assertEqual(p.errors, [])
-        self.assertIn("spindle.0.on: not connected here: signal io-out (machine.hal line 14) is "
+        self.assertIn("spindle.0.on: not connected here: net io-out (machine.hal line 14) is "
                       "written by motion.digital-out-00 already, and that line applies; take it "
                       "out there to use the window's connection", p.notes)
         integrate.apply(p)
@@ -747,7 +747,7 @@ class TestNets(Folder):
         c = cfg()
         integrate.set_net(c, "io.out-1", ["motion.digital-out-01"], "x-enable")
         p = integrate.plan(self.ini, c)
-        self.assertIn("signal x-enable is used in the machine's HAL files already: choose another name "
+        self.assertIn("net x-enable is used in the machine's HAL files already: choose another name "
                       "or connect it there", p.errors)
 
     def test_a_postgui_reader_stays_on_the_signal(self):
@@ -777,7 +777,7 @@ class TestNets(Folder):
         # (the library file's loop-back is the simulation's: it goes)
         self.assertEqual(p.errors, [])
         self.assertEqual([x for x in p.commented if x[0] == "machine.hal" and x[1] > 14], [])
-        self.assertTrue(any(n.startswith("io.slave-oper: not connected here: signal estop-ext "
+        self.assertTrue(any(n.startswith("io.slave-oper: not connected here: net estop-ext "
                                          "(machine.hal line 15) is written by "
                                          "hm2_7i96.0.gpio.010.in") for n in p.notes), p.notes)
         main = next(ch.new for ch in p.changes if ch.name == integrate.MAIN_FILE)
@@ -828,7 +828,7 @@ class TestNets(Folder):
         lc = c.setdefault("linuxcnc", {})
         lc["nets"] = [{"signal": "a b", "pins": ["io.out-1"]}]
         self.assertEqual(config.check(c), [
-            "linuxcnc.nets: a b: signal must be a HAL name (no blanks or #, at most 47 characters)",
+            "linuxcnc.nets: a b: net must be a HAL name (no blanks or #, at most 47 characters)",
             "linuxcnc.nets: a b: pins must be a list of at least two pin names"])
         lc["nets"] = [{"signal": "a", "pins": ["io.out-2", "motion.digital-in-00"]}]
         self.assertEqual(config.check(c), ["linuxcnc.nets: a: io.out-2 is not a pin of slave io"])
@@ -843,7 +843,7 @@ class TestNets(Folder):
                                            "(motion.digital-out-00, halui.machine.is-on)"])
         lc["nets"] = [{"signal": "a", "pins": ["io.out-1", "motion.digital-out-00"]},
                       {"signal": "b", "pins": ["io.out-1", "motion.digital-out-01"]}]
-        self.assertEqual(config.check(c), ["linuxcnc.nets: b: io.out-1 is in signal a too"])
+        self.assertEqual(config.check(c), ["linuxcnc.nets: b: io.out-1 is in net a too"])
         # a profile's pins are not known here; a joint's are taken
         integrate.set_joint(c, 0, "x", 1.0)
         lc["nets"] = [{"signal": "a", "pins": ["x.enable", "motion.digital-out-00"]},
@@ -1312,7 +1312,7 @@ class TestHomecomp(Folder):
             p = integrate.plan(self.ini, c)
         self.assertEqual(p.errors, [])
         self.assertTrue(any("joint.0.cia-pos-fb-in => x.pos-fb: not connected here: x.pos-fb is "
-                            "on signal x-pos-fb (machine.hal line 9)" in n for n in p.notes), p.notes)
+                            "on net x-pos-fb (machine.hal line 9)" in n for n in p.notes), p.notes)
         main = next(ch.new for ch in p.changes if ch.name == integrate.MAIN_FILE)
         for pin in ("x.pos-fb", "x.enable", "x.drv-fault", "joint.0.motor-pos-fb"):
             self.assertNotIn(pin + " ", main + " ")

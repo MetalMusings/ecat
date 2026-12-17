@@ -118,7 +118,7 @@ their fields; the keys are those of [the keys](#the-keys) below:
 | `ENCODER` | slave | `encoders` |
 | `SERIAL` | slave | `serial` |
 | `JOINT` | joint, slave | `linuxcnc.joints` |
-| `NET` | signal, then its pins | `linuxcnc.nets` |
+| `NET` | net, then its pins | `linuxcnc.nets` |
 | `PARAM` | pin, value | `linuxcnc.params` |
 | `OLD_PIN` | old, new | `linuxcnc.old-pins` |
 | `LINUXCNC` | (`key=value` only) | the other keys of `linuxcnc` |
@@ -439,7 +439,7 @@ OLD_PIN = lcec.0.E7000.rawData-1
 | `check-hal-at-start` | `true`: `ecatsetup-load.hal` runs the HAL check (`ecatsetup --check-hal`) when LinuxCNC starts ([writing into LinuxCNC](ecatsetup.md#checking-the-hal-files)). |
 | `params` | A list of `pin` (a parameter of a slave, of one of its axes or encoder channels, such as `Encoder.enc.pos-scale`) and `value` (a number; `true` or `false` for a bool parameter; a whole number, not negative for a `uint`), each parameter once. Written as `setp` lines in `ecatsetup-load.hal`, before the user's HAL files (a line of theirs that sets one applies). Not the master's parameters, and not the `pos-scale` of a drive a joint sets. |
 | `old-pins` | For a configuration moved from lcec ([from an lcec configuration](ecatsetup.md#from-an-lcec-configuration)): a list of `old` (a pin the HAL files use, of lcec or of the cia402 component) and `new` (the pin or parameter of this configuration that takes its place; left out: the pin is taken out of its lines), each old pin once. |
-| `nets` | A list of `signal` (a HAL signal name: no blanks or `#`, at most 47 characters, each once) and `pins` (at least two; at least one of them a slave's pin; each pin in one net only, and not a pin a joint's connection takes). |
+| `nets` | A list of `signal` (the net's name in HAL: no blanks or `#`, at most 47 characters, each once) and `pins` (at least two; at least one of them a slave's pin; each pin in one net only, and not a pin a joint's connection takes). |
 
 ### Importing lcec XML files
 
@@ -919,7 +919,7 @@ In `hal`, these are filled in for each slave:
 |---|---|
 | `{name}` | The slave's name (its pin prefix). |
 | `{pin:0x7010:02}` | The pin of that object. It must be free: if your HAL files connect it, the lines are left out. |
-| `{signal:0x7010:01}` | The signal that object's pin is on, in your HAL files or `ecatsetup.hal`. For an output of the slave (an input pin in HAL, such as `enable`), something must drive it, or the lines are left out. For an input of the slave, a signal is made if there is none. |
+| `{signal:0x7010:01}` | The net that object's pin is on, in your HAL files or `ecatsetup.hal`. For an output of the slave (an input pin in HAL, such as `enable`), something must drive it, or the lines are left out. For an input of the slave, a signal is made if there is none. |
 
 The lines are written into `ecatsetup.hal` under a comment naming the
 device file. They are left out, with a note in the plan, when an object
@@ -941,7 +941,7 @@ stricter rules, here and in the data repository:
   `comp`, `lowpass`, `flipflop`, `toggle`, `sum2`, `limit1`, `conv_*`),
   instances named `{name}-...`; `addf` only those instances; `lines` only
   `setp` and `net`, and these only between the slave's pins
-  (`{pin:...}`), its signals (`{signal:...}`) and the file's own instances,
+  (`{pin:...}`), its nets (`{signal:...}`) and the file's own instances,
   `setp` with a number only;
 - every `sources` entry names a fact of the file and has a `kind`;
 - at most 32 KB, texts at most 2000 characters.

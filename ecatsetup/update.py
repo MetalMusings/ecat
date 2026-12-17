@@ -137,7 +137,7 @@ def consequences(cfg, changes, ini_path=None):
     for n in integrate.nets(cfg):
         hit = [p for p in n.get("pins") or [] if p.startswith(tuple(prefixes))]
         if hit:
-            out.append(tr("signal %s connects %s, which will not exist") % (n.get("signal"),
+            out.append(tr("net %s connects %s, which will not exist") % (n.get("signal"),
                                                                        ", ".join(hit)))
     if ini_path and prefixes:
         from . import halcheck
@@ -234,7 +234,7 @@ def merge(old, fresh):
         for n in lc.get("nets") or []:
             pins = [p for p in n.get("pins") or [] if not p.startswith(prefixes)]
             if len(pins) != len(n.get("pins") or []):
-                notes.append(tr("signal %s: pins of slaves not on the bus removed") % n.get("signal"))
+                notes.append(tr("net %s: pins of slaves not on the bus removed") % n.get("signal"))
             if len(pins) >= 2 and any(p.startswith(own) for p in pins):
                 ns.append(dict(n, pins=pins))
         for key, v in (("joints", js), ("nets", ns)):

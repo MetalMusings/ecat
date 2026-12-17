@@ -1937,7 +1937,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
             late = [x for x in moved if not exists_early(x)]
             if late:
                 p.errors.append(tr("%s (a POSTGUI file, read after ecatsetup.hal) connects %s: "
-                                "connect the signal there, not the pin, or connect it by hand")
+                                "connect the net there, not the pin, or connect it by hand")
                                 % (os.path.basename(path), ", ".join(late)))
                 continue
             if dropped:
@@ -1993,7 +1993,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
 
     if panel_gone:
         p.notes.append(tr("The simulation panel (%s) is taken out: its lines are commented out "
-                       "with %s, what else was on its signals stays") % (
+                       "with %s, what else was on its nets stays") % (
                            ", ".join(SIM_PANELS), COMMENT.strip()))
 
     # signal names: the user's where there was one, else the one ecatsetup.hal
@@ -2039,14 +2039,14 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
                         or _WRITER.search(x) or x in line_writers]
                 if gone:
                     kept[s_name] = [x for x in kept[s_name] if x not in gone]
-                    p.notes.append(tr("signal %s: %s no longer writes it (a real input does now)")
+                    p.notes.append(tr("net %s: %s no longer writes it (a real input does now)")
                                    % (s_name, ", ".join(dict.fromkeys(gone))))
                     # a simulated switch shared by joints (X and Z on one or2) is
                     # not the other joint's real switch: each is connected on its own
                     shared = [x for x in kept[s_name] if _SWITCH.match(x)]
                     if shared:
                         kept[s_name] = [x for x in kept[s_name] if x not in shared]
-                        p.notes.append(tr("signal %s: %s left unconnected; the simulation shared the "
+                        p.notes.append(tr("net %s: %s left unconnected; the simulation shared the "
                                        "switch, a machine has one each: connect its own input")
                                        % (s_name, ", ".join(shared)))
         # a handshake pin (index-enable) of a real encoder replaces the simulated one: two
@@ -2058,7 +2058,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
                 gone = [x for x in kept.get(s_name, []) if wiring.is_sim(g, x)]
                 if gone:
                     kept[s_name] = [x for x in kept[s_name] if x not in gone]
-                    p.notes.append(tr("signal %s: %s no longer on it (a real pin takes its place)")
+                    p.notes.append(tr("net %s: %s no longer on it (a real pin takes its place)")
                                    % (s_name, ", ".join(dict.fromkeys(gone))))
         extra = [(s, pins) for s, pins in kept.items() if pins]
         if extra:
@@ -2226,7 +2226,7 @@ def ecat_hal(cfg, ctx, p):
 
     def left_out(sig, pins, writer):
         f, line = yours_where.get(sig, ("?", 0))
-        p.notes.append(tr("%s: not connected here: signal %s (%s line %d) is written by %s "
+        p.notes.append(tr("%s: not connected here: net %s (%s line %d) is written by %s "
                        "already, and that line applies; take it out there to use the window's "
                        "connection") % (", ".join(pins), sig, f, line,
                                        ", ".join(sorted(yours_writers.get(sig) or ())) or "something"))
@@ -2265,16 +2265,16 @@ def ecat_hal(cfg, ctx, p):
                 # a simulation looped the command back as feedback (core_sim.hal):
                 # the feedback is the drive's now, on a signal of its own
                 p.notes.append(tr("joint %d: the simulation looped motor-pos-cmd back to "
-                               "motor-pos-fb (signal %s); the feedback comes from %s now")
+                               "motor-pos-fb (net %s); the feedback comes from %s now")
                                % (n, a, name))
                 a = None
             if a and b and a != b and (a in yours_pins or b in yours_pins):
                 p.notes.append(tr("%s and %s: not connected here: the machine's HAL files put them on "
-                               "different signals (%s, %s); those lines apply") % (jpin, dpin, a, b))
+                               "different nets (%s, %s); those lines apply") % (jpin, dpin, a, b))
                 this[jpin] = this[dpin] = a
                 continue
             if a and b and a != b:
-                p.errors.append(tr("%s and %s are on different signals in the machine's HAL files (%s, %s): "
+                p.errors.append(tr("%s and %s are on different nets in the machine's HAL files (%s, %s): "
                                 "something sits between the joint and the drive; connect them "
                                 "by hand") % (jpin, dpin, a, b))
             sig = a or b or before.get(jpin) or before.get(dpin)
@@ -2293,7 +2293,7 @@ def ecat_hal(cfg, ctx, p):
             if other:
                 # a pin the user's lines put on another signal: theirs applies
                 f, line = yours_where.get(pin_yours(other[0]), ("?", 0))
-                p.notes.append(tr("%s => %s: not connected here: %s is on signal %s (%s line %d), "
+                p.notes.append(tr("%s => %s: not connected here: %s is on net %s (%s line %d), "
                                "and that line applies") % (jpin, dpin, other[0], pin_yours(other[0]),
                                                           f, line))
                 continue
@@ -2355,21 +2355,21 @@ def ecat_hal(cfg, ctx, p):
         sig = n.get("signal") or default_signal(pins[0])
         if theirs and len(set(theirs)) > 1 and any(x in yours_pins for x in theirs):
             p.notes.append(tr("%s: not connected here: the machine's HAL files put them on different "
-                           "signals (%s); those lines apply") % (
+                           "nets (%s); those lines apply") % (
                                ", ".join(x for x in pins if x in sig_of_pin),
                                ", ".join(sorted(set(theirs)))))
             continue
         if theirs:
             if len(set(theirs)) > 1:
-                p.errors.append(tr("%s are on different signals in the machine's HAL files (%s): connect "
+                p.errors.append(tr("%s are on different nets in the machine's HAL files (%s): connect "
                                 "them by hand") % (", ".join(x for x in pins if x in sig_of_pin),
                                                   ", ".join(sorted(set(theirs)))))
             if theirs[0] != sig:
-                p.notes.append(tr("signal %s is called %s in the machine's HAL files; that name is kept")
+                p.notes.append(tr("net %s is called %s in the machine's HAL files; that name is kept")
                                % (sig, theirs[0]))
             sig = theirs[0]
         elif sig in used:
-            p.errors.append(tr("signal %s is used in the machine's HAL files already: choose another name "
+            p.errors.append(tr("net %s is used in the machine's HAL files already: choose another name "
                             "or connect it there") % sig)
         used.add(sig)
 

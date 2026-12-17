@@ -123,6 +123,12 @@ class TestWiring(unittest.TestCase):
         self.write("machine.ini", INI)
         self.assertEqual(self.rows()["joint.0.home-sw-in"].status, "open")
 
+    def test_an_open_net_is_named_only(self):
+        # Now names the net; Status "Not connected" says that nothing writes it (2026-12-17)
+        self.write("sim.hal", SIM.replace("net sim:homesw", "#") + "net home-x => joint.0.home-sw-in\n")
+        r = self.rows()["joint.0.home-sw-in"]
+        self.assertEqual((r.status, r.now), ("open", "net home-x"))
+
     def test_connect_and_write(self):
         c = cfg()
         rows = self.rows(c)
@@ -316,7 +322,7 @@ class TestEncoderChannelPins(unittest.TestCase):
         # nothing of the simulated encoder is left on the signals
         self.assertNotIn("spindle_sim.index-enable", main)
         self.assertNotIn("spindle_sim.position-fb", main)
-        self.assertTrue(any("signal spindle-index-enable: spindle_sim.index-enable no longer on it"
+        self.assertTrue(any("net spindle-index-enable: spindle_sim.index-enable no longer on it"
                             in n for n in p.notes), p.notes)
         sim = next(ch.new for ch in p.changes if ch.name == "spindle_sim.hal")
         self.assertIn(integrate.COMMENT + "net spindle-index-enable", sim)

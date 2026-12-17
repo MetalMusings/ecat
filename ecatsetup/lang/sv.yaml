@@ -189,7 +189,7 @@ not set: inte satt
 '%s: joint must be a number': '%s: joint måste vara ett tal'
 '%s: %r is not a cia402 drive in mode csp': '%s: %r är inte en cia402-drivenhet i mod csp'
 '%s: scale must be a number other than 0': '%s: scale måste vara ett tal skilt från 0'
-'%s: signal must be a HAL name (no blanks or #, at most 47 characters)': '%s: signal måste vara ett HAL-namn (inga blanktecken eller #, högst 47 tecken)'
+'%s: net must be a HAL name (no blanks or #, at most 47 characters)': '%s: nät måste vara ett HAL-namn (inga blanktecken eller #, högst 47 tecken)'
 '%s: pins must be a list of at least two pin names': '%s: pins måste vara en lista med minst två pinnamn'
 '%s: none of its pins is a slave''s pin': '%s: ingen av dess pinnar är en slavs pinne'
 '%s: pins of different HAL types (%s)': '%s: pinnar av olika HAL-typer (%s)'
@@ -230,7 +230,7 @@ not set: inte satt
 '%s: %s is connected to another joint too': '%s: %s är ansluten till en annan led också'
 '%s: homing must be homecomp (left out: index-enable)': '%s: homing måste vara homecomp (utelämnat: index-enable)'
 '%s: %r is not a HAL pin name': '%s: %r är inte ett HAL-pinnamn'
-'%s: %s is in signal %s too': '%s: %s finns i signal %s också'
+'%s: %s is in net %s too': '%s: %s finns i nät %s också'
 '%s: %s is connected by joint %d': '%s: %s ansluts av led %d'
 '%s: must be true or false': '%s: måste vara true eller false'
 (missing): (saknas)
@@ -1075,10 +1075,10 @@ All %d slaves answer, %s, and nothing was found when they were examined.: Alla %
 'Not on the bus that was read: the cable, its power, or another bus.': 'Inte på bussen som lästes: kabeln, dess matning eller en annan buss.'
 ? '
 
-  Change it there (or on the From lcec card); a connection here would put the pin on a second signal.'
+  Change it there (or on the From lcec card); a connection here would put the pin on a second net.'
 : '
 
-  Ändra det där (eller på kortet Från lcec); en anslutning här skulle lägga pinnen på en andra signal.'
+  Ändra det där (eller på kortet Från lcec); en anslutning här skulle lägga pinnen på ett andra nät.'
 To put right in the advanced view: Att rätta i avancerade vyn
 Show it in the advanced view: Visa i avancerade vyn
 Advanced: Avancerat
@@ -1466,8 +1466,7 @@ Choose the suggested pin for every old pin that has no choice yet: Välj den fö
 Only those without a new pin: Bara de utan ny pinne
 Add all these settings: Lägg till alla dessa inställningar
 Still to connect: Kvar att ansluta
-? LinuxCNC's inputs and outputs to the machine that the simulation still drives or reads, or that nothing does. Choose the slave's pin for each.
-: LinuxCNC:s in- och utgångar mot maskinen som simuleringen fortfarande driver eller läser, eller som inget gör. Välj slavens pinne för var och en.
+Connect ecat pins to LinuxCNC as needed.: Anslut ecat-pinnar till LinuxCNC efter behov.
 Inputs and outputs: In- och utgångar
 ? The pins this configuration gives. Connect a slave's pin to LinuxCNC pins here (several separated by spaces), or in the machine's own HAL files.
 : Pinnarna den här konfigurationen ger. Anslut en slavs pinne till LinuxCNC-pinnar här (flera åtskilda med mellanslag), eller i maskinens egna HAL-filer.
@@ -1479,8 +1478,8 @@ Parameters: Parametrar
 Values for the slaves' parameters, written as setp lines in ecatsetup.hal. Leave the value empty to keep the default.: Värden för slavarnas parametrar, skrivna som setp-rader i ecatsetup.hal. Lämna värdet tomt för att behålla standardvärdet.
 Only those with a value: Bara de med ett värde
 HAL check: HAL-kontroll
-? 'The machine''s HAL files, ecatsetup-load.hal and ecatsetup.hal against this configuration, as LinuxCNC would read them: pins that do not exist (a slave renamed, an entry removed), pins on two signals, two writers.'
-: 'Maskinens HAL-filer, ecatsetup-load.hal och ecatsetup.hal mot den här konfigurationen, som LinuxCNC skulle läsa dem: pinnar som inte finns (en slav omdöpt, en post borttagen), pinnar på två signaler, två skrivare.'
+? 'The machine''s HAL files, ecatsetup-load.hal and ecatsetup.hal against this configuration, as LinuxCNC would read them: pins that do not exist (a slave renamed, an entry removed), pins on two nets, two writers.'
+: 'Maskinens HAL-filer, ecatsetup-load.hal och ecatsetup.hal mot den här konfigurationen, som LinuxCNC skulle läsa dem: pinnar som inte finns (en slav omdöpt, en post borttagen), pinnar på två nät, två skrivare.'
 Write into LinuxCNC: Skriv in i LinuxCNC
 Check the HAL files when LinuxCNC starts: Kontrollera HAL-filerna när LinuxCNC startar
 ? 'ecatsetup-load.hal runs ecatsetup --check-hal first: LinuxCNC stops with a clear message when a HAL file uses a pin the configuration does not have. Takes a second.'
@@ -1896,7 +1895,7 @@ lcec wrote: lcec skrev
 LinuxCNC pin: LinuxCNC-pinne
 Status: Status
 Slave pin: Slavpinne
-Signal: Signal
+Source: Källa
 Direction: Riktning
 Connected to: Ansluten till
 Parameter: Parameter
@@ -2329,7 +2328,7 @@ LinuxCNC →: LinuxCNC →
 ? 'Make the slave''s pin the opposite of its bit (for a normally closed switch such as an E-stop). It is a property of the pin: every net it is in gets it, and the Process data page shows it in the Invert column'
 : 'Gör slavens pinne till motsatsen av dess bit (för en normalt sluten givare som ett nödstopp). Det är en egenskap hos pinnen: varje net den finns i får det, och sidan Processdata visar det i kolumnen Invert'
 '<b>%s</b>: no documentation known (a pin of the machine''s own component, or one LinuxCNC does not document).': '<b>%s</b>: ingen dokumentation känd (en pinne i maskinens egen komponent, eller en som LinuxCNC inte dokumenterar).'
-Signal with another writer: Signal med en annan skrivare
+Net with another writer: Nät med en annan skrivare
 'INI file: %s': 'INI-fil: %s'
 ? '%s is the file LinuxCNC writes from %s at every start. It may be out of date (joints that were removed since), and nothing can be written into it: choose %s with INI file...'
 : '%s är filen LinuxCNC skriver från %s vid varje start. Den kan vara inaktuell (leder som tagits bort sedan dess), och inget kan skrivas in i den: välj %s med INI-fil...'
@@ -2717,8 +2716,7 @@ The slave's %s pin to connect to %s: Slavens %s-pinne att ansluta till %s
 'No slave pin of type %s %s: make one on the Bus page': 'Ingen slavpinne av typen %s %s: gör en på sidan Bus'
 'Only a bit pin (a bool pin or a bit of a bit field) can be inverted: connect one first': 'Bara en bitpinne (en bool-pinne eller en bit i ett bitfält) kan inverteras: anslut en först'
 Only a bit pin can be inverted: Bara en bitpinne kan inverteras
-? '%s is written by %s in the machine''s HAL files. A signal has one writer: take that line out there, or choose another signal.'
-: '%s skrivs av %s i maskinens HAL-filer. En signal har en skrivare: ta bort den raden där, eller välj en annan signal.'
+'%s is written by %s in the machine''s HAL files. A net has one writer: take that line out there, or choose another net.': '%s skrivs av %s i maskinens HAL-filer. Ett nät har en skrivare: ta bort den raden där, eller välj ett annat nät.'
 '%s: %s gives way (it is a simulation)': '%s: %s viker undan (det är en simulering)'
 ? '%s in %s was changed by hand since EtherCAT Setup wrote it. Exporting replaces the change.
 
@@ -3054,7 +3052,7 @@ over 5000 µs: över 5000 µs
 The joint's scale ([JOINT_%d]SCALE): Ledens skala ([JOINT_%d]SCALE)
 From the configuration's HAL files: Från konfigurationens HAL-filer
 ', turn-around 2 cycles': ', vändning 2 cykler'
-The signal: Signalen
+The net: Nätet
 ' … (the list is on that card)': ' … (listan finns på det kortet)'
 '# optional, later, to keep it for good (a kernel parameter: needs a restart; not done here): %s': '# valfritt, senare, för att behålla det för gott (en kärnparameter: kräver omstart; görs inte här): %s'
 '# kernel parameter (needs a restart; not done here): %s': '# kärnparameter (kräver omstart; görs inte här): %s'
@@ -3135,12 +3133,12 @@ does not exist: finns inte
 is in the INI file but does not exist: finns i INI-filen men existerar inte
 ? 'was changed by hand since EtherCAT Setup wrote it; writing again replaces it: move the change into a HAL file of the machine''s own'
 : 'har ändrats för hand sedan EtherCAT Setup skrev den; att skriva igen ersätter den: flytta ändringen till en egen HAL-fil för maskinen'
-'%s is on two signals, %s; HAL refuses the second': '%s ligger på två signaler, %s; HAL vägrar den andra'
-signal %s has two writers, %s: signal %s har två skrivare, %s
-nothing writes signal %s, so %s stays at its default: inget skriver signal %s, så %s stannar på sitt standardvärde
+'%s is on two nets, %s; HAL refuses the second': '%s ligger på två nät, %s; HAL vägrar det andra'
+net %s has two writers, %s: nät %s har två skrivare, %s
+nothing writes net %s, so %s stays at its default: inget skriver nät %s, så %s stannar på sitt standardvärde
 '%s is not a pin of the configuration; the nearest pin is %s': '%s är inte en pinne i konfigurationen; närmaste pinne är %s'
 '%s is not a pin of the configuration (renamed or removed?)': '%s är inte en pinne i konfigurationen (omdöpt eller borttagen?)'
-setp of %s, which is on signal %s; HAL refuses to set a connected pin: setp av %s, som ligger på signal %s; HAL vägrar sätta en ansluten pinne
+setp of %s, which is on net %s; HAL refuses to set a connected pin: setp av %s, som ligger på nät %s; HAL vägrar sätta en ansluten pinne
 setp of %s, an output of the slave: setp av %s, en utgång från slaven
 mb2hal's file %s cannot be read: mb2hals fil %s kan inte läsas
 ? 'mb2hal uses %s with %s data bits and parity %s, serial channel %s has frame %s: the terminal uses the file''s frame (a pty does not pass parity and data bits on); make them the same'
@@ -3213,12 +3211,12 @@ the configuration goes into the INI file's [ETHERCAT], not into %s: konfiguratio
 ? '%s is in LinuxCNC''s own files, the %s: writing here changes LinuxCNC''s sample configuration, not a copy of the user''s own. Copy the folder to ~/linuxcnc/configs first (start LinuxCNC with debug_pickconfig=1 to be asked to copy a sample configuration, which a run-in-place build otherwise runs where it is), and write there'
 : '%s ligger i LinuxCNC:s egna filer, %s: att skriva här ändrar LinuxCNC:s exempelkonfiguration, inte en kopia som är användarens egen. Kopiera mappen till ~/linuxcnc/configs först (starta LinuxCNC med debug_pickconfig=1 för att få frågan om att kopiera en exempelkonfiguration, som ett run-in-place-bygge annars kör där den ligger), och skriv där'
 'homing through %s is a test: the module comes from linuxcnc-ethercat and is not released yet; [EMCMOT]HOMEMOD is set': 'referenskörning via %s är ett test: modulen kommer från linuxcnc-ethercat och är inte släppt än; [EMCMOT]HOMEMOD är satt'
-'The simulation panel (%s) is taken out: its lines are commented out with %s, what else was on its signals stays': 'Simuleringspanelen (%s) tas bort: dess rader kommenteras bort med %s, det som annars låg på dess signaler stannar'
+'The simulation panel (%s) is taken out: its lines are commented out with %s, what else was on its nets stays': 'Simuleringspanelen (%s) tas bort: dess rader kommenteras bort med %s, det som annars låg på dess nät stannar'
 ? '[EMCMOT]COMM_TIMEOUT: %g s becomes %g s: task''s first command to motion waits that long while the HAL files load, ecat''s with a bus scan; shorter gives "USRMOT: ERROR: command 33 timeout" at the start'
 : '[EMCMOT]COMM_TIMEOUT: %g s blir %g s: tasks första kommando till motion väntar så länge medan HAL-filerna laddas, ecats med en bussgenomsökning; kortare ger "USRMOT: ERROR: command 33 timeout" vid starten'
 '[ETHERCAT] (the bus)': '[ETHERCAT] (bussen)'
-? '%s: not connected here: signal %s (%s line %d) is written by %s already, and that line applies; take it out there to use the window''s connection'
-: '%s: ansluts inte här: signal %s (%s rad %d) skrivs redan av %s, och den raden gäller; ta bort den där för att använda fönstrets anslutning'
+? '%s: not connected here: net %s (%s line %d) is written by %s already, and that line applies; take it out there to use the window''s connection'
+: '%s: ansluts inte här: nät %s (%s rad %d) skrivs redan av %s, och den raden gäller; ta bort den där för att använda fönstrets anslutning'
 '%d connection of the configuration is in the machine''s HAL files already, and stays there': '%d anslutning i konfigurationen finns redan i maskinens HAL-filer, och stannar där'
 '%d connections of the configuration are in the machine''s HAL files already, and stay there': '%d anslutningar i konfigurationen finns redan i maskinens HAL-filer, och stannar där'
 'a joint homes through %s: [EMCMOT]HOMEMOD in %s': 'en led referenskörs via %s: [EMCMOT]HOMEMOD i %s'
@@ -3255,7 +3253,7 @@ joint %d is not connected here (it is connected in the machine's HAL files, or n
 '%s adds %s to the servo thread after ecat.write-all: their outputs reach the slaves a cycle later': '%s lägger till %s i servotråden efter ecat.write-all: deras utgångar når slavarna en cykel senare'
 '%s is set in %s line %d too (to %s): that line applies in LinuxCNC, not %s': '%s sätts också i %s rad %d (till %s): den raden gäller i LinuxCNC, inte %s'
 the window's %s: fönstrets %s
-'%s: not connected here: the machine''s HAL files put them on different signals (%s); those lines apply': '%s: ansluts inte här: maskinens HAL-filer lägger dem på olika signaler (%s); de raderna gäller'
+'%s: not connected here: the machine''s HAL files put them on different nets (%s); those lines apply': '%s: ansluts inte här: maskinens HAL-filer lägger dem på olika nät (%s); de raderna gäller'
 'joint %r: the INI file has %d joints': 'led %r: INI-filen har %d leder'
 'joint %s: %r is not a CSP drive in the configuration': 'led %s: %r är inte en CSP-drivenhet i konfigurationen'
 '%s is connected to two joints': '%s är ansluten till två leder'
@@ -3273,7 +3271,7 @@ that INI file: den INI-filen
 ? '%s (lines %s) connects %s, which ecatsetup.hal connects now. EtherCAT Setup does not change .tcl files and cannot turn this one into HAL (%s): take those lines out there, or the file out of the INI file'
 : '%s (rader %s) ansluter %s, som ecatsetup.hal ansluter nu. EtherCAT Setup ändrar inte .tcl-filer och kan inte göra om den här till HAL (%s): ta bort de raderna där, eller filen ur INI-filen'
 '%s has lines that ecatsetup.hal replaces, and would be turned into %s, which exists: rename one': '%s har rader som ecatsetup.hal ersätter, och skulle göras om till %s, som finns: döp om en av dem'
-'%s (a POSTGUI file, read after ecatsetup.hal) connects %s: connect the signal there, not the pin, or connect it by hand': '%s (en POSTGUI-fil, läst efter ecatsetup.hal) ansluter %s: anslut signalen där, inte pinnen, eller anslut den för hand'
+'%s (a POSTGUI file, read after ecatsetup.hal) connects %s: connect the net there, not the pin, or connect it by hand': '%s (en POSTGUI-fil, läst efter ecatsetup.hal) ansluter %s: anslut nätet där, inte pinnen, eller anslut det för hand'
 '%s: %s no longer connected (a real input or output takes its place)': '%s: %s inte längre ansluten (en riktig ingång eller utgång tar dess plats)'
 '%s is in the folder and in %s: rename one': '%s finns i mappen och i %s: döp om en av dem'
 copied from LinuxCNC's %s, %d line commented out: kopierad från LinuxCNC:s %s, %d rad bortkommenterad
@@ -3282,15 +3280,15 @@ copied from LinuxCNC's %s, %d lines commented out: kopierad från LinuxCNC:s %s,
 '%s as HAL, %d lines commented out': '%s som HAL, %d rader bortkommenterade'
 now %s (kept as %s.bak): nu %s (sparad som %s.bak)
 '[JOINT_%d]SCALE: %s in the INI file becomes %s, the joint''s scale': '[JOINT_%d]SCALE: %s i INI-filen blir %s, ledens skala'
-'joint %d: the simulation looped motor-pos-cmd back to motor-pos-fb (signal %s); the feedback comes from %s now': 'led %d: simuleringen kopplade tillbaka motor-pos-cmd till motor-pos-fb (signal %s); återkopplingen kommer nu från %s'
-'%s and %s: not connected here: the machine''s HAL files put them on different signals (%s, %s); those lines apply': '%s och %s: ansluts inte här: maskinens HAL-filer lägger dem på olika signaler (%s, %s); de raderna gäller'
-? '%s and %s are on different signals in the machine''s HAL files (%s, %s): something sits between the joint and the drive; connect them by hand'
-: '%s och %s ligger på olika signaler i maskinens HAL-filer (%s, %s): något sitter mellan leden och drivenheten; anslut dem för hand'
-'%s => %s: not connected here: %s is on signal %s (%s line %d), and that line applies': '%s => %s: ansluts inte här: %s ligger på signal %s (%s rad %d), och den raden gäller'
+'joint %d: the simulation looped motor-pos-cmd back to motor-pos-fb (net %s); the feedback comes from %s now': 'led %d: simuleringen kopplade tillbaka motor-pos-cmd till motor-pos-fb (nät %s); återkopplingen kommer nu från %s'
+'%s and %s: not connected here: the machine''s HAL files put them on different nets (%s, %s); those lines apply': '%s och %s: ansluts inte här: maskinens HAL-filer lägger dem på olika nät (%s, %s); de raderna gäller'
+? '%s and %s are on different nets in the machine''s HAL files (%s, %s): something sits between the joint and the drive; connect them by hand'
+: '%s och %s ligger på olika nät i maskinens HAL-filer (%s, %s): något sitter mellan leden och drivenheten; anslut dem för hand'
+'%s => %s: not connected here: %s is on net %s (%s line %d), and that line applies': '%s => %s: ansluts inte här: %s ligger på nät %s (%s rad %d), och den raden gäller'
 'ecatsetup-load.hal sets %s from %s, which is not in the INI file: LinuxCNC stops at that line until it is there': 'ecatsetup-load.hal sätter %s från %s, som inte finns i INI-filen: LinuxCNC stannar vid den raden tills den finns där'
-'%s are on different signals in the machine''s HAL files (%s): connect them by hand': '%s ligger på olika signaler i maskinens HAL-filer (%s): anslut dem för hand'
-signal %s is called %s in the machine's HAL files; that name is kept: signal %s heter %s i maskinens HAL-filer; det namnet behålls
-'signal %s is used in the machine''s HAL files already: choose another name or connect it there': 'signal %s används redan i maskinens HAL-filer: välj ett annat namn eller anslut den där'
+'%s are on different nets in the machine''s HAL files (%s): connect them by hand': '%s ligger på olika nät i maskinens HAL-filer (%s): anslut dem för hand'
+net %s is called %s in the machine's HAL files; that name is kept: nät %s heter %s i maskinens HAL-filer; det namnet behålls
+'net %s is used in the machine''s HAL files already: choose another name or connect it there': 'nät %s används redan i maskinens HAL-filer: välj ett annat namn eller anslut det där'
 joint %r is not a joint number: led %r är inte ett lednummer
 ? '%s line %d sets %s in a POSTGUI file, read after the master has started: the drive gets the start value first and this one a moment later. Set it in a HALFILE (or with hal-value in the window) for the drive to start with it'
 : '%s rad %d sätter %s i en POSTGUI-fil, läst efter att mastern har startat: drivenheten får startvärdet först och det här en stund senare. Sätt det i en HALFILE (eller med hal-value i fönstret) för att drivenheten ska starta med det'
@@ -3303,15 +3301,15 @@ nothing drives %s: inget driver %s
 '%d line commented out': '%d rad bortkommenterad'
 '%d lines commented out': '%d rader bortkommenterade'
 '%d back as originally written': '%d tillbaka som ursprungligen skrivet'
-'signal %s: %s no longer writes it (a real input does now)': 'signal %s: %s skriver den inte längre (en riktig ingång gör det nu)'
-'signal %s: %s no longer on it (a real pin takes its place)': 'signal %s: %s inte längre på den (en riktig pinne tar dess plats)'
+'net %s: %s no longer writes it (a real input does now)': 'nät %s: %s skriver det inte längre (en riktig ingång gör det nu)'
+'net %s: %s no longer on it (a real pin takes its place)': 'nät %s: %s inte längre på det (en riktig pinne tar dess plats)'
 '%s has a line EtherCAT Setup cannot make again, which Write takes out: %s (move it into a HAL file of the machine''s own)': '%s har en rad som EtherCAT Setup inte kan göra igen, och som Write tar bort: %s (flytta den till en egen HAL-fil för maskinen)'
 '%s has lines EtherCAT Setup cannot make again, which Write takes out: %s (move them into a HAL file of the machine''s own)': '%s har rader som EtherCAT Setup inte kan göra igen, och som Write tar bort: %s (flytta dem till en egen HAL-fil för maskinen)'
 '%s line %d reads [JOINT_%s]SCALE, which is the drive''s scale now (counts per unit)': '%s rad %d läser [JOINT_%s]SCALE, som nu är drivenhetens skala (pulser per enhet)'
 '%s (#INCLUDEd by %s)': '%s (#INCLUDE:ad av %s)'
 '%s is connected in the machine''s HAL files': '%s är ansluten i maskinens HAL-filer'
 it is not a HALFILE: den är inte en HALFILE
-'signal %s: %s left unconnected; the simulation shared the switch, a machine has one each: connect its own input': 'signal %s: %s lämnas oansluten; simuleringen delade brytaren, en maskin har en var: anslut dess egen ingång'
+'net %s: %s left unconnected; the simulation shared the switch, a machine has one each: connect its own input': 'nät %s: %s lämnas oansluten; simuleringen delade brytaren, en maskin har en var: anslut dess egen ingång'
 ? '%s line %d uses %s, which the configuration does not have (the nearest pin is %s): LinuxCNC stops at that line; change it there (renaming a slave in the window offers to rename its pins in the machine''s files)'
 : '%s rad %d använder %s, som konfigurationen inte har (närmaste pinne är %s): LinuxCNC stannar vid den raden; ändra den där (att döpa om en slav i fönstret erbjuder att döpa om dess pinnar i maskinens filer)'
 ? '%s line %d uses %s, which the configuration does not have: LinuxCNC stops at that line; change it there (renaming a slave in the window offers to rename its pins in the machine''s files)'
@@ -3338,7 +3336,7 @@ the machine is on: maskinen är på
 '%s: %s is not in the running HAL': '%s: %s finns inte i den körande HAL'
 '%s: %s is on %s, the file has %s': '%s: %s ligger på %s, filen har %s'
 '%s: %s is %s, the file has %s': '%s: %s är %s, filen har %s'
-no signal: ingen signal
+no net: inget nät
 idle master: idle-master
 ? 'the idle master''s messages are in the system journal, which this user cannot read: add the user to the group systemd-journal (sudo usermod -aG systemd-journal $USER, then log in again)'
 : 'idle-masterns meddelanden finns i systemjournalen, som den här användaren inte kan läsa: lägg till användaren i gruppen systemd-journal (sudo usermod -aG systemd-journal $USER, logga sedan in igen)'
@@ -4000,7 +3998,7 @@ A slave stops with an error when LinuxCNC ends: En slav stoppar med ett fel när
 : Den förlorade processdatan medan den var i OP. Komponenten tar först slavarna till PREOP; det går fel när servotråden stannar tidigt eller LinuxCNC dödas.
 'Event log: the stop guard (did the slaves reach PREOP?).': 'Händelselogg: stoppskyddet (nådde slavarna PREOP?).'
 A pin does nothing in LinuxCNC: En pinne gör ingenting i LinuxCNC
-Nothing writes its signal, it is renamed, or two signals fight over it.: Inget skriver dess signal, den har bytt namn, eller två signaler slåss om den.
+Nothing writes its net, it is renamed, or two nets fight over it.: Inget skriver dess nät, den har bytt namn, eller två nät slåss om den.
 'LinuxCNC tab, HAL check: the HAL files against the configuration; or Watch LinuxCNC and look at the pin under Bus, Run.': 'Fliken LinuxCNC, HAL-kontroll: HAL-filerna mot konfigurationen; eller Bevaka LinuxCNC och titta på pinnen under Bus, Run.'
 LinuxCNC will not start ecat, or says the slaves do not match: LinuxCNC startar inte ecat, eller säger att slavarna inte stämmer
 The start check found other slaves on the bus than ethercat.yaml describes.: Startkontrollen hittade andra slavar på bussen än ethercat.yaml beskriver.
@@ -4152,18 +4150,18 @@ unknown device: okänd enhet
 '%d with other modules': '%d med andra moduler'
 'slave %s at position %d: not on the bus, left out': 'slav %s på position %d: inte på bussen, utelämnad'
 'joint %d is connected to %s, which is missing: the connection is removed': 'led %d är ansluten till %s, som saknas: anslutningen tas bort'
-signal %s connects %s, which will not exist: signalen %s ansluter %s, som inte kommer att finnas
+net %s connects %s, which will not exist: nätet %s ansluter %s, som inte kommer att finnas
 'slave %s: moved from position %d to %d': 'slav %s: flyttad från position %d till %d'
 'slave %d: new, %s, proposed from its own data': 'slav %d: ny, %s, föreslagen från sina egna data'
 'slave %d %s: revision %s, the file had %s; check its process data': 'slav %d %s: revision %s, filen hade %s; kontrollera dess processdata'
 'slave %d %s: its modules changed (%s, the file had %s); propose it again, since its process data depends on them': 'slav %d %s: dess moduler har ändrats (%s, filen hade %s); föreslå den igen, eftersom dess processdata beror på dem'
 'joint %s: its drive %s is not on the bus; the connection is removed': 'led %s: dess drivenhet %s finns inte på bussen; anslutningen tas bort'
-'signal %s: pins of slaves not on the bus removed': 'signalen %s: pinnar för slavar som inte finns på bussen borttagna'
+'net %s: pins of slaves not on the bus removed': 'nätet %s: pinnar för slavar som inte finns på bussen borttagna'
 '%s:%d uses %s, which will not exist': '%s:%d använder %s, som inte kommer att finnas'
 '%s (through %s)': '%s (via %s)'
 '%s: nothing connected at %s': '%s: inget anslutet vid %s'
-signal %s, nothing else on it: signalen %s, inget annat på den
-signal %s, nothing writes it: signalen %s, inget skriver den
+net %s, nothing else on it: nätet %s, inget annat på det
+net %s: nätet %s
 the inputs of %s: ingångarna på %s
 SMT sibling of the real-time CPU not isolated: SMT-syskon till realtids-CPU:n inte isolerat
 CPU {rt_cpus_text} shares a core with CPU {rt_siblings_text}, which is not isolated: CPU {rt_cpus_text} delar kärna med CPU {rt_siblings_text}, som inte är isolerad

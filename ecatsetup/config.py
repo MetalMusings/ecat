@@ -1436,7 +1436,7 @@ def check_nets(cfg):
         sig = n.get("signal")
         where = "linuxcnc.nets: %s" % (sig,)
         if not isinstance(sig, str) or not integrate.SIGNAL_RE.fullmatch(sig):
-            errors.append(tr("%s: signal must be a HAL name (no blanks or #, at most 47 characters)")
+            errors.append(tr("%s: net must be a HAL name (no blanks or #, at most 47 characters)")
                           % where)
         elif sig in signals:
             errors.append(tr("%s: listed twice") % where)
@@ -1453,7 +1453,7 @@ def check_nets(cfg):
                 errors.append(tr("%s: %r is not a HAL pin name") % (where, x))
                 continue
             if x in seen:
-                errors.append(tr("%s: %s is in signal %s too") % (where, x, seen[x]))
+                errors.append(tr("%s: %s is in net %s too") % (where, x, seen[x]))
             seen[x] = sig
             if x in taken:
                 errors.append(tr("%s: %s is connected by joint %d") % (where, x, taken[x]))

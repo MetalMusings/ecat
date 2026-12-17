@@ -191,12 +191,12 @@ def check(ini_path, cfg):
         on = sorted({u.signal for u in us if u.signal})
         if len(on) > 1:
             u = next(u for u in us if u.signal == on[1])
-            out.append(Finding("error", u.file, u.line, tr("%s is on two signals, %s; HAL refuses the second")
+            out.append(Finding("error", u.file, u.line, tr("%s is on two nets, %s; HAL refuses the second")
                                % (pin, _and(on))))
         info = have.get(pin)
         for u in us:
             if u.signal is None and on:
-                out.append(Finding("error", u.file, u.line, tr("setp of %s, which is on signal %s; HAL refuses "
+                out.append(Finding("error", u.file, u.line, tr("setp of %s, which is on net %s; HAL refuses "
                                                         "to set a connected pin") % (pin, on[0])))
             if u.signal is None and info and info[1] == "out":
                 out.append(Finding("error", u.file, u.line,
@@ -207,14 +207,14 @@ def check(ini_path, cfg):
         writers = [p for p in ps if (known(p) or (None, None))[1] == "out"]
         if len(writers) > 1:
             u = pins[writers[1]][0]
-            out.append(Finding("error", u.file, u.line, tr("signal %s has two writers, %s")
+            out.append(Finding("error", u.file, u.line, tr("net %s has two writers, %s")
                                % (sig, _and(writers))))
         ours_in = [p for p in ps if p in have and have[p][1] == "in"]
         # a signal with only the slave's pins may be driven at run time (a GUI's
         # Python code, such as QtPlasmaC's): only one with other pins, all known
         if ours_in and not writers and len(ps) > len(ours_in) and all(known(p) for p in ps):
             u = pins[ours_in[0]][0]
-            out.append(Finding("warn", u.file, u.line, tr("nothing writes signal %s, so %s stays at its "
+            out.append(Finding("warn", u.file, u.line, tr("nothing writes net %s, so %s stays at its "
                                                         "default") % (sig, ", ".join(ours_in))))
     return out + mb2hal_check(ini_path, cfg)
 
