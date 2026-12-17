@@ -9018,7 +9018,9 @@ class HalPage(QWidget):
             self.show_plan()
             self.show_check()
         # blue is the next step: Write while there is something to write, then Start LinuxCNC
-        start_next = self.start_button.isEnabled() and (
+        # not while something stops Write: the bar says what (it said "Written" with Write
+        # grey and the configuration in error, 2026-12-17)
+        start_next = self.start_button.isEnabled() and not self.plan_errors and (
             not self.write_button.isEnabled() or self.win.linuxcnc_stale() is None)
         if start_next:
             self.bar_text.setText(tr("Written: %s has what the configuration gives. Start "
@@ -9722,6 +9724,7 @@ class HalPage(QWidget):
             if w is not None:
                 w.setParent(None)
         self.plan = None
+        self.plan_errors = []
         self.export_button.setEnabled(s.cfg is not None and not self.win.busy)
         self.try_button.setEnabled(s.cfg is not None and not self.win.busy)
         self.start_button.setVisible(bool(ini))
@@ -9779,7 +9782,7 @@ class HalPage(QWidget):
         else:
             text = main.new
         self.code.setPlainText(text)
-        errors = list(p.errors) + config.check(s.cfg)
+        errors = self.plan_errors = list(p.errors) + config.check(s.cfg)
         # a long error (a list of pins) is cut: the card it names has the list
         self.problems.setText("\n".join("✗ " + (e if len(e) < 240 else e[:e.find(": ", 0, 200) + 1 or 200]
                                                  + tr(" … (the list is on that card)")) for e in errors))

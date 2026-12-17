@@ -490,6 +490,18 @@ class TestHalPage(Folder):
         self.assertFalse(s.dirty)
         # written: nothing more to change
         self.assertEqual(page.plan.changes, [])
+        # something stops Write: the bar says so, Start is not the next step (it said
+        # "Written ... Start LinuxCNC", 2026-12-17)
+        with mock.patch.object(w, "can_start_linuxcnc", return_value=True):
+            s.cfg["linuxcnc"]["joints"].append({"joint": 2, "slave": "nosuch"})
+            page.refresh()
+            self.assertFalse(page.write_button.isEnabled())
+            self.assertIn("to settle before writing", page.bar_text.text())
+            self.assertNotEqual(page.start_button.objectName(), "primary")
+            s.cfg["linuxcnc"]["joints"].pop()
+            page.refresh()
+            self.assertIn("Written: machine.ini", page.bar_text.text())
+            self.assertEqual(page.start_button.objectName(), "primary")
 
     def test_scale_calculator(self):
         s = session.Session(ini_path=self.ini)
