@@ -73,7 +73,7 @@ FLOW = [
      "drops the older of the two, so save the report before restarting.")),
     (N_("If the fault is still there or can be repeated, keep LinuxCNC running and press Watch "
      "LinuxCNC (read only)."),
-     N_("It shows the ecat pins live, the sync state and each drive's state and status word, and "
+     N_("It shows the EtherCAT pins live, the sync state and each drive's state and status word, and "
      "changes nothing. Repeat what went wrong and watch which value changes first.")),
     (N_("Look the symptom up below, and save a second report afterwards."),
      N_("The event log then also holds what was done while watching. Post the report with a few "

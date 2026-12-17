@@ -861,7 +861,7 @@ class TestWindow(WindowBase):
             running = running.replace("joint.0.home-sw-in", "joint.0.home-sw-in <== home-x")
             page.compare_running()
         self.assertIn("joint.0.home-sw-in is on no net, the file has home-x", told[0])
-        self.assertEqual(told[1], "The running HAL has what ecat's two HAL files say.")
+        self.assertEqual(told[1], "The running HAL has what EtherCAT Setup's two HAL files say.")
 
     def test_long_tables_have_a_filter(self):
         w = self.window()

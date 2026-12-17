@@ -38,8 +38,8 @@ EXPLAIN = {
     WORKBENCH: N_("The workbench runs: this window drives the bus (ecat in halrun, slaves in OP). "
                "Outputs and drives are set in each slave's Run; LinuxCNC cannot start meanwhile."),
     WATCHING: N_("LinuxCNC runs and owns the bus; this window shows its pins (each slave's Run), sets "
-              "the inputs of ecat LinuxCNC does not connect, and reads and writes SDOs. Nothing "
-              "moves from here."),
+                 "the EtherCAT inputs LinuxCNC does not connect, and reads and writes SDOs. Nothing "
+                 "moves from here."),
     LINUXCNC: N_("LinuxCNC runs and owns the bus. Watch it to see and set its pins; SDOs are read "
               "and written through its master. The workbench cannot start while it runs."),
 }

@@ -104,8 +104,8 @@ DC; the period %g us is shorter than any measured on this device (%s): DC; die P
 : 'Der Idle-Master läuft: die Slaves warten in PREOP. Der Bus wird gelesen, Slaves werden untersucht und SDOs gelesen und geschrieben; die Workbench übernimmt den Bus von ihm.'
 ? 'The workbench runs: this window drives the bus (ecat in halrun, slaves in OP). Outputs and drives are set in each slave''s Run; LinuxCNC cannot start meanwhile.'
 : 'Die Workbench läuft: dieses Fenster betreibt den Bus (ecat in halrun, Slaves in OP). Ausgänge und Antriebe werden im Run jedes Slaves gesetzt; LinuxCNC kann währenddessen nicht starten.'
-? LinuxCNC runs and owns the bus; this window shows its pins (each slave's Run), sets the inputs of ecat LinuxCNC does not connect, and reads and writes SDOs. Nothing moves from here.
-: LinuxCNC läuft und besitzt den Bus; dieses Fenster zeigt seine Pins (Run jedes Slaves), setzt die Eingänge von ecat, die LinuxCNC nicht verbindet, und liest und schreibt SDOs. Von hier aus bewegt sich nichts.
+? LinuxCNC runs and owns the bus; this window shows its pins (each slave's Run), sets the EtherCAT inputs LinuxCNC does not connect, and reads and writes SDOs. Nothing moves from here.
+: LinuxCNC läuft und besitzt den Bus; dieses Fenster zeigt seine Pins (Run jedes Slaves), setzt die EtherCAT-Eingänge, die LinuxCNC nicht verbindet, und liest und schreibt SDOs. Von hier aus bewegt sich nichts.
 ? LinuxCNC runs and owns the bus. Watch it to see and set its pins; SDOs are read and written through its master. The workbench cannot start while it runs.
 : LinuxCNC läuft und besitzt den Bus. Beobachten, um seine Pins zu sehen und zu setzen; SDOs werden über seinen Master gelesen und geschrieben. Die Workbench kann nicht starten, solange es läuft.
 No master: Kein Master
@@ -1276,13 +1276,13 @@ Filter: Filter
 Read the bus or open a configuration file (File > Open).: Den Bus lesen oder eine Konfigurationsdatei öffnen (File > Open).
 What runs: Was läuft
 Watch LinuxCNC: LinuxCNC beobachten
-? Show the pins of the ecat component in a running LinuxCNC, live. Inputs of ecat that LinuxCNC does not connect can be set; nothing moves from here.
-: Die Pins der ecat-Komponente in einem laufenden LinuxCNC live zeigen. Eingänge von ecat, die LinuxCNC nicht verbindet, können gesetzt werden; von hier bewegt sich nichts.
+? Show the EtherCAT pins in a running LinuxCNC, live. EtherCAT inputs that LinuxCNC does not connect can be set; nothing moves from here.
+: Die EtherCAT-Pins in einem laufenden LinuxCNC live zeigen. EtherCAT-Eingänge, die LinuxCNC nicht verbindet, können gesetzt werden; von hier bewegt sich nichts.
 'Start the workbench there: the bus in OP without LinuxCNC; its values show here too.': 'Dort die Workbench starten: der Bus in OP ohne LinuxCNC; seine Werte erscheinen auch hier.'
 Stop watching: Beobachten beenden
 Pins (the chosen slave): Pins (der gewählte Slave)
-? 'Live, every 200 ms (while LinuxCNC is watched, the inputs of ecat it does not connect can be set; they go back to 0 when the watching stops): from the workbench or from LinuxCNC being watched.'
-: 'Live, alle 200 ms (während LinuxCNC beobachtet wird, können Eingänge von ecat gesetzt werden, die es nicht verbindet; sie gehen beim Ende des Beobachtens auf 0): von der Workbench oder vom beobachteten LinuxCNC.'
+? 'Live, every 200 ms (while LinuxCNC is watched, the EtherCAT inputs it does not connect can be set; they go back to 0 when the watching stops): from the workbench or from LinuxCNC being watched.'
+: 'Live, alle 200 ms (während LinuxCNC beobachtet wird, können EtherCAT-Eingänge gesetzt werden, die es nicht verbindet; sie gehen beim Ende des Beobachtens auf 0): von der Workbench oder vom beobachteten LinuxCNC.'
 Slaves: Slaves
 Each slave's state, from the component's pins. Click one to choose it (its Run shows its pins).: Zustand jedes Slaves, aus den Pins der Komponente. Einen anklicken, um ihn zu wählen (sein Run zeigt seine Pins).
 <b>%s</b> &nbsp; %s: <b>%s</b> &nbsp; %s
@@ -1452,8 +1452,8 @@ What is written ↓: Was geschrieben wird ↓
 'To the Write into LinuxCNC card: what is written, and why': 'Zur Karte In LinuxCNC schreiben: was geschrieben wird, und warum'
 LinuxCNC that runs: Laufendes LinuxCNC
 Compare with the files: Mit den Dateien vergleichen
-? 'Whether LinuxCNC''s running HAL has what ecat''s two HAL files say: a change made by hand with halcmd, or one Write could not make while LinuxCNC ran'
-: 'Ob das laufende HAL von LinuxCNC hat, was die zwei HAL-Dateien von ecat sagen: eine Änderung von Hand mit halcmd, oder eine, die Write während des Laufs nicht machen konnte'
+? 'Whether LinuxCNC''s running HAL has what EtherCAT Setup''s two HAL files say: a change made by hand with halcmd, or one Write could not make while LinuxCNC ran'
+: 'Ob das laufende HAL von LinuxCNC hat, was die zwei HAL-Dateien von EtherCAT Setup sagen: eine Änderung von Hand mit halcmd, oder eine, die Write während des Laufs nicht machen konnte'
 Machine INI file: INI-Datei der Maschine
 Open the INI file...: INI-Datei öffnen...
 Make a configuration to try...: Testkonfiguration erstellen...
@@ -1463,8 +1463,8 @@ Choose the machine's INI file, or the same one to read it again: Die INI-Datei d
 Take over from the HAL files: Aus den HAL-Dateien übernehmen
 Connect the joints to the drives as the machine's HAL files connect them now, with their pos-scale: Die Joints mit den Antrieben verbinden, wie die HAL-Dateien der Maschine sie jetzt verbinden, mit ihrem pos-scale
 From lcec: Von lcec
-? The machine's HAL files use lcec. Each pin of lcec (and of the cia402 component, where the profile does not replace it) needs the ecat pin that takes its place, or to be taken out; writing then comments those lines out and puts them back with the new pins.
-: Die HAL-Dateien der Maschine verwenden lcec. Jeder Pin von lcec (und der cia402-Komponente, wo das Profil ihn nicht ersetzt) braucht den ecat-Pin an seiner Stelle, oder muss entfernt werden; beim Schreiben werden diese Zeilen auskommentiert und mit den neuen Pins wieder eingefügt.
+? The machine's HAL files use lcec. Each pin of lcec (and of the cia402 component, where the profile does not replace it) needs the EtherCAT pin that takes its place, or to be taken out; writing then comments those lines out and puts them back with the new pins.
+: Die HAL-Dateien der Maschine verwenden lcec. Jeder Pin von lcec (und der cia402-Komponente, wo das Profil ihn nicht ersetzt) braucht den EtherCAT-Pin an seiner Stelle, oder muss entfernt werden; beim Schreiben werden diese Zeilen auskommentiert und mit den neuen Pins wieder eingefügt.
 Name the slaves as lcec did: Die Slaves wie lcec benennen
 Take lcec's bit pins: Die Bit-Pins von lcec übernehmen
 Use the suggestions: Vorschläge übernehmen
@@ -1472,7 +1472,7 @@ Choose the suggested pin for every old pin that has no choice yet: Für jeden al
 Only those without a new pin: Nur die ohne neuen Pin
 Add all these settings: Alle diese Einstellungen hinzufügen
 Common LinuxCNC pins: Übliche LinuxCNC-Pins
-Connect ecat pins to LinuxCNC as needed.: ecat-Pins nach Bedarf mit LinuxCNC verbinden.
+Connect EtherCAT pins to LinuxCNC as needed.: EtherCAT-Pins nach Bedarf mit LinuxCNC verbinden.
 EtherCAT pins: EtherCAT-Pins
 ? The pins this configuration gives. Connect a slave's pin to LinuxCNC pins here (several separated by spaces), or in the machine's own HAL files.
 : Die Pins, die diese Konfiguration ergibt. Den Pin eines Slaves hier mit LinuxCNC-Pins verbinden (mehrere durch Leerzeichen getrennt) oder in den eigenen HAL-Dateien der Maschine.
@@ -1658,11 +1658,11 @@ write it into LinuxCNC to keep it: in LinuxCNC schreiben, um es zu behalten
 save the configuration to keep it: die Konfiguration speichern, um es zu behalten
 The configuration has changes that are not saved. Save them?: Die Konfiguration hat ungespeicherte Änderungen. Speichern?
 Open the INI file: INI-Datei öffnen
-INI file (*.ini);;Old ecat configuration (*.yaml *.yml);;All files (*): INI-Datei (*.ini);;Alte ecat-Konfiguration (*.yaml *.yml);;Alle Dateien (*)
+INI file (*.ini);;Old EtherCAT configuration (*.yaml *.yml);;All files (*): INI-Datei (*.ini);;Alte EtherCAT-Konfiguration (*.yaml *.yml);;Alle Dateien (*)
 Import an lcec XML file: Eine lcec-XML-Datei importieren
 lcec configuration (*.xml);;All files (*): lcec-Konfiguration (*.xml);;Alle Dateien (*)
-Save the ecat configuration: ecat-Konfiguration speichern
-ecat configuration (*.ini): ecat-Konfiguration (*.ini)
+Save the EtherCAT configuration: EtherCAT-Konfiguration speichern
+EtherCAT configuration (*.ini): EtherCAT-Konfiguration (*.ini)
 LinuxCNC INI file (*.ini): LinuxCNC-INI-Datei (*.ini)
 Not now: Nicht jetzt
 Write would change %s in %s.: Write würde %s in %s ändern.
@@ -1868,8 +1868,8 @@ Show the object each pin is in the process data (0x60FD:00, 0x6041:00 bit 2 ...)
 : 'Watch liest das Objekt etwa einmal pro Sekunde erneut, über den laufenden Master (nichts wird geschrieben): für das, was die Prozessdaten nicht tragen, etwa die physischen Eingänge des Antriebs. Ein geänderter Wert wird kurz markiert.'
 Bits on: Gesetzte Bits
 'Read and write while a master runs: the idle master, the workbench or LinuxCNC''s.': 'Lesen und schreiben, solange ein Master läuft: der Idle-Master, die Workbench oder der von LinuxCNC.'
-? '<b>LinuxCNC runs and owns the bus</b> &nbsp; Its live values are under Bus, Run, where the inputs of ecat it does not connect can be set; SDOs are read and written below. Nothing moves from here: move in AXIS. STOP (top right) ends the watching only, and puts the pins set here back to 0.'
-: '<b>LinuxCNC läuft und hat den Bus</b> &nbsp; Seine Live-Werte stehen unter Bus, Run, wo Eingänge von ecat gesetzt werden können, die es nicht verbindet; SDOs werden unten gelesen und geschrieben. Von hier bewegt sich nichts: in AXIS bewegen. STOP (oben rechts) beendet nur das Beobachten und setzt die hier gesetzten Pins auf 0 zurück.'
+? '<b>LinuxCNC runs and owns the bus</b> &nbsp; Its live values are under Bus, Run, where the EtherCAT inputs it does not connect can be set; SDOs are read and written below. Nothing moves from here: move in AXIS. STOP (top right) ends the watching only, and puts the pins set here back to 0.'
+: '<b>LinuxCNC läuft und hat den Bus</b> &nbsp; Seine Live-Werte stehen unter Bus, Run, wo EtherCAT-Eingänge gesetzt werden können, die es nicht verbindet; SDOs werden unten gelesen und geschrieben. Von hier bewegt sich nichts: in AXIS bewegen. STOP (oben rechts) beendet nur das Beobachten und setzt die hier gesetzten Pins auf 0 zurück.'
 Slave %d · %s · %s: Slave %d · %s · %s
 Watching 0x%04X:%02X of slave %d: Beobachte 0x%04X:%02X von Slave %d
 Remove: Entfernen
@@ -1907,8 +1907,8 @@ Connected to: Verbunden mit
 Parameter: Parameter
 Default: Standard
 Where: Wo
-? LinuxCNC runs. Watch it to see its pins and the bus (Bus, Run) and to set the inputs of ecat it does not connect; nothing moves, starts or stops from here.
-: LinuxCNC läuft. Beobachten, um seine Pins und den Bus zu sehen (Bus, Run) und Eingänge von ecat zu setzen, die es nicht verbindet; von hier bewegt, startet oder stoppt nichts.
+? LinuxCNC runs. Watch it to see its pins and the bus (Bus, Run) and to set the EtherCAT inputs it does not connect; nothing moves, starts or stops from here.
+: LinuxCNC läuft. Beobachten, um seine Pins und den Bus zu sehen (Bus, Run) und EtherCAT-Eingänge zu setzen, die es nicht verbindet; von hier bewegt, startet oder stoppt nichts.
 'LinuxCNC is watched: Bus, Run shows its pins (a slave) and the synchronisation (the master).': 'LinuxCNC wird beobachtet: Bus, Run zeigt seine Pins (ein Slave) und die Synchronisation (der Master).'
 true or false: true oder false
 a whole number, not negative: eine ganze Zahl, nicht negativ
@@ -1929,10 +1929,10 @@ Select a pin to see what it does.: Einen Pin wählen, um zu sehen, was er tut.
 Choose the machine's INI file to connect its joints to drives.: Die INI-Datei der Maschine wählen, um ihre Joints mit Antrieben zu verbinden.
 Other INI file or read again...: Andere INI-Datei oder neu lesen...
 the INI file: die INI-Datei
-? 'No machine chosen: the ecat part on its own, a joint per CSP drive in bus order. Make a configuration to try... adds a LinuxCNC part (AXIS); Open the INI file... chooses a machine.'
-: 'Keine Maschine gewählt: der ecat-Teil für sich, ein Joint je CSP-Antrieb in Busreihenfolge. Testkonfiguration erstellen... fügt einen LinuxCNC-Teil (AXIS) hinzu; INI-Datei öffnen... wählt eine Maschine.'
-? 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives ecat''s HAL files as they are on their own (shown here).'
-: 'Die INI-Datei der Maschine wählen (Seite Bus, Master, oder Karte Joints): die Dateien werden in ihren Ordner geschrieben. Ohne eine liefert Export HAL files die HAL-Dateien von ecat für sich allein (hier gezeigt).'
+? 'No machine chosen: the EtherCAT part on its own, a joint per CSP drive in bus order. Make a configuration to try... adds a LinuxCNC part (AXIS); Open the INI file... chooses a machine.'
+: 'Keine Maschine gewählt: der EtherCAT-Teil für sich, ein Joint je CSP-Antrieb in Busreihenfolge. Testkonfiguration erstellen... fügt einen LinuxCNC-Teil (AXIS) hinzu; INI-Datei öffnen... wählt eine Maschine.'
+? 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives EtherCAT Setup''s HAL files as they are on their own (shown here).'
+: 'Die INI-Datei der Maschine wählen (Seite Bus, Master, oder Karte Joints): die Dateien werden in ihren Ordner geschrieben. Ohne eine liefert Export HAL files die HAL-Dateien von EtherCAT Setup für sich allein (hier gezeigt).'
 ? Written in the configuration folder %s. In the machine's own HAL files only what stands in for hardware is commented out (the simulation's lines, lcec's); their other lines stay and apply before the window's. Every changed file is kept as .bak.
 : Geschrieben in den Konfigurationsordner %s. In den eigenen HAL-Dateien der Maschine wird nur auskommentiert, was für Hardware steht (die Zeilen der Simulation, die von lcec); ihre anderen Zeilen bleiben und gelten vor denen des Fensters. Jede geänderte Datei bleibt als .bak.
 Write to %s: Nach %s schreiben
@@ -1956,7 +1956,7 @@ Stop the workbench first.: Zuerst die Workbench beenden.
 
   LinuxCNC läuft mit dieser Konfiguration: %d Änderungen werden jetzt auch dort gemacht%s; der Rest beim nächsten Start.'
 Wrote %s: '%s geschrieben'
-The running HAL has what ecat's two HAL files say.: Das laufende HAL hat, was die zwei HAL-Dateien von ecat sagen.
+The running HAL has what EtherCAT Setup's two HAL files say.: Das laufende HAL hat, was die zwei HAL-Dateien von EtherCAT Setup sagen.
 'A scale or a joint''s connection changed: home the axes again (Home All) before moving.': 'Eine Skalierung oder die Verbindung eines Joints hat sich geändert: die Achsen vor dem Verfahren neu referenzieren (Home All).'
 Real-time timing: Echtzeitverhalten
 2 min: 2 min
@@ -2079,11 +2079,11 @@ Where to make the configuration to try - %s: Wo die Testkonfiguration erstellt w
 : "Erstellt in %s:\n%s\n\nStarten mit\n\n  linuxcnc %s\n\noder aus der Konfigurationsauswahl von LinuxCNC (My Configurations, %s)."
 Choose the machine's INI file first: Zuerst die INI-Datei der Maschine wählen
 Into the INI file - %s: In die INI-Datei - %s
-? 'The configuration is in %s. EtherCAT Setup now keeps it in %s itself: the bus in its [ETHERCAT] section, the joints and connections in ecat''s HAL files, so that there is one place for each and a line changed by hand applies. %s is kept as %s.bak.%s
+? 'The configuration is in %s. EtherCAT Setup now keeps it in %s itself: the bus in its [ETHERCAT] section, the joints and connections in EtherCAT Setup''s HAL files, so that there is one place for each and a line changed by hand applies. %s is kept as %s.bak.%s
 
 
   The changes:'
-: 'Die Konfiguration steht in %s. EtherCAT Setup führt sie jetzt in %s selbst: den Bus in dessen Abschnitt [ETHERCAT], die Joints und Verbindungen in den HAL-Dateien von ecat, damit es für alles einen Ort gibt und eine von Hand geänderte Zeile gilt. %s bleibt als %s.bak.%s
+: 'Die Konfiguration steht in %s. EtherCAT Setup führt sie jetzt in %s selbst: den Bus in dessen Abschnitt [ETHERCAT], die Joints und Verbindungen in den HAL-Dateien von EtherCAT Setup, damit es für alles einen Ort gibt und eine von Hand geänderte Zeile gilt. %s bleibt als %s.bak.%s
 
 
   Die Änderungen:'
@@ -2103,8 +2103,8 @@ Move into %s: In %s verschieben
 CPU %d%s: CPU %d%s
 CPU %d (not on this computer): CPU %d (nicht auf diesem Rechner)
 Written: Geschrieben
-? 'Changes not written into the machine''s configuration yet: press to write them (its INI file and ecat''s HAL files; every old file kept as .bak)'
-: 'Noch nicht in die Konfiguration der Maschine geschriebene Änderungen: drücken, um sie zu schreiben (ihre INI-Datei und die HAL-Dateien von ecat; jede alte Datei bleibt als .bak)'
+? 'Changes not written into the machine''s configuration yet: press to write them (its INI file and EtherCAT Setup''s HAL files; every old file kept as .bak)'
+: 'Noch nicht in die Konfiguration der Maschine geschriebene Änderungen: drücken, um sie zu schreiben (ihre INI-Datei und die HAL-Dateien von EtherCAT Setup; jede alte Datei bleibt als .bak)'
 Everything is written into the machine's configuration: Alles ist in die Konfiguration der Maschine geschrieben
 ? The configuration proposed from the bus is not in a file yet. Writing it into LinuxCNC (LinuxCNC tab) puts it into the machine's INI file; without a machine, save it as an INI file of the bus alone here.
 : Die vom Bus vorgeschlagene Konfiguration steht noch in keiner Datei. Schreiben in LinuxCNC (Reiter LinuxCNC) legt sie in die INI-Datei der Maschine; ohne Maschine hier als INI-Datei nur für den Bus speichern.
@@ -2325,7 +2325,7 @@ Suggestions from %s.: Vorschläge aus %s.
 '%d pin of the cia402 component and the lcec pins it connects to is taken care of by the profile.': '%d Pin der cia402-Komponente und die lcec-Pins, mit denen er verbunden ist, übernimmt das Profil.'
 '%d pins of the cia402 component and the lcec pins it connects to are taken care of by the profile.': '%d Pins der cia402-Komponente und die lcec-Pins, mit denen sie verbunden sind, übernimmt das Profil.'
 '%d of %d old pins still need a choice.': '%d von %d alten Pins brauchen noch eine Wahl.'
-'The ecat pin that takes the place of %s in the machine''s HAL files, or %s: its lines go': 'Der ecat-Pin an der Stelle von %s in den HAL-Dateien der Maschine, oder %s: seine Zeilen entfallen'
+'The EtherCAT pin that takes the place of %s in the machine''s HAL files, or %s: its lines go': 'Der EtherCAT-Pin an der Stelle von %s in den HAL-Dateien der Maschine, oder %s: seine Zeilen entfallen'
 lcec's settings are all in the configuration.: Die Einstellungen von lcec sind alle in der Konfiguration.
 '%s is not a pin or parameter of this configuration': '%s ist kein Pin oder Parameter dieser Konfiguration'
 → LinuxCNC: → LinuxCNC
@@ -2385,14 +2385,14 @@ Ready to write %d files into %s.: Bereit, %d Dateien in %s zu schreiben.
 
   Jede vorhandene Datei bleibt als .bak.%s'
 LinuxCNC does not run with %s.: LinuxCNC läuft nicht mit %s.
-? 'The running HAL differs from ecat''s files:
+? 'The running HAL differs from EtherCAT Setup''s files:
 
 
   %s
 
 
   Write makes the files'' connections and values in it; what is not in it at all comes with the next start.'
-: 'Das laufende HAL weicht von den Dateien von ecat ab:
+: 'Das laufende HAL weicht von den Dateien von EtherCAT Setup ab:
 
 
   %s
@@ -2990,6 +2990,7 @@ Check in the drive's manual what writing it does.: Im Handbuch des Antriebs prü
 encoder %s: Encoder %s
 Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.: Ersetzt %s (Karte Von lcec); von Apply auf dieser Seite in die HAL-Dateien der Maschine geschrieben.
 open net %s: offenes Netz %s
+net %s: Netz %s
 'In the machine''s HAL files: %s %s': 'In den HAL-Dateien der Maschine: %s %s'
 No new pin chosen yet: Noch kein neuer Pin gewählt
 ' (%d with the machine off)': ' (%d bei ausgeschalteter Maschine)'
@@ -3070,7 +3071,7 @@ cycle %s%s: Zyklus %s%s
 No errors in the file: Keine Fehler in der Datei
 'No errors in the file itself: it can be saved; the ESI file''s objections above are what the device may refuse': 'Keine Fehler in der Datei selbst: sie kann gespeichert werden; die Einwände der ESI-Datei oben sind, was das Gerät ablehnen kann'
 'The workbench runs; log: %s': 'Die Workbench läuft; Log: %s'
-'Watching LinuxCNC: the inputs of ecat it does not connect can be set; nothing moves from here.': 'LinuxCNC wird beobachtet: die Eingänge von ecat, die es nicht verbindet, können gesetzt werden; von hier bewegt sich nichts.'
+'Watching LinuxCNC: the EtherCAT inputs it does not connect can be set; nothing moves from here.': 'LinuxCNC wird beobachtet: die EtherCAT-Eingänge, die es nicht verbindet, können gesetzt werden; von hier bewegt sich nichts.'
 Stopped watching; LinuxCNC was not touched.: Beobachtung beendet; LinuxCNC wurde nicht berührt.
 '%s was closed. Start the workbench again to measure the drive.': '%s wurde geschlossen. Die Workbench erneut starten, um den Antrieb zu messen.'
 '%s: homed; checking that the drive follows its target...': '%s: referenziert; prüfe, ob der Antrieb seinem Ziel folgt...'
@@ -3922,7 +3923,7 @@ the mode: die Betriebsart
 'PV: max profile velocity 0x607F is the drive''s present values (%s); check them': 'PV: max. Profilgeschwindigkeit 0x607F ist der aktuelle Wert des Antriebs (%s); prüfen'
 slave %d (%s) is missing: Slave %d (%s) fehlt
 slave %d is 0x%08X/0x%08X, the file expects %s/%s (%s): Slave %d ist 0x%08X/0x%08X, die Datei erwartet %s/%s (%s)
-'%s is not an ecat configuration': '%s ist keine ecat-Konfiguration'
+'%s is not an EtherCAT configuration': '%s ist keine EtherCAT-Konfiguration'
 proposed from the bus: vom Bus vorgeschlagen
 '%s is in the PDOs: the profile sets the mode every cycle': '%s ist in den PDOs: das Profil setzt die Betriebsart in jedem Zyklus'
 the device's ESI file writes this; not in the file yet: die ESI-Datei des Geräts schreibt dies; noch nicht in der Datei
@@ -4016,8 +4017,8 @@ Save a report now (Save report...).: Jetzt einen Bericht speichern (Bericht spei
 ? 'It holds the event log of this run and the one before, which is what happened while nobody looked. Only this run and the one before are kept: each start of LinuxCNC drops the older of the two, so save the report before restarting.'
 : 'Er enthält das Ereignisprotokoll dieses Laufs und des vorigen, also das, was geschah, während niemand hinsah. Nur dieser und der vorige Lauf werden behalten: jeder Start von LinuxCNC verwirft den älteren der beiden, daher den Bericht vor dem Neustart speichern.'
 If the fault is still there or can be repeated, keep LinuxCNC running and press Watch LinuxCNC (read only).: Wenn der Fehler noch da ist oder sich wiederholen lässt, LinuxCNC laufen lassen und LinuxCNC beobachten drücken (nur lesend).
-? It shows the ecat pins live, the sync state and each drive's state and status word, and changes nothing. Repeat what went wrong and watch which value changes first.
-: Es zeigt die ecat-Pins live, den Sync-Zustand und Zustand und Statuswort jedes Antriebs und ändert nichts. Wiederholen, was schiefging, und beobachten, welcher Wert sich zuerst ändert.
+? It shows the EtherCAT pins live, the sync state and each drive's state and status word, and changes nothing. Repeat what went wrong and watch which value changes first.
+: Es zeigt die EtherCAT-Pins live, den Sync-Zustand und Zustand und Statuswort jedes Antriebs und ändert nichts. Wiederholen, was schiefging, und beobachten, welcher Wert sich zuerst ändert.
 Look the symptom up below, and save a second report afterwards.: Das Symptom unten nachschlagen und danach einen zweiten Bericht speichern.
 ? The event log then also holds what was done while watching. Post the report with a few words on what LinuxCNC showed; look it through first, it holds paths from this computer.
 : Das Ereignisprotokoll enthält dann auch, was beim Beobachten getan wurde. Den Bericht mit ein paar Worten dazu posten, was LinuxCNC zeigte; vorher durchsehen, er enthält Pfade von diesem Rechner.
@@ -4054,10 +4055,10 @@ Check the slaves' names, modes and pins.: Namen, Betriebsarten und Pins der Slav
 'Choose the INI file, connect each joint to a drive, and write: the simulation is replaced, the HAL files checked.': 'INI-Datei wählen, jeden Joint mit einem Antrieb verbinden und schreiben: die Simulation wird ersetzt, die HAL-Dateien geprüft.'
 Try the I/O and a drive's first moves without LinuxCNC.: E/A und die ersten Bewegungen eines Antriebs ohne LinuxCNC testen.
 'Start LinuxCNC with it: the window watches it, closing its GUI gives the bus back.': 'LinuxCNC damit starten: das Fenster beobachtet es, Schließen seiner GUI gibt den Bus frei.'
-'Read the bus: the slaves get ecat''s proposal, the drives the cia402 profile.': 'Bus einlesen: die Slaves bekommen den Vorschlag von ecat, die Antriebe das Profil cia402.'
+'Read the bus: the slaves get EtherCAT Setup''s proposal, the drives the cia402 profile.': 'Bus einlesen: die Slaves bekommen den Vorschlag von EtherCAT Setup, die Antriebe das Profil cia402.'
 Choose the machine's INI file (in the copy).: INI-Datei der Maschine wählen (in der Kopie).
-? On the From lcec card, choose an ecat pin for every old pin (Use the suggestions), and add the lcec settings the configuration lacks.
-: Auf der Karte Von lcec für jeden alten Pin einen ecat-Pin wählen (Vorschläge übernehmen) und die lcec-Einstellungen ergänzen, die der Konfiguration fehlen.
+? On the From lcec card, choose an EtherCAT pin for every old pin (Use the suggestions), and add the lcec settings the configuration lacks.
+: Auf der Karte Von lcec für jeden alten Pin einen EtherCAT-Pin wählen (Vorschläge übernehmen) und die lcec-Einstellungen ergänzen, die der Konfiguration fehlen.
 'Write: lcec''s lines and the cia402 component are commented out, the new pins added.': 'Schreiben: die Zeilen von lcec und die Komponente cia402 werden auskommentiert, die neuen Pins hinzugefügt.'
 Try the I/O and the drives on the workbench before LinuxCNC.: E/A und Antriebe vor LinuxCNC in der Workbench testen.
 Open the machine's INI file.: INI-Datei der Maschine öffnen.
@@ -4170,7 +4171,6 @@ net %s connects %s, which will not exist: Netz %s verbindet %s, das nicht existi
 '%s (through %s)': '%s (über %s)'
 '%s: nothing connected at %s': '%s: an %s nichts angeschlossen'
 net %s, nothing else on it: Netz %s, sonst nichts daran
-net %s: Netz %s
 the inputs of %s: die Eingänge von %s
 SMT sibling of the real-time CPU not isolated: SMT-Geschwister der Echtzeit-CPU nicht isoliert
 CPU {rt_cpus_text} shares a core with CPU {rt_siblings_text}, which is not isolated: CPU {rt_cpus_text} teilt einen Kern mit CPU {rt_siblings_text}, die nicht isoliert ist

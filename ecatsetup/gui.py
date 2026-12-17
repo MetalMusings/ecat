@@ -1157,7 +1157,7 @@ class Header(QFrame):
             self.save.setText((tr("Write to %s \u25cf") % name) if left else tr("Written"))
             self.save.setToolTip(
                 tr("Changes not written into the machine's configuration yet: press to write "
-                "them (its INI file and ecat's HAL files; every old file kept as .bak)") if left
+                "them (its INI file and EtherCAT Setup's HAL files; every old file kept as .bak)") if left
                 else tr("Everything is written into the machine's configuration"))
             dirty = left
         elif new:
@@ -5007,9 +5007,9 @@ class LivePage(QWidget):
         self.source_text = self.source.add(label(wrap=True))
         srow = QHBoxLayout()
         self.source_watch = QPushButton(tr("Watch LinuxCNC"))
-        self.source_watch.setToolTip(tr("Show the pins of the ecat component in a running LinuxCNC, "
-                                     "live. Inputs of ecat that LinuxCNC does not connect can be set; nothing moves "
-                                     "from here."))
+        self.source_watch.setToolTip(tr("Show the EtherCAT pins in a running LinuxCNC, live. EtherCAT "
+                                        "inputs that LinuxCNC does not connect can be set; nothing "
+                                        "moves from here."))
         self.source_watch.clicked.connect(lambda: win.start_watch())
         srow.addWidget(self.source_watch)
         self.source_bench = QPushButton(tr("Workbench"))
@@ -5029,7 +5029,7 @@ class LivePage(QWidget):
         lay.addWidget(self.sync)
 
         self.pins_card = Card(N_("Pins (the chosen slave)"), tr("Live, every 200 ms (while LinuxCNC is "
-                              "watched, the inputs of ecat it does not connect can be set; they go "
+                              "watched, the EtherCAT inputs it does not connect can be set; they go "
                               "back to 0 when the watching stops): "
                               "from the workbench or from LinuxCNC being watched."))
         self.pins_drive = self.pins_card.add(label(wrap=True))
@@ -8230,7 +8230,7 @@ class TestPage(QWidget):
         if running and run.watching:
             self.banner_text.setText(
                 tr("<b>LinuxCNC runs and owns the bus</b> &nbsp; Its live values are under Bus, Run, "
-                "where the inputs of ecat it does not connect can be set; SDOs are read and "
+                "where the EtherCAT inputs it does not connect can be set; SDOs are read and "
                 "written below. Nothing moves from here: move in AXIS. STOP (top right) ends "
                 "the watching only, and puts the pins set here back to 0."))
         elif running:
@@ -8882,9 +8882,9 @@ class HalPage(QWidget):
         self.unwatch.clicked.connect(win.stop_test)
         rr.addWidget(self.unwatch)
         self.compare = QPushButton(tr("Compare with the files"))
-        self.compare.setToolTip(tr("Whether LinuxCNC's running HAL has what ecat's two HAL files "
-                                "say: a change made by hand with halcmd, or one Write could not "
-                                "make while LinuxCNC ran"))
+        self.compare.setToolTip(tr("Whether LinuxCNC's running HAL has what EtherCAT Setup's two HAL "
+                                   "files say: a change made by hand with halcmd, or one Write could "
+                                   "not make while LinuxCNC ran"))
         self.compare.clicked.connect(self.compare_running)
         rr.addWidget(self.compare)
         self.running_card.add(rr)
@@ -8960,10 +8960,10 @@ class HalPage(QWidget):
 
         # an lcec configuration: the old pins and what takes their place
         self.lcec_card = Card(N_("From lcec"),
-                              tr("The machine's HAL files use lcec. Each pin of lcec (and of the cia402 "
-                              "component, where the profile does not replace it) needs the ecat "
-                              "pin that takes its place, or to be taken out; writing then "
-                              "comments those lines out and puts them back with the new pins."))
+                              tr("The machine's HAL files use lcec. Each pin of lcec (and of the "
+                                 "cia402 component, where the profile does not replace it) needs the "
+                                 "EtherCAT pin that takes its place, or to be taken out; writing then "
+                                 "comments those lines out and puts them back with the new pins."))
         self.lcec_text = self.lcec_card.add(label("", "hint", wrap=True))
         self.lcec_problems = self.lcec_card.add(label("", "problemText", wrap=True))
         row = QHBoxLayout()
@@ -9003,7 +9003,7 @@ class HalPage(QWidget):
 
         # what the machine still gets from the simulation, or from nothing
         self.wiring_card = Card(N_("Common LinuxCNC pins"),
-                                tr("Connect ecat pins to LinuxCNC as needed."))
+                                tr("Connect EtherCAT pins to LinuxCNC as needed."))
         self.wiring_text = self.wiring_card.add(label("", "hint", wrap=True))
         self.wiring = table([tr("LinuxCNC pin"), tr("Type"), tr("Now"), tr("Status"), tr("Slave pin"), "Invert"], 2)
         self.wiring.setWordWrap(True)
@@ -9203,7 +9203,7 @@ class HalPage(QWidget):
         self.compare.setVisible(self.ini() is not None)
         self.running_text.setText(
             tr("LinuxCNC runs. Watch it to see its pins and the bus (Bus, Run) and to set the "
-            "inputs of ecat it does not connect; nothing moves, starts or stops from here.")
+               "EtherCAT inputs it does not connect; nothing moves, starts or stops from here.")
             if o == busowner.LINUXCNC else
             tr("LinuxCNC is watched: Bus, Run shows its pins (a slave) and the synchronisation "
             "(the master)."))
@@ -9555,7 +9555,7 @@ class HalPage(QWidget):
             box.lineEdit().setPlaceholderText(r.suggestion or "")
             box.setFont(mono())
             box.setMinimumWidth(260)
-            box.setToolTip(tr("The ecat pin that takes the place of %s in the machine's HAL files, or %s: "
+            box.setToolTip(tr("The EtherCAT pin that takes the place of %s in the machine's HAL files, or %s: "
                            "its lines go") % (r.pin, tr(self.TAKE_OUT)))
             box.lineEdit().editingFinished.connect(lambda r=r, b=box: self.lcec_edited(r, b))
             box.activated.connect(lambda _i, r=r, b=box: self.lcec_edited(r, b))
@@ -9936,14 +9936,14 @@ class HalPage(QWidget):
         self.start_button.setVisible(bool(ini))
         self.start_button.setEnabled(self.win.can_start_linuxcnc())
         if ini is None or s.cfg is None:
-            self.bar_text.setText(tr("No machine chosen: the ecat part on its own, a joint per CSP drive "
+            self.bar_text.setText(tr("No machine chosen: the EtherCAT part on its own, a joint per CSP drive "
                                   "in bus order. Make a configuration to try... adds a LinuxCNC part "
                                   "(AXIS); Open the INI file... chooses a machine."))
             self.bar_text.setObjectName("")
             restyle(self.bar_text)
             self.apply_text.setText(tr("Choose the machine's INI file (Bus page, Master, or the "
                                     "Joints card): the files are written in its folder. "
-                                    "Without one, Export HAL files gives ecat's HAL files as "
+                                    "Without one, Export HAL files gives EtherCAT Setup's HAL files as "
                                     "they are on their own (shown here)."))
             text, errors = "", []
             if s.cfg is not None:
@@ -10172,10 +10172,10 @@ class HalPage(QWidget):
             return
         out = livehal.drift(os.path.dirname(os.path.abspath(ini)), values, pins, params)
         QMessageBox.information(self, TITLE, (
-            tr("The running HAL differs from ecat's files:\n\n%s\n\nWrite makes the files' "
+            tr("The running HAL differs from EtherCAT Setup's files:\n\n%s\n\nWrite makes the files' "
             "connections and values in it; what is not in it at all comes with the next start.")
             % "\n".join("- " + x for x in out)) if out else
-            tr("The running HAL has what ecat's two HAL files say."))
+            tr("The running HAL has what EtherCAT Setup's two HAL files say."))
 
     @staticmethod
     def runs_with(ini):
@@ -13177,8 +13177,8 @@ class MainWindow(QMainWindow):
         def started(_):
             self.test = run
             self.test_timer.start()
-            self.set_messages([(GREEN, "", [tr("Watching LinuxCNC: the inputs of ecat it does not "
-                                            "connect can be set; nothing moves from here.")])] + (
+            self.set_messages([(GREEN, "", [tr("Watching LinuxCNC: the EtherCAT inputs it does not "
+                                               "connect can be set; nothing moves from here.")])] + (
                 [(AMBER, "", [tr("Not in LinuxCNC's HAL, so not shown: %s. LinuxCNC may run another "
                               "version of this configuration.") % ", ".join(run.missing)])]
                 if run.missing else []))
@@ -13548,7 +13548,7 @@ class MainWindow(QMainWindow):
         holds; one without it keeps the configuration shown (the bus's proposal)
         for it. An INI file of the bus alone (or an old ethercat.yaml) is opened."""
         path, _ = QFileDialog.getOpenFileName(self, tr("Open the INI file"), self.start_dir(),
-                                              tr("INI file (*.ini);;Old ecat configuration "
+                                              tr("INI file (*.ini);;Old EtherCAT configuration "
                                               "(*.yaml *.yml);;All files (*)"))
         if not path:
             return
@@ -13615,8 +13615,8 @@ class MainWindow(QMainWindow):
         # the machine's INI file, or an INI file of the bus alone (loaded by hand)
         start = self.session.path if iniconfig.is_ini(self.session.path) else (
             self.session.ini_path or os.path.join(self.start_dir(), "ethercat.ini"))
-        path, _ = QFileDialog.getSaveFileName(self, tr("Save the ecat configuration"), start,
-                                              tr("ecat configuration (*.ini)"))
+        path, _ = QFileDialog.getSaveFileName(self, tr("Save the EtherCAT configuration"), start,
+                                              tr("EtherCAT configuration (*.ini)"))
         if path and not iniconfig.is_ini(path):
             path += ".ini"
         if path and os.path.exists(path) and not iniconfig.is_bus_only(path):
@@ -13931,7 +13931,7 @@ class MainWindow(QMainWindow):
         dl = QVBoxLayout(dlg)
         lead = QLabel(
             tr("The configuration is in %s. EtherCAT Setup now keeps it in %s itself: the bus in "
-            "its [ETHERCAT] section, the joints and connections in ecat's HAL files, so that "
+            "its [ETHERCAT] section, the joints and connections in EtherCAT Setup's HAL files, so that "
             "there is one place for each and a line changed by hand applies. %s is kept as "
             "%s.bak.%s\n\nThe changes:") % (
                 os.path.basename(old), ini, os.path.basename(old), os.path.basename(old),

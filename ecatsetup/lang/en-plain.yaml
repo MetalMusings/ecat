@@ -100,7 +100,7 @@ DC; the period %g us is shorter than any measured on this device (%s): shared cl
 : 'The idle master runs: the devices wait (PREOP). The bus is read, devices are examined and their settings read and written; the Workbench takes the bus over from it.'
 ? 'The workbench runs: this window drives the bus (ecat in halrun, slaves in OP). Outputs and drives are set in each slave''s Run; LinuxCNC cannot start meanwhile.'
 : 'The Workbench runs: this window drives the bus (ecat in halrun, devices running in OP). Outputs and motor drives are set in each device''s Run; LinuxCNC cannot start meanwhile.'
-? LinuxCNC runs and owns the bus; this window shows its pins (each slave's Run), sets the inputs of ecat LinuxCNC does not connect, and reads and writes SDOs. Nothing moves from here.
+? LinuxCNC runs and owns the bus; this window shows its pins (each slave's Run), sets the EtherCAT inputs LinuxCNC does not connect, and reads and writes SDOs. Nothing moves from here.
 : LinuxCNC is running and owns the bus; this window shows its signals (each device's Run), sets the ecat inputs LinuxCNC does not connect, and reads and writes the devices' settings. Nothing moves from here.
 ? LinuxCNC runs and owns the bus. Watch it to see and set its pins; SDOs are read and written through its master. The workbench cannot start while it runs.
 : LinuxCNC is running and owns the bus. Watch it to see and set its signals; the devices' settings are read and written through its master. The Workbench cannot start while it runs.
@@ -1272,12 +1272,12 @@ Filter: Search
 Read the bus or open a configuration file (File > Open).: Read the devices, or open a settings file (File > Open).
 What runs: What is running
 Watch LinuxCNC: Watch LinuxCNC
-? Show the pins of the ecat component in a running LinuxCNC, live. Inputs of ecat that LinuxCNC does not connect can be set; nothing moves from here.
+? Show the EtherCAT pins in a running LinuxCNC, live. EtherCAT inputs that LinuxCNC does not connect can be set; nothing moves from here.
 : Show ecat's signals in a running LinuxCNC, live. Signals LinuxCNC does not use can be set from here; nothing is moved from here.
 'Start the workbench there: the bus in OP without LinuxCNC; its values show here too.': 'Start the Workbench there: the devices run without LinuxCNC, and their values show here too.'
 Stop watching: Stop watching
 Pins (the chosen slave): Signals (the chosen device)
-? 'Live, every 200 ms (while LinuxCNC is watched, the inputs of ecat it does not connect can be set; they go back to 0 when the watching stops): from the workbench or from LinuxCNC being watched.'
+? 'Live, every 200 ms (while LinuxCNC is watched, the EtherCAT inputs it does not connect can be set; they go back to 0 when the watching stops): from the workbench or from LinuxCNC being watched.'
 : Live, every 200 ms, from the Workbench or from LinuxCNC being watched. While watching LinuxCNC, signals it does not use can be set; they go back to 0 when watching stops.
 Slaves: Devices
 Each slave's state, from the component's pins. Click one to choose it (its Run shows its pins).: Each device's state. Click one to choose it (its Run shows its signals).
@@ -1448,7 +1448,7 @@ What is written ↓: What is written ↓
 'To the Write into LinuxCNC card: what is written, and why': 'To the Write into LinuxCNC card: what is written, and why'
 LinuxCNC that runs: LinuxCNC that is running
 Compare with the files: Compare with the files
-? 'Whether LinuxCNC''s running HAL has what ecat''s two HAL files say: a change made by hand with halcmd, or one Write could not make while LinuxCNC ran'
+? 'Whether LinuxCNC''s running HAL has what EtherCAT Setup''s two HAL files say: a change made by hand with halcmd, or one Write could not make while LinuxCNC ran'
 : 'Whether the running LinuxCNC has what ecat''s two files say: a change made by hand, or one Write could not make while LinuxCNC ran'
 Machine INI file: The machine's INI file
 Open the INI file...: Open the machine's INI file...
@@ -1459,7 +1459,7 @@ Choose the machine's INI file, or the same one to read it again: Choose the mach
 Take over from the HAL files: Take over from the HAL files
 Connect the joints to the drives as the machine's HAL files connect them now, with their pos-scale: Connect the axes to the drives as the machine's files connect them now, with their scales
 From lcec: From lcec
-? The machine's HAL files use lcec. Each pin of lcec (and of the cia402 component, where the profile does not replace it) needs the ecat pin that takes its place, or to be taken out; writing then comments those lines out and puts them back with the new pins.
+? The machine's HAL files use lcec. Each pin of lcec (and of the cia402 component, where the profile does not replace it) needs the EtherCAT pin that takes its place, or to be taken out; writing then comments those lines out and puts them back with the new pins.
 : The machine's files use lcec, the older EtherCAT driver. Each of its signals needs the ecat signal that takes its place, or to be removed. Writing then comments out those lines and adds them back with the new signals.
 Name the slaves as lcec did: Name the devices as lcec did
 Take lcec's bit pins: Take lcec's bit signals
@@ -1468,7 +1468,7 @@ Choose the suggested pin for every old pin that has no choice yet: Choose the su
 Only those without a new pin: Only those without a new signal
 Add all these settings: Add all these settings
 Common LinuxCNC pins: Still to connect
-Connect ecat pins to LinuxCNC as needed.: Connect ecat's signals to LinuxCNC where you need them.
+Connect EtherCAT pins to LinuxCNC as needed.: Connect ecat's signals to LinuxCNC where you need them.
 EtherCAT pins: Inputs and outputs
 ? The pins this configuration gives. Connect a slave's pin to LinuxCNC pins here (several separated by spaces), or in the machine's own HAL files.
 : The signals these settings give. Connect a device's signal to LinuxCNC signals here (several separated by spaces), or in the machine's own HAL files.
@@ -1654,11 +1654,11 @@ write it into LinuxCNC to keep it: write it into LinuxCNC to keep it
 save the configuration to keep it: save the settings to keep it
 The configuration has changes that are not saved. Save them?: The settings have changes that are not saved. Save them?
 Open the INI file: Open the INI file
-INI file (*.ini);;Old ecat configuration (*.yaml *.yml);;All files (*): INI file (*.ini);;Old ecat settings (*.yaml *.yml);;All files (*)
+INI file (*.ini);;Old EtherCAT configuration (*.yaml *.yml);;All files (*): INI file (*.ini);;Old ecat settings (*.yaml *.yml);;All files (*)
 Import an lcec XML file: Import an lcec XML file
 lcec configuration (*.xml);;All files (*): lcec settings (*.xml);;All files (*)
-Save the ecat configuration: Save the ecat settings
-ecat configuration (*.ini): ecat settings (*.ini)
+Save the EtherCAT configuration: Save the ecat settings
+EtherCAT configuration (*.ini): ecat settings (*.ini)
 LinuxCNC INI file (*.ini): LinuxCNC INI file (*.ini)
 Not now: Not now
 Write would change %s in %s.: Write would change %s in %s.
@@ -1864,7 +1864,7 @@ Show the object each pin is in the process data (0x60FD:00, 0x6041:00 bit 2 ...)
 : 'Watch reads the setting again about once a second (nothing is written): for what is not exchanged every cycle, such as the drive''s own inputs. A value that changed is marked for a moment.'
 Bits on: Bits on
 'Read and write while a master runs: the idle master, the workbench or LinuxCNC''s.': 'Read and write while the master runs: on its own, in the Workbench, or in LinuxCNC.'
-? '<b>LinuxCNC runs and owns the bus</b> &nbsp; Its live values are under Bus, Run, where the inputs of ecat it does not connect can be set; SDOs are read and written below. Nothing moves from here: move in AXIS. STOP (top right) ends the watching only, and puts the pins set here back to 0.'
+? '<b>LinuxCNC runs and owns the bus</b> &nbsp; Its live values are under Bus, Run, where the EtherCAT inputs it does not connect can be set; SDOs are read and written below. Nothing moves from here: move in AXIS. STOP (top right) ends the watching only, and puts the pins set here back to 0.'
 : '<b>LinuxCNC is running and in charge of the devices</b> &nbsp; Its live values are under Bus, Run, where signals it does not use can be set; settings are read and written below. Nothing moves from here: move in AXIS. STOP (top right) only ends the watching, and puts the signals set here back to 0.'
 Slave %d · %s · %s: Device %d · %s · %s
 Watching 0x%04X:%02X of slave %d: Watching 0x%04X:%02X of device %d
@@ -1903,7 +1903,7 @@ Connected to: Connected to
 Parameter: Parameter
 Default: Default
 Where: Where
-? LinuxCNC runs. Watch it to see its pins and the bus (Bus, Run) and to set the inputs of ecat it does not connect; nothing moves, starts or stops from here.
+? LinuxCNC runs. Watch it to see its pins and the bus (Bus, Run) and to set the EtherCAT inputs it does not connect; nothing moves, starts or stops from here.
 : LinuxCNC is running. Watch it to see its signals and the devices (Bus, Run) and to set signals it does not use; nothing moves, starts or stops from here.
 'LinuxCNC is watched: Bus, Run shows its pins (a slave) and the synchronisation (the master).': 'LinuxCNC is being watched: Bus, Run shows its signals (a device) and the timing (the master).'
 true or false: true or false
@@ -1925,9 +1925,9 @@ Select a pin to see what it does.: Choose a signal to see what it does.
 Choose the machine's INI file to connect its joints to drives.: Choose the machine's INI file to connect its axes to drives.
 Other INI file or read again...: Another INI file, or read again...
 the INI file: the INI file
-? 'No machine chosen: the ecat part on its own, a joint per CSP drive in bus order. Make a configuration to try... adds a LinuxCNC part (AXIS); Open the INI file... chooses a machine.'
+? 'No machine chosen: the EtherCAT part on its own, a joint per CSP drive in bus order. Make a configuration to try... adds a LinuxCNC part (AXIS); Open the INI file... chooses a machine.'
 : 'No machine chosen yet: this is the EtherCAT part alone, one axis per drive in the order they sit on the bus. Make a configuration to try... adds a ready LinuxCNC setup (AXIS); Open the INI file... picks your machine.'
-? 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives ecat''s HAL files as they are on their own (shown here).'
+? 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives EtherCAT Setup''s HAL files as they are on their own (shown here).'
 : 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives ecat''s HAL files on their own (shown here).'
 ? Written in the configuration folder %s. In the machine's own HAL files only what stands in for hardware is commented out (the simulation's lines, lcec's); their other lines stay and apply before the window's. Every changed file is kept as .bak.
 : Written in the folder %s. In the machine's own HAL files only the stand-ins for real hardware are commented out (the simulation's lines, lcec's); everything else stays and applies first. Every changed file is kept as .bak.
@@ -1952,7 +1952,7 @@ Stop the workbench first.: Stop the Workbench first.
 
   LinuxCNC is running with these settings: %d changes are made in it now as well%s; the rest at its next start.'
 Wrote %s: Wrote %s
-The running HAL has what ecat's two HAL files say.: The running LinuxCNC has what ecat's two files say.
+The running HAL has what EtherCAT Setup's two HAL files say.: The running LinuxCNC has what ecat's two files say.
 'A scale or a joint''s connection changed: home the axes again (Home All) before moving.': 'A scale or an axis''s connection changed: home the axes again (Home All) before moving.'
 Real-time timing: Real-time timing
 2 min: 2 min
@@ -2075,7 +2075,7 @@ Where to make the configuration to try - %s: Where to make the setup to try - %s
 : "Made in %s:\n%s\n\nStart it with\n\n  linuxcnc %s\n\nor from LinuxCNC's configuration picker (My Configurations, %s)."
 Choose the machine's INI file first: Choose the machine's INI file first
 Into the INI file - %s: Into the INI file - %s
-? 'The configuration is in %s. EtherCAT Setup now keeps it in %s itself: the bus in its [ETHERCAT] section, the joints and connections in ecat''s HAL files, so that there is one place for each and a line changed by hand applies. %s is kept as %s.bak.%s
+? 'The configuration is in %s. EtherCAT Setup now keeps it in %s itself: the bus in its [ETHERCAT] section, the joints and connections in EtherCAT Setup''s HAL files, so that there is one place for each and a line changed by hand applies. %s is kept as %s.bak.%s
 
 
   The changes:'
@@ -2099,7 +2099,7 @@ Move into %s: Move into %s
 CPU %d%s: Core %d%s
 CPU %d (not on this computer): Core %d (not on this computer)
 Written: Written
-? 'Changes not written into the machine''s configuration yet: press to write them (its INI file and ecat''s HAL files; every old file kept as .bak)'
+? 'Changes not written into the machine''s configuration yet: press to write them (its INI file and EtherCAT Setup''s HAL files; every old file kept as .bak)'
 : 'Changes not written into the machine''s setup yet: press to write them (its INI file and ecat''s HAL files; every old file is kept as .bak)'
 Everything is written into the machine's configuration: Everything is written into the machine's setup
 ? The configuration proposed from the bus is not in a file yet. Writing it into LinuxCNC (LinuxCNC tab) puts it into the machine's INI file; without a machine, save it as an INI file of the bus alone here.
@@ -2321,7 +2321,7 @@ Suggestions from %s.: Suggestions from %s.
 '%d pin of the cia402 component and the lcec pins it connects to is taken care of by the profile.': '%d signal of the old drive component, and the lcec signals it connects to, is handled by ecat itself.'
 '%d pins of the cia402 component and the lcec pins it connects to are taken care of by the profile.': '%d signals of the old drive component, and the lcec signals they connect to, are handled by ecat itself.'
 '%d of %d old pins still need a choice.': '%d of %d old signals still need a choice.'
-'The ecat pin that takes the place of %s in the machine''s HAL files, or %s: its lines go': 'The ecat signal that takes the place of %s in the machine''s HAL files, or %s: its lines go'
+'The EtherCAT pin that takes the place of %s in the machine''s HAL files, or %s: its lines go': 'The ecat signal that takes the place of %s in the machine''s HAL files, or %s: its lines go'
 lcec's settings are all in the configuration.: All of lcec's settings are in these settings.
 '%s is not a pin or parameter of this configuration': '%s is not a signal or parameter of these settings'
 → LinuxCNC: → LinuxCNC
@@ -2381,7 +2381,7 @@ Ready to write %d files into %s.: Ready to write %d files into %s.
 
   Every existing file is kept as .bak.%s'
 LinuxCNC does not run with %s.: LinuxCNC is not running with %s.
-? 'The running HAL differs from ecat''s files:
+? 'The running HAL differs from EtherCAT Setup''s files:
 
 
   %s
@@ -2986,6 +2986,7 @@ Check in the drive's manual what writing it does.: Check in the drive's manual w
 encoder %s: counter %s
 Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.: Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.
 open net %s: left open as %s, for you to connect
+net %s: connection %s, nothing writes to it
 'In the machine''s HAL files: %s %s': 'In the machine''s HAL files: %s %s'
 No new pin chosen yet: No new signal chosen yet
 ' (%d with the machine off)': ' (%d with the machine off)'
@@ -3066,7 +3067,7 @@ cycle %s%s: cycle %s%s
 No errors in the file: No errors in the file
 'No errors in the file itself: it can be saved; the ESI file''s objections above are what the device may refuse': 'No errors in the file itself: it can be saved. The points from the maker''s description file (ESI) above are what the device may refuse'
 'The workbench runs; log: %s': 'The Workbench runs; log: %s'
-'Watching LinuxCNC: the inputs of ecat it does not connect can be set; nothing moves from here.': 'Watching LinuxCNC: the ecat inputs it does not connect can be set; nothing moves from here.'
+'Watching LinuxCNC: the EtherCAT inputs it does not connect can be set; nothing moves from here.': 'Watching LinuxCNC: the ecat inputs it does not connect can be set; nothing moves from here.'
 Stopped watching; LinuxCNC was not touched.: Stopped watching; LinuxCNC was not touched.
 '%s was closed. Start the workbench again to measure the drive.': '%s was closed. Start the Workbench again to measure the motor drive.'
 '%s: homed; checking that the drive follows its target...': '%s: homed; checking that the drive follows its target...'
@@ -3918,7 +3919,7 @@ the mode: the mode
 'PV: max profile velocity 0x607F is the drive''s present values (%s); check them': 'PV: the top speed 0x607F is the value the motor drive has now (%s); check it'
 slave %d (%s) is missing: device %d (%s) is missing
 slave %d is 0x%08X/0x%08X, the file expects %s/%s (%s): device %d is 0x%08X/0x%08X, the file expects %s/%s (%s)
-'%s is not an ecat configuration': '%s is not an ecat configuration'
+'%s is not an EtherCAT configuration': '%s is not an ecat configuration'
 proposed from the bus: proposed from the bus
 '%s is in the PDOs: the profile sets the mode every cycle': '%s is in the data exchanged every cycle: ecat sets the mode every cycle'
 the device's ESI file writes this; not in the file yet: the device's description file (ESI) writes this; not in the file yet
@@ -4012,7 +4013,7 @@ Save a report now (Save report...).: Save a report now (Save report...).
 ? 'It holds the event log of this run and the one before, which is what happened while nobody looked. Only this run and the one before are kept: each start of LinuxCNC drops the older of the two, so save the report before restarting.'
 : 'It holds the event log of this run and the one before, which is what happened while nobody looked. Only this run and the one before are kept: each start of LinuxCNC drops the older of the two, so save the report before restarting.'
 If the fault is still there or can be repeated, keep LinuxCNC running and press Watch LinuxCNC (read only).: If the fault is still there or can be repeated, keep LinuxCNC running and press Watch LinuxCNC (read only).
-? It shows the ecat pins live, the sync state and each drive's state and status word, and changes nothing. Repeat what went wrong and watch which value changes first.
+? It shows the EtherCAT pins live, the sync state and each drive's state and status word, and changes nothing. Repeat what went wrong and watch which value changes first.
 : It shows ecat's signals live, the shared clock's state and each motor drive's state and status word, and changes nothing. Repeat what went wrong and watch which value changes first.
 Look the symptom up below, and save a second report afterwards.: Look the symptom up below, and save a second report afterwards.
 ? The event log then also holds what was done while watching. Post the report with a few words on what LinuxCNC showed; look it through first, it holds paths from this computer.
@@ -4050,9 +4051,9 @@ Check the slaves' names, modes and pins.: Check the devices' names and signals.
 'Choose the INI file, connect each joint to a drive, and write: the simulation is replaced, the HAL files checked.': Open the INI file, pick the motor drive for each axis, and write. The simulated motors are replaced by the real ones.
 Try the I/O and a drive's first moves without LinuxCNC.: Try inputs, outputs and a motor's first moves without LinuxCNC.
 'Start LinuxCNC with it: the window watches it, closing its GUI gives the bus back.': Start LinuxCNC with it. This window watches it while it runs.
-'Read the bus: the slaves get ecat''s proposal, the drives the cia402 profile.': Find the devices. Each gets suggested settings; motor drives get ecat's standard drive handling.
+'Read the bus: the slaves get EtherCAT Setup''s proposal, the drives the cia402 profile.': Find the devices. Each gets suggested settings; motor drives get ecat's standard drive handling.
 Choose the machine's INI file (in the copy).: Open the machine's INI file (in the copy).
-? On the From lcec card, choose an ecat pin for every old pin (Use the suggestions), and add the lcec settings the configuration lacks.
+? On the From lcec card, choose an EtherCAT pin for every old pin (Use the suggestions), and add the lcec settings the configuration lacks.
 : On the From lcec card, choose an ecat signal for every old one (Use the suggestions), and add the lcec settings that are missing.
 'Write: lcec''s lines and the cia402 component are commented out, the new pins added.': 'Write: lcec''s lines and the old drive component are commented out, and the new signals added.'
 Try the I/O and the drives on the workbench before LinuxCNC.: Try inputs, outputs and motors in the Workbench before LinuxCNC.
@@ -4166,7 +4167,6 @@ net %s connects %s, which will not exist: connection %s connects %s, which will 
 '%s (through %s)': '%s (through %s)'
 '%s: nothing connected at %s': '%s: nothing connected at %s'
 net %s, nothing else on it: connection %s, nothing else on it
-net %s: connection %s, nothing writes to it
 the inputs of %s: the inputs of %s
 SMT sibling of the real-time CPU not isolated: The real-time CPU's twin (hyperthread) is not kept free
 CPU {rt_cpus_text} shares a core with CPU {rt_siblings_text}, which is not isolated: CPU {rt_cpus_text} shares a core with CPU {rt_siblings_text}, which is not kept free for real time

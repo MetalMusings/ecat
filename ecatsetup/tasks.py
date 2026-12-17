@@ -31,10 +31,10 @@ TASKS = [
     (N_("Conversion from lcec"),
      N_("The machine runs lcec (lcec_conf and an XML file) and is to run on ecat instead. Work in a "
      "copy of its configuration folder: the original is the way back."),
-     [(N_("Read the bus: the slaves get ecat's proposal, the drives the cia402 profile."), "scan",
+     [(N_("Read the bus: the slaves get EtherCAT Setup's proposal, the drives the cia402 profile."), "scan",
        N_("Read the bus")),
       (N_("Choose the machine's INI file (in the copy)."), "ini", N_("Open the INI file...")),
-      (N_("On the From lcec card, choose an ecat pin for every old pin (Use the suggestions), and "
+      (N_("On the From lcec card, choose an EtherCAT pin for every old pin (Use the suggestions), and "
        "add the lcec settings the configuration lacks."), "hal", N_("LinuxCNC")),
       (N_("Write: lcec's lines and the cia402 component are commented out, the new pins added."),
        "hal", N_("LinuxCNC")),

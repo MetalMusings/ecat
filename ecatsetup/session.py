@@ -230,7 +230,7 @@ class Session:
     def load(self, path):
         cfg = config.load(path)
         if not isinstance(cfg, dict):
-            raise ValueError(tr("%s is not an ecat configuration") % path)
+            raise ValueError(tr("%s is not an EtherCAT configuration") % path)
         if integrate.belongs(self.ini_path, path):
             # the joints' scales are the INI file's [JOINT_n]SCALE
             integrate.fill_scales(self.ini_path, cfg)

@@ -121,7 +121,7 @@ The window opens on a *Start* page (a tour of it: [the window](ecatsetup.md#the-
 machine, one step and one page at a time ([the guide](ecatsetup.md#the-guide)).
 The window starts in the simple view; *Advanced* on top shows everything
 ([the two views](ecatsetup.md#the-simple-and-the-advanced-view)). `--import` turns an lcec XML file
-into an ecat configuration (an INI file of the bus alone, `[ETHERCAT]`);
+into an EtherCAT configuration (an INI file of the bus alone, `[ETHERCAT]`);
 `--check` checks one (see
 [file format](reference.md#the-configuration)). Open the result and look at what
 it proposes.

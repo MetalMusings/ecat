@@ -609,7 +609,7 @@ card works through LinuxCNC's master, and nothing moves from here.
 
 The master's **Run** mode: what runs and what the bus does now; nothing
 here changes the machine. (While LinuxCNC is watched, a slave's Run shows
-its pins, and the inputs of ecat that LinuxCNC does not connect can be set.)
+its pins, and the EtherCAT inputs that LinuxCNC does not connect can be set.)
 
 - **What runs**: the idle master (slaves in PREOP: they can be examined),
   the workbench or a LinuxCNC being watched, or
@@ -751,7 +751,7 @@ written** (its tooltip names the files); a click brings you here.
   or reads the same one again (also *File > Open the INI file...*).
   *Take over from the HAL files* reads what your HAL files already use;
 - **From lcec** (only for a configuration that uses lcec): every pin of
-  lcec your HAL files use, with the ecat pin that takes its place, and the
+  lcec your HAL files use, with the EtherCAT pin that takes its place, and the
   settings lcec wrote at start (see [from an lcec configuration](#from-an-lcec-configuration));
 - **Common LinuxCNC pins**: the LinuxCNC pins a machine usually connects to
   its hardware (E-stop, home switches, probe, spindle, plasmac's torch and
@@ -2688,7 +2688,7 @@ in, and the HAL check found nothing.
 ### From an lcec configuration
 
 A machine that runs lcec (with `lcec_conf` and an XML file) moves to ecat
-the same way: read the bus, so that the slaves get ecat's proposal (the
+the same way: read the bus, so that the slaves get EtherCAT Setup's proposal (the
 drives the cia402 profile), and open the machine's INI file. The XML file
 is not imported; the HAL files say what is needed, and the XML file that
 `loadusr -W lcec_conf <file>` loads gives suggestions. An XML file with more
@@ -2712,7 +2712,7 @@ than one master is refused: ecat drives one.
   to replace it. lcec's C drivers with their own CiA 402 code are not
   recognised.
 - **The other pins.** Every other pin of lcec in the HAL files is a row of
-  the card *From lcec*: where it is used, and a box for the ecat pin that
+  the card *From lcec*: where it is used, and a box for the EtherCAT pin that
   takes its place, or *(take it out)*. A suggestion comes from the XML file
   (the same object, or the same bit of it, of the slave at the same
   position: `lcec.0.E7000.in-1` is bit 0 of `0x6000:00`, which is

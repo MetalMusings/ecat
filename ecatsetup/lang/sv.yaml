@@ -101,8 +101,8 @@ DC; the period %g us is shorter than any measured on this device (%s): DC; perio
 : 'Idle-mastern körs: slavarna väntar i PREOP. Bussen läses, slavar undersöks och SDO:er läses och skrivs; Workbench tar över bussen från den.'
 ? 'The workbench runs: this window drives the bus (ecat in halrun, slaves in OP). Outputs and drives are set in each slave''s Run; LinuxCNC cannot start meanwhile.'
 : 'Workbench körs: det här fönstret driver bussen (ecat i halrun, slavar i OP). Utgångar och drivenheter ställs i varje slavs Run; LinuxCNC kan inte starta under tiden.'
-? LinuxCNC runs and owns the bus; this window shows its pins (each slave's Run), sets the inputs of ecat LinuxCNC does not connect, and reads and writes SDOs. Nothing moves from here.
-: LinuxCNC körs och äger bussen; det här fönstret visar dess pinnar (varje slavs Run), sätter de ingångar i ecat som LinuxCNC inte ansluter, och läser och skriver SDO:er. Inget rör sig härifrån.
+? LinuxCNC runs and owns the bus; this window shows its pins (each slave's Run), sets the EtherCAT inputs LinuxCNC does not connect, and reads and writes SDOs. Nothing moves from here.
+: LinuxCNC körs och äger bussen; det här fönstret visar dess pinnar (varje slavs Run), sätter de EtherCAT-ingångar som LinuxCNC inte ansluter, och läser och skriver SDO:er. Inget rör sig härifrån.
 ? LinuxCNC runs and owns the bus. Watch it to see and set its pins; SDOs are read and written through its master. The workbench cannot start while it runs.
 : LinuxCNC körs och äger bussen. Övervaka den för att se och sätta dess pinnar; SDO:er läses och skrivs genom dess master. Workbench kan inte starta medan den körs.
 No master: Ingen master
@@ -1273,13 +1273,13 @@ Filter: Filter
 Read the bus or open a configuration file (File > Open).: Läs bussen eller öppna en konfigurationsfil (File > Open).
 What runs: Vad som körs
 Watch LinuxCNC: Bevaka LinuxCNC
-? Show the pins of the ecat component in a running LinuxCNC, live. Inputs of ecat that LinuxCNC does not connect can be set; nothing moves from here.
-: Visa ecat-komponentens pinnar i en körande LinuxCNC, live. Ingångar på ecat som LinuxCNC inte ansluter kan sättas; inget rör sig härifrån.
+? Show the EtherCAT pins in a running LinuxCNC, live. EtherCAT inputs that LinuxCNC does not connect can be set; nothing moves from here.
+: Visa EtherCAT-pinnarna i en körande LinuxCNC, live. EtherCAT-ingångar som LinuxCNC inte ansluter kan sättas; inget rör sig härifrån.
 'Start the workbench there: the bus in OP without LinuxCNC; its values show here too.': 'Starta Workbench där: bussen i OP utan LinuxCNC; dess värden visas här också.'
 Stop watching: Sluta bevaka
 Pins (the chosen slave): Pinnar (den valda slaven)
-? 'Live, every 200 ms (while LinuxCNC is watched, the inputs of ecat it does not connect can be set; they go back to 0 when the watching stops): from the workbench or from LinuxCNC being watched.'
-: 'Live, var 200:e ms (medan LinuxCNC bevakas kan ecats ingångar som den inte ansluter sättas; de går tillbaka till 0 när bevakningen slutar): från Workbench eller från bevakad LinuxCNC.'
+? 'Live, every 200 ms (while LinuxCNC is watched, the EtherCAT inputs it does not connect can be set; they go back to 0 when the watching stops): from the workbench or from LinuxCNC being watched.'
+: 'Live, var 200:e ms (medan LinuxCNC bevakas kan de EtherCAT-ingångar som den inte ansluter sättas; de går tillbaka till 0 när bevakningen slutar): från Workbench eller från bevakad LinuxCNC.'
 Slaves: Slavar
 Each slave's state, from the component's pins. Click one to choose it (its Run shows its pins).: Varje slavs tillstånd, från komponentens pinnar. Klicka på en för att välja den (dess Run visar dess pinnar).
 <b>%s</b> &nbsp; %s: <b>%s</b> &nbsp; %s
@@ -1449,8 +1449,8 @@ What is written ↓: Vad som skrivs ↓
 'To the Write into LinuxCNC card: what is written, and why': 'Till kortet Skriv in i LinuxCNC: vad som skrivs, och varför'
 LinuxCNC that runs: LinuxCNC som körs
 Compare with the files: Jämför med filerna
-? 'Whether LinuxCNC''s running HAL has what ecat''s two HAL files say: a change made by hand with halcmd, or one Write could not make while LinuxCNC ran'
-: 'Om LinuxCNC:s körande HAL har det ecats två HAL-filer säger: en ändring gjord för hand med halcmd, eller en som Write inte kunde göra medan LinuxCNC körde'
+? 'Whether LinuxCNC''s running HAL has what EtherCAT Setup''s two HAL files say: a change made by hand with halcmd, or one Write could not make while LinuxCNC ran'
+: 'Om LinuxCNC:s körande HAL har det EtherCAT Setups två HAL-filer säger: en ändring gjord för hand med halcmd, eller en som Write inte kunde göra medan LinuxCNC körde'
 Machine INI file: Maskinens INI-fil
 Open the INI file...: Öppna INI-filen...
 Make a configuration to try...: Gör en konfiguration att prova...
@@ -1460,8 +1460,8 @@ Choose the machine's INI file, or the same one to read it again: Välj maskinens
 Take over from the HAL files: Ta över från HAL-filerna
 Connect the joints to the drives as the machine's HAL files connect them now, with their pos-scale: Anslut lederna till drivenheterna så som maskinens HAL-filer ansluter dem nu, med deras pos-scale
 From lcec: Från lcec
-? The machine's HAL files use lcec. Each pin of lcec (and of the cia402 component, where the profile does not replace it) needs the ecat pin that takes its place, or to be taken out; writing then comments those lines out and puts them back with the new pins.
-: Maskinens HAL-filer använder lcec. Varje pinne i lcec (och i cia402-komponenten, där profilen inte ersätter den) behöver ecat-pinnen som tar dess plats, eller att tas bort; när det skrivs kommenteras de raderna bort och läggs tillbaka med de nya pinnarna.
+? The machine's HAL files use lcec. Each pin of lcec (and of the cia402 component, where the profile does not replace it) needs the EtherCAT pin that takes its place, or to be taken out; writing then comments those lines out and puts them back with the new pins.
+: Maskinens HAL-filer använder lcec. Varje pinne i lcec (och i cia402-komponenten, där profilen inte ersätter den) behöver EtherCAT-pinnen som tar dess plats, eller att tas bort; när det skrivs kommenteras de raderna bort och läggs tillbaka med de nya pinnarna.
 Name the slaves as lcec did: Namnge slavarna som lcec gjorde
 Take lcec's bit pins: Ta lcecs bitpinnar
 Use the suggestions: Använd förslagen
@@ -1469,7 +1469,7 @@ Choose the suggested pin for every old pin that has no choice yet: Välj den fö
 Only those without a new pin: Bara de utan ny pinne
 Add all these settings: Lägg till alla dessa inställningar
 Common LinuxCNC pins: Vanliga LinuxCNC-pinnar
-Connect ecat pins to LinuxCNC as needed.: Anslut ecat-pinnar till LinuxCNC efter behov.
+Connect EtherCAT pins to LinuxCNC as needed.: Anslut EtherCAT-pinnar till LinuxCNC efter behov.
 EtherCAT pins: EtherCAT-pinnar
 ? The pins this configuration gives. Connect a slave's pin to LinuxCNC pins here (several separated by spaces), or in the machine's own HAL files.
 : Pinnarna den här konfigurationen ger. Anslut en slavs pinne till LinuxCNC-pinnar här (flera åtskilda med mellanslag), eller i maskinens egna HAL-filer.
@@ -1655,11 +1655,11 @@ write it into LinuxCNC to keep it: skriv in det i LinuxCNC för att behålla det
 save the configuration to keep it: spara konfigurationen för att behålla det
 The configuration has changes that are not saved. Save them?: Konfigurationen har ändringar som inte är sparade. Spara dem?
 Open the INI file: Öppna INI-filen
-INI file (*.ini);;Old ecat configuration (*.yaml *.yml);;All files (*): INI-fil (*.ini);;Gammal ecat-konfiguration (*.yaml *.yml);;Alla filer (*)
+INI file (*.ini);;Old EtherCAT configuration (*.yaml *.yml);;All files (*): INI-fil (*.ini);;Gammal EtherCAT-konfiguration (*.yaml *.yml);;Alla filer (*)
 Import an lcec XML file: Importera en lcec-XML-fil
 lcec configuration (*.xml);;All files (*): lcec-konfiguration (*.xml);;Alla filer (*)
-Save the ecat configuration: Spara ecat-konfigurationen
-ecat configuration (*.ini): ecat-konfiguration (*.ini)
+Save the EtherCAT configuration: Spara EtherCAT-konfigurationen
+EtherCAT configuration (*.ini): EtherCAT-konfiguration (*.ini)
 LinuxCNC INI file (*.ini): LinuxCNC INI-fil (*.ini)
 Not now: Inte nu
 Write would change %s in %s.: Write skulle ändra %s i %s.
@@ -1865,8 +1865,8 @@ Show the object each pin is in the process data (0x60FD:00, 0x6041:00 bit 2 ...)
 : 'Watch läser objektet igen ungefär en gång i sekunden, från vilken master som körs (inget skrivs): för det processdata inte bär, som drivenhetens fysiska ingångar. Ett värde som ändrats markeras en stund.'
 Bits on: Bitar på
 'Read and write while a master runs: the idle master, the workbench or LinuxCNC''s.': 'Läs och skriv medan en master körs: idle-mastern, Workbench eller LinuxCNC:s.'
-? '<b>LinuxCNC runs and owns the bus</b> &nbsp; Its live values are under Bus, Run, where the inputs of ecat it does not connect can be set; SDOs are read and written below. Nothing moves from here: move in AXIS. STOP (top right) ends the watching only, and puts the pins set here back to 0.'
-: '<b>LinuxCNC körs och äger bussen</b> &nbsp; Dess livevärden finns under Bus, Run, där ecats ingångar som den inte ansluter kan sättas; SDO:er läses och skrivs nedan. Inget rör sig härifrån: rör i AXIS. STOP (uppe till höger) avslutar bara bevakningen, och sätter pinnarna som satts här tillbaka till 0.'
+? '<b>LinuxCNC runs and owns the bus</b> &nbsp; Its live values are under Bus, Run, where the EtherCAT inputs it does not connect can be set; SDOs are read and written below. Nothing moves from here: move in AXIS. STOP (top right) ends the watching only, and puts the pins set here back to 0.'
+: '<b>LinuxCNC körs och äger bussen</b> &nbsp; Dess livevärden finns under Bus, Run, där de EtherCAT-ingångar som den inte ansluter kan sättas; SDO:er läses och skrivs nedan. Inget rör sig härifrån: rör i AXIS. STOP (uppe till höger) avslutar bara bevakningen, och sätter pinnarna som satts här tillbaka till 0.'
 Slave %d · %s · %s: Slav %d · %s · %s
 Watching 0x%04X:%02X of slave %d: Bevakar 0x%04X:%02X på slav %d
 Remove: Ta bort
@@ -1904,8 +1904,8 @@ Connected to: Ansluten till
 Parameter: Parameter
 Default: Standard
 Where: Var
-? LinuxCNC runs. Watch it to see its pins and the bus (Bus, Run) and to set the inputs of ecat it does not connect; nothing moves, starts or stops from here.
-: LinuxCNC körs. Bevaka den för att se dess pinnar och bussen (Bus, Run) och för att sätta ecats ingångar som den inte ansluter; inget rör sig, startar eller stoppar härifrån.
+? LinuxCNC runs. Watch it to see its pins and the bus (Bus, Run) and to set the EtherCAT inputs it does not connect; nothing moves, starts or stops from here.
+: LinuxCNC körs. Bevaka den för att se dess pinnar och bussen (Bus, Run) och för att sätta de EtherCAT-ingångar som den inte ansluter; inget rör sig, startar eller stoppar härifrån.
 'LinuxCNC is watched: Bus, Run shows its pins (a slave) and the synchronisation (the master).': 'LinuxCNC bevakas: Bus, Run visar dess pinnar (en slav) och synkroniseringen (mastern).'
 true or false: true eller false
 a whole number, not negative: ett heltal, inte negativt
@@ -1926,10 +1926,10 @@ Select a pin to see what it does.: Välj en pinne för att se vad den gör.
 Choose the machine's INI file to connect its joints to drives.: Välj maskinens INI-fil för att ansluta dess leder till drivenheter.
 Other INI file or read again...: Annan INI-fil eller läs igen...
 the INI file: INI-filen
-? 'No machine chosen: the ecat part on its own, a joint per CSP drive in bus order. Make a configuration to try... adds a LinuxCNC part (AXIS); Open the INI file... chooses a machine.'
-: 'Ingen maskin vald: ecat-delen för sig själv, en led per CSP-drivenhet i bussordning. Gör en konfiguration att prova... lägger till en LinuxCNC-del (AXIS); Öppna INI-filen... väljer en maskin.'
-? 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives ecat''s HAL files as they are on their own (shown here).'
-: 'Välj maskinens INI-fil (sidan Bus, Master, eller kortet Joints): filerna skrivs i dess mapp. Utan en ger Export HAL files ecats HAL-filer som de är för sig själva (visas här).'
+? 'No machine chosen: the EtherCAT part on its own, a joint per CSP drive in bus order. Make a configuration to try... adds a LinuxCNC part (AXIS); Open the INI file... chooses a machine.'
+: 'Ingen maskin vald: EtherCAT-delen för sig själv, en led per CSP-drivenhet i bussordning. Gör en konfiguration att prova... lägger till en LinuxCNC-del (AXIS); Öppna INI-filen... väljer en maskin.'
+? 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives EtherCAT Setup''s HAL files as they are on their own (shown here).'
+: 'Välj maskinens INI-fil (sidan Bus, Master, eller kortet Joints): filerna skrivs i dess mapp. Utan en ger Export HAL files EtherCAT Setups HAL-filer som de är för sig själva (visas här).'
 ? Written in the configuration folder %s. In the machine's own HAL files only what stands in for hardware is commented out (the simulation's lines, lcec's); their other lines stay and apply before the window's. Every changed file is kept as .bak.
 : Skrivet i konfigurationsmappen %s. I maskinens egna HAL-filer kommenteras bara det som står i stället för hårdvara bort (simuleringens rader, lcecs); deras andra rader stannar och gäller före fönstrets. Varje ändrad fil behålls som .bak.
 Write to %s: Skriv till %s
@@ -1953,7 +1953,7 @@ Stop the workbench first.: Stoppa workbenchen först.
 
   LinuxCNC körs med den här konfigurationen: %d ändringar görs i den nu också%s; resten vid nästa start.'
 Wrote %s: Skrev %s
-The running HAL has what ecat's two HAL files say.: Den körande HAL har det ecats två HAL-filer säger.
+The running HAL has what EtherCAT Setup's two HAL files say.: Den körande HAL har det EtherCAT Setups två HAL-filer säger.
 'A scale or a joint''s connection changed: home the axes again (Home All) before moving.': 'En skala eller en leds anslutning ändrades: referenskör axlarna igen (Home All) innan de flyttas.'
 Real-time timing: Realtidstiming
 2 min: 2 min
@@ -2076,11 +2076,11 @@ Where to make the configuration to try - %s: Var konfigurationen att prova ska g
 : "Gjord i %s:\n%s\n\nStarta den med\n\n  linuxcnc %s\n\neller från LinuxCNC:s konfigurationsväljare (My Configurations, %s)."
 Choose the machine's INI file first: Välj maskinens INI-fil först
 Into the INI file - %s: In i INI-filen - %s
-? 'The configuration is in %s. EtherCAT Setup now keeps it in %s itself: the bus in its [ETHERCAT] section, the joints and connections in ecat''s HAL files, so that there is one place for each and a line changed by hand applies. %s is kept as %s.bak.%s
+? 'The configuration is in %s. EtherCAT Setup now keeps it in %s itself: the bus in its [ETHERCAT] section, the joints and connections in EtherCAT Setup''s HAL files, so that there is one place for each and a line changed by hand applies. %s is kept as %s.bak.%s
 
 
   The changes:'
-: 'Konfigurationen finns i %s. EtherCAT Setup håller den nu i %s själv: bussen i dess [ETHERCAT]-sektion, lederna och anslutningarna i ecats HAL-filer, så att det finns ett ställe för varje och en rad ändrad för hand gäller. %s behålls som %s.bak.%s
+: 'Konfigurationen finns i %s. EtherCAT Setup håller den nu i %s själv: bussen i dess [ETHERCAT]-sektion, lederna och anslutningarna i EtherCAT Setups HAL-filer, så att det finns ett ställe för varje och en rad ändrad för hand gäller. %s behålls som %s.bak.%s
 
 
   Ändringarna:'
@@ -2100,8 +2100,8 @@ Move into %s: Flytta in i %s
 CPU %d%s: CPU %d%s
 CPU %d (not on this computer): CPU %d (inte på den här datorn)
 Written: Skrivet
-? 'Changes not written into the machine''s configuration yet: press to write them (its INI file and ecat''s HAL files; every old file kept as .bak)'
-: 'Ändringar som inte skrivits in i maskinens konfiguration än: tryck för att skriva dem (dess INI-fil och ecats HAL-filer; varje gammal fil behålls som .bak)'
+? 'Changes not written into the machine''s configuration yet: press to write them (its INI file and EtherCAT Setup''s HAL files; every old file kept as .bak)'
+: 'Ändringar som inte skrivits in i maskinens konfiguration än: tryck för att skriva dem (dess INI-fil och EtherCAT Setups HAL-filer; varje gammal fil behålls som .bak)'
 Everything is written into the machine's configuration: Allt är skrivet in i maskinens konfiguration
 ? The configuration proposed from the bus is not in a file yet. Writing it into LinuxCNC (LinuxCNC tab) puts it into the machine's INI file; without a machine, save it as an INI file of the bus alone here.
 : Konfigurationen som föreslogs från bussen finns inte i en fil än. Att skriva in den i LinuxCNC (fliken LinuxCNC) lägger den i maskinens INI-fil; utan maskin, spara den här som en INI-fil för bara bussen.
@@ -2322,7 +2322,7 @@ Suggestions from %s.: Förslag från %s.
 '%d pin of the cia402 component and the lcec pins it connects to is taken care of by the profile.': '%d pinne i cia402-komponenten och lcec-pinnarna den ansluter till sköts av profilen.'
 '%d pins of the cia402 component and the lcec pins it connects to are taken care of by the profile.': '%d pinnar i cia402-komponenten och lcec-pinnarna de ansluter till sköts av profilen.'
 '%d of %d old pins still need a choice.': '%d av %d gamla pinnar behöver fortfarande ett val.'
-'The ecat pin that takes the place of %s in the machine''s HAL files, or %s: its lines go': 'ecat-pinnen som tar platsen för %s i maskinens HAL-filer, eller %s: dess rader tas bort'
+'The EtherCAT pin that takes the place of %s in the machine''s HAL files, or %s: its lines go': 'EtherCAT-pinnen som tar platsen för %s i maskinens HAL-filer, eller %s: dess rader tas bort'
 lcec's settings are all in the configuration.: lcecs inställningar finns alla i konfigurationen.
 '%s is not a pin or parameter of this configuration': '%s är inte en pinne eller parameter i den här konfigurationen'
 → LinuxCNC: → LinuxCNC
@@ -2382,14 +2382,14 @@ Ready to write %d files into %s.: Redo att skriva %d filer i %s.
 
   Varje befintlig fil behålls som .bak.%s'
 LinuxCNC does not run with %s.: LinuxCNC körs inte med %s.
-? 'The running HAL differs from ecat''s files:
+? 'The running HAL differs from EtherCAT Setup''s files:
 
 
   %s
 
 
   Write makes the files'' connections and values in it; what is not in it at all comes with the next start.'
-: 'Den körande HAL skiljer sig från ecats filer:
+: 'Den körande HAL skiljer sig från EtherCAT Setups filer:
 
 
   %s
@@ -2987,6 +2987,7 @@ Check in the drive's manual what writing it does.: Kontrollera i drivenhetens ma
 encoder %s: pulsgivare %s
 Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.: Tar platsen för %s (kortet Från lcec); skrivs in i maskinens HAL-filer av Apply, på den här sidan.
 open net %s: öppet nät %s
+net %s: nätet %s
 'In the machine''s HAL files: %s %s': 'I maskinens HAL-filer: %s %s'
 No new pin chosen yet: Ingen ny pinne vald än
 ' (%d with the machine off)': ' (%d med maskinen avslagen)'
@@ -3067,7 +3068,7 @@ cycle %s%s: cykel %s%s
 No errors in the file: Inga fel i filen
 'No errors in the file itself: it can be saved; the ESI file''s objections above are what the device may refuse': 'Inga fel i själva filen: den kan sparas; ESI-filens invändningar ovan är det som enheten kan vägra'
 'The workbench runs; log: %s': 'Workbench körs; logg: %s'
-'Watching LinuxCNC: the inputs of ecat it does not connect can be set; nothing moves from here.': 'Övervakar LinuxCNC: de ingångar i ecat som det inte ansluter kan sättas; inget rör sig härifrån.'
+'Watching LinuxCNC: the EtherCAT inputs it does not connect can be set; nothing moves from here.': 'Övervakar LinuxCNC: de EtherCAT-ingångar som det inte ansluter kan sättas; inget rör sig härifrån.'
 Stopped watching; LinuxCNC was not touched.: Slutade övervaka; LinuxCNC påverkades inte.
 '%s was closed. Start the workbench again to measure the drive.': '%s stängdes. Starta Workbench igen för att mäta drivenheten.'
 '%s: homed; checking that the drive follows its target...': '%s: referenskörd; kontrollerar att drivenheten följer sitt mål...'
@@ -3919,7 +3920,7 @@ the mode: läget
 'PV: max profile velocity 0x607F is the drive''s present values (%s); check them': 'PV: max profilhastighet 0x607F är drivenhetens nuvarande värden (%s); kontrollera dem'
 slave %d (%s) is missing: slav %d (%s) saknas
 slave %d is 0x%08X/0x%08X, the file expects %s/%s (%s): slav %d är 0x%08X/0x%08X, filen väntar sig %s/%s (%s)
-'%s is not an ecat configuration': '%s är inte en ecat-konfiguration'
+'%s is not an EtherCAT configuration': '%s är inte en EtherCAT-konfiguration'
 proposed from the bus: föreslagen från bussen
 '%s is in the PDOs: the profile sets the mode every cycle': '%s finns i PDO:erna: profilen sätter läget varje cykel'
 the device's ESI file writes this; not in the file yet: enhetens ESI-fil skriver detta; inte i filen än
@@ -4013,8 +4014,8 @@ Save a report now (Save report...).: Spara en rapport nu (Spara rapport...).
 ? 'It holds the event log of this run and the one before, which is what happened while nobody looked. Only this run and the one before are kept: each start of LinuxCNC drops the older of the two, so save the report before restarting.'
 : 'Den innehåller händelseloggen för den här körningen och den före, alltså vad som hände medan ingen tittade. Bara den här körningen och den före behålls: varje start av LinuxCNC släpper den äldre av de två, så spara rapporten före omstart.'
 If the fault is still there or can be repeated, keep LinuxCNC running and press Watch LinuxCNC (read only).: Om felet finns kvar eller kan upprepas, låt LinuxCNC köra och tryck Bevaka LinuxCNC (bara läsning).
-? It shows the ecat pins live, the sync state and each drive's state and status word, and changes nothing. Repeat what went wrong and watch which value changes first.
-: Den visar ecat-pinnarna live, synkroniseringstillståndet och varje drivenhets tillstånd och statusord, och ändrar ingenting. Upprepa det som gick fel och se vilket värde som ändras först.
+? It shows the EtherCAT pins live, the sync state and each drive's state and status word, and changes nothing. Repeat what went wrong and watch which value changes first.
+: Den visar EtherCAT-pinnarna live, synkroniseringstillståndet och varje drivenhets tillstånd och statusord, och ändrar ingenting. Upprepa det som gick fel och se vilket värde som ändras först.
 Look the symptom up below, and save a second report afterwards.: Slå upp symptomet nedan, och spara en andra rapport efteråt.
 ? The event log then also holds what was done while watching. Post the report with a few words on what LinuxCNC showed; look it through first, it holds paths from this computer.
 : Händelseloggen innehåller då också vad som gjordes under bevakningen. Lägg upp rapporten med några ord om vad LinuxCNC visade; titta igenom den först, den innehåller sökvägar från den här datorn.
@@ -4051,10 +4052,10 @@ Check the slaves' names, modes and pins.: Kontrollera slavarnas namn, lägen och
 'Choose the INI file, connect each joint to a drive, and write: the simulation is replaced, the HAL files checked.': 'Välj INI-filen, koppla varje led till en drivenhet och skriv: simuleringen ersätts, HAL-filerna kontrolleras.'
 Try the I/O and a drive's first moves without LinuxCNC.: Prova I/O och en drivenhets första rörelser utan LinuxCNC.
 'Start LinuxCNC with it: the window watches it, closing its GUI gives the bus back.': 'Starta LinuxCNC med den: fönstret bevakar den, när dess GUI stängs lämnas bussen tillbaka.'
-'Read the bus: the slaves get ecat''s proposal, the drives the cia402 profile.': 'Läs bussen: slavarna får ecat:s förslag, drivenheterna profilen cia402.'
+'Read the bus: the slaves get EtherCAT Setup''s proposal, the drives the cia402 profile.': 'Läs bussen: slavarna får EtherCAT Setups förslag, drivenheterna profilen cia402.'
 Choose the machine's INI file (in the copy).: Välj maskinens INI-fil (i kopian).
-? On the From lcec card, choose an ecat pin for every old pin (Use the suggestions), and add the lcec settings the configuration lacks.
-: På kortet Från lcec väljs en ecat-pinne för varje gammal pinne (Använd förslagen), och de lcec-inställningar som konfigurationen saknar läggs till.
+? On the From lcec card, choose an EtherCAT pin for every old pin (Use the suggestions), and add the lcec settings the configuration lacks.
+: På kortet Från lcec väljs en EtherCAT-pinne för varje gammal pinne (Använd förslagen), och de lcec-inställningar som konfigurationen saknar läggs till.
 'Write: lcec''s lines and the cia402 component are commented out, the new pins added.': 'Skriv: lcec:s rader och cia402-komponenten kommenteras bort, de nya pinnarna läggs till.'
 Try the I/O and the drives on the workbench before LinuxCNC.: Prova I/O och drivenheterna i Workbench före LinuxCNC.
 Open the machine's INI file.: Öppna maskinens INI-fil.
@@ -4167,7 +4168,6 @@ net %s connects %s, which will not exist: nätet %s ansluter %s, som inte kommer
 '%s (through %s)': '%s (via %s)'
 '%s: nothing connected at %s': '%s: inget anslutet vid %s'
 net %s, nothing else on it: nätet %s, inget annat på det
-net %s: nätet %s
 the inputs of %s: ingångarna på %s
 SMT sibling of the real-time CPU not isolated: SMT-syskon till realtids-CPU:n inte isolerat
 CPU {rt_cpus_text} shares a core with CPU {rt_siblings_text}, which is not isolated: CPU {rt_cpus_text} delar kärna med CPU {rt_siblings_text}, som inte är isolerad
