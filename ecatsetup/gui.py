@@ -1194,6 +1194,7 @@ class BusList(Card):
         self.start_master.setToolTip(tr("Run sudo ethercat-uspace start, after the command "
                                      "is shown and confirmed"))
         self.start_master.clicked.connect(lambda: win.offer_master_start(force=True))
+        self.start_master.setMinimumWidth(self.start_master.sizeHint().width())   # as Read the bus
         self.head.addWidget(self.start_master)
         self.list = QListWidget()
         self.list.setObjectName("slaves")

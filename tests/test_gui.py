@@ -1607,6 +1607,7 @@ class TestWindow(WindowBase):
             bus, w.session.bus, w.session.bus_error = w.session.bus, {}, "no master"
             bl.fill()
             self.assertEqual((bl.start_master.isHidden(), bl.rescan.isHidden()), (False, True))
+            self.assertGreaterEqual(bl.start_master.minimumWidth(), bl.start_master.sizeHint().width())
             w.session.bus, w.session.bus_error = bus, None
             bl.fill()
             self.assertEqual((bl.start_master.isHidden(), bl.rescan.isHidden()), (True, False))
