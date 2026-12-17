@@ -4708,9 +4708,10 @@ class TableFilter(QWidget):
     text are hidden, and with `needs` (a function of the row) a box shows
     only the rows that still need something. apply() after every refill."""
 
-    def __init__(self, card, tab, needs=None, needs_text=""):
+    def __init__(self, card, tab, needs=None, needs_text="", folded=None):
         super().__init__()
-        self.tab, self.needs = tab, needs
+        # folded: a function of the row, True for a row hidden until a filter text is typed
+        self.tab, self.needs, self.folded = tab, needs, folded
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         self.only = None
@@ -4743,7 +4744,8 @@ class TableFilter(QWidget):
         want = self.text.text().strip().lower()
         only = self.only is not None and self.only.isChecked()
         for r in range(self.tab.rowCount()):
-            hide = (want and want not in self.row_text(r)) or (only and not self.needs(r))
+            hide = (want and want not in self.row_text(r)) or (only and not self.needs(r)) or \
+                (not want and self.folded is not None and self.folded(r))
             self.tab.setRowHidden(r, bool(hide))
         fit_table(self.tab)
 
@@ -8523,9 +8525,16 @@ def config_pins(cfg):
                             rows.append((s["position"], tr("%s bit %d") % (e.get("object"), i),
                                          "%s.%s" % (name, p), "bool", way))
         names = config.axes(s)
+        ways = {"in": tr("to the slave"), "out": tr("from the slave"), "io": tr("both ways")}
+        every = halpins.pins(cfg, settings=False)
         for n, a in enumerate(names):
-            rows.append((s["position"], tr("CiA 402 axis %d") % n if len(names) > 1 else tr("CiA 402 profile"),
-                         "%s.*" % a, "", tr("the profile's pins: Help, CiA 402 drives")))
+            what = tr("CiA 402 axis %d") % n if len(names) > 1 else tr("CiA 402 profile")
+            for pin, (t, d) in every.items():
+                if pin.startswith(a + ".") and "." not in pin[len(a) + 1:] and d in ways:
+                    rows.append((s["position"], what, pin, t, ways[d]))
+        if name and s.get("unused") is not True:
+            for pin, t, d in halpins.SLAVE:
+                rows.append((s["position"], tr("the slave"), "%s.%s" % (name, pin), t, ways[d]))
         for ch in s.get("encoders") or []:
             prefix = "%s.%s." % (name, ch.get("name"))
             pins = sorted((p, t, d) for p, (t, d) in halpins.pins(cfg).items()
@@ -8538,6 +8547,22 @@ def config_pins(cfg):
                 rows.append((s["position"], tr("encoder %s") % ch.get("index"), prefix + "*", "",
                              tr("the channel's pins: Help, Encoder channels")))
     return rows
+
+
+# the profile's and the slave's pins that tell the state: shown in the pin table with
+# "Status pins" ticked, or when a filter text finds them
+STATUS_PINS = {"cia-state", "statusword", "error-code", "fault-reason", "waiting-for-cmd",
+               "opmode-display", "pos-zero"}
+
+
+def status_pin(pin):
+    """Whether a pin of the pin table is one of the state's (stat-*, drv-*, opmode-*
+    and the like, the slave's slave-* and DC pins) rather than one to connect."""
+    last = pin.rsplit(".", 1)[-1]
+    if last == "drv-fault":
+        return False
+    return (last in STATUS_PINS or last.startswith(("stat-", "drv-", "opmode-", "slave-"))
+            or last in ("dc-diff-ns", "dc-diff-max-ns", "error-count")) and last != "opmode-cmd"
 
 
 class JointRow(QWidget):
@@ -8759,7 +8784,8 @@ class HalPage(QWidget):
         self.no_ini.add(label(
             tr("EtherCAT Setup writes the EtherCAT part into a LinuxCNC configuration: the "
             "joints connected to the drives, the slaves' pins to the machine's, and two HAL "
-            "files beside the INI file. Choose the machine's INI file to start."), wrap=True))
+            "files beside the INI file. Below: the EtherCAT part as it is so far, on its own."),
+            wrap=True))
         self.no_ini.add(label(
             tr("No machine yet? Copy one of LinuxCNC's simulated configurations with its "
             "configuration picker (sim, axis), then choose its INI file here: Start, "
@@ -8770,6 +8796,11 @@ class HalPage(QWidget):
         choose.setObjectName("primary")
         choose.clicked.connect(win.choose_ini)
         nrow.addWidget(choose)
+        make = QPushButton(tr("Make a configuration to try..."))
+        make.setToolTip(tr("Adds a LinuxCNC part (AXIS) in a new folder, a joint per CSP drive in bus "
+                           "order, and chooses it"))
+        make.clicked.connect(win.make_try_config)
+        nrow.addWidget(make)
         nrow.addStretch(1)
         self.no_ini.lay.addLayout(nrow)
         lay.addWidget(self.no_ini)
@@ -8883,7 +8914,13 @@ class HalPage(QWidget):
                     "here (several separated by spaces), or in the machine's own HAL files."))
         self.pins = table(["Slave", tr("Signal"), tr("HAL pin"), tr("Type"), tr("Direction"), tr("Connected to")], 5)
         pins.add(self.pins)
-        self.pins_filter = TableFilter(pins, self.pins)
+        self.status_box = QCheckBox(tr("Status pins"))
+        self.status_box.setToolTip(tr("Also the pins that tell the state (stat-*, drv-*, opmode-*, "
+                                      "the slave's); a filter text finds them too"))
+        pins.add_head(self.status_box)
+        self.pins_filter = TableFilter(pins, self.pins, folded=self.pin_folded)
+        self.status_box.toggled.connect(self.pins_filter.apply)
+        self.pins_card = pins
         row = QHBoxLayout()
         self.take_over_io = QPushButton(tr("Take over from the HAL files"))
         self.take_over_io.setToolTip(tr("Show the slaves' pins here as the machine's HAL files (not the "
@@ -8898,7 +8935,9 @@ class HalPage(QWidget):
         self.io_proposal = {}
         self.hal_signals = {}
         self.hal_uses = {}
-        wlay.addWidget(expert_only(win, pins))
+        # in both views (the configuration as it is so far, 2026-12-17); changed only in
+        # the advanced view
+        wlay.addWidget(pins)
 
         # values for the parameters of the slaves (setp lines in ecatsetup.hal)
         self.params_card = Card(N_("Parameters"),
@@ -9007,8 +9046,10 @@ class HalPage(QWidget):
         self.show_running()
         has_ini = self.ini() is not None
         self.no_ini.setVisible(not has_ini)
-        self.work.setVisible(has_ini)
-        self.bar_frame.setVisible(has_ini)
+        # without an INI file the ecat part as it is so far (the user, 2026-12-17): its pins,
+        # the joints in bus order, its HAL files on their own; the machine's cards need one
+        self.work.setVisible(s.cfg is not None or has_ini)
+        self.bar_frame.setVisible(s.cfg is not None or has_ini)
         self.show_pins()
         self.show_params()
         if True:
@@ -9017,6 +9058,11 @@ class HalPage(QWidget):
             self.show_wiring()
             self.show_plan()
             self.show_check()
+        self.axes.setVisible(has_ini)
+        self.check_card.setVisible(has_ini)
+        if not has_ini:
+            self.wiring_card.hide()
+            self.lcec_card.hide()
         # blue is the next step: Write while there is something to write, then Start LinuxCNC
         # not while something stops Write: the bar says what (it said "Written" with Write
         # grey and the configuration in error, 2026-12-17)
@@ -9212,13 +9258,28 @@ class HalPage(QWidget):
         chosen = fromlcec.choices(s.cfg)
         offered = integrate.suggestions(ini)
         shown = set()
+        view = self.view_cfg()
+        joint_of = integrate.joint_pins(view)
+        open_sig = {pin: integrate.default_signal(pin).lower()
+                    for _, _, pins in integrate.open_net_pins(view) for pin in pins}
+        editable = bool(self.win.expert)
+        self.pin_status = []
         self.pins.setRowCount(0)
         for row in config_pins(s.cfg):
             r = self.pins.rowCount()
             self.pins.insertRow(r)
+            self.pin_status.append(status_pin(row[2]))
             for c, v in enumerate(row):
                 self.pins.setItem(r, c, item(v, font=mono() if c in (1, 2) else None))
             pin = row[2]
+            if pin in joint_of:
+                # a joint's connection: the Joints card's (without an INI file: as Make
+                # a configuration to try would make it, a joint per CSP drive in bus order)
+                n = joint_of[pin]
+                self.pins.setItem(r, 5, item(
+                    (tr("joint %d (Joints card)") if ini else tr("joint %d, in bus order")) % n,
+                    colour=GREY))
+                continue
             if pin not in own or s.cfg is None:
                 self.pins.setItem(r, 5, item(""))
                 continue
@@ -9245,6 +9306,12 @@ class HalPage(QWidget):
                 self.pins.setItem(r, 5, it)
                 continue
             others = [x for x in (net or {}).get("pins", []) if x != pin]
+            if not editable:
+                # the simple view shows what the configuration is; changed in the advanced view
+                text = " ".join(others) or (tr("open net %s") % open_sig[pin] if pin in open_sig else "")
+                self.pins.setItem(r, 5, item(text, font=mono() if others else None,
+                                             colour=None if others else GREY))
+                continue
             box = QuietCombo()
             box.setEditable(True)
             box.setInsertPolicy(QComboBox.NoInsert)
@@ -9260,6 +9327,8 @@ class HalPage(QWidget):
                        for x in sig_pins):
                     box.addItem(sig)
             box.setEditText(" ".join(others))
+            if pin in open_sig and not others:
+                box.lineEdit().setPlaceholderText(tr("open net %s") % open_sig[pin])
             box.lineEdit().setCursorPosition(0)
             box.setFont(mono())
             box.setMinimumWidth(260)
@@ -9278,6 +9347,7 @@ class HalPage(QWidget):
             box.activated.connect(lambda _i, p=pin, b=box: self.pin_edited(p, b))
             self.pins.setCellWidget(r, 5, box)
         fit_table(self.pins, minimum=1)
+        self.status_box.setText(tr("Status pins (%d)") % sum(self.pin_status))
         rest = [n for n in integrate.nets(s.cfg)
                 if not any(x in shown for x in n.get("pins") or [])]
         self.other_nets.setText(tr("Also connected: ") + "; ".join(
@@ -9288,6 +9358,22 @@ class HalPage(QWidget):
         self.take_over_io_text.setText(tr("The machine's HAL files connect ") + ", ".join(
             "%s (%s)" % (sig, " ".join(p for p in pins if integrate.is_own(s.cfg, p)))
             for sig, pins in sorted(self.io_proposal.items())) + ".")
+
+    def pin_folded(self, r):
+        return not self.status_box.isChecked() and r < len(getattr(self, "pin_status", [])) \
+            and self.pin_status[r]
+
+    def view_cfg(self):
+        """The configuration as the page shows it: with an INI file as it is; without
+        one, with a joint per CSP drive in bus order where it has none (as Make a
+        configuration to try would make it)."""
+        cfg = self.win.session.cfg
+        if cfg is None or self.ini() is not None or integrate.joints(cfg):
+            return cfg
+        out = copy.deepcopy(cfg)
+        for n, name in enumerate(list(integrate.drives(out))[:len(tryconfig.LETTERS)]):
+            integrate.set_joint(out, n, name, 1.0)
+        return out
 
     TAKE_OUT = N_("(take it out)")
 
@@ -9730,18 +9816,26 @@ class HalPage(QWidget):
         self.start_button.setVisible(bool(ini))
         self.start_button.setEnabled(self.win.can_start_linuxcnc())
         if ini is None or s.cfg is None:
-            self.bar_text.setText(tr("Choose the machine's INI file first (Joints card): the "
-                                  "files are written in its folder."))
+            self.bar_text.setText(tr("No machine chosen: the ecat part on its own, a joint per CSP drive "
+                                  "in bus order. Make a configuration to try... adds a LinuxCNC part "
+                                  "(AXIS); Open the INI file... chooses a machine."))
+            self.bar_text.setObjectName("")
+            restyle(self.bar_text)
             self.apply_text.setText(tr("Choose the machine's INI file (Bus page, Master, or the "
                                     "Joints card): the files are written in its folder. "
                                     "Without one, Export HAL files gives ecat's HAL files as "
                                     "they are on their own (shown here)."))
-            text = ""
+            text, errors = "", []
             if s.cfg is not None:
-                ep = integrate.export_hal(s.cfg, None)
-                text = next((c.new for c in ep.changes if c.name == integrate.MAIN_FILE), "")
+                # both files, as Export HAL files... gives them, with the joints in bus order
+                ep = integrate.export_hal(self.view_cfg(), None)
+                errors = ep.errors
+                texts = {c.name: c.new for c in ep.changes}
+                text = "\n".join("# ---- %s ----\n%s" % (name, texts.get(name, ""))
+                                 for name in (integrate.LOAD_FILE, integrate.MAIN_FILE))
             self.code.setPlainText(text)
-            self.problems.setText("")
+            self.problems.setText("\n".join("✗ " + e for e in errors))
+            self.problems.setVisible(bool(errors))
             self.notes.setText("")
             self.write_button.setEnabled(False)
             self.show_button.setEnabled(False)
@@ -9814,7 +9908,7 @@ class HalPage(QWidget):
         d = QFileDialog.getExistingDirectory(self, tr("Export the HAL files to"), start)
         if not d:
             return
-        p = integrate.export_hal(s.cfg, d)
+        p = integrate.export_hal(self.view_cfg(), d)      # what the page shows
         if p.errors:
             QMessageBox.warning(self, TITLE, tr("Not exported, the configuration has errors:\n\n%s")
                                 % "\n".join("- " + e for e in p.errors))

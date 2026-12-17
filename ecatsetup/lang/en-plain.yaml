@@ -1434,6 +1434,9 @@ Run command...: Run a command...
 'For an object that does something when written (zero position, store parameters): once, on request, never at start': 'For a setting that does something when written (set zero, save settings): once, when asked, never at start'
 Hex: Hex
 'Show a value read as 0x hex instead of decimal. A value can be written in either form: 255 or 0xFF': 'Show a value read in hexadecimal (0x...) instead of decimal. You can type either form: 255 or 0xFF'
+to the slave: to the device
+from the slave: from the device
+both ways: both ways
 ? 'The drive''s pos-scale: counts per machine unit (mm or degree), with . as the decimal point. Kept in the INI file as [JOINT_n]SCALE: a change there shows here'
 : How many drive counts make one mm (or degree), with . as the decimal point. Kept in the INI file as [JOINT_n]SCALE; a change there shows here
 Calculate...: Calculate...
@@ -1448,6 +1451,8 @@ Compare with the files: Compare with the files
 : 'Whether the running LinuxCNC has what ecat''s two files say: a change made by hand, or one Write could not make while LinuxCNC ran'
 Machine INI file: The machine's INI file
 Open the INI file...: Open the machine's INI file...
+Make a configuration to try...: Make a test machine...
+Adds a LinuxCNC part (AXIS) in a new folder, a joint per CSP drive in bus order, and chooses it: Makes a ready LinuxCNC setup (AXIS) in a new folder, one axis per drive in bus order, and picks it
 Choose the drive for each joint.: Choose the drive for each axis.
 Choose the machine's INI file, or the same one to read it again: Choose the machine's INI file, or the same one to read it again
 Take over from the HAL files: Take over from the HAL files
@@ -1467,6 +1472,8 @@ Still to connect: Still to connect
 Inputs and outputs: Inputs and outputs
 ? The pins this configuration gives. Connect a slave's pin to LinuxCNC pins here (several separated by spaces), or in the machine's own HAL files.
 : The signals these settings give. Connect a device's signal to LinuxCNC signals here (several separated by spaces), or in the machine's own HAL files.
+Status pins: Status signals
+Also the pins that tell the state (stat-*, drv-*, opmode-*, the slave's); a filter text finds them too: Also the signals that only report the state (stat-*, drv-*, opmode-*, the device's own); typing in the filter finds them too
 ? 'Show the slaves'' pins here as the machine''s HAL files (not the POSTGUI ones) connect them now; those lines stay where they are and apply: a connection is changed there'
 : Show the devices' signals here as the machine's own files connect them now; those lines stay where they are, so change a connection there
 Parameters: Parameters
@@ -1482,7 +1489,6 @@ Check the HAL files when LinuxCNC starts: Check the HAL files when LinuxCNC star
 Export HAL files...: Export HAL files...
 ? 'ecatsetup-load.hal, ecatsetup.hal, the configuration and what the INI file needs (ecatsetup-ini.txt), into a chosen folder: the files as they are in a configuration of their own. No INI file is needed or changed.'
 : ecat's two HAL files, the settings and what the INI file needs (ecatsetup-ini.txt), into a folder you choose. No INI file is needed or changed.
-Make a configuration to try...: Make a test machine...
 ? 'A LinuxCNC configuration of its own in a new folder (~/linuxcnc/configs/ecat-try): AXIS, a joint per drive in bus order, the scales guessed (100 counts per unit), slow and careful limits, the e-stop only in the program. Jog each axis and put right what is wrong.'
 : 'A separate LinuxCNC setup in a new folder (~/linuxcnc/configs/ecat-try): AXIS, one axis per drive in cable order, scales guessed (100 counts per unit), slow and careful limits, the emergency stop only on screen. Jog each axis and fix what is wrong.'
 ? Start LinuxCNC with this INI file (the workbench is stopped first) and watch it read only. Nothing moves until the machine is switched on in its GUI; closing the GUI gives the bus back.
@@ -1866,8 +1872,7 @@ Remove: Remove
 Type the value the command takes: Type the value the command takes
 Ran command 0x%04X:%02X = %s on slave %d: Ran command 0x%04X:%02X = %s on device %d
 Wrote 0x%04X:%02X = %s to slave %d: Wrote 0x%04X:%02X = %s to device %d
-to the slave: to the device
-from the slave: from the device
+CiA 402 profile: motor drive handling
 counts per unit: counts per unit
 moved on the workbench: moved on the Workbench
 Scale of joint.%d - %s: Scale of axis joint.%d - %s
@@ -1878,8 +1883,8 @@ Units per screw revolution: Travel per screw turn
 The lead of the screw, or the travel per pulley revolution, in machine units (mm or inch; degrees for a rotary axis): How far the axis moves per screw or pulley turn, in machine units (mm or inch; degrees for a rotary axis)
 Motor revolutions per screw revolution: Motor turns per screw turn
 The belt or gear reduction; 1 for a motor on the screw: The belt or gear ratio; 1 for a motor directly on the screw
-? 'EtherCAT Setup writes the EtherCAT part into a LinuxCNC configuration: the joints connected to the drives, the slaves'' pins to the machine''s, and two HAL files beside the INI file. Choose the machine''s INI file to start.'
-: 'EtherCAT Setup writes the EtherCAT part into a LinuxCNC setup: the axes connected to the drives, the devices'' signals to the machine''s, and two HAL files beside the INI file. Choose the machine''s INI file to begin.'
+? 'EtherCAT Setup writes the EtherCAT part into a LinuxCNC configuration: the joints connected to the drives, the slaves'' pins to the machine''s, and two HAL files beside the INI file. Below: the EtherCAT part as it is so far, on its own.'
+: 'EtherCAT Setup writes the EtherCAT part into a LinuxCNC setup: the axes connected to the drives, the devices'' signals to the machine''s, and two HAL files beside the INI file. Below: the EtherCAT part as it is so far, before a machine is chosen.'
 ? 'No machine yet? Copy one of LinuxCNC''s simulated configurations with its configuration picker (sim, axis), then choose its INI file here: Start, Tasks, New machine from a sim configuration, has the steps.'
 : 'No machine yet? Copy one of LinuxCNC''s simulated setups with its configuration picker (sim, axis), then choose its INI file here: Start, Tasks, Turn a simulated machine into a real one, has the steps.'
 ? 'A configuration to try the bus in: beside each joint, what the program put on it (guessed, kept) or that you changed it. What the program does not see: whether it is the right axis, the right way and the right distance. That is yours to see in the machine.'
@@ -1905,6 +1910,7 @@ true or false: true or false
 a whole number, not negative: a whole number, not negative
 Choose the machine's INI file to check its HAL files.: Choose the machine's INI file to check its HAL files.
 The HAL files match the configuration.: The HAL files match the settings.
+Status pins (%d): Status signals (%d)
 'Also connected: ': 'Also connected: '
 Every old pin has its new pin, or is taken out.: Every old signal has its new one, or is removed.
 'Rename ': 'Rename '
@@ -1920,7 +1926,8 @@ Select a pin to see what it does.: Choose a signal to see what it does.
 Choose the machine's INI file to connect its joints to drives.: Choose the machine's INI file to connect its axes to drives.
 Other INI file or read again...: Another INI file, or read again...
 the INI file: the INI file
-'Choose the machine''s INI file first (Joints card): the files are written in its folder.': 'Choose the machine''s INI file first (Joints card): the files are written in its folder.'
+? 'No machine chosen: the ecat part on its own, a joint per CSP drive in bus order. Make a configuration to try... adds a LinuxCNC part (AXIS); Open the INI file... chooses a machine.'
+: 'No machine chosen yet: this is the EtherCAT part alone, one axis per drive in the order they sit on the bus. Make a configuration to try... adds a ready LinuxCNC setup (AXIS); Open the INI file... picks your machine.'
 ? 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives ecat''s HAL files as they are on their own (shown here).'
 : 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives ecat''s HAL files on their own (shown here).'
 ? Written in the configuration folder %s. In the machine's own HAL files only what stands in for hardware is commented out (the simulation's lines, lcec's); their other lines stay and apply before the window's. Every changed file is kept as .bak.
@@ -2167,7 +2174,6 @@ Reads the slave and takes this PDO mapping: Reads the device and takes this data
 'Object to map (such as 0x60F4):': 'Value to add (such as 0x60F4):'
 'Object to map:': 'Value to add:'
 'no other PDO can be added: the device''s ESI file lists none that is free of the PDOs in use, or it is not known': 'no other data group can be added: the maker''s file lists none that is free, or it is not known'
-CiA 402 profile: motor drive handling
 ? 'A normally closed switch reads 1 when it is open: invert the pin so that it reads 0 then. A bit pin: yes. A bit field: the names of the bit pins to invert, comma separated'
 : 'A switch that is normally closed reads 1 when it opens: turn the signal around so it reads 0 then. A single-bit signal: yes. Separate bits: the names of the bits to turn around, separated by commas'
 '%s %d ms': '%s %d ms'
@@ -2304,7 +2310,7 @@ Type an object as 0xIIII:SS, such as 0x2000:01: Type a number as 0xIIII:SS, such
 
 
   The device keeps it until it restarts (or for good, if it saves it). To have it written at every start, add it under Settings on the Bus page.'
-'the profile''s pins: Help, CiA 402 drives': 'the drive''s signals: Help, CiA 402 drives'
+CiA 402 axis %d: drive axis %d
 joint.%d: axis joint.%d
 'Written: %s has what the configuration gives. Start LinuxCNC with it.': 'Written: %s has what the settings give. Start LinuxCNC with it.'
 the scale must not be 0: the scale must not be 0
@@ -2705,6 +2711,7 @@ Slave %d is not in the file: Device %d is not in the settings
 a number: a number
 a whole number: a whole number
 Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.: Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.
+open net %s: left open as %s, for you to connect
 'In the machine''s HAL files: %s %s': 'In the machine''s HAL files: %s %s'
 Use the suggestion %s for %s: Use the suggestion %s for %s
 'Start position (optional, not needed with ecat: not added by Add all)': 'Start position (optional, not needed with ecat: Add all leaves it out)'
@@ -2978,7 +2985,6 @@ not homed: not homed
 'Could not read slave %s''s state: %s': 'Could not read the state of device %s: %s'
 'written to the drive: %s<br>': 'written to the drive: %s<br>'
 Check in the drive's manual what writing it does.: Check in the drive's manual what writing it does.
-CiA 402 axis %d: drive axis %d
 encoder %s: counter %s
 No new pin chosen yet: No new signal chosen yet
 ' (%d with the machine off)': ' (%d with the machine off)'
@@ -3049,7 +3055,8 @@ over 5000 µs: over 5000 µs
 The joint's scale ([JOINT_%d]SCALE): The axis's scale ([JOINT_%d]SCALE)
 From the configuration's HAL files: From the setup's HAL files
 ', turn-around 2 cycles': ', answers after 2 cycles'
-both ways: both ways
+joint %d (Joints card): axis joint %d (Joints card)
+joint %d, in bus order: axis joint %d, in bus order
 The signal: The connection
 ' … (the list is on that card)': ' … (the list is on that card)'
 '# optional, later, to keep it for good (a kernel parameter: needs a restart; not done here): %s': '# optional, later, to keep it for good (a start-up setting: needs a restart; not done here): %s'

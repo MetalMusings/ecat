@@ -577,6 +577,7 @@ class TestHalPage(Folder):
         s.cfg, s.path = cfg(), os.path.join(self.dir.name, "ethercat.yaml")
         w = gui.MainWindow(s)
         self.addCleanup(lambda: (s.__setattr__("saved", s.cfg), w.close()))
+        w.set_expert(True, save=False)        # the connections are changed in the advanced view
         w.tabs.setCurrentWidget(w.hal_page)
         page = w.hal_page
         page.refresh()

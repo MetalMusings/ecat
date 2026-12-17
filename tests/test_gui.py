@@ -321,7 +321,9 @@ class WindowBase(BusTest):
 
     @staticmethod
     def hal(w):
-        """The HAL & LinuxCNC page, shown: it is built only while shown."""
+        """The HAL & LinuxCNC page, shown: it is built only while shown (in the advanced
+        view, where the pin table's connections are changed)."""
+        w.set_expert(True, save=False)
         w.tabs.setCurrentWidget(w.hal_page)
         return w.hal_page
 
@@ -838,6 +840,10 @@ class TestWindow(WindowBase):
         shown = [r for r in rows if not t.isRowHidden(r)]
         self.assertEqual([t.item(r, 2).text() for r in shown], [name])
         page.pins_filter.text.setText("")
+        # the status pins are folded until Status pins is ticked
+        self.assertEqual([r for r in rows if t.isRowHidden(r)], [r for r in rows if page.pin_status[r]])
+        self.assertTrue(any(page.pin_status))
+        page.status_box.setChecked(True)
         self.assertFalse(any(t.isRowHidden(r) for r in rows))
         # parameters: only those with a value
         p = page.params
@@ -2171,13 +2177,26 @@ class TestWindow(WindowBase):
         r.last_code = 0x1D
         self.assertFalse(gui.waits_in_preop(r, busowner.MASTER))
 
-    def test_linuxcnc_without_an_ini_file_shows_only_the_choice(self):
+    def test_linuxcnc_without_an_ini_file_shows_the_ecat_part(self):
+        # without an INI file: the ecat part as it is so far (the user, 2026-12-17), its
+        # pins and HAL files, a joint per CSP drive in bus order; the machine's cards not
         w = self.window()
         w.session.ini_path = None
         page = self.hal(w)
         page.refresh()
         self.assertFalse(page.no_ini.isHidden())
-        self.assertTrue(page.work.isHidden() and page.bar_frame.isHidden())
+        self.assertFalse(page.work.isHidden() or page.bar_frame.isHidden())
+        self.assertTrue(page.axes.isHidden() and page.wiring_card.isHidden() and page.check_card.isHidden())
+        self.assertFalse(page.pins_card.isHidden())
+        self.assertIn("No machine chosen", page.bar_text.text())
+        code = page.code.toPlainText()
+        self.assertIn("# ---- ecatsetup-load.hal ----", code)
+        drive = next(iter(integrate.drives(w.session.cfg)), None)
+        if drive:
+            self.assertIn("joint.0.motor-pos-cmd => %s.pos-cmd" % drive, code)
+            r = next(r for r in range(page.pins.rowCount()) if page.pins.item(r, 2).text() == drive + ".pos-cmd")
+            self.assertEqual(page.pins.item(r, 5).text(), "joint 0, in bus order")
+        self.assertNotIn("linuxcnc", w.session.cfg)          # shown, not put into the configuration
         ini = os.path.join(self.dir.name, "m.ini")
         open(ini, "w").write("[EMC]\n")
         w.session.ini_path = ini
@@ -3363,6 +3382,35 @@ class TestPdoEditing(WindowBase):
         page.ic.item(0, 0).setCheckState(gui.Qt.Checked)      # ticked: added to the file
         self.assertEqual(s["init-cmds"], [{"at": "PS", "object": "0x6060:00", "from": "profile"}])
         self.assertEqual(page.ic.item(0, 5).text(), "written at start")
+
+    def test_the_pin_table_in_the_simple_view(self):
+        # read only; a CiA 402 drive's pins one by one; without an INI file its joint in
+        # bus order, then in PP its open nets named
+        w, page_, sl = self.page([(0x1600, 2, [(0x6040, 16), (0x607A, 32)])],
+                                 [(0x1A00, 3, [(0x6041, 16), (0x6064, 32)])])
+        w.session.ini_path = None
+        drive = sl["name"]
+        w.tabs.setCurrentWidget(w.hal_page)
+        w.set_expert(False, save=False)
+        w.hal_page.refresh()
+        t = w.hal_page.pins
+        rows = {t.item(r, 2).text(): r for r in range(t.rowCount())}
+        self.assertEqual(t.item(rows[drive + ".pos-cmd"], 5).text(), "joint 0, in bus order")
+        self.assertIn("joint.0.motor-pos-cmd => %s.pos-cmd" % drive, w.hal_page.code.toPlainText())
+        sl["cia402"]["mode"] = "pp"
+        w.tabs.setCurrentWidget(w.hal_page)
+        page = w.hal_page
+        w.set_expert(False, save=False)
+        page.refresh()
+        t = page.pins
+        rows = {t.item(r, 2).text(): r for r in range(t.rowCount())}
+        self.assertFalse(any(t.cellWidget(r, 5) for r in rows.values()))
+        for pin in ("enable", "pp-target", "pp-done", "stat-fault"):
+            self.assertIn("%s.%s" % (drive, pin), rows)
+        self.assertEqual(t.item(rows[drive + ".pp-target"], 5).text(),
+                         "open net %s-pp-target" % drive.lower())
+        self.assertTrue(t.isRowHidden(rows[drive + ".stat-fault"]))     # a status pin, folded
+        self.assertNotIn("%s.*" % drive, rows)
 
     def test_a_joints_drive_set_to_pp_leaves_the_joint(self):
         # the old joint must not stop the new mode (the user, 2026-12-17)

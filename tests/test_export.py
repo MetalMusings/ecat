@@ -214,7 +214,9 @@ class TestWindow(Dir):
         self.assertEqual(sorted(os.listdir(out)), sorted(
             [integrate.LOAD_FILE, integrate.MAIN_FILE, integrate.INI_SNIPPET]))
         # what was shown is what was written
-        self.assertEqual(self.read(os.path.join("out", integrate.MAIN_FILE)), page.code.toPlainText())
+        for name in (integrate.LOAD_FILE, integrate.MAIN_FILE):
+            self.assertIn("# ---- %s ----\n%s" % (name, self.read(os.path.join("out", name))),
+                          page.code.toPlainText())
 
     def test_cancelled_or_with_errors(self):
         w = self.window()

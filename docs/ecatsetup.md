@@ -133,7 +133,7 @@ PDO assignment, DC and synchronization, the settings (SDOs) and the cards at the
 workbench the drive's CiA 402 state and status word, the response
 measurement, every pin and the SDO card; in Diagnose the slave's own
 processor, its and the master's messages, the long-term history and the
-event log; on the LinuxCNC page the pin table *Inputs and outputs* and the
+event log; on the LinuxCNC page the connections typed in *Inputs and outputs* and the
 parameters; in the strip on top the file, transport and cycle. Object
 numbers are the advanced view's too: a slave's vendor, product and revision,
 and an object named in brackets in a text, such as the mode's "(0x6060:00)"
@@ -708,10 +708,15 @@ comes from and what to do.
 
 ![LinuxCNC](images/gui-hal.png)
 
-Without an INI file the page shows only **Machine INI file**: what is
-written where, *Open the INI file...*, and where a new machine comes from
-(a simulated configuration copied with LinuxCNC's configuration picker).
-The rest of the page comes with the INI file.
+Without an INI file the page shows the EtherCAT part as it is so far, on
+its own: **Machine INI file** on top (what is written where, *Open the INI
+file...*, *Make a configuration to try...*, which adds a LinuxCNC part with
+AXIS, and where a new machine comes from), then *Inputs and outputs* with
+every pin, a joint per CSP drive in bus order (as *Make a configuration to
+try...* would make them: `joint 0, in bus order`), and on *Write into
+LinuxCNC* both HAL files as *Export HAL files...* gives them. Joints, Still to
+connect and the HAL check come with the INI file. Nothing of this is put
+into the configuration until a machine is chosen.
 
 While a LinuxCNC runs, the card **LinuxCNC that runs** comes first: *Watch
 LinuxCNC* starts watching it (its pins in a slave's Run, the
@@ -759,9 +764,17 @@ written** (its tooltip names the files); a click brings you here.
   slave pin the opposite of its bit (a bit pin or one bit of a bit field),
   for a normally closed switch such as an E-stop; it is the same setting as
   the *Invert* column of Process data, so every net the pin is in gets it;
-- **Inputs and outputs**: the pins the configuration gives, and a column
-  where you connect each to LinuxCNC pins. An encoder channel's pins
-  (`pos`, `velocity`, `counts`, `index-enable` ...) are rows too. A pin both
+- **Inputs and outputs**: every pin the configuration gives, and a column
+  with what each is connected to: a joint (*joint 0 (Joints card)*), LinuxCNC
+  pins, the machine's HAL files, an open net of a drive in PP or PV
+  ([drives in PP or PV](#drives-in-pp-or-pv)) or nothing. Shown in the simple
+  view too, where it is only read; the connections are typed in the advanced
+  view. A CiA 402 drive's pins are rows one by one, as its mode gives them
+  (`pp-target` ... in PP), and so are an encoder channel's (`pos`,
+  `velocity`, `counts`, `index-enable` ...) and the slave's own
+  (`slave-online` ...). The pins that only tell the state (`stat-*`,
+  `drv-*`, `opmode-*`, the slave's) show with *Status pins* ticked, or when
+  the filter finds them. A pin both
   sides read and write (a handshake such as `index-enable`) is connected
   to such a pin (`spindle.0.index-enable`, `joint.N.index-enable`) and
   written with `<=>`; of a simulated spindle encoder on the same signal
@@ -2304,7 +2317,8 @@ your first HAL file.
 into a folder of your choice, without an INI file or the machine's HAL
 files: to see what a configuration gives in HAL, to put it into a
 configuration by hand, or to show it to someone. Without an INI file
-chosen, the card shows the `ecatsetup.hal` it would write. On the command
+chosen, the card shows the two files it would write, with a joint per CSP
+drive in bus order where the configuration has none. On the command
 line:
 
 ```

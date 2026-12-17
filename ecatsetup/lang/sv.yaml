@@ -1435,6 +1435,9 @@ Run command...: Kör kommando...
 'For an object that does something when written (zero position, store parameters): once, on request, never at start': 'För ett objekt som gör något när det skrivs (nollposition, spara parametrar): en gång, på begäran, aldrig vid start'
 Hex: Hex
 'Show a value read as 0x hex instead of decimal. A value can be written in either form: 255 or 0xFF': 'Visa ett läst värde som 0x-hex i stället för decimalt. Ett värde kan skrivas på båda sätten: 255 eller 0xFF'
+to the slave: till slaven
+from the slave: från slaven
+both ways: båda hållen
 ? 'The drive''s pos-scale: counts per machine unit (mm or degree), with . as the decimal point. Kept in the INI file as [JOINT_n]SCALE: a change there shows here'
 : 'Drivenhetens pos-scale: pulser per maskinenhet (mm eller grad), med . som decimaltecken. Sparas i INI-filen som [JOINT_n]SCALE: en ändring där syns här'
 Calculate...: Beräkna...
@@ -1449,6 +1452,8 @@ Compare with the files: Jämför med filerna
 : 'Om LinuxCNC:s körande HAL har det ecats två HAL-filer säger: en ändring gjord för hand med halcmd, eller en som Write inte kunde göra medan LinuxCNC körde'
 Machine INI file: Maskinens INI-fil
 Open the INI file...: Öppna INI-filen...
+Make a configuration to try...: Gör en konfiguration att prova...
+Adds a LinuxCNC part (AXIS) in a new folder, a joint per CSP drive in bus order, and chooses it: Lägger till en LinuxCNC-del (AXIS) i en ny mapp, en led per CSP-drivenhet i bussordning, och väljer den
 Choose the drive for each joint.: Välj drivenhet för varje led.
 Choose the machine's INI file, or the same one to read it again: Välj maskinens INI-fil, eller samma för att läsa den igen
 Take over from the HAL files: Ta över från HAL-filerna
@@ -1468,6 +1473,8 @@ Still to connect: Kvar att ansluta
 Inputs and outputs: In- och utgångar
 ? The pins this configuration gives. Connect a slave's pin to LinuxCNC pins here (several separated by spaces), or in the machine's own HAL files.
 : Pinnarna den här konfigurationen ger. Anslut en slavs pinne till LinuxCNC-pinnar här (flera åtskilda med mellanslag), eller i maskinens egna HAL-filer.
+Status pins: Statuspinnar
+Also the pins that tell the state (stat-*, drv-*, opmode-*, the slave's); a filter text finds them too: Även pinnarna som visar tillståndet (stat-*, drv-*, opmode-*, slavens); en filtertext hittar dem också
 ? 'Show the slaves'' pins here as the machine''s HAL files (not the POSTGUI ones) connect them now; those lines stay where they are and apply: a connection is changed there'
 : 'Visa slavarnas pinnar här så som maskinens HAL-filer (inte POSTGUI-filerna) ansluter dem nu; de raderna stannar där de är och gäller: en anslutning ändras där'
 Parameters: Parametrar
@@ -1483,7 +1490,6 @@ Check the HAL files when LinuxCNC starts: Kontrollera HAL-filerna när LinuxCNC 
 Export HAL files...: Exportera HAL-filer...
 ? 'ecatsetup-load.hal, ecatsetup.hal, the configuration and what the INI file needs (ecatsetup-ini.txt), into a chosen folder: the files as they are in a configuration of their own. No INI file is needed or changed.'
 : 'ecatsetup-load.hal, ecatsetup.hal, konfigurationen och vad INI-filen behöver (ecatsetup-ini.txt), till en vald mapp: filerna som de är i en egen konfiguration. Ingen INI-fil behövs eller ändras.'
-Make a configuration to try...: Gör en konfiguration att prova...
 ? 'A LinuxCNC configuration of its own in a new folder (~/linuxcnc/configs/ecat-try): AXIS, a joint per drive in bus order, the scales guessed (100 counts per unit), slow and careful limits, the e-stop only in the program. Jog each axis and put right what is wrong.'
 : 'En egen LinuxCNC-konfiguration i en ny mapp (~/linuxcnc/configs/ecat-try): AXIS, en led per drivenhet i bussordning, skalorna gissade (100 pulser per enhet), långsamma och försiktiga gränser, nödstoppet bara i programmet. Jogga varje axel och rätta det som är fel.'
 ? Start LinuxCNC with this INI file (the workbench is stopped first) and watch it read only. Nothing moves until the machine is switched on in its GUI; closing the GUI gives the bus back.
@@ -1867,8 +1873,7 @@ Remove: Ta bort
 Type the value the command takes: Skriv värdet kommandot tar
 Ran command 0x%04X:%02X = %s on slave %d: Körde kommando 0x%04X:%02X = %s på slav %d
 Wrote 0x%04X:%02X = %s to slave %d: Skrev 0x%04X:%02X = %s till slav %d
-to the slave: till slaven
-from the slave: från slaven
+CiA 402 profile: CiA 402-profil
 counts per unit: pulser per enhet
 moved on the workbench: flyttad på workbenchen
 Scale of joint.%d - %s: Skala för joint.%d - %s
@@ -1879,8 +1884,8 @@ Units per screw revolution: Enheter per skruvvarv
 The lead of the screw, or the travel per pulley revolution, in machine units (mm or inch; degrees for a rotary axis): Skruvens stigning, eller rörelsen per remskivevarv, i maskinenheter (mm eller tum; grader för en roterande axel)
 Motor revolutions per screw revolution: Motorvarv per skruvvarv
 The belt or gear reduction; 1 for a motor on the screw: Rem- eller växelutväxlingen; 1 för en motor direkt på skruven
-? 'EtherCAT Setup writes the EtherCAT part into a LinuxCNC configuration: the joints connected to the drives, the slaves'' pins to the machine''s, and two HAL files beside the INI file. Choose the machine''s INI file to start.'
-: 'EtherCAT Setup skriver EtherCAT-delen in i en LinuxCNC-konfiguration: lederna anslutna till drivenheterna, slavarnas pinnar till maskinens, och två HAL-filer bredvid INI-filen. Välj maskinens INI-fil för att börja.'
+? 'EtherCAT Setup writes the EtherCAT part into a LinuxCNC configuration: the joints connected to the drives, the slaves'' pins to the machine''s, and two HAL files beside the INI file. Below: the EtherCAT part as it is so far, on its own.'
+: 'EtherCAT Setup skriver EtherCAT-delen in i en LinuxCNC-konfiguration: lederna anslutna till drivenheterna, slavarnas pinnar till maskinens, och två HAL-filer bredvid INI-filen. Nedan: EtherCAT-delen som den är hittills, för sig själv.'
 ? 'No machine yet? Copy one of LinuxCNC''s simulated configurations with its configuration picker (sim, axis), then choose its INI file here: Start, Tasks, New machine from a sim configuration, has the steps.'
 : 'Ingen maskin än? Kopiera en av LinuxCNC:s simulerade konfigurationer med dess konfigurationsväljare (sim, axis), välj sedan dess INI-fil här: Start, Tasks, Ny maskin från en sim-konfiguration, har stegen.'
 ? 'A configuration to try the bus in: beside each joint, what the program put on it (guessed, kept) or that you changed it. What the program does not see: whether it is the right axis, the right way and the right distance. That is yours to see in the machine.'
@@ -1906,6 +1911,7 @@ true or false: true eller false
 a whole number, not negative: ett heltal, inte negativt
 Choose the machine's INI file to check its HAL files.: Välj maskinens INI-fil för att kontrollera dess HAL-filer.
 The HAL files match the configuration.: HAL-filerna stämmer med konfigurationen.
+Status pins (%d): Statuspinnar (%d)
 'Also connected: ': 'Också ansluten: '
 Every old pin has its new pin, or is taken out.: Varje gammal pinne har sin nya pinne, eller är borttagen.
 'Rename ': 'Döp om '
@@ -1921,7 +1927,8 @@ Select a pin to see what it does.: Välj en pinne för att se vad den gör.
 Choose the machine's INI file to connect its joints to drives.: Välj maskinens INI-fil för att ansluta dess leder till drivenheter.
 Other INI file or read again...: Annan INI-fil eller läs igen...
 the INI file: INI-filen
-'Choose the machine''s INI file first (Joints card): the files are written in its folder.': 'Välj maskinens INI-fil först (kortet Joints): filerna skrivs i dess mapp.'
+? 'No machine chosen: the ecat part on its own, a joint per CSP drive in bus order. Make a configuration to try... adds a LinuxCNC part (AXIS); Open the INI file... chooses a machine.'
+: 'Ingen maskin vald: ecat-delen för sig själv, en led per CSP-drivenhet i bussordning. Gör en konfiguration att prova... lägger till en LinuxCNC-del (AXIS); Öppna INI-filen... väljer en maskin.'
 ? 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives ecat''s HAL files as they are on their own (shown here).'
 : 'Välj maskinens INI-fil (sidan Bus, Master, eller kortet Joints): filerna skrivs i dess mapp. Utan en ger Export HAL files ecats HAL-filer som de är för sig själva (visas här).'
 ? Written in the configuration folder %s. In the machine's own HAL files only what stands in for hardware is commented out (the simulation's lines, lcec's); their other lines stay and apply before the window's. Every changed file is kept as .bak.
@@ -2168,7 +2175,6 @@ Reads the slave and takes this PDO mapping: Läser slaven och tar denna PDO-mapp
 'Object to map (such as 0x60F4):': 'Objekt att mappa (som 0x60F4):'
 'Object to map:': 'Objekt att mappa:'
 'no other PDO can be added: the device''s ESI file lists none that is free of the PDOs in use, or it is not known': 'ingen annan PDO kan läggas till: enhetens ESI-fil listar ingen som är fri från de PDO:er som används, eller det är okänt'
-CiA 402 profile: CiA 402-profil
 ? 'A normally closed switch reads 1 when it is open: invert the pin so that it reads 0 then. A bit pin: yes. A bit field: the names of the bit pins to invert, comma separated'
 : 'En normalt sluten givare läser 1 när den är öppen: invertera pinnen så att den då läser 0. En bitpinne: ja. Ett bitfält: namnen på bitpinnarna att invertera, kommaseparerade'
 '%s %d ms': '%s %d ms'
@@ -2305,7 +2311,7 @@ Type an object as 0xIIII:SS, such as 0x2000:01: Skriv ett objekt som 0xIIII:SS, 
 
 
   Slaven behåller det tills den startar om (eller för gott, om den sparar det). För att få det skrivet vid varje start, lägg till det under Settings på sidan Bus.'
-'the profile''s pins: Help, CiA 402 drives': 'profilens pinnar: Help, CiA 402 drives'
+CiA 402 axis %d: CiA 402-axel %d
 joint.%d: joint.%d
 'Written: %s has what the configuration gives. Start LinuxCNC with it.': 'Skrivet: %s har det konfigurationen ger. Starta LinuxCNC med den.'
 the scale must not be 0: skalan får inte vara 0
@@ -2706,6 +2712,7 @@ Slave %d is not in the file: Slav %d finns inte i filen
 a number: ett tal
 a whole number: ett heltal
 Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.: Tar platsen för %s (kortet Från lcec); skrivs in i maskinens HAL-filer av Apply, på den här sidan.
+open net %s: öppet nät %s
 'In the machine''s HAL files: %s %s': 'I maskinens HAL-filer: %s %s'
 Use the suggestion %s for %s: Använd förslaget %s för %s
 'Start position (optional, not needed with ecat: not added by Add all)': 'Startposition (valfri, behövs inte med ecat: läggs inte till av Add all)'
@@ -2979,7 +2986,6 @@ not homed: inte referenskörd
 'Could not read slave %s''s state: %s': 'Kunde inte läsa slav %s:s tillstånd: %s'
 'written to the drive: %s<br>': 'skrivet till drivenheten: %s<br>'
 Check in the drive's manual what writing it does.: Kontrollera i drivenhetens manual vad det gör att skriva den.
-CiA 402 axis %d: CiA 402-axel %d
 encoder %s: pulsgivare %s
 No new pin chosen yet: Ingen ny pinne vald än
 ' (%d with the machine off)': ' (%d med maskinen avslagen)'
@@ -3050,7 +3056,8 @@ over 5000 µs: över 5000 µs
 The joint's scale ([JOINT_%d]SCALE): Ledens skala ([JOINT_%d]SCALE)
 From the configuration's HAL files: Från konfigurationens HAL-filer
 ', turn-around 2 cycles': ', vändning 2 cykler'
-both ways: båda hållen
+joint %d (Joints card): led %d (kortet Leder)
+joint %d, in bus order: led %d, i bussordning
 The signal: Signalen
 ' … (the list is on that card)': ' … (listan finns på det kortet)'
 '# optional, later, to keep it for good (a kernel parameter: needs a restart; not done here): %s': '# valfritt, senare, för att behålla det för gott (en kärnparameter: kräver omstart; görs inte här): %s'

@@ -1434,6 +1434,9 @@ Run command...: Eseguire comando...
 'For an object that does something when written (zero position, store parameters): once, on request, never at start': 'Per un oggetto che fa qualcosa quando viene scritto (azzeramento posizione, salvataggio parametri): una volta, su richiesta, mai all''avvio'
 Hex: Hex
 'Show a value read as 0x hex instead of decimal. A value can be written in either form: 255 or 0xFF': 'Mostrare un valore letto in esadecimale 0x invece che decimale. Un valore si può scrivere in entrambe le forme: 255 o 0xFF'
+to the slave: verso lo slave
+from the slave: dallo slave
+both ways: in entrambe le direzioni
 ? 'The drive''s pos-scale: counts per machine unit (mm or degree), with . as the decimal point. Kept in the INI file as [JOINT_n]SCALE: a change there shows here'
 : 'Il pos-scale dell''azionamento: incrementi per unità macchina (mm o grado), con . come separatore decimale. Conservato nel file INI come [JOINT_n]SCALE: una modifica lì compare qui'
 Calculate...: Calcolare...
@@ -1448,6 +1451,8 @@ Compare with the files: Confrontare con i file
 : 'Se l''HAL in esecuzione di LinuxCNC contiene ciò che dicono i due file HAL di ecat: una modifica fatta a mano con halcmd, o una che Scrivere non ha potuto fare mentre LinuxCNC era in esecuzione'
 Machine INI file: File INI della macchina
 Open the INI file...: Aprire il file INI...
+Make a configuration to try...: Creare una configurazione di prova...
+Adds a LinuxCNC part (AXIS) in a new folder, a joint per CSP drive in bus order, and chooses it: Aggiunge una parte LinuxCNC (AXIS) in una nuova cartella, un joint per azionamento CSP nell'ordine del bus, e la sceglie
 Choose the drive for each joint.: Scegliere l'azionamento di ogni joint.
 Choose the machine's INI file, or the same one to read it again: Scegliere il file INI della macchina, o lo stesso per rileggerlo
 Take over from the HAL files: Riprendere dai file HAL
@@ -1467,6 +1472,8 @@ Still to connect: Ancora da collegare
 Inputs and outputs: Ingressi e uscite
 ? The pins this configuration gives. Connect a slave's pin to LinuxCNC pins here (several separated by spaces), or in the machine's own HAL files.
 : I pin che questa configurazione fornisce. Collegare qui il pin di uno slave a pin di LinuxCNC (più pin separati da spazi), o nei file HAL propri della macchina.
+Status pins: Pin di stato
+Also the pins that tell the state (stat-*, drv-*, opmode-*, the slave's); a filter text finds them too: Anche i pin che danno lo stato (stat-*, drv-*, opmode-*, quelli dello slave); un testo di filtro li trova anche
 ? 'Show the slaves'' pins here as the machine''s HAL files (not the POSTGUI ones) connect them now; those lines stay where they are and apply: a connection is changed there'
 : 'Mostrare qui i pin degli slave come li collegano ora i file HAL della macchina (non quelli POSTGUI); quelle righe restano dove sono e si applicano: un collegamento si cambia lì'
 Parameters: Parametri
@@ -1482,7 +1489,6 @@ Check the HAL files when LinuxCNC starts: Verificare i file HAL all'avvio di Lin
 Export HAL files...: Esportare i file HAL...
 ? 'ecatsetup-load.hal, ecatsetup.hal, the configuration and what the INI file needs (ecatsetup-ini.txt), into a chosen folder: the files as they are in a configuration of their own. No INI file is needed or changed.'
 : 'ecatsetup-load.hal, ecatsetup.hal, la configurazione e ciò che serve al file INI (ecatsetup-ini.txt), in una cartella scelta: i file come sono in una configurazione a sé. Nessun file INI è richiesto né modificato.'
-Make a configuration to try...: Creare una configurazione di prova...
 ? 'A LinuxCNC configuration of its own in a new folder (~/linuxcnc/configs/ecat-try): AXIS, a joint per drive in bus order, the scales guessed (100 counts per unit), slow and careful limits, the e-stop only in the program. Jog each axis and put right what is wrong.'
 : 'Una configurazione LinuxCNC a sé in una nuova cartella (~/linuxcnc/configs/ecat-try): AXIS, un joint per azionamento nell''ordine del bus, le scale stimate (100 incrementi per unità), limiti lenti e prudenti, l''arresto di emergenza solo nel programma. Fare jog su ogni asse e correggere ciò che è sbagliato.'
 ? Start LinuxCNC with this INI file (the workbench is stopped first) and watch it read only. Nothing moves until the machine is switched on in its GUI; closing the GUI gives the bus back.
@@ -1866,8 +1872,7 @@ Remove: Rimuovere
 Type the value the command takes: Digitare il valore che il comando accetta
 Ran command 0x%04X:%02X = %s on slave %d: Comando 0x%04X:%02X = %s eseguito sullo slave %d
 Wrote 0x%04X:%02X = %s to slave %d: 0x%04X:%02X = %s scritto nello slave %d
-to the slave: verso lo slave
-from the slave: dallo slave
+CiA 402 profile: Profilo CiA 402
 counts per unit: incrementi per unità
 moved on the workbench: mosso sul Workbench
 Scale of joint.%d - %s: Scala di joint.%d - %s
@@ -1878,8 +1883,8 @@ Units per screw revolution: Unità per giro della vite
 The lead of the screw, or the travel per pulley revolution, in machine units (mm or inch; degrees for a rotary axis): Il passo della vite, o la corsa per giro di puleggia, in unità macchina (mm o pollici; gradi per un asse rotativo)
 Motor revolutions per screw revolution: Giri motore per giro della vite
 The belt or gear reduction; 1 for a motor on the screw: La riduzione a cinghia o a ingranaggi; 1 per un motore direttamente sulla vite
-? 'EtherCAT Setup writes the EtherCAT part into a LinuxCNC configuration: the joints connected to the drives, the slaves'' pins to the machine''s, and two HAL files beside the INI file. Choose the machine''s INI file to start.'
-: 'EtherCAT Setup scrive la parte EtherCAT in una configurazione LinuxCNC: i joint collegati agli azionamenti, i pin degli slave a quelli della macchina e due file HAL accanto al file INI. Scegliere il file INI della macchina per iniziare.'
+? 'EtherCAT Setup writes the EtherCAT part into a LinuxCNC configuration: the joints connected to the drives, the slaves'' pins to the machine''s, and two HAL files beside the INI file. Below: the EtherCAT part as it is so far, on its own.'
+: 'EtherCAT Setup scrive la parte EtherCAT in una configurazione LinuxCNC: i joint collegati agli azionamenti, i pin degli slave a quelli della macchina e due file HAL accanto al file INI. Sotto: la parte EtherCAT com''è finora, da sola.'
 ? 'No machine yet? Copy one of LinuxCNC''s simulated configurations with its configuration picker (sim, axis), then choose its INI file here: Start, Tasks, New machine from a sim configuration, has the steps.'
 : 'Ancora nessuna macchina? Copiare una delle configurazioni simulate di LinuxCNC con il suo selettore di configurazione (sim, axis), poi scegliere qui il suo file INI: Start, Attività, Nuova macchina da una configurazione sim, ha i passi.'
 ? 'A configuration to try the bus in: beside each joint, what the program put on it (guessed, kept) or that you changed it. What the program does not see: whether it is the right axis, the right way and the right distance. That is yours to see in the machine.'
@@ -1905,6 +1910,7 @@ true or false: true o false
 a whole number, not negative: un numero intero, non negativo
 Choose the machine's INI file to check its HAL files.: Scegliere il file INI della macchina per verificarne i file HAL.
 The HAL files match the configuration.: I file HAL corrispondono alla configurazione.
+Status pins (%d): Pin di stato (%d)
 'Also connected: ': 'Collegato anche: '
 Every old pin has its new pin, or is taken out.: Ogni pin vecchio ha il suo pin nuovo, o è stato rimosso.
 'Rename ': 'Rinominare '
@@ -1920,7 +1926,8 @@ Select a pin to see what it does.: Selezionare un pin per vedere cosa fa.
 Choose the machine's INI file to connect its joints to drives.: Scegliere il file INI della macchina per collegarne i joint agli azionamenti.
 Other INI file or read again...: Altro file INI o rileggere...
 the INI file: il file INI
-'Choose the machine''s INI file first (Joints card): the files are written in its folder.': 'Scegliere prima il file INI della macchina (scheda Joints): i file vengono scritti nella sua cartella.'
+? 'No machine chosen: the ecat part on its own, a joint per CSP drive in bus order. Make a configuration to try... adds a LinuxCNC part (AXIS); Open the INI file... chooses a machine.'
+: 'Nessuna macchina scelta: la parte ecat da sola, un joint per azionamento CSP nell''ordine del bus. Creare una configurazione di prova... aggiunge una parte LinuxCNC (AXIS); Aprire il file INI... sceglie una macchina.'
 ? 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives ecat''s HAL files as they are on their own (shown here).'
 : 'Scegliere il file INI della macchina (pagina Bus, Master, o la scheda Joints): i file vengono scritti nella sua cartella. Senza di esso, Esportare i file HAL... fornisce i file HAL di ecat così come sono da soli (mostrati qui).'
 ? Written in the configuration folder %s. In the machine's own HAL files only what stands in for hardware is commented out (the simulation's lines, lcec's); their other lines stay and apply before the window's. Every changed file is kept as .bak.
@@ -2167,7 +2174,6 @@ Reads the slave and takes this PDO mapping: Legge lo slave e prende questa mappa
 'Object to map (such as 0x60F4):': 'Oggetto da mappare (ad esempio 0x60F4):'
 'Object to map:': 'Oggetto da mappare:'
 'no other PDO can be added: the device''s ESI file lists none that is free of the PDOs in use, or it is not known': 'non è possibile aggiungere altri PDO: il file ESI del dispositivo non ne elenca nessuno libero dai PDO in uso, oppure non è noto'
-CiA 402 profile: Profilo CiA 402
 ? 'A normally closed switch reads 1 when it is open: invert the pin so that it reads 0 then. A bit pin: yes. A bit field: the names of the bit pins to invert, comma separated'
 : 'Un contatto normalmente chiuso legge 1 quando è aperto: invertire il pin così che legga 0 in quel caso. Un pin bit: sì. Un campo di bit: i nomi dei pin bit da invertire, separati da virgole'
 '%s %d ms': '%s %d ms'
@@ -2304,7 +2310,7 @@ Type an object as 0xIIII:SS, such as 0x2000:01: Inserire un oggetto come 0xIIII:
 
 
   Lo slave lo mantiene finché non si riavvia (o per sempre, se lo memorizza). Per scriverlo a ogni avvio, aggiungerlo in Impostazioni nella pagina Bus.'
-'the profile''s pins: Help, CiA 402 drives': 'i pin del profilo: Help, CiA 402 drives'
+CiA 402 axis %d: Asse CiA 402 %d
 joint.%d: joint.%d
 'Written: %s has what the configuration gives. Start LinuxCNC with it.': 'Scritto: %s contiene ciò che dà la configurazione. Avviare LinuxCNC con esso.'
 the scale must not be 0: la scala non deve essere 0
@@ -2705,6 +2711,7 @@ Slave %d is not in the file: Lo slave %d non è nel file
 a number: un numero
 a whole number: un numero intero
 Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.: Sostituisce %s (scheda Da lcec); scritto nei file HAL della macchina da Apply, in questa pagina.
+open net %s: net aperta %s
 'In the machine''s HAL files: %s %s': 'Nei file HAL della macchina: %s %s'
 Use the suggestion %s for %s: Usare il suggerimento %s per %s
 'Start position (optional, not needed with ecat: not added by Add all)': 'Posizione iniziale (facoltativa, non necessaria con ecat: non aggiunta da Add all)'
@@ -2978,7 +2985,6 @@ not homed: zero non eseguito
 'Could not read slave %s''s state: %s': 'Impossibile leggere lo stato dello slave %s: %s'
 'written to the drive: %s<br>': 'scritto nell''azionamento: %s<br>'
 Check in the drive's manual what writing it does.: Verificare nel manuale dell'azionamento cosa fa scriverlo.
-CiA 402 axis %d: Asse CiA 402 %d
 encoder %s: encoder %s
 No new pin chosen yet: Nessun nuovo pin ancora scelto
 ' (%d with the machine off)': ' (%d con la macchina spenta)'
@@ -3049,7 +3055,8 @@ over 5000 µs: oltre 5000 µs
 The joint's scale ([JOINT_%d]SCALE): La scala del joint ([JOINT_%d]SCALE)
 From the configuration's HAL files: Dai file HAL della configurazione
 ', turn-around 2 cycles': ', ritardo di risposta 2 cicli'
-both ways: in entrambe le direzioni
+joint %d (Joints card): joint %d (scheda Joints)
+joint %d, in bus order: joint %d, nell'ordine del bus
 The signal: Il segnale
 ' … (the list is on that card)': ' … (l''elenco è su quella scheda)'
 '# optional, later, to keep it for good (a kernel parameter: needs a restart; not done here): %s': '# facoltativo, più tardi, per mantenerlo in modo permanente (un parametro del kernel: richiede un riavvio; non fatto qui): %s'
