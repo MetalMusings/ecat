@@ -38,7 +38,7 @@ scripts/build-deb.sh -w -o <dir>           # package from the working tree
 - The *HAL & LinuxCNC* page is built only while it is shown (its pin table
   is the slowest part of the window to fill): a window test that reads it
   shows it first (`WindowBase.hal(w)`).
-- **The simple and the expert view** (`MainWindow.expert`, `expert:` in
+- **The simple and the advanced view** (`MainWindow.expert`, `expert:` in
   `settings.yaml`): a card only experts need is added as
   `expert_only(win, card, flagged)`, an `ExpertBox` shown when the view is
   expert and the card itself is not hidden (the page keeps showing and hiding

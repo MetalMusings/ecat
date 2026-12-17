@@ -1913,7 +1913,7 @@ class TestWindow(WindowBase):
 
     def test_homing_card(self):
         w = self.window()
-        w.set_expert(True, save=False)     # the fields' objects show in the expert view
+        w.set_expert(True, save=False)     # the fields' objects show in the advanced view
         s = w.session.slave(0)
         s["profile"] = "cia402"
         s["cia402"] = {"mode": "csp"}
@@ -4780,7 +4780,7 @@ class TestBringup(WindowBase):
         w.select_slave(0)
         p = w.slave_page
         lay = p.layout()
-        # the expert view's cards are in boxes of their own (ExpertBox)
+        # the advanced view's cards are in boxes of their own (ExpertBox)
         def at_(c):
             return lay.indexOf(c) if lay.indexOf(c) >= 0 else lay.indexOf(c.parentWidget())
         at = [at_(c) for c in (p.bringup_card, p.op_card, p.details)]
@@ -4793,7 +4793,7 @@ class TestBringup(WindowBase):
         self.assertEqual([dl.indexOf(c) for c in (p.ic_card, p.notes, p.source)], [0, 1, 2])
         # starting a slave over is on About the proposal, not among the settings (user, 2026-12-01)
         self.assertTrue(p.notes.isAncestorOf(p.again))
-        self.assertFalse(p.details.isHidden())          # no fold: the expert view shows it
+        self.assertFalse(p.details.isHidden())          # no fold: the advanced view shows it
         # the DC description is the DC mode list's tooltip, not a paragraph
         self.assertTrue(p.dc_hint.isHidden())
         self.assertIn(p.dc_hint.text(), p.dc_mode.toolTip())
@@ -5206,7 +5206,7 @@ class TestNewUser(WindowBase):
         self.assertFalse(page.fields["Vendor"].isVisible())
         self.assertTrue(page.fields["Clock"].isVisible())
         mode = [t.text() for _, what, t, _ in page.bringup_rows if "Mode" in what.text()]
-        self.assertTrue(mode and "expert view" in mode[0] and "0x" not in mode[0], mode)
+        self.assertTrue(mode and "advanced view" in mode[0] and "0x" not in mode[0], mode)
         w.set_expert(True, save=False)
         self.assertIn("SDO 0x6098:00", page.home_hform.labelForField(page.home_method).text())
         self.assertIn("(0x6098)", page.homing_card.hint.full)
@@ -5236,7 +5236,7 @@ class TestNewUser(WindowBase):
         from ecatsetup import settings
         self.assertIs(settings.load()["expert"], True)
         self.assertTrue(gui.expert_setting())
-        # a card the page hides by its data leaves no empty box in the expert view
+        # a card the page hides by its data leaves no empty box in the advanced view
         p.pd_card.hide()
         self.assertTrue(p.pd_card.parentWidget().isHidden())
         p.pd_card.show()

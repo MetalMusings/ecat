@@ -87,7 +87,7 @@ followed a move of %.2f mm: ha seguito un movimento di %.2f mm
 '%s, set once at start (0x6060:00); not read back (0x6061 not mapped)': '%s, scritto una volta all''avvio (0x6060:00); non riletto (0x6061 non mappato)'
 '%s, set once at start (0x6060:00)': '%s, scritto una volta all''avvio (0x6060:00)'
 '%s, seen in 0x6061: the drive must be in it already': '%s, visto in 0x6061: l''azionamento deve esserci già'
-'neither set nor seen: put right in the expert view (Process data)': 'né scritto né letto: da correggere nella vista esperto (Dati di processo)'
+'neither set nor seen: put right in the advanced view (Process data)': 'né scritto né letto: da correggere nella vista avanzata (Dati di processo)'
 ? '%s is not in the settings: in PP and PV the drive plans its own moves with it; Add what the device needs takes its present value'
 : '%s non è nelle impostazioni: in PP e PV l''azionamento pianifica i propri movimenti con esso; Aggiungere ciò che serve al dispositivo prende il suo valore attuale'
 ? '%s: Diagnose shows its AL status code and what it means; when it is 0x0036 (SYNC0 cycle time), the device refused this servo period: worth remembering on the Synchronisation card (Bus, the master, Run), so that it is known for the device'
@@ -486,7 +486,7 @@ a command: un comando
 Report - %s: Rapporto - %s
 ? 'The report is copied and the thread opens in the browser: paste it there as a comment (GitHub does not take a comment from a link). It can be edited later, or another added.'
 : 'Il rapporto è copiato e la discussione si apre nel browser: incollarlo lì come commento (GitHub non accetta un commento da un link). Può essere modificato in seguito, o aggiunto un altro.'
-Expert view on, to show the %s card: Vista esperto attiva, per mostrare la scheda %s
+Advanced view on, to show the %s card: Vista avanzata attiva, per mostrare la scheda %s
 '<p><b>%s</b>: as it would change what is in use. Choose its facts one by one below.</p>': '<p><b>%s</b>: come cambierebbe ciò che è in uso. Scegliere i suoi dati uno per uno qui sotto.</p>'
 'Notes and device data: %s - %s': 'Note e dati del dispositivo: %s - %s'
 ? '<b>Notes on this device</b>: what is worth knowing beyond the standards and its own data. A sentence that names an object (0x2010) shows as its tooltip in the window.'
@@ -942,8 +942,8 @@ lcec's modParam %s: modParam %s di lcec
 'lcec''s sdoConfig 0x%04X:%02X: %s': 'sdoConfig 0x%04X:%02X di lcec: %s'
 ? No ESI file for this device. It works without one; the vendor's XML file adds the PDO sets to choose from, the DC modes and the names and units of settings (Choose ESI files...).
 : Nessun file ESI per questo dispositivo. Funziona anche senza; il file XML del produttore aggiunge i set di PDO tra cui scegliere, le modalità DC e i nomi e le unità delle impostazioni (Scegliere file ESI...).
-? 'The expert view shows everything: process data, DC and sync, settings (SDOs), init commands, the status word, the SDO card, the event log, every pin. The simple view shows what a new machine needs; nothing in the file changes.'
-: 'La vista esperto mostra tutto: dati di processo, DC e sync, impostazioni (SDO), comandi init, status word, scheda SDO, registro eventi, ogni pin. La vista semplice mostra ciò che serve a una nuova macchina; nel file non cambia nulla.'
+? 'The advanced view shows everything: process data, DC and sync, settings (SDOs), init commands, the status word, the SDO card, the event log, every pin. The simple view shows what a new machine needs; nothing in the file changes.'
+: 'La vista avanzata mostra tutto: dati di processo, DC e sync, impostazioni (SDO), comandi init, status word, scheda SDO, registro eventi, ogni pin. La vista semplice mostra ciò che serve a una nuova macchina; nel file non cambia nulla.'
 Servo period check: Verifica del periodo servo
 Thread latency: Latenza dei thread
 'Baseline measured attached to running HAL: start LinuxCNC, or New baseline for threads only.': 'Riferimento misurato collegato a un HAL in esecuzione: avviare LinuxCNC, o Nuovo riferimento solo per i thread.'
@@ -1071,9 +1071,9 @@ All %d slaves answer, %s, and nothing was found when they were examined.: Tutti 
 : '
 
   Modificarlo lì (o nella scheda Da lcec); un collegamento qui metterebbe il pin su un secondo segnale.'
-To put right in the expert view: Da correggere nella vista esperto
-Show it in the expert view: Mostrarlo nella vista esperto
-Expert: Esperto
+To put right in the advanced view: Da correggere nella vista avanzata
+Show it in the advanced view: Mostrarlo nella vista avanzata
+Advanced: Avanzata
 File ▾: File ▾
 The window's language: Lingua della finestra
 Save: Salvare
@@ -1601,7 +1601,7 @@ Check: Verificare
 Add ESI files...: Aggiungere file ESI...
 Watch LinuxCNC that runs: Osservare LinuxCNC in esecuzione
 Stop the workbench or the watching: Arrestare il Workbench o l'osservazione
-Expert view: Vista esperto
+Advanced view: Vista avanzata
 Appearance: Aspetto
 the tuning program: il programma di taratura
 the drive test: il test dell'azionamento
@@ -1671,8 +1671,8 @@ Connect it to a joint: Collegarlo a un joint
   '
 Help on this card (F1 for the page): Aiuto su questa scheda (F1 per la pagina)
 a card: una scheda
-'%s has an error or a warning. It shows only in the expert view, where it is put right.': '%s ha un errore o un avviso. Compare solo nella vista esperto, dove si corregge.'
-'%s have an error or a warning. They show only in the expert view, where they are put right.': '%s hanno un errore o un avviso. Compaiono solo nella vista esperto, dove si correggono.'
+'%s has an error or a warning. It shows only in the advanced view, where it is put right.': '%s ha un errore o un avviso. Compare solo nella vista avanzata, dove si corregge.'
+'%s have an error or a warning. They show only in the advanced view, where they are put right.': '%s hanno un errore o un avviso. Compaiono solo nella vista avanzata, dove si correggono.'
 for LinuxCNC: per LinuxCNC
 ' (isolated for real time: recommended)': ' (isolata per il tempo reale: consigliato)'
 ' (isolated: keep it for the servo thread)': ' (isolata: tenerla per il thread servo)'

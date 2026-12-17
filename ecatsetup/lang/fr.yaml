@@ -87,7 +87,7 @@ followed a move of %.2f mm: a suivi un déplacement de %.2f mm
 '%s, set once at start (0x6060:00); not read back (0x6061 not mapped)': '%s, écrit une fois au démarrage (0x6060:00) ; non relu (0x6061 non mappé)'
 '%s, set once at start (0x6060:00)': '%s, écrit une fois au démarrage (0x6060:00)'
 '%s, seen in 0x6061: the drive must be in it already': '%s, vu dans 0x6061 : le variateur doit déjà y être'
-'neither set nor seen: put right in the expert view (Process data)': 'ni écrit ni lu : à corriger dans la vue expert (Données process)'
+'neither set nor seen: put right in the advanced view (Process data)': 'ni écrit ni lu : à corriger dans la vue avancée (Données process)'
 ? '%s is not in the settings: in PP and PV the drive plans its own moves with it; Add what the device needs takes its present value'
 : '%s n''est pas dans les paramètres : en PP et PV le variateur planifie ses propres déplacements avec ; Ajouter ce dont l''appareil a besoin prend sa valeur actuelle'
 ? '%s: Diagnose shows its AL status code and what it means; when it is 0x0036 (SYNC0 cycle time), the device refused this servo period: worth remembering on the Synchronisation card (Bus, the master, Run), so that it is known for the device'
@@ -486,7 +486,7 @@ a command: une commande
 Report - %s: Rapport - %s
 ? 'The report is copied and the thread opens in the browser: paste it there as a comment (GitHub does not take a comment from a link). It can be edited later, or another added.'
 : 'Le rapport est copié et le fil s''ouvre dans le navigateur : l''y coller comme commentaire (GitHub n''accepte pas de commentaire depuis un lien). Il peut être modifié plus tard, ou un autre ajouté.'
-Expert view on, to show the %s card: Vue Expert activée, pour afficher la carte %s
+Advanced view on, to show the %s card: Vue avancée activée, pour afficher la carte %s
 '<p><b>%s</b>: as it would change what is in use. Choose its facts one by one below.</p>': '<p><b>%s</b> : tel qu''il changerait ce qui est en usage. Choisir ses faits un par un ci-dessous.</p>'
 'Notes and device data: %s - %s': 'Notes et données d''appareil : %s - %s'
 ? '<b>Notes on this device</b>: what is worth knowing beyond the standards and its own data. A sentence that names an object (0x2010) shows as its tooltip in the window.'
@@ -942,8 +942,8 @@ lcec's modParam %s: modParam %s de lcec
 'lcec''s sdoConfig 0x%04X:%02X: %s': 'sdoConfig 0x%04X:%02X de lcec : %s'
 ? No ESI file for this device. It works without one; the vendor's XML file adds the PDO sets to choose from, the DC modes and the names and units of settings (Choose ESI files...).
 : Pas de fichier ESI pour cet appareil. Il fonctionne sans ; le fichier XML du fabricant ajoute les jeux de PDO au choix, les modes DC et les noms et unités des paramètres (Choisir des fichiers ESI...).
-? 'The expert view shows everything: process data, DC and sync, settings (SDOs), init commands, the status word, the SDO card, the event log, every pin. The simple view shows what a new machine needs; nothing in the file changes.'
-: 'La vue expert montre tout : données process, DC et sync, paramètres (SDO), commandes d''init, mot d''état, carte SDO, journal des événements, chaque pin. La vue simple montre ce dont une nouvelle machine a besoin ; rien ne change dans le fichier.'
+? 'The advanced view shows everything: process data, DC and sync, settings (SDOs), init commands, the status word, the SDO card, the event log, every pin. The simple view shows what a new machine needs; nothing in the file changes.'
+: 'La vue avancée montre tout : données process, DC et sync, paramètres (SDO), commandes d''init, mot d''état, carte SDO, journal des événements, chaque pin. La vue simple montre ce dont une nouvelle machine a besoin ; rien ne change dans le fichier.'
 Servo period check: Vérification de la période servo
 Thread latency: Latence des threads
 'Baseline measured attached to running HAL: start LinuxCNC, or New baseline for threads only.': 'Référence mesurée en attachement à un HAL en marche : démarrer LinuxCNC, ou Nouvelle référence pour les threads seuls.'
@@ -1071,9 +1071,9 @@ All %d slaves answer, %s, and nothing was found when they were examined.: Les %d
 : '
 
   Le changer là-bas (ou sur la carte Depuis lcec) ; une connexion ici mettrait le pin sur un second signal.'
-To put right in the expert view: À corriger dans la vue expert
-Show it in the expert view: Le montrer dans la vue expert
-Expert: Expert
+To put right in the advanced view: À corriger dans la vue avancée
+Show it in the advanced view: Le montrer dans la vue avancée
+Advanced: Avancé
 File ▾: Fichier ▾
 The window's language: Langue de la fenêtre
 Save: Enregistrer
@@ -1601,7 +1601,7 @@ Check: Vérifier
 Add ESI files...: Ajouter des fichiers ESI...
 Watch LinuxCNC that runs: Observer LinuxCNC en marche
 Stop the workbench or the watching: Arrêter le Workbench ou l'observation
-Expert view: Vue expert
+Advanced view: Vue avancée
 Appearance: Apparence
 the tuning program: le programme de réglage
 the drive test: le test du variateur
@@ -1671,8 +1671,8 @@ Connect it to a joint: Le raccorder à un joint
   '
 Help on this card (F1 for the page): Aide sur cette carte (F1 pour la page)
 a card: une carte
-'%s has an error or a warning. It shows only in the expert view, where it is put right.': '%s a une erreur ou un avertissement. Elle n''apparaît que dans la vue expert, où elle se corrige.'
-'%s have an error or a warning. They show only in the expert view, where they are put right.': '%s ont une erreur ou un avertissement. Elles n''apparaissent que dans la vue expert, où elles se corrigent.'
+'%s has an error or a warning. It shows only in the advanced view, where it is put right.': '%s a une erreur ou un avertissement. Elle n''apparaît que dans la vue avancée, où elle se corrige.'
+'%s have an error or a warning. They show only in the advanced view, where they are put right.': '%s ont une erreur ou un avertissement. Elles n''apparaissent que dans la vue avancée, où elles se corrigent.'
 for LinuxCNC: pour LinuxCNC
 ' (isolated for real time: recommended)': ' (isolé pour le temps réel : recommandé)'
 ' (isolated: keep it for the servo thread)': ' (isolé : à garder pour le thread servo)'

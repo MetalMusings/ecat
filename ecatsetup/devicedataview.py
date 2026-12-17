@@ -237,10 +237,10 @@ def show_card(win, position, card):
     QApplication.processEvents()
     w = widget(win)
     why = ""
-    # a card of the expert view: asked for by name, so the view turns expert
+    # a card of the advanced view: asked for by name, so the view turns expert
     if not getattr(win, "expert", True) and _in_expert_box(w):
         win.set_expert(True)
-        win.status(tr("Expert view on, to show the %s card") % tr(CARD_NAMES.get(card, card)))
+        win.status(tr("Advanced view on, to show the %s card") % tr(CARD_NAMES.get(card, card)))
         QApplication.processEvents()
     if not w.isVisibleTo(tab):
         why = tr("The %s card is not shown now. %s") % (tr(CARD_NAMES.get(card, card)), tr(when))

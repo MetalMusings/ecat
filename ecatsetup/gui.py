@@ -734,7 +734,7 @@ class Card(QFrame):
 
 
 def expert_setting():
-    """Whether the window shows the expert view (`expert:` in settings.yaml).
+    """Whether the window shows the advanced view (`expert:` in settings.yaml).
     A new user starts in the simple view; ECATSETUP_EXPERT=1 is the default
     for the tests and the documentation's screenshots, which show every card."""
     v = settings.load().get("expert")
@@ -743,7 +743,7 @@ def expert_setting():
     return os.environ.get("ECATSETUP_EXPERT") == "1"
 
 
-EXPERT_TIP = (N_("The expert view shows everything: process data, DC and sync, settings (SDOs), "
+EXPERT_TIP = (N_("The advanced view shows everything: process data, DC and sync, settings (SDOs), "
               "init commands, the status word, the SDO card, the event log, every pin. The "
               "simple view shows what a new machine needs; nothing in the file changes."))
 
@@ -753,7 +753,7 @@ _OBJECT_IN_BRACKETS = re.compile(r"\s*\([^()]*\b0x[0-9A-Fa-f]{4}(?::[0-9A-Fa-f]{
 
 
 def view_text(win, text):
-    """A text as the view shows it: whole in the expert view; in the simple view
+    """A text as the view shows it: whole in the advanced view; in the simple view
     without object numbers in brackets, which say nothing to a new user (the user,
     2026-12-02: "CSP, set once at start (0x6060:00)")."""
     if getattr(win, "expert", True) or not text:
@@ -771,7 +771,7 @@ def set_view_text(win, widget, text):
 
 
 class ExpertBox(QWidget):
-    """A widget that only the expert view shows. The box is shown when the
+    """A widget that only the advanced view shows. The box is shown when the
     view is expert and the widget wants to be (its page shows and hides it by
     the data, as before): an empty box would leave a gap in the page."""
 
@@ -812,13 +812,13 @@ def expert_only(win, w, flagged=None):
 
 
 class ExpertNote(Card):
-    """In the simple view: a card of the expert view on this page has an error
+    """In the simple view: a card of the advanced view on this page has an error
     or a warning (ExpertBox.flagged). Says which, and leads there: the expert
     view on, the card in view. `fixes`: [(button text, slot, shown())] that put
-    it right from here without the expert view."""
+    it right from here without the advanced view."""
 
     def __init__(self, win, page, fixes=()):
-        super().__init__(tr("To put right in the expert view"), tone="amber")
+        super().__init__(tr("To put right in the advanced view"), tone="amber")
         self.win, self.page = win, page
         self.text = self.add(label("", wrap=True))
         row = QHBoxLayout()
@@ -828,7 +828,7 @@ class ExpertNote(Card):
             b.clicked.connect(slot)
             row.addWidget(b)
             self.fixes.append((b, shown))
-        self.go = QPushButton(tr("Show it in the expert view"))
+        self.go = QPushButton(tr("Show it in the advanced view"))
         self.go.setObjectName("primary")
         self.go.clicked.connect(self.show_it)
         row.addWidget(self.go)
@@ -848,9 +848,9 @@ class ExpertNote(Card):
             return
         self.first = found[0].inner
         names = [tr(getattr(b.inner, "name", "")) or tr("a card") for b in found]
-        self.text.setText(ntr("%s has an error or a warning. It shows only in the expert view, where it is "
+        self.text.setText(ntr("%s has an error or a warning. It shows only in the advanced view, where it is "
                               "put right.",
-                              "%s have an error or a warning. They show only in the expert view, where they "
+                              "%s have an error or a warning. They show only in the advanced view, where they "
                               "are put right.", len(names)) % ", ".join(names))
         for b, shown in self.fixes:
             b.setVisible(bool(shown()))
@@ -1092,7 +1092,7 @@ class Header(QFrame):
         self.status = OwnerPill(win.owner_menu)
         lay.addWidget(self.status)
         self.expert = QToolButton()
-        self.expert.setText(tr("Expert"))
+        self.expert.setText(tr("Advanced"))
         self.expert.setCheckable(True)
         self.expert.setChecked(win.expert)
         self.expert.setObjectName("menu")
@@ -2017,7 +2017,7 @@ class SlaveView(QWidget):
                 grid.addWidget(head_label, 0, c)
                 grid.addWidget(v, 1, c)
             else:
-                # the device's numbers: the expert view's (the title names it)
+                # the device's numbers: the advanced view's (the title names it)
                 grid.addWidget(expert_only(win, head_label), 0, c)
                 grid.addWidget(expert_only(win, v), 1, c)
         grid.addWidget(label(tr("NAME (PIN PREFIX)"), "fieldName"), 0, 4)
@@ -2244,7 +2244,7 @@ class SlaveView(QWidget):
                               "first. To change only the PDOs, use the "
                               "PDO boxes on the Process data card."))
         self.again.clicked.connect(self.propose_again)
-        # DC and sync: the expert view's (the proposal's values serve a new user)
+        # DC and sync: the advanced view's (the proposal's values serve a new user)
         self.sync_box = QWidget()
         sync_lay = QVBoxLayout(self.sync_box)
         sync_lay.setContentsMargins(0, 0, 0, 0)
@@ -2598,8 +2598,8 @@ class SlaveView(QWidget):
         over.addWidget(self.again)
         over.addStretch(1)
         self.notes.add(over)
-        # what an expert looks at, at the end of the page: shown in the expert view (no fold
-        # of its own: one switch, the expert view, shows more; the user, 2026-12-17)
+        # what an expert looks at, at the end of the page: shown in the advanced view (no fold
+        # of its own: one switch, the advanced view, shows more; the user, 2026-12-17)
         self.details = QWidget()
         dl = QVBoxLayout(self.details)
         dl.setContentsMargins(0, 0, 0, 0)
@@ -3408,7 +3408,7 @@ class SlaveView(QWidget):
                                     tr("Read the bus to change the profile: the slave's PDOs are proposed again"))
         hint = ""
         if recognised:
-            # the object only in the expert view
+            # the object only in the advanced view
             where = (tr("the slave's 0x1000") if self.win.expert else tr("the slave")) \
                 if p is not None and p.profile_source == "CoE 0x1000" else tr("its ESI file")
             hint = tr("recognised as %s from %s") % (tr(PROFILE_TEXT[recognised]), where)
@@ -11711,7 +11711,7 @@ class MainWindow(QMainWindow):
         self.setStyleSheet(style(self.theme))
 
         self.hex_values = False     # SDO values shown in hex (Settings and the SDO card)
-        # the simple view (a new user's) or the expert view: ExpertBox follows it
+        # the simple view (a new user's) or the advanced view: ExpertBox follows it
         self.expert = expert_setting()
         self.help_from = None   # the page F1 or a ? came from, for Back
         self.pending_language = None    # chosen while the bus was in use: taken at its end
@@ -11893,7 +11893,7 @@ class MainWindow(QMainWindow):
         self.a_watch = act(tr("Watch LinuxCNC that runs"), self.start_watch)
         self.a_test_stop = act(tr("Stop the workbench or the watching"), self.stop_test)
         menu.addSeparator()
-        self.a_expert = QAction(tr("Expert view"), self, checkable=True)
+        self.a_expert = QAction(tr("Advanced view"), self, checkable=True)
         self.a_expert.setChecked(self.expert)
         self.a_expert.setToolTip(tr(EXPERT_TIP))
         self.a_expert.triggered.connect(self.set_expert)
@@ -11913,7 +11913,7 @@ class MainWindow(QMainWindow):
         self.header.menu_button.setMenu(menu)
 
     def set_expert(self, on, save=True):
-        """The simple or the expert view, at once, and kept in settings.yaml."""
+        """The simple or the advanced view, at once, and kept in settings.yaml."""
         self.expert = bool(on)
         for box in self.expert_boxes:
             box.follow()
@@ -12189,7 +12189,7 @@ class MainWindow(QMainWindow):
         self.header.status.setToolTip(tr(busowner.EXPLAIN[self.owner]) + tr("\nClick for what can be "
                                       "started or stopped from here."))
         has_cfg = s.cfg is not None
-        # the technical line (file, card, transport, cycle) is the expert view's; the step
+        # the technical line (file, card, transport, cycle) is the advanced view's; the step
         # says where a new user stands (it has what was the "not written" mark)
         self.header.info.setVisible(self.expert)
         self.show_step_button()

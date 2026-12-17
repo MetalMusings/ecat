@@ -87,7 +87,7 @@ followed a move of %.2f mm: followed a move of %.2f mm
 '%s, set once at start (0x6060:00); not read back (0x6061 not mapped)': '%s, set once at start (0x6060:00); not read back (0x6061 not in the cyclic data)'
 '%s, set once at start (0x6060:00)': '%s, set once at start (0x6060:00)'
 '%s, seen in 0x6061: the drive must be in it already': '%s, seen in 0x6061: the motor drive must be in it already'
-'neither set nor seen: put right in the expert view (Process data)': 'neither set nor seen: put right in the expert view (Data exchanged every cycle)'
+'neither set nor seen: put right in the advanced view (Process data)': 'neither set nor seen: put right in the advanced view (Data exchanged every cycle)'
 ? '%s is not in the settings: in PP and PV the drive plans its own moves with it; Add what the device needs takes its present value'
 : '%s is not in the settings: in PP and PV the motor drive plans its own moves with it; Add what the device needs takes its present value'
 ? '%s: Diagnose shows its AL status code and what it means; when it is 0x0036 (SYNC0 cycle time), the device refused this servo period: worth remembering on the Synchronisation card (Bus, the master, Run), so that it is known for the device'
@@ -486,7 +486,7 @@ a command: a command
 Report - %s: Report - %s
 ? 'The report is copied and the thread opens in the browser: paste it there as a comment (GitHub does not take a comment from a link). It can be edited later, or another added.'
 : 'The report is copied and the thread opens in the browser: paste it there as a comment (GitHub does not take a comment from a link). It can be edited later, or another added.'
-Expert view on, to show the %s card: Expert view on, to show the %s card
+Advanced view on, to show the %s card: Advanced view on, to show the %s card
 '<p><b>%s</b>: as it would change what is in use. Choose its facts one by one below.</p>': '<p><b>%s</b>: as it would change what is in use. Choose its facts one by one below.</p>'
 'Notes and device data: %s - %s': 'Notes and device data: %s - %s'
 ? '<b>Notes on this device</b>: what is worth knowing beyond the standards and its own data. A sentence that names an object (0x2010) shows as its tooltip in the window.'
@@ -942,8 +942,8 @@ lcec's modParam %s: lcec's modParam %s
 'lcec''s sdoConfig 0x%04X:%02X: %s': 'lcec''s sdoConfig 0x%04X:%02X: %s'
 ? No ESI file for this device. It works without one; the vendor's XML file adds the PDO sets to choose from, the DC modes and the names and units of settings (Choose ESI files...).
 : There is no description file (ESI) from the maker for this device. It works without one. With it, you get more ready-made choices for the data it exchanges, its timing modes, and the names and units of its settings (Choose the makers' description files (ESI)...).
-? 'The expert view shows everything: process data, DC and sync, settings (SDOs), init commands, the status word, the SDO card, the event log, every pin. The simple view shows what a new machine needs; nothing in the file changes.'
-: The expert view shows every detail, including the low-level data and timing. The simple view shows only what a new machine needs. Switching between them changes nothing in your settings.
+? 'The advanced view shows everything: process data, DC and sync, settings (SDOs), init commands, the status word, the SDO card, the event log, every pin. The simple view shows what a new machine needs; nothing in the file changes.'
+: The advanced view shows every detail, including the low-level data and timing. The simple view shows only what a new machine needs. Switching between them changes nothing in your settings.
 Servo period check: Is the servo cycle time right?
 Thread latency: How late the real-time tasks start
 'Baseline measured attached to running HAL: start LinuxCNC, or New baseline for threads only.': The first measurement, the one the others are compared with, was taken while LinuxCNC was running. To measure the same way again, start LinuxCNC first. Or press New baseline to start over, measuring the computer on its own.
@@ -1071,9 +1071,9 @@ All %d slaves answer, %s, and nothing was found when they were examined.: All %d
 : '
 
   Change it there (or on the From lcec card). Connecting it here as well would give it two connections.'
-To put right in the expert view: To fix in the expert view
-Show it in the expert view: Show it in the expert view
-Expert: Expert
+To put right in the advanced view: To fix in the advanced view
+Show it in the advanced view: Show it in the advanced view
+Advanced: Advanced
 File ▾: File ▾
 The window's language: The window's language
 Save: Save
@@ -1601,7 +1601,7 @@ Check: Check
 Add ESI files...: Add description files (ESI)...
 Watch LinuxCNC that runs: Watch LinuxCNC while it runs
 Stop the workbench or the watching: Stop the Workbench or the watching
-Expert view: Expert view
+Advanced view: Advanced view
 Appearance: Appearance
 the tuning program: the tuning program
 the drive test: the drive test
@@ -1671,8 +1671,8 @@ Connect it to a joint: Connect it to an axis
   '
 Help on this card (F1 for the page): Help on this card (F1 for the page)
 a card: a card
-'%s has an error or a warning. It shows only in the expert view, where it is put right.': '%s has a problem. It shows only in the expert view, where it can be fixed.'
-'%s have an error or a warning. They show only in the expert view, where they are put right.': '%s have a problem. They show only in the expert view, where they can be fixed.'
+'%s has an error or a warning. It shows only in the advanced view, where it is put right.': '%s has a problem. It shows only in the advanced view, where it can be fixed.'
+'%s have an error or a warning. They show only in the advanced view, where they are put right.': '%s have a problem. They show only in the advanced view, where they can be fixed.'
 for LinuxCNC: for LinuxCNC
 ' (isolated for real time: recommended)': ' (kept for machine control: recommended)'
 ' (isolated: keep it for the servo thread)': ' (kept free: leave it for machine control)'

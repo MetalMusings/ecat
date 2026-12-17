@@ -183,7 +183,7 @@ class TestStartPage(WindowBase):
 
     def test_no_window_of_its_own_while_the_window_is_made_again(self):
         # a widget shown before it has a parent is a window of its own: a language
-        # change flashed empty windows (the expert view's boxes)
+        # change flashed empty windows (the advanced view's boxes)
         w = self.window()
         w.show()
         w.set_expert(True, save=False)

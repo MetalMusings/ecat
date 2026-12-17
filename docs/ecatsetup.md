@@ -70,7 +70,7 @@ The dark strip on top shows first **the step you are at** on the way to a
 running machine, such as *Step 4 of 6: Other connections ▸* (the six steps of
 the guide, grouped in three on [Start](#start)); a click opens [the guide](#the-guide) at that
 step. It is hidden while the guide is open, and while the workbench or a
-watch runs. In the expert view the open configuration follows (`new`, or the file
+watch runs. In the advanced view the open configuration follows (`new`, or the file
 name; `*` means unsaved changes), the transport and the cycle time. The
 label to the right of them says **who drives the bus**, since what the
 window can do follows from it:
@@ -87,8 +87,8 @@ need attention). A click on the label opens a menu with what can be started
 or stopped from here (the master, the workbench, watching), each with the
 reason when it cannot be now, and *Start the idle master again after the
 workbench*. A button elsewhere that cannot work in this state says why.
-To the right: the **File** menu, **Expert** ([the simple and the expert
-view](#the-simple-and-the-expert-view)), the language (*EN ▾*, [the window's
+To the right: the **File** menu, **Advanced** ([the simple and the advanced
+view](#the-simple-and-the-advanced-view)), the language (*EN ▾*, [the window's
 language](#the-windows-language)) and **Save**. With a machine's INI
 file chosen, the configuration is in that file and the button is *Write*:
 amber and reading *Write to <folder> ●* while something is not written into
@@ -106,7 +106,7 @@ machine, or one of the bus alone), Import lcec XML, Save (Write into
 LinuxCNC while a machine is chosen), Save as (only without a machine), Read the
 bus, Update the file from the bus, Check, Add ESI files, Start the workbench, Watch
 LinuxCNC that runs, Stop the workbench or the watching, and
-Expert view.
+Advanced view.
 Under **Appearance** you choose a **Light** or **Dark** window; it changes
 at once and is kept in `~/.config/ecatsetup/settings.yaml` (`theme: light`
 or `theme: dark`) for the next start. Light is the default, and the
@@ -122,12 +122,12 @@ A choice box changes only when you open it (a click, Space, Alt+Down):
 the mouse wheel and the arrow keys over a closed one scroll the page, so
 that scrolling never picks a homing method or connects a pin by itself.
 
-### The simple and the expert view
+### The simple and the advanced view
 
 ![A slave's page in the simple view](images/gui-simple-slave.png)
 
 The window starts in the **simple view**: what a new machine needs, in
-words. The **expert view** (*Expert* in the strip on top, or *File > Expert
+words. The **advanced view** (*Advanced* in the strip on top, or *File > Advanced
 view*) shows everything besides: on a slave's page the process data, the
 PDO assignment, DC and synchronization, the settings (SDOs) and the cards at the end of the page; on the
 workbench the drive's CiA 402 state and status word, the response
@@ -135,21 +135,21 @@ measurement, every pin and the SDO card; in Diagnose the slave's own
 processor, its and the master's messages, the long-term history and the
 event log; on the LinuxCNC page the pin table *Inputs and outputs* and the
 parameters; in the strip on top the file, transport and cycle. Object
-numbers are the expert view's too: a slave's vendor, product and revision,
+numbers are the advanced view's too: a slave's vendor, product and revision,
 and an object named in brackets in a text, such as the mode's "(0x6060:00)"
 or the homing fields' "(SDO 0x6098:00)"; the simple view says the same in
 words. Nothing in
 the configuration changes with the view; it is kept in
 `~/.config/ecatsetup/settings.yaml` (`expert: true` or `false`). A link to
-a card of the expert view (a row of *Bring-up*, a device note) turns
-the expert view on. When such a card holds an error or a warning, the simple
-view says so on the page, in the amber card **To put right in the expert
-view** (which card, and *Show it in the expert view*, which turns the expert
+a card of the advanced view (a row of *Bring-up*, a device note) turns
+the advanced view on. When such a card holds an error or a warning, the simple
+view says so on the page, in the amber card **To put right in the advanced
+view** (which card, and *Show it in the advanced view*, which turns the advanced
 view on and scrolls to it): on a slave's page for *Process data* (a mode such
 as CSV chosen whose objects, 0x60FF and 0x606C, are not mapped yet) and
 *Settings*, in Diagnose for the slave's own processor and the long-term
 history. Where the program can put it right by itself the card has that
-button too: *Add what is missing* maps the objects the mode set needs. The screenshots in this document show the expert view.
+button too: *Add what is missing* maps the objects the mode set needs. The screenshots in this document show the advanced view.
 
 Five tabs, each for one thing you work with: **Start** (what to do next),
 **Bus** (the slaves and the master), **LinuxCNC** (the machine's
@@ -171,7 +171,7 @@ LinuxCNC; when neither runs it offers to start the workbench.
 
 ### The window's language
 
-The list beside *Expert* chooses the window's language:
+The list beside *Advanced* chooses the window's language:
 
 - **EN**: English, technical (the program's own words);
 - **EN casual**: English for someone new to EtherCAT: the same, said in plain
@@ -545,7 +545,7 @@ Choosing a slave shows:
 - **Settings** (continued): *HAL parameter* and *HAL value* make a
   setting's value come from HAL, such as from the INI file, instead of the
   configuration ([Settings set in HAL](#settings-set-in-hal));
-- **At the end of the page** (expert view): the cards an expert looks at.
+- **At the end of the page** (advanced view): the cards an expert looks at.
   They are *InitCmds* (above), **About
   the proposal** with *Propose again from the bus...* (reads the slave and
   replaces its whole entry with a new proposal for the profile and mode

@@ -210,7 +210,7 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
     else:
         out.append(Row("mode", BAD, tr("Mode"), tr("neither set nor seen: 0x6060 or 0x6061 mapped, or 0x6060:00 "
                        "set, is needed"), "process-data",
-                       plain=tr("neither set nor seen: put right in the expert view (Process data)")))
+                       plain=tr("neither set nor seen: put right in the advanced view (Process data)")))
 
     # sync
     dc = slave.get("dc") or {}

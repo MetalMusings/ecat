@@ -87,7 +87,7 @@ followed a move of %.2f mm: siguió un movimiento de %.2f mm
 '%s, set once at start (0x6060:00); not read back (0x6061 not mapped)': '%s, escrito una vez al arrancar (0x6060:00); no se lee de vuelta (0x6061 no mapeado)'
 '%s, set once at start (0x6060:00)': '%s, escrito una vez al arrancar (0x6060:00)'
 '%s, seen in 0x6061: the drive must be in it already': '%s, visto en 0x6061: el accionamiento ya debe estar en él'
-'neither set nor seen: put right in the expert view (Process data)': 'ni escrito ni visto: corregir en la vista experta (Datos de proceso)'
+'neither set nor seen: put right in the advanced view (Process data)': 'ni escrito ni visto: corregir en la vista avanzada (Datos de proceso)'
 ? '%s is not in the settings: in PP and PV the drive plans its own moves with it; Add what the device needs takes its present value'
 : '%s no está en los ajustes: en PP y PV el accionamiento planifica sus propios movimientos con él; Añadir lo que necesita el dispositivo toma su valor actual'
 ? '%s: Diagnose shows its AL status code and what it means; when it is 0x0036 (SYNC0 cycle time), the device refused this servo period: worth remembering on the Synchronisation card (Bus, the master, Run), so that it is known for the device'
@@ -486,7 +486,7 @@ a command: un comando
 Report - %s: Informe - %s
 ? 'The report is copied and the thread opens in the browser: paste it there as a comment (GitHub does not take a comment from a link). It can be edited later, or another added.'
 : 'El informe está copiado y el hilo se abre en el navegador: pegarlo allí como comentario (GitHub no acepta un comentario desde un enlace). Se puede editar después, o añadir otro.'
-Expert view on, to show the %s card: Vista experta activada, para mostrar la tarjeta %s
+Advanced view on, to show the %s card: Vista avanzada activada, para mostrar la tarjeta %s
 '<p><b>%s</b>: as it would change what is in use. Choose its facts one by one below.</p>': '<p><b>%s</b>: tal como cambiaría lo que está en uso. Elegir sus datos uno a uno abajo.</p>'
 'Notes and device data: %s - %s': 'Notas y datos del dispositivo: %s - %s'
 ? '<b>Notes on this device</b>: what is worth knowing beyond the standards and its own data. A sentence that names an object (0x2010) shows as its tooltip in the window.'
@@ -942,8 +942,8 @@ lcec's modParam %s: modParam %s de lcec
 'lcec''s sdoConfig 0x%04X:%02X: %s': 'sdoConfig 0x%04X:%02X de lcec: %s'
 ? No ESI file for this device. It works without one; the vendor's XML file adds the PDO sets to choose from, the DC modes and the names and units of settings (Choose ESI files...).
 : No hay archivo ESI para este dispositivo. Funciona sin él; el archivo XML del fabricante añade los conjuntos de PDO a elegir, los modos DC y los nombres y unidades de los ajustes (Elegir archivos ESI...).
-? 'The expert view shows everything: process data, DC and sync, settings (SDOs), init commands, the status word, the SDO card, the event log, every pin. The simple view shows what a new machine needs; nothing in the file changes.'
-: 'La vista experta muestra todo: datos de proceso, DC y sync, ajustes (SDO), comandos init, palabra de estado, tarjeta SDO, registro de eventos, cada pin. La vista simple muestra lo que necesita una máquina nueva; nada cambia en el archivo.'
+? 'The advanced view shows everything: process data, DC and sync, settings (SDOs), init commands, the status word, the SDO card, the event log, every pin. The simple view shows what a new machine needs; nothing in the file changes.'
+: 'La vista avanzada muestra todo: datos de proceso, DC y sync, ajustes (SDO), comandos init, palabra de estado, tarjeta SDO, registro de eventos, cada pin. La vista simple muestra lo que necesita una máquina nueva; nada cambia en el archivo.'
 Servo period check: Comprobación del periodo servo
 Thread latency: Latencia de los hilos
 'Baseline measured attached to running HAL: start LinuxCNC, or New baseline for threads only.': 'Referencia medida conectada a un HAL en marcha: iniciar LinuxCNC, o Nueva referencia solo para los hilos.'
@@ -1071,9 +1071,9 @@ All %d slaves answer, %s, and nothing was found when they were examined.: Los %d
 : '
 
   Cambiarlo allí (o en la tarjeta Desde lcec); una conexión aquí pondría el pin en una segunda señal.'
-To put right in the expert view: A corregir en la vista experta
-Show it in the expert view: Mostrarlo en la vista experta
-Expert: Experto
+To put right in the advanced view: A corregir en la vista avanzada
+Show it in the advanced view: Mostrarlo en la vista avanzada
+Advanced: Avanzado
 File ▾: Archivo ▾
 The window's language: Idioma de la ventana
 Save: Guardar
@@ -1601,7 +1601,7 @@ Check: Comprobar
 Add ESI files...: Añadir archivos ESI...
 Watch LinuxCNC that runs: Observar el LinuxCNC en marcha
 Stop the workbench or the watching: Detener el Workbench o la observación
-Expert view: Vista experta
+Advanced view: Vista avanzada
 Appearance: Apariencia
 the tuning program: el programa de ajuste
 the drive test: la prueba del accionamiento
@@ -1671,8 +1671,8 @@ Connect it to a joint: Conectarlo a un joint
   '
 Help on this card (F1 for the page): Ayuda sobre esta tarjeta (F1 para la página)
 a card: una tarjeta
-'%s has an error or a warning. It shows only in the expert view, where it is put right.': '%s tiene un error o una advertencia. Solo aparece en la vista experta, donde se corrige.'
-'%s have an error or a warning. They show only in the expert view, where they are put right.': '%s tienen un error o una advertencia. Solo aparecen en la vista experta, donde se corrigen.'
+'%s has an error or a warning. It shows only in the advanced view, where it is put right.': '%s tiene un error o una advertencia. Solo aparece en la vista avanzada, donde se corrige.'
+'%s have an error or a warning. They show only in the advanced view, where they are put right.': '%s tienen un error o una advertencia. Solo aparecen en la vista avanzada, donde se corrigen.'
 for LinuxCNC: para LinuxCNC
 ' (isolated for real time: recommended)': ' (aislada para tiempo real: recomendado)'
 ' (isolated: keep it for the servo thread)': ' (aislada: reservarla para el hilo servo)'

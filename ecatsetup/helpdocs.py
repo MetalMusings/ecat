@@ -173,7 +173,7 @@ TOPICS = {
     # cards that have their place in a tab's section
     "Next": ("ecatsetup.md", "start"),
     "stage": ("ecatsetup.md", "start"),     # the Start page's three cards
-    "To put right in the expert view": ("ecatsetup.md", "the-simple-and-the-expert-view"),
+    "To put right in the advanced view": ("ecatsetup.md", "the-simple-and-the-advanced-view"),
     "Bus health": ("ecatsetup.md", "diagnose"),
     "Machine INI file": ("ecatsetup.md", "linuxcnc"),
     "Problems": ("ecatsetup.md", "bus"),
