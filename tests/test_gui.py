@@ -1601,6 +1601,15 @@ class TestWindow(WindowBase):
             w.update_owner()
             self.assertEqual(w.owner, "none")
             self.assertTrue(w.header.status.text().startswith("● No master"))
+            # the bus list's title row: Start the master... in Read the bus's place (both did
+            # not fit in the 300 px card)
+            bl = w.bus_page.list
+            bus, w.session.bus, w.session.bus_error = w.session.bus, {}, "no master"
+            bl.fill()
+            self.assertEqual((bl.start_master.isHidden(), bl.rescan.isHidden()), (False, True))
+            w.session.bus, w.session.bus_error = bus, None
+            bl.fill()
+            self.assertEqual((bl.start_master.isHidden(), bl.rescan.isHidden()), (True, False))
             w.test_page.show_slave()
             self.assertIn("needs a master", w.test_page.sdo_card.hint.text())
         w.update_owner()

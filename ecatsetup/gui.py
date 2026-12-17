@@ -1287,7 +1287,11 @@ class BusList(Card):
         self.summary.setText(win.bus_summary())
         self.update_button.setEnabled(bool(s.bus) and not win.busy)
         self.rescan.setEnabled(not win.busy)
-        self.start_master.setVisible(bool(s.bus_error) and not s.bus and win.test is None)
+        # one button in the 300 px card's title row: without a master Start the master...
+        # in Read the bus's place (it could not read anything; both did not fit, 2026-12-17)
+        no_master = bool(s.bus_error) and not s.bus and win.test is None
+        self.start_master.setVisible(no_master)
+        self.rescan.setVisible(not no_master)
         self.start_master.setEnabled(not win.busy)
 
     def fit_rows(self):
