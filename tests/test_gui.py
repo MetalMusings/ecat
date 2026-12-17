@@ -894,7 +894,7 @@ class TestWindow(WindowBase):
         self.assertEqual(w.session.period, 500000)
         self.assertFalse(page.ini_row.isHidden())
         self.assertIn(ini, page.ini_text.text())
-        self.assertIn("read again", page.ini_button.text())
+        self.assertEqual(page.ini_button.text(), "INI file...")      # the user, 2026-12-17
         # the same file again: read again
         with open(ini, "w") as f:
             f.write("[EMCMOT]\nSERVO_PERIOD = 1000000\n")
