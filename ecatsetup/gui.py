@@ -4096,6 +4096,14 @@ class SlaveView(QWidget):
             c = s.setdefault("cia402", {})
             c["mode"] = self.mode.currentData()
             config.sync_mode_setting(s)
+            if c["mode"] != "csp":
+                # a joint needs CSP: the joint goes, so that the old connection does not
+                # stop the new mode (the user, 2026-12-17)
+                gone = integrate.drop_joints_of(self.win.session.cfg, s)
+                if gone:
+                    self.win.status(ntr("joint %s is not connected to %s any more: a joint needs CSP",
+                                        "joints %s are not connected to %s any more: a joint needs CSP",
+                                        len(gone)) % (", ".join(str(n) for n in gone), s.get("name")))
             had_hm = "hm" in (c.get("modes") or [])
             others = [m for m, cb in self.other_modes.items() if cb.isChecked() and m != c["mode"]]
             self.show_mode_choices(s)

@@ -500,6 +500,35 @@ class HalIsTheWiring(unittest.TestCase):
         p = integrate.plan(self.ini, back, "ecat-try.ini")
         self.assertEqual((p.changes, p.edited), ([], []))
 
+    def test_a_pp_drive_s_open_nets(self):
+        # d1 in PP: its joint goes, its pins are open nets; read back they are not the
+        # configuration's, and a pin added to one by hand makes it a net of it
+        c = config.load(self.ini)
+        d1 = next(x for x in c["slaves"] if x["name"] == "d1")
+        d1["cia402"]["mode"] = "pp"
+        d1.setdefault("settings", []).extend([
+            {"object": "0x607D:01", "type": "DINT", "value": -100000},
+            {"object": "0x607D:02", "type": "DINT", "value": 100000}])
+        self.assertEqual(integrate.drop_joints_of(c, d1), [1])
+        plan = integrate.plan(self.ini, c, os.path.basename(self.ini))
+        self.assertEqual(plan.errors, [])
+        integrate.apply(plan, overwrite_edited=True)
+        self.assertIn("\nnet d1-pp-target d1.pp-target\n", self.read(integrate.MAIN_FILE))
+        back = config.load(self.ini)
+        self.assertNotIn("d1-pp-target", [n["signal"] for n in integrate.nets(back)])
+        self.assertEqual(halwiring.unknown_lines(self.ini), {})
+        p = integrate.plan(self.ini, back, "ecat-try.ini")
+        self.assertEqual((p.changes, p.edited), ([], []))
+        self.edit(integrate.MAIN_FILE, "net d1-pp-target d1.pp-target",
+                  "net d1-pp-target d1.pp-target motion.analog-out-00")
+        back = config.load(self.ini)
+        self.assertIn({"signal": "d1-pp-target", "pins": ["d1.pp-target", "motion.analog-out-00"]},
+                      integrate.nets(back))
+        p = integrate.plan(self.ini, back, "ecat-try.ini")
+        main = next(ch.new for ch in p.changes if ch.path.endswith(integrate.MAIN_FILE)) if p.changes \
+            else self.read(integrate.MAIN_FILE)
+        self.assertEqual(main.count("d1.pp-target"), 1)
+
     def test_without_the_hal_files_the_ini_lines_count(self):
         # not written into LinuxCNC yet (or by hand): JOINT and NET lines of [ETHERCAT] are read
         for name in (integrate.LOAD_FILE, integrate.MAIN_FILE):

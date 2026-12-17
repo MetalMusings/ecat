@@ -32,7 +32,7 @@ if "ECATSETUP_TEST_STATE" not in os.environ:
     __import__("atexit").register(__import__("shutil").rmtree, os.environ["ECATSETUP_TEST_STATE"], True)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from ecatsetup import coe, config, guidance, initcmds, session, tool  # noqa: E402
+from ecatsetup import coe, config, guidance, initcmds, integrate, session, tool  # noqa: E402
 
 DATA = os.path.join(os.path.dirname(__file__), "data")
 
@@ -3363,6 +3363,18 @@ class TestPdoEditing(WindowBase):
         page.ic.item(0, 0).setCheckState(gui.Qt.Checked)      # ticked: added to the file
         self.assertEqual(s["init-cmds"], [{"at": "PS", "object": "0x6060:00", "from": "profile"}])
         self.assertEqual(page.ic.item(0, 5).text(), "written at start")
+
+    def test_a_joints_drive_set_to_pp_leaves_the_joint(self):
+        # the old joint must not stop the new mode (the user, 2026-12-17)
+        w, page, s = self.page([(0x1600, 2, [(0x6040, 16), (0x6060, 8)])], [(0x1A00, 3, [(0x6041, 16)])])
+        integrate.set_joint(w.session.cfg, 0, s["name"], 1.0)
+        page.show_slave(page.position)
+        with mock.patch.object(w, "status") as status:
+            page.mode.setCurrentIndex(page.mode.findData("pp"))
+            page.general_edited()
+        self.assertEqual(s["cia402"]["mode"], "pp")
+        self.assertEqual(integrate.joints(w.session.cfg), [])
+        self.assertIn("joint 0 is not connected to %s any more" % s["name"], status.call_args[0][0])
 
     def test_sources_are_marks_in_the_top_card(self):
         w, page, s = self.page([(0x1600, 2, [(0x6040, 16), (0x6060, 8)])], [(0x1A00, 3, [(0x6041, 16)])])

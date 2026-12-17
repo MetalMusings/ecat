@@ -2957,6 +2957,8 @@ added: added by you
 SDO answer timeout: time to wait for a settings answer
 max velocity: top speed
 software position limit: position limit set in the drive
+'joint %s is not connected to %s any more: a joint needs CSP': 'axis joint %s is no longer connected to %s: an axis needs the drive in CSP'
+'joints %s are not connected to %s any more: a joint needs CSP': 'axis joints %s are no longer connected to %s: an axis needs the drive in CSP'
 ' &nbsp; error %s': ' &nbsp; fault %s'
 ', %d in the last second': ', %d in the last second'
 ; %d older events were overwritten: ; %d older events were written over

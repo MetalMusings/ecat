@@ -2957,6 +2957,8 @@ added: añadido
 SDO answer timeout: tiempo de espera de respuesta SDO
 max velocity: velocidad máx
 software position limit: límite de posición por software
+'joint %s is not connected to %s any more: a joint needs CSP': 'el joint %s ya no está conectado a %s: un joint necesita CSP'
+'joints %s are not connected to %s any more: a joint needs CSP': 'los joints %s ya no están conectados a %s: un joint necesita CSP'
 ' &nbsp; error %s': ' &nbsp; error %s'
 ', %d in the last second': ', %d en el último segundo'
 ; %d older events were overwritten: ; %d eventos más antiguos se sobrescribieron

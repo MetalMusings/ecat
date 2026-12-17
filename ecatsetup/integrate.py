@@ -681,6 +681,48 @@ def drives(cfg):
     return out
 
 
+# the pins a drive in PP or PV is used by (docs/ecatsetup.md "PP, PV and homing")
+OPEN_NET_PINS = {
+    "pp": ("enable", "pp-target", "pp-start", "pp-done", "pp-halt", "pp-relative", "pp-velocity",
+           "pos-fb", "drv-fault", "fault-reset"),
+    "pv": ("enable", "velocity-cmd", "velocity-fb", "at-speed", "zero-speed", "drv-fault",
+           "fault-reset"),
+}
+
+
+def open_net_pins(cfg):
+    """[(axis, mode, [pin])] of the drives in PP or PV (their main mode): the pins
+    ecatsetup.hal puts on signals of their own with nothing else on them, for the
+    user to connect (the user, 2026-12-17: how such a drive is used is not known)."""
+    from . import halpins
+    have = halpins.pins(cfg, settings=False)
+    out = []
+    for sl in (cfg or {}).get("slaves") or []:
+        if sl.get("profile") != "cia402" or sl.get("unused") is True:
+            continue
+        mode = (sl.get("cia402") or {}).get("mode")
+        if mode not in OPEN_NET_PINS:
+            continue
+        for a in config.axes(sl):
+            out.append((a, mode, ["%s.%s" % (a, x) for x in OPEN_NET_PINS[mode] if "%s.%s" % (a, x) in have]))
+    return out
+
+
+def drop_joints_of(cfg, slave):
+    """Take a slave's axes off linuxcnc.joints (a mode other than CSP: a joint needs
+    CSP); returns the joint numbers taken off."""
+    axes = set(config.axes(slave)) | {slave.get("name")}
+    lc = (cfg or {}).get("linuxcnc")
+    if not isinstance(lc, dict) or not isinstance(lc.get("joints"), list):
+        return []
+    gone = [j.get("joint") for j in lc["joints"] if isinstance(j, dict) and j.get("slave") in axes]
+    if gone:
+        lc["joints"] = [j for j in lc["joints"] if not (isinstance(j, dict) and j.get("slave") in axes)]
+        if not lc["joints"]:
+            lc.pop("joints")
+    return gone
+
+
 def scale_from(counts_per_rev, units_per_rev, gear=1.0):
     """A joint's pos-scale (counts per machine unit) from the drive's counts
     per motor revolution, the machine units per revolution of the screw or
@@ -1551,6 +1593,9 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
     joint_side = set(managed_pins)       # the joints' connections: ecatsetup.hal's own
     io = [n for n in nets(cfg) if isinstance(n, dict) and len(n.get("pins") or []) >= 2]
     managed_pins |= {pin for n in io for pin in n["pins"]}
+    # a PP or PV drive's pins: a line of the user's that connects one stays (and
+    # ecatsetup.hal leaves its open net out)
+    managed_pins |= {pin for _, _, pins in open_net_pins(cfg) for pin in pins}
     io_of = {}                           # pin -> index in io
     for i, n in enumerate(io):
         for pin in n["pins"]:
@@ -2353,6 +2398,25 @@ def ecat_hal(cfg, ctx, p):
             body.append("net %s %s" % (sig, " ".join(pins)))
     if len(covered) < len(io):
         body.append("")
+    # drives in PP or PV: their pins on signals of their own, for the machine's HAL
+    # files to connect (net <signal> motion.analog-out-00 there); a pin that a line of
+    # the user's or a net of the configuration connects already is left as it is
+    in_nets = {x for n in io for x in n.get("pins") or []}
+    open_lines = []
+    for axis, mode, pins in open_net_pins(cfg):
+        lines = []
+        for pin in pins:
+            if pin in in_nets or pin_yours(pin) is not None:
+                continue
+            sig = default_signal(pin).lower()
+            if sig in used:
+                sig = "ecat-" + sig
+            used.add(sig)
+            lines.append("net %s %s" % (sig, pin))
+        if lines:
+            open_lines += ["# %s (%s): to connect in the machine's HAL files, as net <signal> <pin>"
+                           % (axis, mode.upper())] + lines + [""]
+    body += open_lines
     if ctx.more is not None:
         body += ctx.more(driven, io_signals)
     # HAL lines from device files, with the signals as they are now

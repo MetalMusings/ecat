@@ -812,6 +812,57 @@ class TestNets(Folder):
         self.assertEqual(config.check(c), ["linuxcnc.nets: a: x.enable is connected by joint 0"])
 
 
+class TestOpenNets(Folder):
+    """A drive in PP or PV: its pins on signals of their own in ecatsetup.hal, nothing
+    else on them (the user, 2026-12-17: how such a drive is used is not known)."""
+
+    def pp_cfg(self):
+        c = cfg()
+        c["slaves"][2]["cia402"]["mode"] = "pp"
+        return c
+
+    def test_written_with_only_the_drives_pin(self):
+        c = self.pp_cfg()
+        integrate.set_joint(c, 0, "x", 1.0)
+        p = integrate.plan(self.ini, c)
+        self.assertEqual(p.errors, [])
+        integrate.apply(p)
+        hal = self.read("ecatsetup.hal")
+        self.assertIn("# y (PP): to connect in the machine's HAL files", hal)
+        for pin in ("enable", "pp-target", "pp-start", "pp-done", "pp-halt", "pos-fb", "drv-fault"):
+            self.assertIn("\nnet y-%s y.%s\n" % (pin, pin), hal)
+        self.assertNotIn("y.pp-velocity", hal)                 # 0x6081 not in the PDOs
+        self.assertNotIn("net x-enable x.enable", hal)         # the joint's drive: not open
+        # a net of the configuration, or a line of the machine's, takes the pin: not here
+        integrate.set_net(c, "y.pp-start", ["motion.digital-out-01"], "start")
+        self.write("machine.hal", MACHINE + "net my-target motion.analog-out-00 => y.pp-target\n")
+        integrate.apply(integrate.plan(self.ini, c))
+        hal = self.read("ecatsetup.hal")
+        self.assertIn("net start motion.digital-out-01 => y.pp-start", hal)
+        self.assertNotIn("net y-pp-start", hal)
+        self.assertNotIn("y.pp-target", hal)
+        self.assertIn("net my-target motion.analog-out-00 => y.pp-target", self.read("machine.hal"))
+        self.assertIn("net y-pp-done y.pp-done", hal)
+
+    def test_pv(self):
+        c = cfg()
+        c["slaves"][2]["cia402"]["mode"] = "pv"
+        self.assertEqual(integrate.open_net_pins(c), [
+            ("y", "pv", ["y.enable", "y.velocity-cmd", "y.velocity-fb", "y.at-speed", "y.zero-speed",
+                         "y.drv-fault", "y.fault-reset"])])
+
+    def test_a_joints_drive_set_to_pp_leaves_the_joint(self):
+        c = cfg()
+        integrate.set_joint(c, 0, "x", 1.0)
+        integrate.set_joint(c, 1, "y", 1.0)
+        c["slaves"][2]["cia402"]["mode"] = "pp"
+        self.assertTrue(config.check_joints(c))                 # y is no CSP drive
+        self.assertEqual(integrate.drop_joints_of(c, c["slaves"][2]), [1])
+        self.assertEqual(config.check_joints(c), [])
+        self.assertEqual([j["slave"] for j in c["linuxcnc"]["joints"]], ["x"])
+        self.assertEqual(integrate.drop_joints_of(c, c["slaves"][2]), [])
+
+
 class TestAxes(Folder):
     def cfg(self):
         c = cfg()

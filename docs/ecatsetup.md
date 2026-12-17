@@ -2542,6 +2542,37 @@ Joints the program does not connect stay as your HAL files have them.
 CSV drives and gantries with their own components are connected in your
 HAL files for now.
 
+Choosing another mode than CSP for a joint's drive (*Mode of operation*)
+takes the drive off its joint, and the status line says so: a joint
+needs CSP, and the old connection would otherwise stop the new mode.
+
+### Drives in PP or PV
+
+A drive whose mode is PP or PV is no joint, and how it is used (an
+indexer from G-code, a spindle, a loader of its own HAL) is not known to
+the program. `ecatsetup.hal` puts its pins on signals of their own, with
+nothing else on them, for the machine's HAL files to connect:
+
+```
+# y (PP): to connect in the machine's HAL files, as net <signal> <pin>
+net y-enable y.enable
+net y-pp-target y.pp-target
+net y-pp-start y.pp-start
+net y-pp-done y.pp-done
+...
+```
+
+PP gives `enable`, `pp-target`, `pp-start`, `pp-done`, `pp-halt`,
+`pp-relative`, `pp-velocity` (with `0x6081` in the process data), `pos-fb`,
+`drv-fault` and `fault-reset`; PV `enable`, `velocity-cmd`, `velocity-fb`,
+`at-speed`, `zero-speed`, `drv-fault` and `fault-reset`. A line of the
+machine's own, such as `net y-pp-target motion.analog-out-00` in
+`custom.hal`, joins the signal (see [From G-code](#from-g-code)). A pin a
+line of the machine's connects already, under any signal, gets no signal
+here; nor does one the HAL page connects. A pin added by hand to such a
+line in `ecatsetup.hal` makes it a connection of the configuration, and
+it stays.
+
 ### From a simulated configuration
 
 A new machine often starts in LinuxCNC's simulator: pick one of its
