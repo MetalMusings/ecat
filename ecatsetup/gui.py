@@ -1812,6 +1812,66 @@ class BitCell(QLabel):
         self.on_click(self.bit)
 
 
+class InitCmdDialog(QDialog):
+    """Add InitCmd...: when (PS, IP), the object, its type and value. The object completes
+    from the slave's dictionary, which also gives its type."""
+
+    TYPES = ["BOOL", "SINT", "INT", "DINT", "USINT", "UINT", "UDINT", "REAL", "LINT", "ULINT", "LREAL", "data"]
+
+    def __init__(self, parent, lines, dictionary):
+        super().__init__(parent)
+        self.setWindowTitle(tr("Add InitCmd - %s") % TITLE)
+        self.dictionary = dictionary
+        form = QFormLayout(self)
+        self.at = QComboBox()
+        for at, text in (("PS", tr("PS: PREOP to SAFEOP")), ("IP", tr("IP: INIT to PREOP")),
+                         ("IP,PS", tr("IP and PS"))):
+            self.at.addItem(text, at)
+        form.addRow(tr("At"), self.at)
+        self.obj = QLineEdit()
+        self.obj.setPlaceholderText("0x2000:01")
+        self.obj.setFont(mono())
+        comp = QCompleter(lines, self.obj)
+        comp.setCaseSensitivity(Qt.CaseInsensitive)
+        comp.setFilterMode(Qt.MatchContains)
+        self.obj.setCompleter(comp)
+        self.obj.textChanged.connect(self.object_typed)
+        form.addRow(tr("Object"), self.obj)
+        self.name = label("", "hint")
+        form.addRow("", self.name)
+        self.type = QComboBox()
+        self.type.addItems(self.TYPES)
+        self.type.setCurrentText("UINT")
+        self.type.setToolTip(tr("data: hex bytes, such as 01 00"))
+        form.addRow(tr("Type"), self.type)
+        self.value = QLineEdit()
+        self.value.setPlaceholderText("0")
+        form.addRow(tr("Value"), self.value)
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.button(QDialogButtonBox.Ok).setText(tr("Add"))
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        form.addRow(buttons)
+
+    def object_typed(self, text):
+        """A dictionary object: its name, and its type chosen."""
+        try:
+            index, sub = config.parse_obj(text.strip().split()[0] if text.strip() else "")
+        except ValueError:
+            self.name.setText("")
+            return
+        entry = self.dictionary.entries.get((index, sub)) if self.dictionary is not None else None
+        self.name.setText(self.dictionary.name(index, sub) if entry else "")
+        t = propose.COE_TYPES.get(entry.data_type) if entry else None
+        if t in self.TYPES:
+            self.type.setCurrentText(t)
+
+    def values(self):
+        """(at, object, type, value) as typed."""
+        return (self.at.currentData(), self.obj.text().strip().split()[0] if self.obj.text().strip() else "",
+                self.type.currentText(), self.value.text().strip())
+
+
 class BitFieldDialog(QDialog):
     """Naming the bit pins of an entry: a field per bit, an overview of the whole
     word on top. Only the bits that get a name become pins."""
@@ -2589,6 +2649,15 @@ class SlaveView(QWidget):
         self.ic = table(["Use", tr("At"), tr("Object"), tr("Value"), tr("From"), "Status"], 5)
         self.ic.itemChanged.connect(self.init_cmd_toggled)
         ic.add(self.ic)
+        row = QHBoxLayout()
+        self.ic_add = QPushButton(tr("Add InitCmd..."))
+        self.ic_add.setToolTip(tr("A user-added SDO written at a state change (PS or IP), before the "
+                                  "settings, as the ESI file's InitCmds are. For an SDO at every start the "
+                                  "Settings card is enough."))
+        self.ic_add.clicked.connect(self.add_init_cmd)
+        row.addWidget(self.ic_add)
+        row.addStretch(1)
+        ic.add(row)
         self.ic_card = ic
         lay.addWidget(ic)
 
@@ -3850,7 +3919,8 @@ class SlaveView(QWidget):
         """The InitCmds card: every command of the ESI file and every row of the file, each
         with its state (Session.init_cmd_view); shown whenever there is one."""
         self.ic_view = self.win.session.init_cmd_view(self.position)
-        self.ic_card.setVisible(bool(self.ic_view))
+        # always there (the advanced view): an InitCmd of one's own can be added to any slave
+        self.ic.setVisible(bool(self.ic_view))
         self.ic.blockSignals(True)
         self.ic.setRowCount(0)
         for v in self.ic_view:
@@ -3879,7 +3949,8 @@ class SlaveView(QWidget):
                 value += tr(" (complete access)")
             colour = {"AMBER": AMBER, "GREY": GREY}.get(self.IC_COLOURS.get(v["state"]))
             for col, text in ((1, r.get("at", "")), (2, r.get("object", "")), (3, value),
-                              (4, {"profile": tr("the profile"), "cycle-time": tr("the cycle time")}.get(f, "the ESI file")),
+                              (4, {"profile": tr("the profile"), "cycle-time": tr("the cycle time")}.get(
+                                  f, tr("added") if v.get("added") else "the ESI file")),
                               (5, v["text"])):
                 self.ic.setItem(n, col, item(text, font=mono() if col == 2 else None,
                                              tip=r.get("name") if col == 2 else (v["text"] if col == 5 else None),
@@ -3887,6 +3958,21 @@ class SlaveView(QWidget):
                                              else None))
         fit_table(self.ic)
         self.ic.blockSignals(False)
+
+    def add_init_cmd(self):
+        s = self.win.session.slave(self.position)
+        if s is None:
+            return
+        dlg = InitCmdDialog(self, self.dictionary_lines(), self.win.session.dictionary(self.position))
+        while dlg.exec_() == QDialog.Accepted:
+            try:
+                self.win.session.add_init_cmd(self.position, *dlg.values())
+            except ValueError as e:
+                QMessageBox.warning(self, TITLE, str(e))
+                continue
+            self.win.changed()
+            self.show_settings(s)
+            return
 
     def init_cmd_toggled(self, it):
         s = self.win.session.slave(self.position)

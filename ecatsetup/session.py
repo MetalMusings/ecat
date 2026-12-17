@@ -462,16 +462,20 @@ class Session:
 
         out = []
         listed = set()
+        esi_objects = {str(r.get("object")).upper() for r in (found.cmds if found else [])}
         for i, r in enumerate(s.get("init-cmds") or []):
             if not isinstance(r, dict):
                 continue
             listed.add(str(r.get("object")).upper())
+            # a row the user added (Add InitCmd...): not the ESI file's, not the profile's; told
+            # only with the ESI file at hand (without it, a row may well be the file's)
+            added = bool(dev) and r.get("from") is None and str(r.get("object")).upper() not in esi_objects
             if r.get("disabled"):
-                out.append({"row": r, "state": "off", "file_index": i,
+                out.append({"row": r, "state": "off", "file_index": i, "added": added,
                             "text": tr("turned off: kept in the file, so that Update does not bring it back")})
                 continue
             why = mode_reason(str(r.get("object"))) if r.get("from") == "profile" else None
-            out.append({"row": r, "state": "in-file", "file_index": i,
+            out.append({"row": r, "state": "in-file", "file_index": i, "added": added,
                         "text": tr("written at start; not needed now: %s") % why if why else tr("written at start")})
         missing = self.missing_init_cmds(position)
         for r in missing:
@@ -505,6 +509,39 @@ class Session:
             out.append({"row": {"object": text}, "state": "skipped", "file_index": None,
                         "text": tr("not written by ecat: %s") % why})
         return out
+
+    def add_init_cmd(self, position, at, obj, type_, value):
+        """A row of the user's own in the slave's init-cmds (Add InitCmd...): written at `at`
+        ("PS", "IP" or "IP,PS"), before the settings, as the ESI file's are. `value` is a
+        number, or hex bytes with type_ "data". The name comes from the dictionary. Returns
+        the row; raises ValueError with what is wrong (nothing is added then)."""
+        s = self.slave(position)
+        if s is None:
+            raise ValueError(tr("slave %d is not in the configuration") % position)
+        index, sub = config.parse_obj(str(obj).strip().split()[0] if str(obj).strip() else "")
+        text = "0x%04X:%02X" % (index, sub)
+        row = {"at": at, "object": text}
+        value = str(value).strip()
+        if type_ == "data":
+            row["data"] = value
+        else:
+            row["type"] = type_
+            try:
+                row["value"] = float(value) if type_ in ("REAL", "LREAL") else int(value, 0)
+            except ValueError:
+                raise ValueError(tr("%s: %r is not a number") % (text, value))
+        d = self.dictionary(position)
+        if (index, sub) in d.entries:
+            row["name"] = d.name(index, sub)
+        errors = config.init_cmd_errors({"profile": s.get("profile"), "init-cmds": [row],
+                                         "cia402": s.get("cia402")})
+        if errors:
+            raise ValueError(errors[0])
+        if any(str(r.get("object")).upper() == text.upper() for r in s.get("init-cmds") or []
+               if isinstance(r, dict)):
+            raise ValueError(tr("%s is already an InitCmd of this slave") % text)
+        s.setdefault("init-cmds", []).append(row)
+        return row
 
     def add_device_needs(self, position):
         """Add what missing_init_cmds and missing_state_timeouts name; returns the rows

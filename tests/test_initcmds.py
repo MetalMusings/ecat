@@ -287,6 +287,31 @@ class TestRecommendedOnUpdate(unittest.TestCase):
         self.assertEqual(view["0x6060:00"]["state"], "in-file")
         self.assertIn("not needed now", view["0x6060:00"]["text"])
 
+    def test_an_init_cmd_of_ones_own(self):
+        # Add InitCmd...: checked as the file's rows are, named, shown as added (not the ESI file's)
+        row = self.sess.add_init_cmd(1, "PS", "0x3000:01", "UINT", "0x10")
+        self.assertEqual(row, {"at": "PS", "object": "0x3000:01", "type": "UINT", "value": 16})
+        self.assertEqual(self.slave["init-cmds"], [row])
+        self.sess.add_init_cmd(1, "IP", "0x3000:02", "data", "01 00")
+        self.assertEqual(self.slave["init-cmds"][1], {"at": "IP", "object": "0x3000:02", "data": "01 00"})
+        for args in (("PS", "0x3000:01", "UINT", "1"),       # already there
+                     ("PS", "3000", "UINT", "1"),            # not an object
+                     ("PS", "0x3000:03", "UINT", "one"),     # not a number
+                     ("PS", "0x3000:03", "data", "zz"),      # not hex bytes
+                     ("SO", "0x3000:03", "UINT", "1")):      # a state change ecat does not write at
+            with self.assertRaises(ValueError, msg=args):
+                self.sess.add_init_cmd(1, *args)
+        self.assertEqual(len(self.slave["init-cmds"]), 2)
+        with mock.patch.object(self.sess, "esi_device", return_value=self.dev):
+            view = {v["row"]["object"]: v for v in self.sess.init_cmd_view(1)}
+        self.assertTrue(view["0x3000:01"]["added"])
+        self.assertEqual(view["0x3000:01"]["state"], "in-file")
+        # a row of the ESI file that the file has is not the user's
+        self.slave["init-cmds"].append({"at": "PS", "object": "0x2001:00", "type": "INT", "value": -10})
+        with mock.patch.object(self.sess, "esi_device", return_value=self.dev):
+            view = {v["row"]["object"]: v for v in self.sess.init_cmd_view(1)}
+        self.assertFalse(view["0x2001:00"]["added"])
+
     def test_a_row_turned_off_is_not_brought_back(self):
         self.slave["init-cmds"] = [{"at": "PS", "object": "0x8000:06", "type": "USINT", "value": 1, "disabled": True}]
         self.assertNotIn("0x8000:06", [r["object"] for r in self.sess.missing_init_cmds(1)])

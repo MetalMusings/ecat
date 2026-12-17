@@ -1130,6 +1130,8 @@ Take each value from the slave as it is now: Prendere ogni valore dallo slave co
 Otherwise the ESI file's default, or 0: Altrimenti il valore predefinito del file ESI, o 0
 Add: Aggiungere
 not a pin name (letters, digits, - and _): non è un nome di pin (lettere, cifre, - e _)
+At: A
+'data: hex bytes, such as 01 00': 'data: byte esadecimali, es. 01 00'
 Name every bit: Dare un nome a ogni bit
 Clear all: Cancellare tutto
 Cancel: Annullare
@@ -1233,6 +1235,9 @@ InitCmds: InitCmds
 From the ESI file and user-added.: Dal file ESI e aggiunti dall'utente.
 ? Ticked rows are written before the settings whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
 : Le righe spuntate vengono scritte prima delle impostazioni ogni volta che il master configura lo slave. Spuntare una riga assente nel file per aggiungerla; togliere la spunta per escluderla (resta nel file, così Update non la riporta). La modalità segue quella dell'azionamento; il tempo di ciclo è il periodo servo.
+Add InitCmd...: Aggiungi InitCmd...
+? A user-added SDO written at a state change (PS or IP), before the settings, as the ESI file's InitCmds are. For an SDO at every start the Settings card is enough.
+: Un SDO aggiunto dall'utente, scritto a un cambio di stato (PS o IP), prima delle impostazioni, come le InitCmds del file ESI. Per un SDO a ogni avvio basta la scheda Impostazioni.
 About the proposal: Informazioni sulla proposta
 Device files (*.yaml): File del dispositivo (*.yaml)
 The slave's address: Indirizzo dello slave
@@ -1684,6 +1689,10 @@ for LinuxCNC: per LinuxCNC
 'Process data: %s': 'Dati di processo: %s'
 'DC: %s': 'DC: %s'
 Add settings - %s: Aggiungere impostazioni - %s
+Add InitCmd - %s: Aggiungi InitCmd - %s
+'PS: PREOP to SAFEOP': 'PS: da PREOP a SAFEOP'
+'IP: INIT to PREOP': 'IP: da INIT a PREOP'
+IP and PS: IP e PS
 Bit pins - %s: Pin di bit - %s
 no pin: nessun pin
 'Invert this pin: a normally closed switch then reads 0 when it is open': 'Invertire questo pin: un contatto normalmente chiuso legge allora 0 quando è aperto'
@@ -1699,7 +1708,6 @@ Profile: Profilo
 Output PDO: PDO di uscita
 Input PDO: PDO di ingresso
 'No settings: the slave starts with the values it has. Most slaves need none.': 'Nessuna impostazione: lo slave si avvia con i valori che ha. La maggior parte degli slave non ne ha bisogno.'
-At: A
 From: Da
 This slave has no vendor and product: Questo slave non ha produttore né prodotto
 Choose a setting first: Scegliere prima un'impostazione
@@ -2950,6 +2958,7 @@ serial channel %s: canale seriale %s
 A pin for the whole entry, beside its bit pins (an input may have both): Un pin per l'intera voce, accanto ai suoi pin di bit (un ingresso può averli entrambi)
 'A bit field has no pin name: its bit pins are named in the Bit pins column (double-click here to go there)': 'Un campo di bit non ha nome di pin: i suoi pin di bit si nominano nella colonna Pin dei bit (doppio clic qui per andarci)'
 the servo period, ns: il periodo servo, ns
+added: aggiunto
 SDO answer timeout: timeout di risposta SDO
 max velocity: velocità max
 software position limit: limite di posizione software
@@ -3907,6 +3916,8 @@ slave %d is 0x%08X/0x%08X, the file expects %s/%s (%s): lo slave %d è 0x%08X/0x
 proposed from the bus: proposto dal bus
 '%s is in the PDOs: the profile sets the mode every cycle': '%s è nei PDO: il profilo imposta la modalità a ogni ciclo'
 the device's ESI file writes this; not in the file yet: il file ESI del dispositivo scrive questo; non ancora nel file
+slave %d is not in the configuration: lo slave %d non è nella configurazione
+'%s is already an InitCmd of this slave': '%s è già una InitCmd di questo slave'
 ? "not saved, the configuration has errors:\n  "
 : "non salvato, la configurazione ha errori:\n  "
 ? "not saved:\n  "
@@ -3919,7 +3930,6 @@ the device's ESI file writes this; not in the file yet: il file ESI del disposit
 
   Usare Scrivere, che mostra prima le righe'
 Reading slave %d: Lettura dello slave %d
-slave %d is not in the configuration: lo slave %d non è nella configurazione
 'slave %d: its own PDO mapping was not read (read the bus)': 'slave %d: la sua mappatura PDO non è stata letta (leggere il bus)'
 slave %d has revision 0x%08X, the file expects %s: lo slave %d ha la revisione 0x%08X, il file si aspetta %s
 'slave %s (%s): recommended timeouts, from its ESI file: %s; add them with "Add what the device needs" on its page': 'slave %s (%s): timeout raccomandati, dal suo file ESI: %s; aggiungerli con "Aggiungere ciò che serve al dispositivo" nella sua pagina'
@@ -3936,6 +3946,7 @@ written at start: scritto all'avvio
 pin names kept for %s: nomi dei pin tenuti per %s
 'written at start; not needed now: %s': 'scritto all''avvio; non necessario ora: %s'
 'not needed: %s': 'non necessario: %s'
+'%s: %r is not a number': '%s: %r non è un numero'
 'slave %d (%s): %s': 'slave %d (%s): %s'
 'slave %s (%s): %s': 'slave %s (%s): %s'
 'slave %s (%s): has an eoe: block, but its SII does not list the EoE mailbox protocol: the master cannot set its IP address': 'slave %s (%s): ha un blocco eoe:, ma il suo SII non elenca il protocollo mailbox EoE: il master non può impostarne l''indirizzo IP'

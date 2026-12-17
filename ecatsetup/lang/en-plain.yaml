@@ -1130,6 +1130,8 @@ Take each value from the slave as it is now: Take each value from the device as 
 Otherwise the ESI file's default, or 0: Otherwise the maker's default, or 0
 Add: Add
 not a pin name (letters, digits, - and _): not a valid signal name (letters, digits, - and _)
+At: When
+'data: hex bytes, such as 01 00': 'data: raw bytes in hex, such as 01 00'
 Name every bit: Name every bit
 Clear all: Clear all
 Cancel: Cancel
@@ -1233,6 +1235,9 @@ InitCmds: Written at start, as the maker's file says
 From the ESI file and user-added.: Each start-up command from the maker's file, with what happens to it. Ticked rows are written before the settings above every time the device starts. Tick a row to add it; untick one to leave it out. The mode follows the drive's mode; the cycle time is the control cycle.
 ? Ticked rows are written before the settings whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
 : Ticked rows are written before the settings every time the device starts. Tick a row to add it; untick one to leave it out. The mode follows the drive's mode; the cycle time is the control cycle.
+Add InitCmd...: Add a start-up command...
+? A user-added SDO written at a state change (PS or IP), before the settings, as the ESI file's InitCmds are. For an SDO at every start the Settings card is enough.
+: A command you add yourself, written while the device starts up (PS or IP), before the settings, like the ones from the maker's file. For a setting written at every start, the Settings card is enough.
 About the proposal: About the suggested settings
 Device files (*.yaml): Device files (*.yaml)
 The slave's address: The device's address
@@ -1684,6 +1689,10 @@ for LinuxCNC: for LinuxCNC
 'Process data: %s': 'Data every cycle: %s'
 'DC: %s': 'Clock: %s'
 Add settings - %s: Add settings - %s
+Add InitCmd - %s: Add a start-up command - %s
+'PS: PREOP to SAFEOP': 'PS: PREOP to SAFEOP'
+'IP: INIT to PREOP': 'IP: INIT to PREOP'
+IP and PS: IP and PS
 Bit pins - %s: Bit signals - %s
 no pin: no signal
 'Invert this pin: a normally closed switch then reads 0 when it is open': 'Turn this signal around: a switch that is normally closed then reads 0 when it opens'
@@ -1699,7 +1708,6 @@ Profile: Kind
 Output PDO: Data to the device
 Input PDO: Data from the device
 'No settings: the slave starts with the values it has. Most slaves need none.': 'No settings: the device starts with the values it has. Most devices need none.'
-At: When
 From: From
 This slave has no vendor and product: This device does not say who made it or what it is
 Choose a setting first: Choose a setting first
@@ -2950,6 +2958,7 @@ serial channel %s: serial channel %s
 A pin for the whole entry, beside its bit pins (an input may have both): A signal for the whole value, beside its bit signals (an input may have both)
 'A bit field has no pin name: its bit pins are named in the Bit pins column (double-click here to go there)': 'Separate bits have no name of their own: the bits are named in the Bit signals column (double-click here to go there)'
 the servo period, ns: the control cycle, ns
+added: added by you
 SDO answer timeout: time to wait for a settings answer
 max velocity: top speed
 software position limit: position limit set in the drive
@@ -3907,6 +3916,8 @@ slave %d is 0x%08X/0x%08X, the file expects %s/%s (%s): device %d is 0x%08X/0x%0
 proposed from the bus: proposed from the bus
 '%s is in the PDOs: the profile sets the mode every cycle': '%s is in the data exchanged every cycle: ecat sets the mode every cycle'
 the device's ESI file writes this; not in the file yet: the device's description file (ESI) writes this; not in the file yet
+slave %d is not in the configuration: device %d is not in the settings
+'%s is already an InitCmd of this slave': '%s is already a start-up command of this device'
 ? "not saved, the configuration has errors:\n  "
 : "not saved, the settings have errors:\n  "
 ? "not saved:\n  "
@@ -3919,7 +3930,6 @@ the device's ESI file writes this; not in the file yet: the device's description
 
   Use Write, which shows the lines first'
 Reading slave %d: Reading device %d
-slave %d is not in the configuration: device %d is not in the settings
 'slave %d: its own PDO mapping was not read (read the bus)': 'device %d: its own list of data exchanged every cycle was not read (read the bus)'
 slave %d has revision 0x%08X, the file expects %s: device %d has revision 0x%08X, the file expects %s
 'slave %s (%s): recommended timeouts, from its ESI file: %s; add them with "Add what the device needs" on its page': 'device %s (%s): recommended timeouts, from its description file (ESI): %s; add them with "Add what the device needs" on its page'
@@ -3936,6 +3946,7 @@ written at start: written at start
 pin names kept for %s: signal names kept for %s
 'written at start; not needed now: %s': 'written at start; not needed now: %s'
 'not needed: %s': 'not needed: %s'
+'%s: %r is not a number': '%s: %r is not a number'
 'slave %d (%s): %s': 'device %d (%s): %s'
 'slave %s (%s): %s': 'device %s (%s): %s'
 'slave %s (%s): has an eoe: block, but its SII does not list the EoE mailbox protocol: the master cannot set its IP address': 'device %s (%s): has an eoe: block, but the device''s own memory (SII) does not list Ethernet over EtherCAT (EoE): the master cannot set its IP address'

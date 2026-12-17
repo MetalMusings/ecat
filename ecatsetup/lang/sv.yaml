@@ -1131,6 +1131,8 @@ Take each value from the slave as it is now: Ta varje värde från slaven som de
 Otherwise the ESI file's default, or 0: Annars ESI-filens standardvärde, eller 0
 Add: Lägg till
 not a pin name (letters, digits, - and _): inte ett pinnamn (bokstäver, siffror, - och _)
+At: Vid
+'data: hex bytes, such as 01 00': 'data: hexbyte, t.ex. 01 00'
 Name every bit: Namnge varje bit
 Clear all: Rensa alla
 Cancel: Avbryt
@@ -1234,6 +1236,9 @@ InitCmds: InitCmds
 From the ESI file and user-added.: Från ESI-filen och tillagda av användaren.
 ? Ticked rows are written before the settings whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
 : Markerade rader skrivs före inställningarna varje gång mastern konfigurerar slaven. Markera en rad som inte finns i filen för att lägga till den; avmarkera en för att utelämna den (den stannar i filen, så att Update inte tar tillbaka den). Läget följer drivenhetens läge; cykeltiden är servoperioden.
+Add InitCmd...: Lägg till InitCmd...
+? A user-added SDO written at a state change (PS or IP), before the settings, as the ESI file's InitCmds are. For an SDO at every start the Settings card is enough.
+: En SDO tillagd av användaren som skrivs vid en tillståndsövergång (PS eller IP), före inställningarna, som ESI-filens InitCmds. För en SDO vid varje start räcker kortet Inställningar.
 About the proposal: Om förslaget
 Device files (*.yaml): Enhetsfiler (*.yaml)
 The slave's address: Slavens adress
@@ -1685,6 +1690,10 @@ for LinuxCNC: för LinuxCNC
 'Process data: %s': 'Processdata: %s'
 'DC: %s': 'DC: %s'
 Add settings - %s: Lägg till inställningar - %s
+Add InitCmd - %s: Lägg till InitCmd - %s
+'PS: PREOP to SAFEOP': 'PS: PREOP till SAFEOP'
+'IP: INIT to PREOP': 'IP: INIT till PREOP'
+IP and PS: IP och PS
 Bit pins - %s: Bitpinnar - %s
 no pin: ingen pinne
 'Invert this pin: a normally closed switch then reads 0 when it is open': 'Invertera den här pinnen: en normalt sluten givare läser då 0 när den är öppen'
@@ -1700,7 +1709,6 @@ Profile: Profil
 Output PDO: Utgångs-PDO
 Input PDO: Ingångs-PDO
 'No settings: the slave starts with the values it has. Most slaves need none.': 'Inga inställningar: slaven startar med de värden den har. De flesta slavar behöver inga.'
-At: Vid
 From: Från
 This slave has no vendor and product: Den här slaven har ingen tillverkare och produkt
 Choose a setting first: Välj en inställning först
@@ -2951,6 +2959,7 @@ serial channel %s: seriekanal %s
 A pin for the whole entry, beside its bit pins (an input may have both): En pinne för hela posten, bredvid dess bitpinnar (en ingång kan ha båda)
 'A bit field has no pin name: its bit pins are named in the Bit pins column (double-click here to go there)': 'Ett bitfält har inget pinnamn: dess bitpinnar namnges i kolumnen Bitpinnar (dubbelklicka här för att gå dit)'
 the servo period, ns: servoperioden, ns
+added: tillagd
 SDO answer timeout: SDO-svarstimeout
 max velocity: max hastighet
 software position limit: mjukvarugräns för position
@@ -3908,6 +3917,8 @@ slave %d is 0x%08X/0x%08X, the file expects %s/%s (%s): slav %d är 0x%08X/0x%08
 proposed from the bus: föreslagen från bussen
 '%s is in the PDOs: the profile sets the mode every cycle': '%s finns i PDO:erna: profilen sätter läget varje cykel'
 the device's ESI file writes this; not in the file yet: enhetens ESI-fil skriver detta; inte i filen än
+slave %d is not in the configuration: slav %d finns inte i konfigurationen
+'%s is already an InitCmd of this slave': '%s är redan en InitCmd för denna slav'
 ? "not saved, the configuration has errors:\n  "
 : "inte sparad, konfigurationen har fel:\n  "
 ? "not saved:\n  "
@@ -3920,7 +3931,6 @@ the device's ESI file writes this; not in the file yet: enhetens ESI-fil skriver
 
   Använd Write, som visar raderna först'
 Reading slave %d: Läser slav %d
-slave %d is not in the configuration: slav %d finns inte i konfigurationen
 'slave %d: its own PDO mapping was not read (read the bus)': 'slav %d: dess egen PDO-mappning lästes inte (läs bussen)'
 slave %d has revision 0x%08X, the file expects %s: slav %d har revision 0x%08X, filen väntar sig %s
 'slave %s (%s): recommended timeouts, from its ESI file: %s; add them with "Add what the device needs" on its page': 'slav %s (%s): rekommenderade timeouter, från dess ESI-fil: %s; lägg till dem med "Lägg till det enheten behöver" på dess sida'
@@ -3937,6 +3947,7 @@ written at start: skrivs vid start
 pin names kept for %s: pinnamn behållna för %s
 'written at start; not needed now: %s': 'skrivs vid start; behövs inte nu: %s'
 'not needed: %s': 'behövs inte: %s'
+'%s: %r is not a number': '%s: %r är inget tal'
 'slave %d (%s): %s': 'slav %d (%s): %s'
 'slave %s (%s): %s': 'slav %s (%s): %s'
 'slave %s (%s): has an eoe: block, but its SII does not list the EoE mailbox protocol: the master cannot set its IP address': 'slav %s (%s): har ett eoe:-block, men dess SII listar inte EoE-mailboxprotokollet: mastern kan inte sätta dess IP-adress'

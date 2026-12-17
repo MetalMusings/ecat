@@ -32,7 +32,7 @@ if "ECATSETUP_TEST_STATE" not in os.environ:
     __import__("atexit").register(__import__("shutil").rmtree, os.environ["ECATSETUP_TEST_STATE"], True)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from ecatsetup import coe, config, guidance, session, tool  # noqa: E402
+from ecatsetup import coe, config, guidance, initcmds, session, tool  # noqa: E402
 
 DATA = os.path.join(os.path.dirname(__file__), "data")
 
@@ -3353,6 +3353,33 @@ class TestPdoEditing(WindowBase):
         page.ic.item(0, 0).setCheckState(gui.Qt.Checked)      # ticked: added to the file
         self.assertEqual(s["init-cmds"], [{"at": "PS", "object": "0x6060:00", "from": "profile"}])
         self.assertEqual(page.ic.item(0, 5).text(), "written at start")
+
+    def test_add_init_cmd(self):
+        # the card is there for any slave (advanced view); the dialog adds a row of one's own,
+        # shown as added
+        w, page, s = self.page([(0x1600, 2, [(0x6040, 16), (0x6060, 8)])], [(0x1A00, 3, [(0x6041, 16)])])
+        s.pop("init-cmds", None)
+        page.show_settings(s)
+        self.assertFalse(page.ic_card.isHidden())
+        self.assertTrue(page.ic.isHidden())
+        answers = iter([("PS", "0x3000:01", "UINT", "x"), ("PS", "0x3000:01", "UINT", "5")])
+        with mock.patch.object(w.session, "esi_device", return_value=mock.MagicMock(init_cmds=[], revision=-1, pdos=[])), \
+             mock.patch("ecatsetup.initcmds.from_esi", return_value=initcmds.Found()), \
+             mock.patch.object(gui.InitCmdDialog, "exec_", return_value=gui.QDialog.Accepted), \
+             mock.patch.object(gui.InitCmdDialog, "values", side_effect=lambda: next(answers)), \
+             mock.patch.object(gui.QMessageBox, "warning") as warn:
+            page.add_init_cmd()
+            self.assertEqual(warn.call_count, 1)            # "x" is not a number: asked again
+            self.assertEqual(s["init-cmds"], [{"at": "PS", "object": "0x3000:01", "type": "UINT", "value": 5}])
+            self.assertFalse(page.ic.isHidden())
+            self.assertEqual((page.ic.item(0, 3).text(), page.ic.item(0, 4).text()), ("5", "added"))
+            page.ic.item(0, 0).setCheckState(gui.Qt.Unchecked)     # kept, turned off, as any row
+        self.assertTrue(s["init-cmds"][0]["disabled"])
+        # the dialog itself: an object of the dictionary gives its type
+        d = gui.InitCmdDialog(page, [], w.session.dictionary(page.position))
+        d.obj.setText("0x6040:00")
+        d.value.setText("6")
+        self.assertEqual(d.values(), ("PS", "0x6040:00", "UINT", "6"))
 
     def test_a_command_not_needed_can_still_be_ticked(self):
         w, page, s = self.page([(0x1600, 2, [(0x6040, 16), (0x6060, 8)])], [(0x1A00, 3, [(0x6041, 16)])])

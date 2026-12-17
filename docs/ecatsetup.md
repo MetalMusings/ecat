@@ -478,10 +478,16 @@ Choosing a slave shows:
   Beckhoff's channel settings or StepperOnline's mode), a modular
   device's configured module list (`0xF030`) and a drive's mode where
   `0x6060` is not in the process data. These are written before your
-  settings. A row's value can be *the mode* (it follows the mode chosen
-  above) or *the cycle time* (the servo period, which ecat fills in at
-  start where the vendor's tool would); *complete access* writes a whole
-  object at once. Untick *Use* to leave a row out: it stays in the file,
+  settings. *Value* is the number written: for the mode row the mode's
+  number (8 for CSP; it follows the mode chosen above), for the cycle time
+  the servo period in ns (ecat fills it in at start where the vendor's tool
+  would); *complete access* writes a whole object at once. *Add InitCmd...*
+  (shown for every slave in the advanced view) adds one of your own: when
+  (*PS*, PREOP to SAFEOP, or *IP*, INIT to PREOP), the object (it completes
+  from the dictionary, which also gives its type), the type and the value
+  (or *data*, hex bytes). Its *From* is *added*. For an SDO written at every
+  start the *Settings* card is enough; an InitCmd of your own is for when it
+  must come before the settings or at INIT to PREOP. Untick *Use* to leave a row out: it stays in the file,
   turned off, so that *Update the file from the bus* does not bring it back. The card
   shows every command of the ESI file, also those not used, with a
   *Status* column: *written at start*, *turned off*, *needed* (amber: the
