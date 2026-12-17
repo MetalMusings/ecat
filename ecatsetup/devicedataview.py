@@ -430,6 +430,14 @@ class DeviceDataDialog(QDialog):
                                      "scales) so that others can use them; needs a GitHub account"))
         self.share_button.clicked.connect(self.share)
         row.addWidget(self.share_button)
+        # the slave's pins and settings kept for the device type (moved here from the slave
+        # page, the user 2026-12-17): the next proposal for one starts from them
+        self.quirk_button = QPushButton(tr("Save as device file..."))
+        self.quirk_button.setToolTip(
+            tr("Save this slave's pins and settings as a local device file for the device "
+            "(vendor and product), so the next proposal for one starts from them"))
+        self.quirk_button.clicked.connect(self.save_quirk)
+        row.addWidget(self.quirk_button)
         self.whole_button = QPushButton(tr("Show the whole shared file"))
         self.whole_button.setCheckable(True)
         self.whole_button.setToolTip(tr("Show the chosen shared file above, grouped like the local one, each fact marked "
@@ -525,6 +533,32 @@ class DeviceDataDialog(QDialog):
             self.program_notes.setHtml(tr("<p><i>None came with the program.</i></p>"))
         own = devicedata.read_raw(devicedata.own_path(self.ident)) or {}
         self.notes_edit.setPlainText(str(own.get("notes") or ""))
+
+    def save_quirk(self):
+        """Save as device file...: the slave's pins and settings (quirks.save), into the
+        local device file unless another place is chosen; returns the path or None."""
+        s = self.win.session.slave(self.position)
+        if not s or not quirks.identity(s):
+            return None
+        start = os.path.join(quirks.user_dir(), quirks.file_name(s))
+        q = quirks.of(s)
+        if q and not q["path"].startswith(quirks.SHIPPED):
+            start = q["path"]
+        path, _ = QFileDialog.getSaveFileName(self, tr("Save as device file - %s") % TITLE, start,
+                                              tr("Device files (*.yaml)"))
+        if not path:
+            return None
+        try:
+            quirks.save(s, path)
+        except (OSError, quirks.QuirkError) as e:
+            QMessageBox.warning(self, TITLE, tr("Could not save the device file: %s") % e)
+            return None
+        where = "" if os.path.dirname(os.path.abspath(path)) == os.path.abspath(
+            quirks.user_dir()) else (tr(" It is read only from %s; move it there to use it.")
+                                     % quirks.user_dir())
+        self.win.status(tr("Device file saved: %s.%s") % (path, where))
+        self.show_facts()
+        return path
 
     def save_notes(self):
         text = self.notes_edit.toPlainText().strip()

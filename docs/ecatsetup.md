@@ -1248,10 +1248,15 @@ performance](#servo-period-and-performance).
 
 ### Keeping what you chose
 
-*Save as device file...* in the slave's top card (advanced view) saves its pin names, scales
+*Save as device file...* in the window *Notes and device data* (*Device notes* in the slave's top card, then *Notes...*) saves the slave's pin names, scales
 and settings as a device file of your own, for the device's vendor and
-product. The next slave of the same device is proposed with them, on
-this machine or, with the file shared, on another ([device files](#device-files)).
+product (any revision). Every later proposal for the same device starts
+from them: *Read the bus* for a slave not yet in the configuration,
+*Propose again from the bus...* and *Make a configuration to try...*; the
+proposal's notes name the file. A slave already configured is not changed
+(*Update the file from the bus* leaves pins and settings alone). On another
+computer the file is used once it is copied to the same folder there
+([device files](#device-files)).
 
 ## Troubleshooting a slave
 
@@ -5364,7 +5369,7 @@ workbench's watch list and on *From lcec*.
 | `~/.config/ecatsetup/devices/*.yaml` (or `$ECATSETUP_DEVICES`) | Your own. A file here for a vendor and product is laid over the one that comes with the program, fact by fact: where both say something, yours is used; the rest of the shipped file stays. |
 | `ecatsetup/devices/*.yaml` in the program | Those that come with EtherCAT Setup: `rtelligent-ect60.yaml`, `stepperonline-a6.yaml`, `gerui-ec1.yaml`, `lichuan-cl3.yaml`, `beckhoff-el7041.yaml`. |
 
-*Save as device file...* in a slave's top card (advanced view) writes one from a slave as you
+*Save as device file...* in the window *Notes and device data* writes one from a slave as you
 have configured it: its identity, the pin names, HAL types, scales and
 offsets of its process data, and its settings. It is saved as
 `<vendor>-<product>.yaml` in your folder, and the next slave of that

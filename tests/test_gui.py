@@ -5169,6 +5169,24 @@ class TestDeviceData(WindowBase):
             self.assertIsNone(dlg.paste("not a quirk file"))
         self.assertIn("Not read", warn.call_args[0][2])
 
+    def test_save_as_device_file_is_in_this_window(self):
+        # moved here from the slave page (2026-12-17): the slave's pins into the local file
+        w = self.window()
+        s = w.session.slave(0)
+        ident = self.quirks.identity(s)
+        self.assertFalse(hasattr(w.slave_page, "quirk_button"))
+        dlg = self.dv.DeviceDataDialog(w, 0)
+        self.addCleanup(dlg.deleteLater)
+        target = os.path.join(self.quirks.user_dir(), self.quirks.file_name(s))
+        with mock.patch.object(self.dv.QFileDialog, "getSaveFileName", return_value=(target, "")):
+            self.assertEqual(dlg.save_quirk(), target)
+        pins = {e.get("pin") for k in ("inputs", "outputs") for pdo in s["process-data"].get(k) or []
+                for e in pdo["entries"] if e.get("pin")}
+        saved = {v.get("pin") for v in (self.quirks.of(ident).get("pins") or {}).values()}
+        self.assertTrue(pins and pins <= saved, (pins, saved))
+        with mock.patch.object(self.dv.QFileDialog, "getSaveFileName", return_value=("", "")):
+            self.assertIsNone(dlg.save_quirk())              # cancelled
+
     def test_share_with_nothing_of_your_own_says_how(self):
         w = self.window()
         dlg = self.dv.DeviceDataDialog(w, 0)

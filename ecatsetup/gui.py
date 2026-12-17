@@ -2082,12 +2082,6 @@ class SlaveView(QWidget):
         self.esi_button.clicked.connect(win.add_esi)
         row.addWidget(self.esi_button)
         row.addStretch(1)
-        self.quirk_button = expert_only(win, QPushButton(tr("Save as device file...")))
-        self.quirk_button.inner.setToolTip(
-            tr("Save this slave's pins and settings as a local device file for the device "
-            "(vendor and product), so the next proposal for one starts from them"))
-        self.quirk_button.inner.clicked.connect(self.save_quirk)
-        row.addWidget(self.quirk_button)
         grid = QGridLayout()
         grid.setHorizontalSpacing(24)
         self.fields = {}
@@ -2700,28 +2694,6 @@ class SlaveView(QWidget):
         value = {k: st[k] for k in ("type", "value", "name") if k in st}
         return devicedataview.remember(self.win, self, self.position, ("settings", config.obj(
             *config.parse_obj(st["object"]))), value, tr("Setting %s %s") % (st["object"], st.get("name", "")))
-
-    def save_quirk(self):
-        s = self.win.session.slave(self.position)
-        if not s or not quirks.identity(s):
-            return
-        start = os.path.join(quirks.user_dir(), quirks.file_name(s))
-        q = quirks.of(s)
-        if q and not q["path"].startswith(quirks.SHIPPED):
-            start = q["path"]
-        path, _ = QFileDialog.getSaveFileName(self, tr("Save as device file - %s") % TITLE, start,
-                                              tr("Device files (*.yaml)"))
-        if not path:
-            return
-        try:
-            quirks.save(s, path)
-        except (OSError, quirks.QuirkError) as e:
-            QMessageBox.warning(self, TITLE, tr("Could not save the device file: %s") % e)
-            return
-        where = "" if os.path.dirname(os.path.abspath(path)) == os.path.abspath(
-            quirks.user_dir()) else (tr(" It is read only from %s; move it there to use it.")
-                                     % quirks.user_dir())
-        self.win.status(tr("Device file saved: %s.%s") % (path, where))
 
     # -- showing
 
