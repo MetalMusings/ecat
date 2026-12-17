@@ -260,7 +260,7 @@ def glue_notes(f, cfg):
             s = new_slave(f, cfg, g.slave)
             out.append(tr("The cia402 component's %s stays: %s") % (
                 g.instance, tr("no slave of the configuration takes %s's place") % g.slave
-                if s is None else tr("%s has no cia402 profile (choose it on the Bus page to "
+                if s is None else tr("%s has no cia402 profile (choose it on the Bus tab to "
                 "replace the component)") % s.get("name")))
     return out
 
@@ -327,7 +327,7 @@ def suggest(f, cfg, pin, pins=None):
                 return target, tr("the cia402 profile's pin")
             if new == "index-enable":
                 return None, tr("%s has no index-enable: give the drive the hm mode (homing by the " \
-                    "drive) on the Bus page") % axis
+                    "drive) on the Bus tab") % axis
             return None, tr("%s has no pin %s") % (axis, new)
     k = split(pin)
     if k is None:
@@ -357,7 +357,7 @@ def suggest(f, cfg, pin, pins=None):
                 return None, tr("%s has one pin for all of %s; Take lcec's bit pins gives it a " \
                     "pin per bit, as in the XML file") % (s["name"], where.split()[0])
             return None, tr("%s (%s in the XML file) has no pin in the configuration: give its " \
-                "entry a pin on the Bus page") % (s["name"], where)
+                "entry a pin on the Bus tab") % (s["name"], where)
     same = "%s.%s" % (s["name"], rest)
     if same in pins:
         return same, tr("the same name")

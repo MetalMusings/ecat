@@ -667,7 +667,7 @@ class Session:
                  if os.path.abspath(c.path) not in own | {os.path.abspath(path)}]
         if other:
             raise ValueError(tr("not saved: writing into this configuration changes %s too; use "
-                             "Write (HAL & LinuxCNC page), which shows the changes first")
+                             "Write (LinuxCNC tab), which shows the changes first")
                              % ", ".join(other))
         if p.edited:
             raise ValueError(tr("not saved: %s\nUse Write, which shows the lines first")

@@ -932,19 +932,19 @@ the cia402 profile's pin: le pin du profil cia402
 '%s has no pin %s': '%s n''a pas de pin %s'
 no slave at position %d in the configuration: aucun esclave à la position %d dans la configuration
 no slave of the configuration is %s: aucun esclave de la configuration n'est %s
-'%s (%s in the XML file) has no pin in the configuration: give its entry a pin on the Bus page': '%s (%s dans le fichier XML) n''a pas de pin dans la configuration : donner un pin à son entrée sur la page Bus'
+'%s (%s in the XML file) has no pin in the configuration: give its entry a pin on the Bus tab': '%s (%s dans le fichier XML) n''a pas de pin dans la configuration : donner un pin à son entrée dans l''onglet Bus'
 lcec's sdoConfig: sdoConfig de lcec
 '%s: %r is not a pin or parameter of the configuration': '%s : %r n''est ni un pin ni un paramètre de la configuration'
 The cia402 component's %s is replaced by the cia402 profile of %s: Le %s du composant cia402 est remplacé par le profil cia402 de %s
 The cia402 component's %s is replaced by the cia402 profile of %s (joint %d): Le %s du composant cia402 est remplacé par le profil cia402 de %s (joint %d)
 'ecat has no %s: the mode is cia402.mode in the configuration': 'ecat n''a pas de %s : le mode est cia402.mode dans la configuration'
-'%s has no index-enable: give the drive the hm mode (homing by the drive) on the Bus page': '%s n''a pas d''index-enable : donner au variateur le mode hm (prise d''origine par le variateur) sur la page Bus'
+'%s has no index-enable: give the drive the hm mode (homing by the drive) on the Bus tab': '%s n''a pas d''index-enable : donner au variateur le mode hm (prise d''origine par le variateur) dans l''onglet Bus'
 the same object (%s) in the XML file: le même objet (%s) dans le fichier XML
 '%s has one pin for all of %s; Take lcec''s bit pins gives it a pin per bit, as in the XML file': '%s a un seul pin pour tout %s ; Reprendre les pins de bits de lcec lui donne un pin par bit, comme dans le fichier XML'
 '%s cannot be read (%s): the old pins get no suggestions from it': '%s ne peut pas être lu (%s) : les anciens pins n''en reçoivent pas de suggestions'
 lcec's driver: pilote de lcec
 no slave of the configuration takes %s's place: aucun esclave de la configuration ne prend la place de %s
-'%s has no cia402 profile (choose it on the Bus page to replace the component)': '%s n''a pas de profil cia402 (le choisir sur la page Bus pour remplacer le composant)'
+'%s has no cia402 profile (choose it on the Bus tab to replace the component)': '%s n''a pas de profil cia402 (le choisir dans l''onglet Bus pour remplacer le composant)'
 lcec's modParam %s: modParam %s de lcec
 'lcec''s sdoConfig 0x%04X:%02X: %s': 'sdoConfig 0x%04X:%02X de lcec : %s'
 ? No ESI file for this device. It works without one; the vendor's XML file adds the PDO sets to choose from, the DC modes and the names and units of settings (Choose ESI files...).
@@ -1378,8 +1378,7 @@ Try on the workbench: Essayer sur le Workbench
 'Off': Désactivé
 Feedforward 0 on the workbench: Anticipation 0 sur le Workbench
 Keep in the configuration: Garder dans la configuration
-? Writes the values as cia402.feedforward of the slave; Write (LinuxCNC page) keeps it and sets the joint's velo-scale for it
-: Écrit les valeurs comme cia402.feedforward de l'esclave ; Écrire (page LinuxCNC) les garde et règle le velo-scale du joint en conséquence
+Writes the values as cia402.feedforward of the slave; Write (LinuxCNC tab) keeps it and sets the joint's velo-scale for it: Écrit les valeurs comme cia402.feedforward de l'esclave ; Écrire (onglet LinuxCNC) les garde et règle le velo-scale du joint en conséquence
 Look for settings in the drive: Chercher des paramètres dans le variateur
 ? Reads the drive's settings whose names suggest a filter, a gain or feedforward; what the measurement points at comes first, and what the notes on the device say of one shows with it. Nothing is written.
 : Lit les paramètres du variateur dont le nom évoque un filtre, un gain ou une anticipation ; ce que la mesure désigne vient en premier, et ce que les notes de l'appareil en disent s'affiche à côté. Rien n'est écrit.
@@ -1470,8 +1469,7 @@ Add all these settings: Ajouter tous ces paramètres
 Common LinuxCNC pins: Pins LinuxCNC courants
 Connect EtherCAT pins to LinuxCNC as needed.: Connecter les pins EtherCAT à LinuxCNC selon les besoins.
 EtherCAT pins: Pins EtherCAT
-? The pins this configuration gives. Connect a slave's pin to LinuxCNC pins here (several separated by spaces), or in the machine's own HAL files.
-: Les pins que donne cette configuration. Connecter ici la pin d'un esclave à des pins LinuxCNC (plusieurs séparées par des espaces), ou dans les fichiers HAL propres à la machine.
+The slaves' pins, from the Bus tab.: Les pins des esclaves, depuis l'onglet Bus.
 Status pins: Pins d'état
 Also the pins that tell the state (stat-*, drv-*, opmode-*, the slave's); a filter text finds them too: Aussi les pins qui donnent l'état (stat-*, drv-*, opmode-*, ceux de l'esclave) ; un texte de filtre les trouve aussi
 ? 'Show the slaves'' pins here as the machine''s HAL files (not the POSTGUI ones) connect them now; those lines stay where they are and apply: a connection is changed there'
@@ -1496,8 +1494,8 @@ Export HAL files...: Exporter les fichiers HAL...
 Write: Écrire
 Show all changes...: Afficher toutes les modifications...
 Everything here is connected to the machine.: Tout ici est connecté à la machine.
-? 'The slaves give no bit pins yet: on the Bus page, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
-: 'Les esclaves ne donnent pas encore de pins de bits : sur la page Bus, choisir "bit field" comme type HAL d''une entrée numérique ou sortie numérique pour avoir une pin par bit.'
+? 'The slaves give no bit pins yet: on the Bus tab, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
+: 'Les esclaves ne donnent pas encore de pins de bits : dans l''onglet Bus, choisir "bit field" comme type HAL d''une entrée numérique ou sortie numérique pour avoir une pin par bit.'
 Export the HAL files to: Exporter les fichiers HAL vers
 run-time change: modification à chaud
 needs a restart: redémarrage requis
@@ -1822,7 +1820,7 @@ Why look at it: Pourquoi le regarder
   La configuration fixe, à chaque démarrage, des objets qu''il règle, par-dessus ce qu''il mémorise : %s. Les retirer des Paramètres de l''esclave pour garder son réglage.'
 'On the workbench now: velocity %g, torque %g %% per mm/s², limit %g %%. In the configuration: %s.': 'Sur le Workbench maintenant : vitesse %g, couple %g %% par mm/s², limite %g %%. Dans la configuration : %s.'
 'Feedforward on the workbench: %s; measure again to compare': 'Anticipation sur le Workbench : %s ; mesurer à nouveau pour comparer'
-'cia402.feedforward of %s: %s; Write (LinuxCNC page) keeps it and sets the joint''s velo-scale': 'cia402.feedforward de %s : %s ; Écrire (page LinuxCNC) le conserve et règle le velo-scale du joint'
+'cia402.feedforward of %s: %s; Write (LinuxCNC tab) keeps it and sets the joint''s velo-scale': 'cia402.feedforward de %s : %s ; Écrire (onglet LinuxCNC) le conserve et règle le velo-scale du joint'
 Added %s to %s's inputs; stop and start the workbench to record them, and %s: '%s ajouté aux entrées de %s ; arrêter et redémarrer le Workbench pour les enregistrer, et %s'
 No settings found that look like a filter, a gain or feedforward: Aucun paramètre trouvé qui ressemble à un filtre, un gain ou une anticipation
 '%s = %d in %s''s RAM (its own %d is kept); measure again': '%s = %d dans la RAM de %s (sa propre valeur %d est gardée) ; mesurer à nouveau'
@@ -1927,8 +1925,8 @@ Other INI file or read again...: Autre fichier INI ou relire...
 the INI file: le fichier INI
 ? 'No machine chosen: the EtherCAT part on its own, a joint per CSP drive in bus order. Make a configuration to try... adds a LinuxCNC part (AXIS); Open the INI file... chooses a machine.'
 : 'Aucune machine choisie : la partie EtherCAT seule, un joint par variateur CSP dans l''ordre du bus. Créer une configuration d''essai... ajoute une partie LinuxCNC (AXIS) ; Ouvrir le fichier INI... choisit une machine.'
-? 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives EtherCAT Setup''s HAL files as they are on their own (shown here).'
-: 'Choisir le fichier INI de la machine (page Bus, Master, ou la carte Joints) : les fichiers sont écrits dans son dossier. Sans lui, Export HAL files donne les fichiers HAL d''EtherCAT Setup tels qu''ils sont seuls (affichés ici).'
+? 'Choose the machine''s INI file (Bus tab, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives EtherCAT Setup''s HAL files as they are on their own (shown here).'
+: 'Choisir le fichier INI de la machine (onglet Bus, Master, ou la carte Joints) : les fichiers sont écrits dans son dossier. Sans lui, Export HAL files donne les fichiers HAL d''EtherCAT Setup tels qu''ils sont seuls (affichés ici).'
 ? Written in the configuration folder %s. In the machine's own HAL files only what stands in for hardware is commented out (the simulation's lines, lcec's); their other lines stay and apply before the window's. Every changed file is kept as .bak.
 : Écrit dans le dossier de configuration %s. Dans les propres fichiers HAL de la machine, seul ce qui tient lieu de matériel est mis en commentaire (les lignes de la simulation, celles de lcec) ; leurs autres lignes restent et s'appliquent avant celles de la fenêtre. Chaque fichier modifié est conservé en .bak.
 Write to %s: Écrire dans %s
@@ -2000,7 +1998,7 @@ Choose the machine first (step 2).: Choisir d'abord la machine (étape 2).
 'No drive here runs in CSP, the mode a joint needs: nothing to connect.': 'Aucun variateur ici ne fonctionne en CSP, le mode dont un joint a besoin : rien à connecter.'
 ? 'On the Joints card, choose the drive for each joint, and its counts per unit (Calculate... works them out from the screw). Not connected yet: %s.'
 : 'Sur la carte Joints, choisir le variateur de chaque joint et ses incréments par unité (Calculer... les déduit de la vis). Pas encore connectés : %s.'
-'The HAL files could not be read: the LinuxCNC page says why.': 'Les fichiers HAL n''ont pas pu être lus : la page LinuxCNC dit pourquoi.'
+'The HAL files could not be read: the LinuxCNC tab says why.': 'Les fichiers HAL n''ont pas pu être lus : l''onglet LinuxCNC dit pourquoi.'
 Everything LinuxCNC needs from the machine is connected.: Tout ce dont LinuxCNC a besoin de la machine est connecté.
 ? 'Common LinuxCNC pins has %d that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
 : 'Pins LinuxCNC courants en a %d que la simulation pilote encore ou que rien ne pilote : fins de course et capteurs d''origine, arrêt d''urgence, broche. Choisir le pin de l''esclave pour chacun que la machine possède ; le reste demeure tel quel.'
@@ -2306,11 +2304,11 @@ Type an object as 0xIIII:SS, such as 0x2000:01: Saisir un objet sous la forme 0x
 ? 'Write %s to 0x%04X:%02X of slave %d?
 
 
-  The slave keeps it until it restarts (or for good, if it stores it). To have it written at every start, add it under Settings on the Bus page.'
+  The slave keeps it until it restarts (or for good, if it stores it). To have it written at every start, add it under Settings on the Bus tab.'
 : 'Écrire %s dans 0x%04X:%02X de l''esclave %d ?
 
 
-  L''esclave le garde jusqu''à son redémarrage (ou définitivement, s''il le mémorise). Pour qu''il soit écrit à chaque démarrage, l''ajouter sous Paramètres sur la page Bus.'
+  L''esclave le garde jusqu''à son redémarrage (ou définitivement, s''il le mémorise). Pour qu''il soit écrit à chaque démarrage, l''ajouter sous Paramètres dans l''onglet Bus.'
 CiA 402 axis %d: Axe CiA 402 %d
 joint.%d: joint.%d
 'Written: %s has what the configuration gives. Start LinuxCNC with it.': 'Écrit : %s contient ce que donne la configuration. Démarrer LinuxCNC avec.'
@@ -2716,7 +2714,7 @@ Use the suggestion %s for %s: Utiliser la suggestion %s pour %s
 'The HAL files could not be read: %s': 'Les fichiers HAL n''ont pas pu être lus : %s'
 'replaces ': 'remplace '
 The slave's %s pin to connect to %s: Le pin %s de l'esclave à connecter à %s
-'No slave pin of type %s %s: make one on the Bus page': 'Aucun pin d''esclave de type %s %s : en créer un sur la page Bus'
+'No slave pin of type %s %s: make one on the Bus tab': 'Aucun pin d''esclave de type %s %s : en créer un dans l''onglet Bus'
 'Only a bit pin (a bool pin or a bit of a bit field) can be inverted: connect one first': 'Seul un pin de bit (un pin bool ou un bit d''un champ de bits) peut être inversé : en connecter un d''abord'
 Only a bit pin can be inverted: Seul un pin de bit peut être inversé
 '%s is written by %s in the machine''s HAL files. A net has one writer: take that line out there, or choose another net.': '%s est écrit par %s dans les fichiers HAL de la machine. Un net a un seul écrivain : retirer cette ligne là-bas, ou choisir un autre net.'
@@ -3929,7 +3927,7 @@ slave %d is not in the configuration: l'esclave %d n'est pas dans la configurati
 : "non enregistré, la configuration a des erreurs :\n  "
 ? "not saved:\n  "
 : "non enregistré :\n  "
-'not saved: writing into this configuration changes %s too; use Write (HAL & LinuxCNC page), which shows the changes first': 'non enregistré : écrire dans cette configuration change aussi %s ; utiliser Écrire (page HAL & LinuxCNC), qui montre d''abord les changements'
+'not saved: writing into this configuration changes %s too; use Write (LinuxCNC tab), which shows the changes first': 'non enregistré : écrire dans cette configuration change aussi %s ; utiliser Écrire (onglet LinuxCNC), qui montre d''abord les changements'
 ? 'not saved: %s
 
   Use Write, which shows the lines first'

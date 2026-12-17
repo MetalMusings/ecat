@@ -7025,7 +7025,7 @@ class ResponseCard(Card):
         brow.addWidget(self.ff_off)
         self.ff_keep = QPushButton(tr("Keep in the configuration"))
         self.ff_keep.setToolTip(tr("Writes the values as cia402.feedforward of the slave; Write "
-                                "(LinuxCNC page) keeps it and sets the joint's velo-scale for it"))
+                                   "(LinuxCNC tab) keeps it and sets the joint's velo-scale for it"))
         self.ff_keep.clicked.connect(lambda: self.keep_feedforward())
         brow.addWidget(self.ff_keep)
         brow.addStretch(1)
@@ -7270,7 +7270,7 @@ class ResponseCard(Card):
             return
         ff = response.keep_feedforward(s, values)
         self.win.changed()
-        self.win.status(tr("cia402.feedforward of %s: %s; Write (LinuxCNC page) keeps it and sets "
+        self.win.status(tr("cia402.feedforward of %s: %s; Write (LinuxCNC tab) keeps it and sets "
                         "the joint's velo-scale") % (s.get("name"), ", ".join(
                             "%s %g" % kv for kv in (ff or {}).items()) or "removed"))
         self.show_feedforward_now(dt)
@@ -8605,7 +8605,7 @@ class TestPage(QWidget):
         if QMessageBox.question(
                 self, TITLE, tr("Write %s to 0x%04X:%02X of slave %d?\n\nThe slave keeps it until "
                 "it restarts (or for good, if it stores it). To have it written at every start, "
-                "add it under Settings on the Bus page.") % (value, t[0], t[1], pos),
+                "add it under Settings on the Bus tab.") % (value, t[0], t[1], pos),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             return
         try:
@@ -9019,8 +9019,7 @@ class HalPage(QWidget):
         wlay.addWidget(self.wiring_card)
 
         pins = Card(N_("EtherCAT pins"),
-                    tr("The pins this configuration gives. Connect a slave's pin to LinuxCNC pins "
-                    "here (several separated by spaces), or in the machine's own HAL files."))
+                    tr("The slaves' pins, from the Bus tab."))
         self.pins = table(["Slave", tr("Source"), tr("HAL pin"), tr("Type"), tr("Direction"), tr("Connected to")], 5)
         pins.add(self.pins)
         self.status_box = QCheckBox(tr("Status pins"))
@@ -9693,7 +9692,7 @@ class HalPage(QWidget):
         # no count in the title: the table shows it, and not every row needs a pin (the user, 2026-12-17)
         text = "" if todo else tr("Everything here is connected to the machine.")
         if todo and not has_bits:
-            text += (tr("The slaves give no bit pins yet: on the Bus page, choose \"bit field\" "
+            text += (tr("The slaves give no bit pins yet: on the Bus tab, choose \"bit field\" "
                      "as the HAL type of a digital input or output entry to get one pin per bit."))
         self.wiring_text.setText(text)
         t.setRowCount(len(self.wiring_rows))
@@ -9736,7 +9735,7 @@ class HalPage(QWidget):
             box.setToolTip(tr("The slave's %s pin to connect to %s") % (
                 {"in": "input", "out": "output", "io": tr("handshake pin (both ways)")}[r.way],
                 r.target) if box.count() > 1 else
-                tr("No slave pin of type %s %s: make one on the Bus page") % (
+                tr("No slave pin of type %s %s: make one on the Bus tab") % (
                     r.htype, {"in": tr("from the machine"), "out": tr("to the machine"),
                               "io": tr("that both sides drive (such as an encoder channel's "
                                     "index-enable)")}[r.way]))
@@ -9941,10 +9940,10 @@ class HalPage(QWidget):
                                   "(AXIS); Open the INI file... chooses a machine."))
             self.bar_text.setObjectName("")
             restyle(self.bar_text)
-            self.apply_text.setText(tr("Choose the machine's INI file (Bus page, Master, or the "
-                                    "Joints card): the files are written in its folder. "
-                                    "Without one, Export HAL files gives EtherCAT Setup's HAL files as "
-                                    "they are on their own (shown here)."))
+            self.apply_text.setText(tr("Choose the machine's INI file (Bus tab, Master, or the Joints "
+                                       "card): the files are written in its folder. Without one, "
+                                       "Export HAL files gives EtherCAT Setup's HAL files as they are "
+                                       "on their own (shown here)."))
             text, errors = "", []
             if s.cfg is not None:
                 # both files, as Export HAL files... gives them, with the joints in bus order
@@ -11646,7 +11645,7 @@ def guide_step(win, key):
             return (tr("Choose the machine first (step 2)."), None)
         left = wiring_left(win, ini)
         if left is None:
-            return (tr("The HAL files could not be read: the LinuxCNC page says why."), None)
+            return (tr("The HAL files could not be read: the LinuxCNC tab says why."), None)
         if left == 0:
             return (tr("Everything LinuxCNC needs from the machine is connected."), None)
         return (casual_keeps("Common LinuxCNC pins has %d that the simulation still drives or that "

@@ -933,19 +933,19 @@ the cia402 profile's pin: cia402-profilens pinne
 '%s has no pin %s': '%s har ingen pinne %s'
 no slave at position %d in the configuration: ingen slav på position %d i konfigurationen
 no slave of the configuration is %s: ingen slav i konfigurationen är %s
-'%s (%s in the XML file) has no pin in the configuration: give its entry a pin on the Bus page': '%s (%s i XML-filen) har ingen pinne i konfigurationen: ge dess post en pinne på sidan Bus'
+'%s (%s in the XML file) has no pin in the configuration: give its entry a pin on the Bus tab': '%s (%s i XML-filen) har ingen pinne i konfigurationen: ge dess post en pinne på fliken Bus'
 lcec's sdoConfig: lcec:s sdoConfig
 '%s: %r is not a pin or parameter of the configuration': '%s: %r är inte en pinne eller parameter i konfigurationen'
 The cia402 component's %s is replaced by the cia402 profile of %s: I cia402-komponenten ersätts %s av cia402-profilen för %s
 The cia402 component's %s is replaced by the cia402 profile of %s (joint %d): I cia402-komponenten ersätts %s av cia402-profilen för %s (led %d)
 'ecat has no %s: the mode is cia402.mode in the configuration': 'ecat har ingen %s: läget är cia402.mode i konfigurationen'
-'%s has no index-enable: give the drive the hm mode (homing by the drive) on the Bus page': '%s har ingen index-enable: ge drivenheten läget hm (referenskörning i drivenheten) på sidan Bus'
+'%s has no index-enable: give the drive the hm mode (homing by the drive) on the Bus tab': '%s har ingen index-enable: ge drivenheten läget hm (referenskörning i drivenheten) på fliken Bus'
 the same object (%s) in the XML file: samma objekt (%s) i XML-filen
 '%s has one pin for all of %s; Take lcec''s bit pins gives it a pin per bit, as in the XML file': '%s har en pinne för hela %s; Ta lcecs bitpinnar ger den en pinne per bit, som i XML-filen'
 '%s cannot be read (%s): the old pins get no suggestions from it': '%s kan inte läsas (%s): de gamla pinnarna får inga förslag från den'
 lcec's driver: lcec:s drivrutin
 no slave of the configuration takes %s's place: ingen slav i konfigurationen tar %s:s plats
-'%s has no cia402 profile (choose it on the Bus page to replace the component)': '%s har ingen cia402-profil (välj den på sidan Bus för att ersätta komponenten)'
+'%s has no cia402 profile (choose it on the Bus tab to replace the component)': '%s har ingen cia402-profil (välj den på fliken Bus för att ersätta komponenten)'
 lcec's modParam %s: lcec:s modParam %s
 'lcec''s sdoConfig 0x%04X:%02X: %s': 'lcec:s sdoConfig 0x%04X:%02X: %s'
 ? No ESI file for this device. It works without one; the vendor's XML file adds the PDO sets to choose from, the DC modes and the names and units of settings (Choose ESI files...).
@@ -1379,8 +1379,7 @@ Try on the workbench: Prova i Workbench
 'Off': Av
 Feedforward 0 on the workbench: Feedforward 0 i Workbench
 Keep in the configuration: Behåll i konfigurationen
-? Writes the values as cia402.feedforward of the slave; Write (LinuxCNC page) keeps it and sets the joint's velo-scale for it
-: Skriver värdena som slavens cia402.feedforward; Write (sidan LinuxCNC) behåller det och sätter ledens velo-scale för det
+Writes the values as cia402.feedforward of the slave; Write (LinuxCNC tab) keeps it and sets the joint's velo-scale for it: Skriver värdena som slavens cia402.feedforward; Write (fliken LinuxCNC) behåller det och sätter ledens velo-scale för det
 Look for settings in the drive: Leta efter inställningar i drivenheten
 ? Reads the drive's settings whose names suggest a filter, a gain or feedforward; what the measurement points at comes first, and what the notes on the device say of one shows with it. Nothing is written.
 : Läser drivenhetens inställningar vars namn tyder på ett filter, en förstärkning eller feedforward; det mätningen pekar på kommer först, och vad anteckningarna om enheten säger om en visas med den. Inget skrivs.
@@ -1471,8 +1470,7 @@ Add all these settings: Lägg till alla dessa inställningar
 Common LinuxCNC pins: Vanliga LinuxCNC-pinnar
 Connect EtherCAT pins to LinuxCNC as needed.: Anslut EtherCAT-pinnar till LinuxCNC efter behov.
 EtherCAT pins: EtherCAT-pinnar
-? The pins this configuration gives. Connect a slave's pin to LinuxCNC pins here (several separated by spaces), or in the machine's own HAL files.
-: Pinnarna den här konfigurationen ger. Anslut en slavs pinne till LinuxCNC-pinnar här (flera åtskilda med mellanslag), eller i maskinens egna HAL-filer.
+The slaves' pins, from the Bus tab.: Slavarnas pinnar, från fliken Bus.
 Status pins: Statuspinnar
 Also the pins that tell the state (stat-*, drv-*, opmode-*, the slave's); a filter text finds them too: Även pinnarna som visar tillståndet (stat-*, drv-*, opmode-*, slavens); en filtertext hittar dem också
 ? 'Show the slaves'' pins here as the machine''s HAL files (not the POSTGUI ones) connect them now; those lines stay where they are and apply: a connection is changed there'
@@ -1497,8 +1495,8 @@ Export HAL files...: Exportera HAL-filer...
 Write: Skriv
 Show all changes...: Visa alla ändringar...
 Everything here is connected to the machine.: Allt här är anslutet till maskinen.
-? 'The slaves give no bit pins yet: on the Bus page, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
-: 'Slavarna ger inga bitpinnar än: på sidan Bus, välj "bit field" som HAL-typ för en digital in- eller utgångspost för att få en pinne per bit.'
+? 'The slaves give no bit pins yet: on the Bus tab, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
+: 'Slavarna ger inga bitpinnar än: på fliken Bus, välj "bit field" som HAL-typ för en digital in- eller utgångspost för att få en pinne per bit.'
 Export the HAL files to: Exportera HAL-filerna till
 run-time change: ändring vid körning
 needs a restart: kräver omstart
@@ -1823,7 +1821,7 @@ Why look at it: Varför titta på det
   Konfigurationen sätter objekt som den trimmar, vid varje start, över det den sparar: %s. Ta bort dem från slavens Settings för att behålla dess trimning.'
 'On the workbench now: velocity %g, torque %g %% per mm/s², limit %g %%. In the configuration: %s.': 'I Workbench nu: hastighet %g, moment %g %% per mm/s², gräns %g %%. I konfigurationen: %s.'
 'Feedforward on the workbench: %s; measure again to compare': 'Feedforward i Workbench: %s; mät igen för att jämföra'
-'cia402.feedforward of %s: %s; Write (LinuxCNC page) keeps it and sets the joint''s velo-scale': 'cia402.feedforward för %s: %s; Write (sidan LinuxCNC) behåller det och sätter ledens velo-scale'
+'cia402.feedforward of %s: %s; Write (LinuxCNC tab) keeps it and sets the joint''s velo-scale': 'cia402.feedforward för %s: %s; Write (fliken LinuxCNC) behåller det och sätter ledens velo-scale'
 Added %s to %s's inputs; stop and start the workbench to record them, and %s: Lade till %s i %s ingångar; stoppa och starta Workbench för att registrera dem, och %s
 No settings found that look like a filter, a gain or feedforward: Inga inställningar hittade som ser ut som ett filter, en förstärkning eller feedforward
 '%s = %d in %s''s RAM (its own %d is kept); measure again': '%s = %d i %s RAM (dess eget %d behålls); mät igen'
@@ -1928,8 +1926,8 @@ Other INI file or read again...: Annan INI-fil eller läs igen...
 the INI file: INI-filen
 ? 'No machine chosen: the EtherCAT part on its own, a joint per CSP drive in bus order. Make a configuration to try... adds a LinuxCNC part (AXIS); Open the INI file... chooses a machine.'
 : 'Ingen maskin vald: EtherCAT-delen för sig själv, en led per CSP-drivenhet i bussordning. Gör en konfiguration att prova... lägger till en LinuxCNC-del (AXIS); Öppna INI-filen... väljer en maskin.'
-? 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives EtherCAT Setup''s HAL files as they are on their own (shown here).'
-: 'Välj maskinens INI-fil (sidan Bus, Master, eller kortet Joints): filerna skrivs i dess mapp. Utan en ger Export HAL files EtherCAT Setups HAL-filer som de är för sig själva (visas här).'
+? 'Choose the machine''s INI file (Bus tab, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives EtherCAT Setup''s HAL files as they are on their own (shown here).'
+: 'Välj maskinens INI-fil (fliken Bus, Master, eller kortet Joints): filerna skrivs i dess mapp. Utan en ger Export HAL files EtherCAT Setups HAL-filer som de är för sig själva (visas här).'
 ? Written in the configuration folder %s. In the machine's own HAL files only what stands in for hardware is commented out (the simulation's lines, lcec's); their other lines stay and apply before the window's. Every changed file is kept as .bak.
 : Skrivet i konfigurationsmappen %s. I maskinens egna HAL-filer kommenteras bara det som står i stället för hårdvara bort (simuleringens rader, lcecs); deras andra rader stannar och gäller före fönstrets. Varje ändrad fil behålls som .bak.
 Write to %s: Skriv till %s
@@ -2001,7 +1999,7 @@ Choose the machine first (step 2).: Välj maskinen först (steg 2).
 'No drive here runs in CSP, the mode a joint needs: nothing to connect.': 'Ingen drivenhet här kör i CSP, läget en led behöver: inget att koppla.'
 ? 'On the Joints card, choose the drive for each joint, and its counts per unit (Calculate... works them out from the screw). Not connected yet: %s.'
 : 'På kortet Joints väljs drivenheten för varje led och dess pulser per enhet (Beräkna... räknar ut dem från skruven). Inte kopplade än: %s.'
-'The HAL files could not be read: the LinuxCNC page says why.': 'HAL-filerna kunde inte läsas: sidan LinuxCNC visar varför.'
+'The HAL files could not be read: the LinuxCNC tab says why.': 'HAL-filerna kunde inte läsas: fliken LinuxCNC visar varför.'
 Everything LinuxCNC needs from the machine is connected.: Allt LinuxCNC behöver från maskinen är kopplat.
 ? 'Common LinuxCNC pins has %d that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
 : 'Vanliga LinuxCNC-pinnar har %d som simuleringen fortfarande driver eller som inget driver: gräns- och hembrytare, nödstopp, spindel. Välj slavpinnen för var och en som maskinen har; resten förblir som de är.'
@@ -2307,11 +2305,11 @@ Type an object as 0xIIII:SS, such as 0x2000:01: Skriv ett objekt som 0xIIII:SS, 
 ? 'Write %s to 0x%04X:%02X of slave %d?
 
 
-  The slave keeps it until it restarts (or for good, if it stores it). To have it written at every start, add it under Settings on the Bus page.'
+  The slave keeps it until it restarts (or for good, if it stores it). To have it written at every start, add it under Settings on the Bus tab.'
 : 'Skriv %s till 0x%04X:%02X på slav %d?
 
 
-  Slaven behåller det tills den startar om (eller för gott, om den sparar det). För att få det skrivet vid varje start, lägg till det under Settings på sidan Bus.'
+  Slaven behåller det tills den startar om (eller för gott, om den sparar det). För att få det skrivet vid varje start, lägg till det under Settings på fliken Bus.'
 CiA 402 axis %d: CiA 402-axel %d
 joint.%d: joint.%d
 'Written: %s has what the configuration gives. Start LinuxCNC with it.': 'Skrivet: %s har det konfigurationen ger. Starta LinuxCNC med den.'
@@ -2717,7 +2715,7 @@ Use the suggestion %s for %s: Använd förslaget %s för %s
 'The HAL files could not be read: %s': 'HAL-filerna kunde inte läsas: %s'
 'replaces ': 'ersätter '
 The slave's %s pin to connect to %s: Slavens %s-pinne att ansluta till %s
-'No slave pin of type %s %s: make one on the Bus page': 'Ingen slavpinne av typen %s %s: gör en på sidan Bus'
+'No slave pin of type %s %s: make one on the Bus tab': 'Ingen slavpinne av typen %s %s: gör en på fliken Bus'
 'Only a bit pin (a bool pin or a bit of a bit field) can be inverted: connect one first': 'Bara en bitpinne (en bool-pinne eller en bit i ett bitfält) kan inverteras: anslut en först'
 Only a bit pin can be inverted: Bara en bitpinne kan inverteras
 '%s is written by %s in the machine''s HAL files. A net has one writer: take that line out there, or choose another net.': '%s skrivs av %s i maskinens HAL-filer. Ett nät har en skrivare: ta bort den raden där, eller välj ett annat nät.'
@@ -3930,7 +3928,7 @@ slave %d is not in the configuration: slav %d finns inte i konfigurationen
 : "inte sparad, konfigurationen har fel:\n  "
 ? "not saved:\n  "
 : "inte sparad:\n  "
-'not saved: writing into this configuration changes %s too; use Write (HAL & LinuxCNC page), which shows the changes first': 'inte sparad: att skriva in i den här konfigurationen ändrar också %s; använd Write (sidan HAL & LinuxCNC), som visar ändringarna först'
+'not saved: writing into this configuration changes %s too; use Write (LinuxCNC tab), which shows the changes first': 'inte sparad: att skriva in i den här konfigurationen ändrar också %s; använd Write (fliken LinuxCNC), som visar ändringarna först'
 ? 'not saved: %s
 
   Use Write, which shows the lines first'

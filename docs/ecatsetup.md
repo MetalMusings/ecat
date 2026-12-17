@@ -95,7 +95,7 @@ language](#the-windows-language)) and **Save**. With a machine's INI
 file chosen, the configuration is in that file and the button is *Write*:
 amber and reading *Write to <folder> ●* while something is not written into
 the machine's configuration, grey and reading *Written* when everything is;
-a press is *Write* on the LinuxCNC page (so is *File > Write into LinuxCNC*,
+a press is *Write* on the LinuxCNC tab (so is *File > Write into LinuxCNC*,
 Ctrl+S). Without a machine it is *Save* for an INI file of the bus alone
 (*Save changes ●* / *Saved*). A configuration just proposed from the bus
 has no file yet: the button reads *Save as...* and stays grey, since
@@ -135,7 +135,7 @@ PDO assignment, DC and synchronization, the settings (SDOs) and the cards at the
 workbench the drive's CiA 402 state and status word, the response
 measurement, every pin and the SDO card; in Diagnose the slave's own
 processor, its and the master's messages, the long-term history and the
-event log; on the LinuxCNC page the connections typed in *EtherCAT pins* and the
+event log; on the LinuxCNC tab the connections typed in *EtherCAT pins* and the
 parameters; in the strip on top the file, transport and cycle. Object
 numbers are the advanced view's too: a slave's vendor, product and revision,
 and an object named in brackets in a text, such as the mode's "(0x6060:00)"
@@ -229,7 +229,7 @@ step's number (a green tick when it is done), what to do in it in a
 sentence or two, the one button the step has (*Read the bus*, *Open the
 INI file...*, *Write into LinuxCNC...*, *Start LinuxCNC* ...), *◂ Back*,
 *Next ▸* and *✕*. Each step shows the page where it is done: the Bus tab
-for the bus, the LinuxCNC page at the card of the step (*Joints*,
+for the bus, the LinuxCNC tab at the card of the step (*Joints*,
 *Common LinuxCNC pins*, *Write into LinuxCNC*), the workbench for the trial.
 Next goes on whether the step is done or not. The step *Writing* first
 says how many errors the file has and leads to them.
@@ -738,7 +738,7 @@ two HAL files, and changes the machine's own files where needed (the HAL
 files' lines that stand in for hardware, the INI file's HALFILEs and
 SCALEs). The button at the top right is the same Write while a machine is
 chosen; there is no Save beside it. Without a machine, *Save as* writes an
-INI file of the bus alone, which is then the file in use (the Start page's
+INI file of the bus alone, which is then the file in use (the Start tab's
 card *Configuration* names it). *Save as* onto an existing machine's
 INI file chooses that machine and is *Write*: when the INI file has a
 configuration already, the window says first that this one replaces it, and
@@ -884,7 +884,7 @@ is.
 
 ### Where the proposal comes from
 
-The top card of a slave's page on the *Bus* page has a mark for each of
+The top card of a slave's page on the *Bus* tab has a mark for each of
 the SII, the CoE dictionary and the ESI file: ✓ (used), ! (missing or not
 matching) or – (not used), with *Choose ESI files...* beside them while no
 ESI file matches. A mark's tooltip says what the source gave, and lists
@@ -945,7 +945,7 @@ function has run an EL5101 (see [encoder channels](#encoder-channels));
 connecting the spindle pins from the window is built and unit-tested, and
 has not been tried at a machine yet.
 
-1. **Give it the ESI files.** *Add ESI files...* (Bus page, or the
+1. **Give it the ESI files.** *Add ESI files...* (Bus tab, or the
    slave's *Choose ESI files...*) and choose the folder with Beckhoff's
    XML files (`Beckhoff EL5xxx.xml` for an EL5101); the folder is
    remembered. Without them the slave has only the process data it starts
@@ -1323,7 +1323,7 @@ it should): the fault is only in the EEPROM image made from it.
 1. A master must run. With LinuxCNC stopped, EtherCAT Setup offers to start
    one ([starting the master](#starting-the-master)); with LinuxCNC running,
    it reads through LinuxCNC's master.
-2. Look at the bus list on the *Bus* page. A slave that is missing, and
+2. Look at the bus list on the *Bus* tab. A slave that is missing, and
    every slave after it, has no power, or the cable before it is broken:
    check the power and the cable at the last slave that is listed.
 3. The line under the list says whether the bus matches the configuration:
@@ -1381,7 +1381,7 @@ it should): the fault is only in the EEPROM image made from it.
    status code) means the master gave up while configuring it. The
    **Messages from the master** under it say why, for example "Slave seems
    not to support distributed clocks!" or an SDO abort for a setting.
-4. Check the file: the check list on the *Bus* page, or
+4. Check the file: the check list on the *Bus* tab, or
    `ecatsetup --check <machine>.ini` with a master running, also warns
    about DC settings the slave cannot take.
 
@@ -1440,7 +1440,7 @@ it should): the fault is only in the EEPROM image made from it.
    left out.
 6. A slave that works on the workbench but not in LinuxCNC: compare the HAL
    files with the configuration (the *HAL check* card on the *HAL &
-   LinuxCNC* page, or `ecatsetup --check-hal machine.ini`).
+   LinuxCNC* tab, or `ecatsetup --check-hal machine.ini`).
 
 ### Step 5: while LinuxCNC runs, and asking for help
 
@@ -2005,7 +2005,7 @@ stopping LinuxCNC, changing and starting it again (decided 2026-12-14):
   watching stops. A pin linked to a net is LinuxCNC's and is not set;
   a drive's pins and the master's are never set from here;
 - the SDO card reads and writes through LinuxCNC's master (a written value
-  stays until the slave restarts; Settings on the Bus page writes it at
+  stays until the slave restarts; Settings on the Bus tab writes it at
   every start);
 - no drive limits are written, no drive is enabled, nothing is started or
   stopped, and *STOP* only ends the watching; the workbench is idle
@@ -2033,7 +2033,7 @@ HAL had the same 1661 pins before and after. When LinuxCNC is closed the
 watching ends by itself. Two findings, both fixed: the SDO card could
 still be used while watching (it was turned off; since 2026-12-14 it works
 through LinuxCNC's master on purpose), and a watching started
-from the Start page showed no slave (the first one is shown now). LinuxCNC
+from the Start tab showed no slave (the first one is shown now). LinuxCNC
 must be started from a login session or with `setsid`; started from a
 tool shell without a controlling terminal, its `rtapi_app` exited at once.
 
@@ -2390,8 +2390,8 @@ Start again and look.
 The configuration to try is worked on in turns: a drive on the
 workbench, then the machine in LinuxCNC, then the workbench again.
 
-- **Start LinuxCNC** (on the Start page's card *LinuxCNC*, beside
-  *Write* in the bar under the LinuxCNC page, and in the guide's last step)
+- **Start LinuxCNC** (on the Start tab's card *LinuxCNC*, beside
+  *Write* in the bar under the LinuxCNC tab, and in the guide's last step)
   starts `linuxcnc` with the INI file. It is there for any machine, not
   only a configuration to try; it is blue once everything is written. The workbench is
   stopped first, when it runs, after you confirm (the drives' own limits are
@@ -2708,7 +2708,7 @@ than one master is refused: ecat drives one.
   also takes the drive's position elsewhere (`lcec.0.X.actual-position =>
   cia402.X.drv-actual-position ddt.0.in`) keeps that reader, on the
   profile's pin (`X.drv-actual-position => ddt.0.in`). A drive without the
-  cia402 profile keeps the component; choose the profile on the Bus page
+  cia402 profile keeps the component; choose the profile on the Bus tab
   to replace it. lcec's C drivers with their own CiA 402 code are not
   recognised.
 - **The other pins.** Every other pin of lcec in the HAL files is a row of
@@ -2734,7 +2734,7 @@ than one master is refused: ecat drives one.
   A field of more than one bit with a pin is not taken (ecat splits into
   single bits only).
 - **Names.** The slaves keep the proposal's names; *Name the slaves as lcec
-  did* gives them the XML file's (`X`, `E7000`), as on the Bus page. The
+  did* gives them the XML file's (`X`, `E7000`), as on the Bus tab. The
   choices follow a rename.
 - **What is written.** Each line with an old pin is commented out with
   `#ecatsetup: `, and the line with the new pins follows it, marked
@@ -2877,7 +2877,7 @@ A slave's pins are `<name>.<pin>`, with the name from the configuration
 lcec keeps lcec's names, such as `lcec.0.X`, so that its HAL files work
 unchanged; any other name works too, such as `x-drive` (`x-drive.pos-cmd`).
 
-Rename a slave on the Bus page (*Name (pin prefix)*). A joint connected
+Rename a slave on the Bus tab (*Name (pin prefix)*). A joint connected
 to it, and its pins connected in the program, follow, and `ecatsetup.hal`
 gets the new name at the next write.
 Your own HAL files are not changed: lines there that use the old name,

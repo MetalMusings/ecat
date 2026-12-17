@@ -116,7 +116,7 @@ ecatsetup --check path/to/machine.ini
 ecatsetup --import path/to/ethercat-conf.xml --ini machine.ini --write /tmp/ethercat.ini
 ```
 
-The window opens on a *Start* page (a tour of it: [the window](ecatsetup.md#the-window)).
+The window opens on a *Start* tab (a tour of it: [the window](ecatsetup.md#the-window)).
 *Step-by-step guide* there leads through the way to a running
 machine, one step and one page at a time ([the guide](ecatsetup.md#the-guide)).
 The window starts in the simple view; *Advanced* on top shows everything
@@ -161,7 +161,7 @@ the *LinuxCNC* tab) makes `~/linuxcnc/configs/ecat-try` (or a folder you choose)
 per drive in bus order, the scales guessed, slow, and the e-stop only in
 the program. Start it, home (nothing moves) and jog each axis a little to
 see whether it is the right axis, the right way and the right distance;
-put right what is not. *Start LinuxCNC* in the window (Start page) starts it and
+put right what is not. *Start LinuxCNC* in the window (Start tab) starts it and
 watches it; closing AXIS gives the bus back to the workbench, so you can go
 back and forth ([a configuration to try the bus
 in](ecatsetup.md#a-configuration-to-try-the-bus-in)). Do the workbench

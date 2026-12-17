@@ -932,19 +932,19 @@ the cia402 profile's pin: the motor drive profile's signal (cia402)
 '%s has no pin %s': '%s has no signal %s'
 no slave at position %d in the configuration: no device at position %d in the settings
 no slave of the configuration is %s: no device in the settings is %s
-'%s (%s in the XML file) has no pin in the configuration: give its entry a pin on the Bus page': '%s (%s in the XML file) has no signal in the settings: give its entry a signal on the Bus page'
+'%s (%s in the XML file) has no pin in the configuration: give its entry a pin on the Bus tab': '%s (%s in the XML file) has no signal in the settings: give its entry a signal on the Bus page'
 lcec's sdoConfig: lcec's sdoConfig
 '%s: %r is not a pin or parameter of the configuration': '%s: %r is not a signal or parameter of the settings'
 The cia402 component's %s is replaced by the cia402 profile of %s: The cia402 component's %s is replaced by the motor drive profile (cia402) of %s
 The cia402 component's %s is replaced by the cia402 profile of %s (joint %d): The cia402 component's %s is replaced by the motor drive profile (cia402) of %s (axis %d)
 'ecat has no %s: the mode is cia402.mode in the configuration': 'ecat has no %s: the mode is cia402.mode in the settings'
-'%s has no index-enable: give the drive the hm mode (homing by the drive) on the Bus page': '%s has no index-enable: give the motor drive the hm mode (homing by the drive) on the Bus page'
+'%s has no index-enable: give the drive the hm mode (homing by the drive) on the Bus tab': '%s has no index-enable: give the motor drive the hm mode (homing by the drive) on the Bus page'
 the same object (%s) in the XML file: the same object (%s) in the XML file
 '%s has one pin for all of %s; Take lcec''s bit pins gives it a pin per bit, as in the XML file': '%s has one signal for all of %s; Take lcec''s bit signals gives it a signal per bit, as in the XML file'
 '%s cannot be read (%s): the old pins get no suggestions from it': '%s cannot be read (%s): the old signals get no suggestions from it'
 lcec's driver: lcec's driver
 no slave of the configuration takes %s's place: no device in the settings takes %s's place
-'%s has no cia402 profile (choose it on the Bus page to replace the component)': '%s has no motor drive profile (cia402) (choose it on the Bus page to replace the component)'
+'%s has no cia402 profile (choose it on the Bus tab to replace the component)': '%s has no motor drive profile (cia402) (choose it on the Bus page to replace the component)'
 lcec's modParam %s: lcec's modParam %s
 'lcec''s sdoConfig 0x%04X:%02X: %s': 'lcec''s sdoConfig 0x%04X:%02X: %s'
 ? No ESI file for this device. It works without one; the vendor's XML file adds the PDO sets to choose from, the DC modes and the names and units of settings (Choose ESI files...).
@@ -1378,8 +1378,7 @@ Try on the workbench: Try on the Workbench
 'Off': 'Off'
 Feedforward 0 on the workbench: No head start on the Workbench
 Keep in the configuration: Keep in the settings
-? Writes the values as cia402.feedforward of the slave; Write (LinuxCNC page) keeps it and sets the joint's velo-scale for it
-: Saves the values with the device's settings; Write (LinuxCNC page) keeps them for LinuxCNC too
+Writes the values as cia402.feedforward of the slave; Write (LinuxCNC tab) keeps it and sets the joint's velo-scale for it: Saves the values with the device's settings; Write (LinuxCNC page) keeps them for LinuxCNC too
 Look for settings in the drive: Look for settings in the drive
 ? Reads the drive's settings whose names suggest a filter, a gain or feedforward; what the measurement points at comes first, and what the notes on the device say of one shows with it. Nothing is written.
 : Reads the drive's settings whose names suggest they shape how it follows; the ones the measurement points at come first, with any notes on them. Nothing is written.
@@ -1470,8 +1469,7 @@ Add all these settings: Add all these settings
 Common LinuxCNC pins: Still to connect
 Connect EtherCAT pins to LinuxCNC as needed.: Connect ecat's signals to LinuxCNC where you need them.
 EtherCAT pins: Inputs and outputs
-? The pins this configuration gives. Connect a slave's pin to LinuxCNC pins here (several separated by spaces), or in the machine's own HAL files.
-: The signals these settings give. Connect a device's signal to LinuxCNC signals here (several separated by spaces), or in the machine's own HAL files.
+The slaves' pins, from the Bus tab.: The signals these settings give. Connect a device's signal to LinuxCNC signals here (several separated by spaces), or in the machine's own HAL files.
 Status pins: Status signals
 Also the pins that tell the state (stat-*, drv-*, opmode-*, the slave's); a filter text finds them too: Also the signals that only report the state (stat-*, drv-*, opmode-*, the device's own); typing in the filter finds them too
 ? 'Show the slaves'' pins here as the machine''s HAL files (not the POSTGUI ones) connect them now; those lines stay where they are and apply: a connection is changed there'
@@ -1496,7 +1494,7 @@ Export HAL files...: Export HAL files...
 Write: Write
 Show all changes...: Show all changes...
 Everything here is connected to the machine.: Everything here is connected to the machine.
-? 'The slaves give no bit pins yet: on the Bus page, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
+? 'The slaves give no bit pins yet: on the Bus tab, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
 : 'The devices give no single-bit signals yet: on the Bus page, choose "bit field" as the type of a digital input or output to get one signal per bit.'
 Export the HAL files to: Export the HAL files to
 run-time change: change now, no restart
@@ -1822,7 +1820,7 @@ Why look at it: Why look at it
   These settings write, at every start, values that it tunes, over what it saves: %s. Remove them from the device''s Settings to keep its tuning.'
 'On the workbench now: velocity %g, torque %g %% per mm/s², limit %g %%. In the configuration: %s.': 'On the Workbench now: speed %g, torque %g %% per mm/s², limit %g %%. In the settings: %s.'
 'Feedforward on the workbench: %s; measure again to compare': 'Head start on the Workbench: %s; measure again to compare'
-'cia402.feedforward of %s: %s; Write (LinuxCNC page) keeps it and sets the joint''s velo-scale': 'Head start for %s: %s; Write (LinuxCNC page) keeps it for LinuxCNC too'
+'cia402.feedforward of %s: %s; Write (LinuxCNC tab) keeps it and sets the joint''s velo-scale': 'Head start for %s: %s; Write (LinuxCNC page) keeps it for LinuxCNC too'
 Added %s to %s's inputs; stop and start the workbench to record them, and %s: Added %s to what %s sends; stop and start the Workbench to record them, and %s
 No settings found that look like a filter, a gain or feedforward: No settings found that look like they shape how the drive follows
 '%s = %d in %s''s RAM (its own %d is kept); measure again': '%s = %d in %s until power off (its own %d is remembered); measure again'
@@ -1927,7 +1925,7 @@ Other INI file or read again...: Another INI file, or read again...
 the INI file: the INI file
 ? 'No machine chosen: the EtherCAT part on its own, a joint per CSP drive in bus order. Make a configuration to try... adds a LinuxCNC part (AXIS); Open the INI file... chooses a machine.'
 : 'No machine chosen yet: this is the EtherCAT part alone, one axis per drive in the order they sit on the bus. Make a configuration to try... adds a ready LinuxCNC setup (AXIS); Open the INI file... picks your machine.'
-? 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives EtherCAT Setup''s HAL files as they are on their own (shown here).'
+? 'Choose the machine''s INI file (Bus tab, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives EtherCAT Setup''s HAL files as they are on their own (shown here).'
 : 'Choose the machine''s INI file (Bus page, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives ecat''s HAL files on their own (shown here).'
 ? Written in the configuration folder %s. In the machine's own HAL files only what stands in for hardware is commented out (the simulation's lines, lcec's); their other lines stay and apply before the window's. Every changed file is kept as .bak.
 : Written in the folder %s. In the machine's own HAL files only the stand-ins for real hardware are commented out (the simulation's lines, lcec's); everything else stays and applies first. Every changed file is kept as .bak.
@@ -2000,7 +1998,7 @@ Choose the machine first (step 2).: Pick the machine first (step 2).
 'No drive here runs in CSP, the mode a joint needs: nothing to connect.': None of the motor drives here can follow LinuxCNC's position commands (CSP mode), so there is no motor to connect.
 ? 'On the Joints card, choose the drive for each joint, and its counts per unit (Calculate... works them out from the screw). Not connected yet: %s.'
 : 'On the Joints card, pick the motor drive for each axis, and how many motor counts make one millimetre or inch (Calculate... works it out from the screw). Not connected yet: %s.'
-'The HAL files could not be read: the LinuxCNC page says why.': The machine's wiring files (HAL files) could not be read. The LinuxCNC tab says why.
+'The HAL files could not be read: the LinuxCNC tab says why.': The machine's wiring files (HAL files) could not be read. The LinuxCNC tab says why.
 Everything LinuxCNC needs from the machine is connected.: Every signal LinuxCNC needs from the machine is connected.
 ? 'Common LinuxCNC pins has %d that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
 : 'Usual LinuxCNC signals has %d that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Pick the device''s signal for each one your machine has; leave the rest.'
@@ -2306,7 +2304,7 @@ Type an object as 0xIIII:SS, such as 0x2000:01: Type a number as 0xIIII:SS, such
 ? 'Write %s to 0x%04X:%02X of slave %d?
 
 
-  The slave keeps it until it restarts (or for good, if it stores it). To have it written at every start, add it under Settings on the Bus page.'
+  The slave keeps it until it restarts (or for good, if it stores it). To have it written at every start, add it under Settings on the Bus tab.'
 : 'Write %s to 0x%04X:%02X of device %d?
 
 
@@ -2716,7 +2714,7 @@ Use the suggestion %s for %s: Use the suggestion %s for %s
 'The HAL files could not be read: %s': 'The HAL files could not be read: %s'
 'replaces ': 'replaces '
 The slave's %s pin to connect to %s: The device's %s signal to connect to %s
-'No slave pin of type %s %s: make one on the Bus page': 'No device signal of type %s %s: make one on the Bus page'
+'No slave pin of type %s %s: make one on the Bus tab': 'No device signal of type %s %s: make one on the Bus page'
 'Only a bit pin (a bool pin or a bit of a bit field) can be inverted: connect one first': 'Only a single-bit signal can be turned around: connect one first'
 Only a bit pin can be inverted: Only a single-bit signal can be turned around
 '%s is written by %s in the machine''s HAL files. A net has one writer: take that line out there, or choose another net.': '%s is driven by %s in the machine''s HAL files. A connection can have only one source: take that line out there, or choose another connection.'
@@ -3929,7 +3927,7 @@ slave %d is not in the configuration: device %d is not in the settings
 : "not saved, the settings have errors:\n  "
 ? "not saved:\n  "
 : "not saved:\n  "
-'not saved: writing into this configuration changes %s too; use Write (HAL & LinuxCNC page), which shows the changes first': 'not saved: writing into this configuration changes %s too; use Write (HAL & LinuxCNC page), which shows the changes first'
+'not saved: writing into this configuration changes %s too; use Write (LinuxCNC tab), which shows the changes first': 'not saved: writing into this configuration changes %s too; use Write (HAL & LinuxCNC page), which shows the changes first'
 ? 'not saved: %s
 
   Use Write, which shows the lines first'
