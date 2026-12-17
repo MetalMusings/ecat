@@ -1214,6 +1214,8 @@ Remove entry: Quitar la entrada
 Take the selected entry out of its PDO (not from a fixed PDO): Quitar la entrada seleccionada de su PDO (no de un PDO fijo)
 Add PDO...: Añadir PDO...
 Assign another of the device's PDOs, with its entries: Asignar otro PDO del dispositivo, con sus entradas
+Add needed: Añadir lo necesario
+Add what is missing: Añadir lo que falta
 Map the objects the mode set needs and the file lacks: Mapear los objetos que necesitan los modos y que faltan en el archivo
 SDOs written at every start.: SDO escritos en cada arranque.
 Type an object such as 0x2000:01 (it completes); name and type come from the dictionary.: Escribir un objeto como 0x2000:01 (se completa); nombre y tipo vienen del diccionario.
@@ -1224,6 +1226,7 @@ Read present values: Leer valores actuales
 Read each setting's object from the slave, to compare: Leer el objeto de cada ajuste desde el esclavo, para comparar
 Values in hex: Valores en hex
 'Show the values (and what the slave has now) as 0x hex. A value can be typed in either form: 255 or 0xFF': 'Mostrar los valores (y lo que tiene ahora el esclavo) en hex 0x. Un valor se puede escribir de las dos formas: 255 o 0xFF'
+Add what the device needs: Añadir lo que necesita el dispositivo
 ? Add the settings the device's ESI file writes at start (its InitCmds) and, for a drive whose 0x6060 is not in the process data, its mode
 : Añadir los ajustes que el archivo ESI del dispositivo escribe al arrancar (sus InitCmds) y, para un accionamiento cuyo 0x6060 no está en los datos de proceso, su modo
 Remember for the device type...: Recordar para el tipo de dispositivo...
@@ -1464,9 +1467,9 @@ Use the suggestions: Usar las sugerencias
 Choose the suggested pin for every old pin that has no choice yet: Elegir el pin sugerido para cada pin antiguo que aún no tiene elección
 Only those without a new pin: Solo los que no tienen pin nuevo
 Add all these settings: Añadir todos estos ajustes
-Still to connect: Falta por conectar
+Common LinuxCNC pins: Pines habituales de LinuxCNC
 Connect ecat pins to LinuxCNC as needed.: Conectar los pines de ecat a LinuxCNC según haga falta.
-Inputs and outputs: Entradas y salidas
+EtherCAT pins: Pines EtherCAT
 ? The pins this configuration gives. Connect a slave's pin to LinuxCNC pins here (several separated by spaces), or in the machine's own HAL files.
 : Los pines que da esta configuración. Conectar aquí el pin de un esclavo a pines de LinuxCNC (varios separados por espacios), o en los archivos HAL propios de la máquina.
 Status pins: Pines de estado
@@ -1493,8 +1496,8 @@ Export HAL files...: Exportar archivos HAL...
 Write: Escribir
 Show all changes...: Mostrar todos los cambios...
 Everything here is connected to the machine.: Todo aquí está conectado a la máquina.
-? ' The slaves give no bit pins yet: on the Bus page, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
-: ' Los esclavos aún no dan pines de bit: en la página Bus, elegir "bit field" como tipo HAL de una entrada o salida digital para tener un pin por bit.'
+? 'The slaves give no bit pins yet: on the Bus page, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
+: 'Los esclavos aún no dan pines de bit: en la página Bus, elegir "bit field" como tipo HAL de una entrada o salida digital para tener un pin por bit.'
 Export the HAL files to: Exportar los archivos HAL a
 run-time change: cambio en caliente
 needs a restart: requiere reinicio
@@ -1917,7 +1920,7 @@ Every old pin has its new pin, or is taken out.: Cada pin antiguo tiene su pin n
 : lcec escribía estos ajustes en cada arranque; la configuración no los tiene, o tiene otro valor. Un accionamiento que no los guarda vuelve a sus propios valores tras un ciclo de alimentación. Añadir los que aún se quieran.
 'Renamed ': 'Renombrado '
 'Bit pins taken for ': 'Pines de bits adoptados para '
-'%d still simulated or not connected.': '%d aún simulados o sin conectar.'
+Still to connect: Falta por conectar
 Select a pin to see what it does.: Seleccionar un pin para ver qué hace.
 '<b>%s</b>: %s<br><a href="%s">Documentation of the pin</a> &nbsp;|&nbsp; <a href="%s">The whole %s page</a>': '<b>%s</b>: %s<br><a href="%s">Documentación del pin</a> &nbsp;|&nbsp; <a href="%s">Toda la página %s</a>'
 Choose the machine's INI file to connect its joints to drives.: Elegir el archivo INI de la máquina para conectar sus joints a los accionamientos.
@@ -2000,6 +2003,8 @@ Choose the machine first (step 2).: Elegir primero la máquina (paso 2).
 : 'En la tarjeta Joints, elegir el accionamiento de cada joint y sus incrementos por unidad (Calcular... los obtiene del husillo). Aún sin conectar: %s.'
 'The HAL files could not be read: the LinuxCNC page says why.': 'No se pudieron leer los archivos HAL: la página LinuxCNC indica por qué.'
 Everything LinuxCNC needs from the machine is connected.: Todo lo que LinuxCNC necesita de la máquina está conectado.
+? 'Common LinuxCNC pins has %d that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
+: 'Pines habituales de LinuxCNC tiene %d que la simulación aún controla o que nada controla: finales de carrera y sensores de referencia, parada de emergencia, husillo. Elegir el pin del esclavo para cada uno que tenga la máquina; el resto queda como está.'
 ? 'Still to connect lists %d of LinuxCNC''s inputs and outputs that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
 : 'La lista Falta por conectar muestra %d entradas y salidas de LinuxCNC que la simulación aún controla o que nada controla: finales de carrera y sensores de referencia, parada de emergencia, husillo. Elegir el pin de esclavo para cada una que tenga la máquina; el resto queda como está.'
 To the workbench: Al Workbench
@@ -2782,6 +2787,7 @@ No findings.: Ningún hallazgo.
 
   Informar a los desarrolladores, con Guardar informe.'
 'drives without a joint: %s': 'accionamientos sin joint: %s'
+'LinuxCNC pins to connect: %d': 'Pines de LinuxCNC por conectar: %d'
 'still to connect: %d': 'por conectar: %d'
 with this configuration.: con esta configuración.
 No configuration open.: Ninguna configuración abierta.
@@ -2983,6 +2989,7 @@ Takes the place of %s (From lcec card); written into the machine's HAL files by 
 open net %s: red abierta %s
 'In the machine''s HAL files: %s %s': 'En los archivos HAL de la máquina: %s %s'
 No new pin chosen yet: Ningún pin nuevo elegido aún
+'%d to connect': '%d por conectar'
 ' (%d with the machine off)': ' (%d con la máquina apagada)'
 ', PREEMPT_RT': ', PREEMPT_RT'
 ', not PREEMPT_RT': ', no PREEMPT_RT'
@@ -3247,6 +3254,7 @@ the machine's HAL files load %s, which HAL loads only once: los archivos HAL de 
 '[JOINT_%d]SCALE = %s is written into the INI file: the joint''s scale lives there (ecatsetup-load.hal reads it)': '[JOINT_%d]SCALE = %s se escribe en el archivo INI: la escala del joint está ahí (ecatsetup-load.hal la lee)'
 '%s, the HAL files and the joints'' SCALE': '%s, los archivos HAL y los SCALE de los joints'
 '%s and the HAL files': '%s y los archivos HAL'
+'%s still simulates %s: connect the real ones (Joints, Common LinuxCNC pins), then take it out of the INI file': '%s aún simula %s: conectar los reales (Joints, Pines habituales de LinuxCNC) y luego quitarlo del archivo INI'
 '%s still simulates %s: connect the real ones (Joints, Inputs and outputs), then take it out of the INI file': '%s aún simula %s: conectar los reales (Joints, Entradas y salidas) y luego quitarlo del archivo INI'
 joint %d is not connected here (it is connected in the machine's HAL files, or not on EtherCAT): el joint %d no se conecta aquí (está conectado en los archivos HAL de la máquina, o no está en EtherCAT)
 '%s adds %s to the servo thread after ecat.write-all: their outputs reach the slaves a cycle later': '%s añade %s al hilo servo después de ecat.write-all: sus salidas llegan a los esclavos un ciclo más tarde'

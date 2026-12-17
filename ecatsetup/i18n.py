@@ -105,6 +105,12 @@ def tr(text):
     return _state["table"].get(text, text)
 
 
+def casual_keeps(new, old):
+    """tr(new), or in EN casual tr(old): a wording change for EN and the other languages
+    that EN casual does not take (the user, 2026-12-17)."""
+    return tr(old) if current() == "en-plain" else tr(new)
+
+
 def N_(text):
     """A text marked for translation where it is defined (module data such as
     the Start page's tasks), translated with tr() where it is shown."""
@@ -119,7 +125,8 @@ def ntr(one, many, n):
 
 def marked(paths):
     """The English texts marked in the source files paths: the literal
-    arguments of tr(), ntr() and N_(), in order, once each."""
+    arguments of tr(), ntr(), N_() and casual_keeps() (its new text and the
+    old one EN casual keeps), in order, once each."""
     import ast
     out = []
     for path in paths:
@@ -127,8 +134,8 @@ def marked(paths):
             tree = ast.parse(f.read(), path)
         for node in ast.walk(tree):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
-                    and node.func.id in ("tr", "ntr", "N_"):
-                n = 2 if node.func.id == "ntr" else 1
+                    and node.func.id in ("tr", "ntr", "N_", "casual_keeps"):
+                n = 2 if node.func.id in ("ntr", "casual_keeps") else 1
                 for a in node.args[:n]:
                     if isinstance(a, ast.Constant) and isinstance(a.value, str) and a.value not in out:
                         out.append(a.value)

@@ -1215,6 +1215,8 @@ Remove entry: Ta bort post
 Take the selected entry out of its PDO (not from a fixed PDO): Ta ut den valda posten ur dess PDO (inte från en fast PDO)
 Add PDO...: Lägg till PDO...
 Assign another of the device's PDOs, with its entries: Tilldela ytterligare en av enhetens PDO:er, med dess poster
+Add needed: Lägg till det som behövs
+Add what is missing: Lägg till det som saknas
 Map the objects the mode set needs and the file lacks: Mappa objekten som lägesuppsättningen behöver och filen saknar
 SDOs written at every start.: SDO:er som skrivs vid varje start.
 Type an object such as 0x2000:01 (it completes); name and type come from the dictionary.: Skriv ett objekt som 0x2000:01 (det kompletteras); namn och typ kommer från katalogen.
@@ -1225,6 +1227,7 @@ Read present values: Läs aktuella värden
 Read each setting's object from the slave, to compare: Läs varje inställnings objekt från slaven, för jämförelse
 Values in hex: Värden i hex
 'Show the values (and what the slave has now) as 0x hex. A value can be typed in either form: 255 or 0xFF': 'Visa värdena (och vad slaven har nu) som 0x-hex. Ett värde kan skrivas på båda sätten: 255 eller 0xFF'
+Add what the device needs: Lägg till det enheten behöver
 ? Add the settings the device's ESI file writes at start (its InitCmds) and, for a drive whose 0x6060 is not in the process data, its mode
 : Lägg till inställningarna som enhetens ESI-fil skriver vid start (dess InitCmds) och, för en drivenhet vars 0x6060 inte finns i processdata, dess läge
 Remember for the device type...: Kom ihåg för enhetstypen...
@@ -1465,9 +1468,9 @@ Use the suggestions: Använd förslagen
 Choose the suggested pin for every old pin that has no choice yet: Välj den föreslagna pinnen för varje gammal pinne som inte har något val än
 Only those without a new pin: Bara de utan ny pinne
 Add all these settings: Lägg till alla dessa inställningar
-Still to connect: Kvar att ansluta
+Common LinuxCNC pins: Vanliga LinuxCNC-pinnar
 Connect ecat pins to LinuxCNC as needed.: Anslut ecat-pinnar till LinuxCNC efter behov.
-Inputs and outputs: In- och utgångar
+EtherCAT pins: EtherCAT-pinnar
 ? The pins this configuration gives. Connect a slave's pin to LinuxCNC pins here (several separated by spaces), or in the machine's own HAL files.
 : Pinnarna den här konfigurationen ger. Anslut en slavs pinne till LinuxCNC-pinnar här (flera åtskilda med mellanslag), eller i maskinens egna HAL-filer.
 Status pins: Statuspinnar
@@ -1494,8 +1497,8 @@ Export HAL files...: Exportera HAL-filer...
 Write: Skriv
 Show all changes...: Visa alla ändringar...
 Everything here is connected to the machine.: Allt här är anslutet till maskinen.
-? ' The slaves give no bit pins yet: on the Bus page, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
-: ' Slavarna ger inga bitpinnar än: på sidan Bus, välj "bit field" som HAL-typ för en digital in- eller utgångspost för att få en pinne per bit.'
+? 'The slaves give no bit pins yet: on the Bus page, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
+: 'Slavarna ger inga bitpinnar än: på sidan Bus, välj "bit field" som HAL-typ för en digital in- eller utgångspost för att få en pinne per bit.'
 Export the HAL files to: Exportera HAL-filerna till
 run-time change: ändring vid körning
 needs a restart: kräver omstart
@@ -1918,7 +1921,7 @@ Every old pin has its new pin, or is taken out.: Varje gammal pinne har sin nya 
 : lcec skrev dessa inställningar vid varje start; konfigurationen har dem inte, eller har ett annat värde. En drivenhet som inte behåller dem har sina egna värden igen efter en strömcykel. Lägg till dem som fortfarande behövs.
 'Renamed ': 'Omdöpt '
 'Bit pins taken for ': 'Bitpinnar tagna för '
-'%d still simulated or not connected.': '%d fortfarande simulerade eller inte anslutna.'
+Still to connect: Kvar att ansluta
 Select a pin to see what it does.: Välj en pinne för att se vad den gör.
 '<b>%s</b>: %s<br><a href="%s">Documentation of the pin</a> &nbsp;|&nbsp; <a href="%s">The whole %s page</a>': '<b>%s</b>: %s<br><a href="%s">Dokumentation av pinnen</a> &nbsp;|&nbsp; <a href="%s">Hela sidan %s</a>'
 Choose the machine's INI file to connect its joints to drives.: Välj maskinens INI-fil för att ansluta dess leder till drivenheter.
@@ -2001,6 +2004,8 @@ Choose the machine first (step 2).: Välj maskinen först (steg 2).
 : 'På kortet Joints väljs drivenheten för varje led och dess pulser per enhet (Beräkna... räknar ut dem från skruven). Inte kopplade än: %s.'
 'The HAL files could not be read: the LinuxCNC page says why.': 'HAL-filerna kunde inte läsas: sidan LinuxCNC visar varför.'
 Everything LinuxCNC needs from the machine is connected.: Allt LinuxCNC behöver från maskinen är kopplat.
+? 'Common LinuxCNC pins has %d that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
+: 'Vanliga LinuxCNC-pinnar har %d som simuleringen fortfarande driver eller som inget driver: gräns- och hembrytare, nödstopp, spindel. Välj slavpinnen för var och en som maskinen har; resten förblir som de är.'
 ? 'Still to connect lists %d of LinuxCNC''s inputs and outputs that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
 : 'Kvar att ansluta listar %d av LinuxCNC:s in- och utgångar som simuleringen fortfarande driver eller som inget driver: gräns- och referensbrytare, nödstopp, spindel. Välj slavpinnen för varje som maskinen har; resten blir som de är.'
 To the workbench: Till Workbench
@@ -2783,6 +2788,7 @@ No findings.: Inga fynd.
 
   Meddela utvecklarna, med Save report.'
 'drives without a joint: %s': 'drivenheter utan led: %s'
+'LinuxCNC pins to connect: %d': 'LinuxCNC-pinnar att ansluta: %d'
 'still to connect: %d': 'kvar att koppla: %d'
 with this configuration.: med den här konfigurationen.
 No configuration open.: Ingen konfiguration öppen.
@@ -2984,6 +2990,7 @@ Takes the place of %s (From lcec card); written into the machine's HAL files by 
 open net %s: öppet nät %s
 'In the machine''s HAL files: %s %s': 'I maskinens HAL-filer: %s %s'
 No new pin chosen yet: Ingen ny pinne vald än
+'%d to connect': '%d att ansluta'
 ' (%d with the machine off)': ' (%d med maskinen avslagen)'
 ', PREEMPT_RT': ', PREEMPT_RT'
 ', not PREEMPT_RT': ', inte PREEMPT_RT'
@@ -3248,6 +3255,7 @@ the machine's HAL files load %s, which HAL loads only once: maskinens HAL-filer 
 '[JOINT_%d]SCALE = %s is written into the INI file: the joint''s scale lives there (ecatsetup-load.hal reads it)': '[JOINT_%d]SCALE = %s skrivs i INI-filen: ledens skala bor där (ecatsetup-load.hal läser den)'
 '%s, the HAL files and the joints'' SCALE': '%s, HAL-filerna och ledernas SCALE'
 '%s and the HAL files': '%s och HAL-filerna'
+'%s still simulates %s: connect the real ones (Joints, Common LinuxCNC pins), then take it out of the INI file': '%s simulerar fortfarande %s: anslut de riktiga (Joints, Vanliga LinuxCNC-pinnar), ta sedan bort den ur INI-filen'
 '%s still simulates %s: connect the real ones (Joints, Inputs and outputs), then take it out of the INI file': '%s simulerar fortfarande %s: anslut de riktiga (Joints, In- och utgångar), ta sedan bort den ur INI-filen'
 joint %d is not connected here (it is connected in the machine's HAL files, or not on EtherCAT): led %d ansluts inte här (den är ansluten i maskinens HAL-filer, eller inte på EtherCAT)
 '%s adds %s to the servo thread after ecat.write-all: their outputs reach the slaves a cycle later': '%s lägger till %s i servotråden efter ecat.write-all: deras utgångar når slavarna en cykel senare'

@@ -48,7 +48,7 @@ import shutil
 from dataclasses import dataclass, field
 
 from . import config, halwiring, iniconfig, lcnc_env
-from .i18n import N_, ntr, tr
+from .i18n import N_, casual_keeps, ntr, tr
 
 LOAD_FILE = "ecatsetup-load.hal"
 MAIN_FILE = "ecatsetup.hal"
@@ -2151,8 +2151,10 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
     for path in hal_files:
         what = SIM_FILES.get(os.path.basename(path))
         if what:
-            p.notes.append(tr("%s still simulates %s: connect the real ones (Joints, Inputs and "
-                           "outputs), then take it out of the INI file") % (
+            p.notes.append(casual_keeps("%s still simulates %s: connect the real ones (Joints, Common "
+                                        "LinuxCNC pins), then take it out of the INI file",
+                                        "%s still simulates %s: connect the real ones (Joints, Inputs and "
+                                        "outputs), then take it out of the INI file") % (
                                os.path.basename(path), tr(what)))
     if not managed and not io and not prm:
         p.notes.append(tr("no joint or pin is connected here: ecatsetup.hal only adds the "

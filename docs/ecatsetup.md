@@ -135,7 +135,7 @@ PDO assignment, DC and synchronization, the settings (SDOs) and the cards at the
 workbench the drive's CiA 402 state and status word, the response
 measurement, every pin and the SDO card; in Diagnose the slave's own
 processor, its and the master's messages, the long-term history and the
-event log; on the LinuxCNC page the connections typed in *Inputs and outputs* and the
+event log; on the LinuxCNC page the connections typed in *EtherCAT pins* and the
 parameters; in the strip on top the file, transport and cycle. Object
 numbers are the advanced view's too: a slave's vendor, product and revision,
 and an object named in brackets in a text, such as the mode's "(0x6060:00)"
@@ -230,7 +230,7 @@ sentence or two, the one button the step has (*Read the bus*, *Open the
 INI file...*, *Write into LinuxCNC...*, *Start LinuxCNC* ...), *◂ Back*,
 *Next ▸* and *✕*. Each step shows the page where it is done: the Bus tab
 for the bus, the LinuxCNC page at the card of the step (*Joints*,
-*Still to connect*, *Write into LinuxCNC*), the workbench for the trial.
+*Common LinuxCNC pins*, *Write into LinuxCNC*), the workbench for the trial.
 Next goes on whether the step is done or not. The step *Writing* first
 says how many errors the file has and leads to them.
 
@@ -714,7 +714,7 @@ comes from and what to do.
 Without an INI file the page shows the EtherCAT part as it is so far, on
 its own: **Machine INI file** on top (what is written where, *Open the INI
 file...*, *Make a configuration to try...*, which adds a LinuxCNC part with
-AXIS, and where a new machine comes from), then *Inputs and outputs* with
+AXIS, and where a new machine comes from), then *EtherCAT pins* with
 every pin, a joint per CSP drive in bus order (as *Make a configuration to
 try...* would make them: `joint 0, in bus order`), and on *Write into
 LinuxCNC* both HAL files as *Export HAL files...* gives them. Joints, Still to
@@ -729,7 +729,7 @@ Writing the configuration into a LinuxCNC machine ([writing into LinuxCNC](#writ
 One column, top to bottom in the order of the work, and a bar under it that
 stays in view: what is left before writing (or *Ready to write ...*),
 *What is written ↓* to the Write into LinuxCNC card, *Show all changes...* and *Write to <folder>*.
-The long tables (From lcec, Inputs and outputs, Parameters) have a
+The long tables (From lcec, EtherCAT pins, Parameters) have a
 **Filter** box in their head; From lcec can show *Only those without a new
 pin* and Parameters *Only those with a value*.
 
@@ -753,10 +753,13 @@ written** (its tooltip names the files); a click brings you here.
 - **From lcec** (only for a configuration that uses lcec): every pin of
   lcec your HAL files use, with the ecat pin that takes its place, and the
   settings lcec wrote at start (see [from an lcec configuration](#from-an-lcec-configuration));
-- **Still to connect**: LinuxCNC's inputs and outputs to the machine
-  (E-stop, home switches, probe, spindle, plasmac's torch and sensors ...)
-  that the simulation still drives or reads, or that nothing does, with
-  a choice of the slaves' pins of the right type for each (see
+- **Common LinuxCNC pins**: the LinuxCNC pins a machine usually connects to
+  its hardware (E-stop, home switches, probe, spindle, plasmac's torch and
+  sensors ...: a list in EtherCAT Setup, those of it your HAL files use, the
+  E-stop input and the home switch of each joint that homes to one), with
+  what drives or reads each now (connected, the simulation, nothing), and
+  a choice of the slaves' pins of the right type for each. Pins of your own
+  logic are not listed; the title says how many are left to connect (see
   [what is still simulated](#from-a-simulated-configuration)). Select a row to
   read what the LinuxCNC pin does (for example `plasmac.breakaway`), with
   links to the pin's section and to the whole page (QtPlasmaC, motion,
@@ -767,7 +770,7 @@ written** (its tooltip names the files); a click brings you here.
   slave pin the opposite of its bit (a bit pin or one bit of a bit field),
   for a normally closed switch such as an E-stop; it is the same setting as
   the *Invert* column of Process data, so every net the pin is in gets it;
-- **Inputs and outputs**: every pin the configuration gives, and a column
+- **EtherCAT pins**: every pin the configuration gives, and a column
   with what each is connected to: a joint (*joint 0 (Joints card)*), LinuxCNC
   pins, the machine's HAL files, an open net of a drive in PP or PV
   ([drives in PP or PV](#drives-in-pp-or-pv)) or nothing. Shown in the simple
@@ -964,7 +967,7 @@ has not been tried at a machine yet.
    [*Parameters*](#parameters) card has `<slave>.enc.pos-scale`: type the
    counts per revolution (a quadrature encoder gives four counts per
    line: 4096 for a 1024-line encoder). It is written into `ecatsetup.hal`.
-4. **Connect the two pins.** On *LinuxCNC*, *Still to connect* lists
+4. **Connect the two pins.** On *LinuxCNC*, *Common LinuxCNC pins* lists
    `spindle.0.revs` and `spindle.0.index-enable`, simulated while the
    configuration still has LinuxCNC's spindle simulation
    (`spindle_sim.hal`). Choose `<slave>.enc.pos` for `spindle.0.revs`
@@ -979,7 +982,7 @@ has not been tried at a machine yet.
    `pos-scale` negative), and `index-enable` clears at the index pulse,
    where `pos` returns to 0. Only then run the machine.
 
-See [Inputs and outputs](#inputs-and-outputs) for the connection pins in
+See [EtherCAT pins](#ethercat-pins) for the connection pins in
 general, and [encoder channels](#encoder-channels) for every
 pin of the channel (`velocity`, `counts`, `reset`, the external latch).
 
@@ -2366,7 +2369,7 @@ What it holds:
 | The scale | `[JOINT_n]SCALE`: 100 counts per unit (mm, or degree for A, B, C) on every axis, a plain guess: the bus does not say the mechanics. A scale the configuration already has stays. A comment over each says which. Jog a short way first: with a drive that counts more per mm the axis moves less than AXIS shows, with one that counts less it moves more. |
 | The limits | Slow (5 units/s, 50 units/s²) and short: soft limits at ±50 around where the joint is homed. Homing does not move: *Home All* takes the position where each joint stands. |
 | The e-stop | **Only in the program**: AXIS's F1, and machine off (F2) drops the drives' enable. No input of the machine stops it. The INI file and the window say so; keep the drives' power switch within reach. |
-| The rest | Servo period 1 ms, a tool table with one tool, the tool change looped back. The slaves' other pins are not connected (*Still to connect* lists what LinuxCNC has for them). Connections to another machine's pins (`linuxcnc.nets`, `linuxcnc.old-pins`) are left out, with a note. |
+| The rest | Servo period 1 ms, a tool table with one tool, the tool change looped back. The slaves' other pins are not connected (*Common LinuxCNC pins* lists what LinuxCNC has for them). Connections to another machine's pins (`linuxcnc.nets`, `linuxcnc.old-pins`) are left out, with a note. |
 | The files | `ecat-try.ini` (the bus in its `[ETHERCAT]`), `machine.hal` (motion, the loops), `tool.tbl`, and `ecatsetup-load.hal`, `ecatsetup.hal` as *Write* gives them. |
 
 Then start it (`linuxcnc ~/linuxcnc/configs/ecat-try/ecat-try.ini`, or
@@ -2605,7 +2608,7 @@ EtherCAT Setup and replace the simulation with the bus:
   it.
 - **Home and limit switches, E-stop.** Connect an input to
   `joint.N.home-sw-in`, `iocontrol.0.emc-enable-in` and so on
-  (*Inputs and outputs*). The simulation's writer on that net (a
+  (*EtherCAT pins*). The simulation's writer on that net (a
   `sim_home_switch`, a `comp`, the E-stop loop-back
   `iocontrol.0.user-enable-out`) is taken off it. A simulated switch the
   simulation shared between joints (X and Z on one `or2`) is not given to
@@ -2639,7 +2642,7 @@ EtherCAT Setup and replace the simulation with the bus:
   changes. It is not done when the Tcl cannot be turned into HAL (a query
   such as `getp`, named in the message) or when the `.hal` file exists:
   then writing is refused and the message names the lines.
-- <a id="what-is-still-simulated"></a>**Still to connect.** Each of
+- <a id="what-is-still-simulated"></a>**Common LinuxCNC pins.** Each of
   LinuxCNC's pins to the machine is followed back through the HAL files
   (POSTGUI and `.tcl` ones too). A debounce (`dbounce`, `debounce`) is
   followed through, so the slave's pin takes the simulation's place in
@@ -2793,10 +2796,10 @@ An encoder's `pos-scale` is its counts per revolution: four counts per
 line for a quadrature encoder, so 1024 lines give 4096. A minus sign in
 front of the value counts the other way.
 
-### Inputs and outputs
+### EtherCAT pins
 
 A slave's pin can be connected to LinuxCNC pins in the program: the
-*Inputs and outputs* card on the *LinuxCNC* tab has a column
+*EtherCAT pins* card on the *LinuxCNC* tab has a column
 *Connected to*. Type one or more pins, separated by spaces, or choose one
 of the offered LinuxCNC pins (only those of the pin's HAL type and the
 other direction are offered: an input of the slave is offered
@@ -2955,7 +2958,7 @@ when LinuxCNC starts* (`linuxcnc: {check-hal-at-start: true}`),
 LinuxCNC then stops with the check's lines instead of halcmd's "pin not
 found". It takes about a second.
 
-The tooltip of a pin on the *Inputs and outputs* card shows every line
+The tooltip of a pin on the *EtherCAT pins* card shows every line
 where your HAL files use it.
 
 **Hand edits of `ecatsetup.hal`.** The program writes a checksum into
@@ -3017,7 +3020,7 @@ yours does not have (a spindle encoder, an I/O terminal).
 **Before starting**
 
 1. *Check the HAL files* (or `ecatsetup --check-hal <machine>.ini`), and
-   read the *LinuxCNC* tab's *Still to connect*: what is left open
+   read the *LinuxCNC* tab's *Common LinuxCNC pins*: what is left open
    or simulated is deliberate or not yet done.
 2. Make sure the master is running and sees the slaves (`ethercat-uspace
    slaves`, all in PREOP), and that nothing else uses the NIC (the kernel

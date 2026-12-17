@@ -1465,7 +1465,11 @@ class TestWindow(WindowBase):
         # no drive in CSP on the test bus; the e-stop input is still open
         self.assertEqual((steps["ini"], steps["joints"], steps["connect"], steps["write"]),
                          ("done", "done", "now", "later"))
-        self.assertIn("1 of LinuxCNC's inputs and outputs", gui.guide_step(w, "connect")[0])
+        self.assertIn("Common LinuxCNC pins has 1", gui.guide_step(w, "connect")[0])
+        page = self.hal(w)
+        page.refresh()
+        # how many are left, in the title
+        self.assertEqual(page.wiring_card.title.text(), "COMMON LINUXCNC PINS  \u00b7  1 to connect")
         s.save(os.path.join(self.dir.name, "ethercat.yaml"))
         with mock.patch.object(gui.MainWindow, "linuxcnc_stale", return_value=None):
             self.assertEqual(gui.path_steps(w)["try"], "now")
@@ -5494,7 +5498,7 @@ class TestNewUser(WindowBase):
         self.assertEqual(g.key, "joints")
         g.next.click()
         self.assertEqual(g.key, "connect")
-        self.assertIn("1 of LinuxCNC's inputs and outputs", g.text.text())
+        self.assertIn("Common LinuxCNC pins has 1", g.text.text())
         g.back.click()
         g.back.click()
         g.back.click()

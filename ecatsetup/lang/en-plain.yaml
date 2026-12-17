@@ -1214,6 +1214,8 @@ Remove entry: Remove value
 Take the selected entry out of its PDO (not from a fixed PDO): Stop exchanging the chosen value (not possible for fixed layouts)
 Add PDO...: Add a data group...
 Assign another of the device's PDOs, with its entries: Use one more of the device's ready-made data groups, with its values
+Add needed: Add what is needed
+Add what is missing: Add what is missing
 Map the objects the mode set needs and the file lacks: Add the values the chosen mode needs and that are missing
 SDOs written at every start.: Settings written to the device every time it starts. Add them from the device's list, or type a number such as 0x2000:01; the name and type are filled in.
 Type an object such as 0x2000:01 (it completes); name and type come from the dictionary.: Type a number such as 0x2000:01; the name and type are filled in.
@@ -1224,6 +1226,7 @@ Read present values: Read the values now
 Read each setting's object from the slave, to compare: Read each setting from the device, to compare
 Values in hex: Values in hex
 'Show the values (and what the slave has now) as 0x hex. A value can be typed in either form: 255 or 0xFF': 'Show the values in hexadecimal (0x...). You can type either form: 255 or 0xFF'
+Add what the device needs: Add what the device needs
 ? Add the settings the device's ESI file writes at start (its InitCmds) and, for a drive whose 0x6060 is not in the process data, its mode
 : Add the settings the maker's file writes at start and, for a drive, its operating mode if needed
 Remember for the device type...: Remember for this kind of device...
@@ -1464,9 +1467,9 @@ Use the suggestions: Use the suggestions
 Choose the suggested pin for every old pin that has no choice yet: Choose the suggested signal for every old one that has no choice yet
 Only those without a new pin: Only those without a new signal
 Add all these settings: Add all these settings
-Still to connect: Still to connect
+Common LinuxCNC pins: Still to connect
 Connect ecat pins to LinuxCNC as needed.: Connect ecat's signals to LinuxCNC where you need them.
-Inputs and outputs: Inputs and outputs
+EtherCAT pins: Inputs and outputs
 ? The pins this configuration gives. Connect a slave's pin to LinuxCNC pins here (several separated by spaces), or in the machine's own HAL files.
 : The signals these settings give. Connect a device's signal to LinuxCNC signals here (several separated by spaces), or in the machine's own HAL files.
 Status pins: Status signals
@@ -1493,8 +1496,8 @@ Export HAL files...: Export HAL files...
 Write: Write
 Show all changes...: Show all changes...
 Everything here is connected to the machine.: Everything here is connected to the machine.
-? ' The slaves give no bit pins yet: on the Bus page, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
-: ' The devices give no single-bit signals yet: on the Bus page, choose "bit field" as the type of a digital input or output to get one signal per bit.'
+? 'The slaves give no bit pins yet: on the Bus page, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
+: 'The devices give no single-bit signals yet: on the Bus page, choose "bit field" as the type of a digital input or output to get one signal per bit.'
 Export the HAL files to: Export the HAL files to
 run-time change: change now, no restart
 needs a restart: needs a restart
@@ -1917,7 +1920,7 @@ Every old pin has its new pin, or is taken out.: Every old signal has its new on
 : lcec wrote these settings at every start; these settings do not have them, or have another value. A drive that does not save them goes back to its own values after power off. Add those that are still wanted.
 'Renamed ': 'Renamed '
 'Bit pins taken for ': 'Bit signals taken for '
-'%d still simulated or not connected.': '%d still simulated or not connected.'
+Still to connect: Still to connect
 Select a pin to see what it does.: Choose a signal to see what it does.
 '<b>%s</b>: %s<br><a href="%s">Documentation of the pin</a> &nbsp;|&nbsp; <a href="%s">The whole %s page</a>': '<b>%s</b>: %s<br><a href="%s">What this signal does</a> &nbsp;|&nbsp; <a href="%s">The whole %s page</a>'
 Choose the machine's INI file to connect its joints to drives.: Choose the machine's INI file to connect its axes to drives.
@@ -2000,6 +2003,8 @@ Choose the machine first (step 2).: Pick the machine first (step 2).
 : 'On the Joints card, pick the motor drive for each axis, and how many motor counts make one millimetre or inch (Calculate... works it out from the screw). Not connected yet: %s.'
 'The HAL files could not be read: the LinuxCNC page says why.': The machine's wiring files (HAL files) could not be read. The LinuxCNC tab says why.
 Everything LinuxCNC needs from the machine is connected.: Every signal LinuxCNC needs from the machine is connected.
+? 'Common LinuxCNC pins has %d that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
+: 'Usual LinuxCNC signals has %d that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Pick the device''s signal for each one your machine has; leave the rest.'
 ? 'Still to connect lists %d of LinuxCNC''s inputs and outputs that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
 : '%d of LinuxCNC''s signals are not connected to a real device yet: limit and home switches, emergency stop, spindle. For each one your machine has, pick the device input or output it is wired to. Leave the rest as they are.'
 To the workbench: Open the Workbench
@@ -2782,6 +2787,7 @@ No findings.: No findings.
 
   Please tell the developers, with Save report.'
 'drives without a joint: %s': 'motor drives without an axis: %s'
+'LinuxCNC pins to connect: %d': 'LinuxCNC signals to connect: %d'
 'still to connect: %d': 'signals still to connect: %d'
 with this configuration.: with these settings.
 No configuration open.: No settings open.
@@ -2983,6 +2989,7 @@ Takes the place of %s (From lcec card); written into the machine's HAL files by 
 open net %s: left open as %s, for you to connect
 'In the machine''s HAL files: %s %s': 'In the machine''s HAL files: %s %s'
 No new pin chosen yet: No new signal chosen yet
+'%d to connect': '%d to connect'
 ' (%d with the machine off)': ' (%d with the machine off)'
 ', PREEMPT_RT': ', real-time kernel'
 ', not PREEMPT_RT': ', not a real-time kernel'
@@ -3247,6 +3254,7 @@ the machine's HAL files load %s, which HAL loads only once: the machine's wiring
 '[JOINT_%d]SCALE = %s is written into the INI file: the joint''s scale lives there (ecatsetup-load.hal reads it)': '[JOINT_%d]SCALE = %s is written into the INI file: the axis''s scale lives there (ecatsetup-load.hal reads it)'
 '%s, the HAL files and the joints'' SCALE': '%s, the wiring (HAL) files and the axes'' SCALE'
 '%s and the HAL files': '%s and the wiring (HAL) files'
+'%s still simulates %s: connect the real ones (Joints, Common LinuxCNC pins), then take it out of the INI file': '%s still simulates %s: connect the real ones (Joints, Inputs and outputs), then take it out of the INI file'
 '%s still simulates %s: connect the real ones (Joints, Inputs and outputs), then take it out of the INI file': '%s still simulates %s: connect the real ones (Joints, Inputs and outputs), then take it out of the INI file'
 joint %d is not connected here (it is connected in the machine's HAL files, or not on EtherCAT): axis %d is not connected here (it is connected in the machine's wiring (HAL) files, or not on EtherCAT)
 '%s adds %s to the servo thread after ecat.write-all: their outputs reach the slaves a cycle later': '%s adds %s to LinuxCNC''s control loop after ecat.write-all: their outputs reach the devices a cycle later'

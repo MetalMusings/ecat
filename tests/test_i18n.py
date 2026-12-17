@@ -29,6 +29,9 @@ class TestCatalogs(unittest.TestCase):
         self.assertIn("%d slaves read.", self.marked)
         self.assertIn("Bus trial in LinuxCNC", self.marked)      # a task (N_)
         self.assertIn("Deep C-states on the real-time CPU", self.marked)     # a rule's title (YAML)
+        # casual_keeps: both texts (0.36's debs lost "Add needed" without it)
+        self.assertIn("Add needed", self.marked)
+        self.assertIn("Add what is missing", self.marked)
 
     def test_every_language_has_every_text(self):
         for lang in ("sv", "de", "en-plain", "fr", "es", "it"):

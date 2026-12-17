@@ -46,7 +46,7 @@ from PyQt5.QtWidgets import (QLayout,
     QTableWidgetItem, QToolButton, QVBoxLayout, QWidget, QCompleter, QShortcut, QButtonGroup, QRadioButton)
 
 from . import i18n
-from .i18n import N_, ntr, tr
+from .i18n import N_, casual_keeps, ntr, tr
 from . import (busowner, config, dcinfo, externaltune, helpdocs, diagnose, drivetest, esi, events, explain, fromlcec, guidance, halcheck, halpins, iniconfig, pdoedit, pdoreq,
                homing,
                integrate, lcnc_env, lcncstart, livehal, masterlog, masterstart, measured,
@@ -979,12 +979,6 @@ class filling:
             h.setSectionResizeMode(c, mode)
         self.t.setUpdatesEnabled(True)
         return False
-
-
-def casual_keeps(new, old):
-    """tr(new), or in EN casual tr(old): a wording change for EN and the other languages
-    that EN casual does not take (the user, 2026-12-17)."""
-    return tr(old) if i18n.current() == "en-plain" else tr(new)
 
 
 def set_primary(button, on):
@@ -8937,7 +8931,7 @@ class HalPage(QWidget):
         wlay.addWidget(self.lcec_card)
 
         # what the machine still gets from the simulation, or from nothing
-        self.wiring_card = Card(N_("Still to connect"),
+        self.wiring_card = Card(N_("Common LinuxCNC pins"),
                                 tr("Connect ecat pins to LinuxCNC as needed."))
         self.wiring_text = self.wiring_card.add(label("", "hint", wrap=True))
         self.wiring = table([tr("LinuxCNC pin"), tr("Type"), tr("Now"), tr("Status"), tr("Slave pin"), "Invert"], 2)
@@ -8953,7 +8947,7 @@ class HalPage(QWidget):
         self.wiring_rows = []
         wlay.addWidget(self.wiring_card)
 
-        pins = Card(N_("Inputs and outputs"),
+        pins = Card(N_("EtherCAT pins"),
                     tr("The pins this configuration gives. Connect a slave's pin to LinuxCNC pins "
                     "here (several separated by spaces), or in the machine's own HAL files."))
         self.pins = table(["Slave", tr("Source"), tr("HAL pin"), tr("Type"), tr("Direction"), tr("Connected to")], 5)
@@ -9625,10 +9619,12 @@ class HalPage(QWidget):
         own = integrate.slave_pins(s.cfg)
         todo = [r for r in self.wiring_rows if r.todo]
         has_bits = any(ht == "bool" for ht, _ in own.values())
-        text = (tr("%d still simulated or not connected.") % len(todo) if todo else
-                tr("Everything here is connected to the machine."))
+        # how many are left: in the title (the user, 2026-12-17)
+        title = casual_keeps("Common LinuxCNC pins", "Still to connect").upper()
+        self.wiring_card.title.setText(title + ("  \u00b7  " + tr("%d to connect") % len(todo) if todo else ""))
+        text = "" if todo else tr("Everything here is connected to the machine.")
         if todo and not has_bits:
-            text += (tr(" The slaves give no bit pins yet: on the Bus page, choose \"bit field\" "
+            text += (tr("The slaves give no bit pins yet: on the Bus page, choose \"bit field\" "
                      "as the HAL type of a digital input or output entry to get one pin per bit."))
         self.wiring_text.setText(text)
         t.setRowCount(len(self.wiring_rows))
@@ -11402,7 +11398,7 @@ def stage_texts(win):
             if free and empty:
                 parts.append(tr("drives without a joint: %s") % ", ".join(free))
             if left:
-                parts.append(tr("still to connect: %d") % left)
+                parts.append(casual_keeps("LinuxCNC pins to connect: %d", "still to connect: %d") % left)
             conf += ". " + ("; ".join(parts).capitalize() + "." if parts else tr("Joints connected."))
         stale = win.linuxcnc_stale()
         if win.owner == busowner.LINUXCNC:
@@ -11453,7 +11449,7 @@ _wiring_cache = {}
 
 def wiring_left(win, ini):
     """How many of LinuxCNC's inputs and outputs are still simulated or open
-    (Still to connect), or None when it cannot be said. Kept per INI file and
+    (Common LinuxCNC pins), or None when it cannot be said. Kept per INI file and
     configuration: the guide asks at every refresh."""
     from . import wiring
     s = win.session
@@ -11576,9 +11572,12 @@ def guide_step(win, key):
             return (tr("The HAL files could not be read: the LinuxCNC page says why."), None)
         if left == 0:
             return (tr("Everything LinuxCNC needs from the machine is connected."), None)
-        return (tr("Still to connect lists %d of LinuxCNC's inputs and outputs that the simulation "
-                "still drives or that nothing drives: limit and home switches, e-stop, spindle. "
-                "Choose the slave pin for each the machine has; the rest stay as they are.")
+        return (casual_keeps("Common LinuxCNC pins has %d that the simulation still drives or that "
+                             "nothing drives: limit and home switches, e-stop, spindle. Choose the slave "
+                             "pin for each the machine has; the rest stay as they are.",
+                             "Still to connect lists %d of LinuxCNC's inputs and outputs that the simulation "
+                             "still drives or that nothing drives: limit and home switches, e-stop, spindle. "
+                             "Choose the slave pin for each the machine has; the rest stay as they are.")
                 % left, None)
     if key == "write":
         if ini is None or s.cfg is None:

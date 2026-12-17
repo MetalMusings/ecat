@@ -1,4 +1,4 @@
-"""What a LinuxCNC pin does, for the "Still to connect" card.
+"""What a LinuxCNC pin does, for the "Common LinuxCNC pins" card.
 
 The text is taken from LinuxCNC's own documentation (the 2.10 sources:
 docs/src/man/man9/motion.9.adoc, man1/halui.1.adoc, config/core-components.adoc,
