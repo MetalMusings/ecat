@@ -137,6 +137,7 @@ class TestWiring(unittest.TestCase):
         rows = self.rows(c)
         self.assertEqual((rows["plasmac.arc-ok-in"].status, rows["plasmac.arc-ok-in"].slave),
                          ("connected", "io.in-1"))
+        self.assertTrue(rows["plasmac.arc-ok-in"].replaces)     # the simulation's place, at Write
         self.assertEqual(rows["plasmac.torch-on"].slave, "io.out-1")
         p = integrate.plan(self.ini, c)
         self.assertEqual(p.errors, [])

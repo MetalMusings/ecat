@@ -51,6 +51,7 @@ class Row:
     where: str = ""     # file:line of the line that simulates it
     tcl: bool = False   # that line is in a .tcl file (changed by hand only)
     slave: str = ""     # the slave's pin, when connected
+    replaces: bool = False  # connected by this configuration, in the simulation's place (now)
 
     @property
     def todo(self):
@@ -244,6 +245,8 @@ def rows(ini_path, cfg):
         if row is None:
             continue
         if slave:
+            # the window's connection: it takes the simulation's place when Write writes it
+            row.replaces = row.status == "simulated"
             row.status, row.slave = "connected", slave
         out.append(row)
     out.sort(key=lambda r: (not r.todo, r.way, r.pin))

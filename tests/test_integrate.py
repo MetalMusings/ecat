@@ -588,7 +588,7 @@ class TestHalPage(Folder):
             {"signal": "io-out", "pins": ["io.out-1", "motion.digital-out-00"]}])
         self.assertTrue(page.take_over_io.isHidden())
         r = next(r for r in range(page.pins.rowCount()) if page.pins.item(r, 2).text() == "io.out-1")
-        box = page.pins.cellWidget(r, 5)
+        box = gui.cell_widget(page.pins, r, 5)
         self.assertEqual(box.currentText(), "motion.digital-out-00")
         # only bit pins LinuxCNC writes are offered for a slave's output
         offered = [box.itemText(i) for i in range(box.count())]

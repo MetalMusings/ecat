@@ -577,6 +577,35 @@ NO_ESI_PDO_TEXT = (N_("No ESI file for this device. It works without one; the ve
                    "(Choose ESI files...)."))
 
 
+class InCell(QWidget):
+    """A table cell's widget in a transparent frame with a margin, so that a selected
+    row's colour shows around it (the user, 2026-12-17: the row turned blue but not its
+    list and Invert box). The widget itself is .inner."""
+
+    def __init__(self, inner, margins=(3, 2, 3, 2)):
+        super().__init__()
+        self.inner = inner
+        self.setObjectName("inCell")
+        self.setStyleSheet("QWidget#inCell { background: transparent; }")
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(*margins)
+        lay.addWidget(inner)
+
+
+def put_in_cell(t, r, c, widget, margins=(3, 2, 3, 2)):
+    """widget in t's cell (r, c), the selected row's colour around it: an empty item
+    under it (a cell without one is not drawn selected) and an InCell frame."""
+    if t.item(r, c) is None:
+        t.setItem(r, c, QTableWidgetItem(""))
+    t.setCellWidget(r, c, InCell(widget, margins))
+
+
+def cell_widget(t, r, c):
+    """The widget put in a cell, inside its InCell frame or not; None without one."""
+    w = t.cellWidget(r, c)
+    return w.inner if isinstance(w, InCell) else w
+
+
 class QuietCombo(QComboBox):
     """A combo box the mouse wheel does not change: scrolling a page over it must not
     pick a value (it once connected pins by itself); the wheel scrolls the page."""
@@ -9371,7 +9400,7 @@ class HalPage(QWidget):
                 box.lineEdit().setCursorPosition(0)
                 box.setFont(mono())
                 box.setMinimumWidth(260)
-                tip = ["Signal %s" % net["signal"]] if net else []
+                tip = [tr("net %s") % net["signal"]] if net else []
                 theirs = [(sig, sorted(p for p in pins if p != pin))
                           for sig, pins in self.hal_signals.items() if pin in pins]
                 for sig, pins in theirs:
@@ -9384,7 +9413,7 @@ class HalPage(QWidget):
                 box.setToolTip("\n".join(tip))
                 box.lineEdit().editingFinished.connect(lambda p=pin, b=box: self.pin_edited(p, b))
                 box.activated.connect(lambda _i, p=pin, b=box: self.pin_edited(p, b))
-                self.pins.setCellWidget(r, 5, box)
+                put_in_cell(self.pins, r, 5, box)
         fit_table(self.pins, minimum=1)
         self.status_box.setText(tr("Status pins (%d)") % sum(self.pin_status))
         rest = [n for n in integrate.nets(s.cfg)
@@ -9634,10 +9663,15 @@ class HalPage(QWidget):
             t.setItem(i, 0, item(r.pin, font=mono(), tip="%s (%s)%s" % (
                 r.pin, arrow, "\n" + doc.text if doc else "")))
             t.setItem(i, 1, item(r.htype))
-            # connected: what the slave's pin takes the place of; nothing when the HAL files'
-            # writer is the slave's pin itself (it said "replaces io.in-1" of io.in-1, 2026-12-17)
-            now = r.now if r.status != "connected" else (
-                tr("replaces ") + r.now if r.now and r.now != r.slave and r.now not in own else "")
+            # connected: "replaces" the simulation the window's connection takes the place
+            # of; else the net's other pins, without the slave's pin itself (it said
+            # "replaces E7000.in-1" of E7000.in-1, 2026-12-17)
+            if r.status != "connected":
+                now = r.now
+            elif r.replaces:
+                now = tr("replaces ") + r.now
+            else:
+                now = ", ".join(x for x in r.now.split(", ") if x and x != r.slave)
             where = r.where + (tr(": a .tcl file, change it by hand") if r.tcl and r.status != "open"
                                else "")
             t.setItem(i, 2, item(now, tip="\n".join(x for x in (now, where) if x)))
@@ -9665,7 +9699,7 @@ class HalPage(QWidget):
                               "io": tr("that both sides drive (such as an encoder channel's "
                                     "index-enable)")}[r.way]))
             box.currentTextChanged.connect(lambda text, row=r: self.wiring_edited(row, text))
-            t.setCellWidget(i, 4, box)
+            put_in_cell(t, i, 4, box)
             inv = QCheckBox()
             state = integrate.pin_inverted(s.cfg, r.slave) if r.slave else None
             inv.setEnabled(state is not None)
@@ -9677,7 +9711,7 @@ class HalPage(QWidget):
                 tr("Only a bit pin (a bool pin or a bit of a bit field) can be inverted: connect one "
                 "first") if not r.slave else tr("Only a bit pin can be inverted"))
             inv.toggled.connect(lambda on, pin=r.slave: self.wiring_inverted(pin, on))
-            t.setCellWidget(i, 5, inv)
+            put_in_cell(t, i, 5, inv, (6, 0, 6, 0))
         t.resizeRowsToContents()
         fit_table(t, minimum=1)
         self.show_pin_info()

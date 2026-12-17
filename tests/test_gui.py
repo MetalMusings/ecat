@@ -527,7 +527,7 @@ class TestWindow(WindowBase):
         w = self.window()
         w.select_slave(0)
         self.hal(w)
-        boxes = [w.hal_page.pins.cellWidget(r, 5) for r in range(w.hal_page.pins.rowCount())]
+        boxes = [gui.cell_widget(w.hal_page.pins, r, 5) for r in range(w.hal_page.pins.rowCount())]
         boxes = [b for b in boxes if b is not None and b.count() > 1]
         self.assertTrue(boxes)
         for b in boxes:
@@ -600,7 +600,7 @@ class TestWindow(WindowBase):
         self.assertIs(integrate.pin_inverted(s.cfg, pin), False)
 
     def test_now_of_a_connected_pin(self):
-        # "replaces" names what the slave's pin takes the place of, never the pin itself
+        # "replaces" only for the window's connection in the simulation's place; never the pin itself
         from ecatsetup import integrate, wiring
         w = self.window()
         page = self.hal(w)
@@ -609,11 +609,20 @@ class TestWindow(WindowBase):
         rows = [wiring.Row("motion.digital-in-00", "bool", "in", "connected", now=pin,
                            target="motion.digital-in-00", slave=pin),
                 wiring.Row("joint.0.home-sw-in", "bool", "in", "connected", now="sim_home.out",
-                           target="joint.0.home-sw-in", slave=pin)]
+                           target="joint.0.home-sw-in", slave=pin, replaces=True),
+                wiring.Row("plasmac.ohmic-enable", "bool", "out", "connected",
+                           now="%s, io.relay, sampler.0.pin.5" % pin, target="plasmac.ohmic-enable",
+                           slave=pin)]
         with mock.patch.object(page, "ini", return_value="/x/machine.ini"), \
                 mock.patch.object(wiring, "rows", return_value=rows):
             page.show_wiring()
-        self.assertEqual([page.wiring.item(r, 2).text() for r in range(2)], ["", "replaces sim_home.out"])
+        # the HAL files' connection: the net's other pins; the window's: what it replaces
+        self.assertEqual([page.wiring.item(r, 2).text() for r in range(3)],
+                         ["", "replaces sim_home.out", "io.relay, sampler.0.pin.5"])
+        # a selected row is blue around its list and Invert box too: an item under each, a frame
+        for c in (4, 5):
+            self.assertIsNotNone(page.wiring.item(0, c))
+            self.assertIsInstance(page.wiring.cellWidget(0, c), gui.InCell)
         self.assertEqual(page.wiring_card.title.text(), "COMMON LINUXCNC PINS")     # no count
 
     def test_show_value_in_hex(self):
@@ -1014,8 +1023,8 @@ class TestWindow(WindowBase):
         with mock.patch.object(wiring, "rows", return_value=rows), \
                 mock.patch.object(integrate, "slave_pins", return_value=own):
             page.show_wiring()
-        items = lambda r: [page.wiring.cellWidget(r, 4).itemText(i)
-                           for i in range(page.wiring.cellWidget(r, 4).count())]
+        items = lambda r: [gui.cell_widget(page.wiring, r, 4).itemText(i)
+                           for i in range(gui.cell_widget(page.wiring, r, 4).count())]
         self.assertEqual(items(0), ["", "io.enc.index-enable"])    # both ways, a bool
         self.assertEqual(items(1), ["", "io.enc.pos"])             # written by the slave, a real
         self.assertIn("\u2194", page.wiring.item(0, 0).toolTip())
