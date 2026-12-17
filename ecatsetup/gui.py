@@ -1178,6 +1178,15 @@ class SlaveRow(QWidget):
             lay.addLayout(col)
 
 
+def two_lines(text):
+    """text broken at the space that makes its two lines most even (one line without one)."""
+    spaces = [i for i, c in enumerate(text) if c == " "]
+    if not spaces:
+        return text
+    i = min(spaces, key=lambda i: abs(len(text) - 1 - 2 * i))
+    return text[:i] + "\n" + text[i + 1:]
+
+
 class BusList(Card):
     def __init__(self, win):
         super().__init__(tr("Bus"))
@@ -1190,17 +1199,18 @@ class BusList(Card):
         # the card is 300 px: the button keeps its text, the title gives way
         self.rescan.setMinimumWidth(self.rescan.sizeHint().width())
         self.head.addWidget(self.rescan)
-        self.start_master = QPushButton(tr("Start the master..."))
+        # in the title row's corner, in Read the bus's place: on two lines, so that it fits
+        # the 300 px card in every language (the user, 2026-12-17)
+        self.start_master = QPushButton(two_lines(tr("Start the master...")))
         self.start_master.setToolTip(tr("Run sudo ethercat-uspace start, after the command "
                                      "is shown and confirmed"))
         self.start_master.clicked.connect(lambda: win.offer_master_start(force=True))
+        self.head.addWidget(self.start_master)
         self.list = QListWidget()
         self.list.setObjectName("slaves")
         self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.list.setResizeMode(QListWidget.Adjust)
         self.list.currentItemChanged.connect(self.changed)
-        # a row of its own above the list: beside the title it did not fit the 300 px card
-        self.add(self.start_master)
         self.add(self.list, 1)
         line = QFrame()
         line.setFrameShape(QFrame.HLine)
