@@ -122,6 +122,18 @@ class RoundTrip(unittest.TestCase):
 
 class Reading(unittest.TestCase):
 
+    def test_check_on_an_ini_file_without_a_configuration(self):
+        # a message and exit code 1, no traceback (Turner's lathe_macros.ini, 2026-12-17)
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "other.ini")
+            with open(path, "w") as f:
+                f.write("[EMC]\nMACHINE = x\n")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = cli.check_file(path)
+        self.assertEqual(code, 1)
+        self.assertIn("Cannot read %s: %s has no ecat configuration in [ETHERCAT]" % (path, path), out.getvalue())
+
     def test_hand_written(self):
         cfg = iniconfig.parse(
             "[ETHERCAT]\n"

@@ -977,7 +977,7 @@ def check_file(path, esi_paths=()):
 def _check_file(path, esi_paths=()):
     try:
         cfg = config.load(path)
-    except (OSError, yaml.YAMLError) as e:
+    except (OSError, ValueError, yaml.YAMLError) as e:   # ValueError: an INI file without [ETHERCAT]
         print("Cannot read %s: %s" % (path, e))
         return 1
     errors = config.check(cfg)
