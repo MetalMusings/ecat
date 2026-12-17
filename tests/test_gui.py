@@ -3376,6 +3376,13 @@ class TestPdoEditing(WindowBase):
         self.assertEqual(page.ic.item(0, 3).text(), "8")        # CSP, as written to 0x6060
         self.assertEqual(page.ic.item(1, 3).text(), "00 03 (complete access)")
         self.assertEqual(page.ic.item(2, 4).text(), "the cycle time")
+        self.assertEqual(page.ic.item(2, 3).text(), "1000000")      # the servo period, ns
+        # EN casual says them in words (2026-12-17: the day's changes are not for EN casual)
+        with mock.patch.object(gui.i18n, "current", return_value="en-plain"):
+            page.show_settings(s)
+        self.assertEqual((page.ic.item(0, 3).text(), page.ic.item(2, 3).text()),
+                         ("the mode (CSP)", "the servo period, ns"))
+        page.show_settings(s)
         page.ic.item(1, 0).setCheckState(gui.Qt.Unchecked)    # turned off: kept, marked
         self.assertTrue(s["init-cmds"][1]["disabled"])
         page.ic.item(1, 0).setCheckState(gui.Qt.Checked)

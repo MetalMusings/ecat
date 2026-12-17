@@ -2953,6 +2953,7 @@ own PDO mapping: eigenes PDO-Mapping
 serial channel %s: serieller Kanal %s
 A pin for the whole entry, beside its bit pins (an input may have both): Ein Pin für den ganzen Eintrag, neben seinen Bit-Pins (ein Eingang kann beides haben)
 'A bit field has no pin name: its bit pins are named in the Bit pins column (double-click here to go there)': 'Ein Bitfeld hat keinen Pin-Namen: seine Bit-Pins werden in der Spalte Bit-Pins benannt (hier doppelklicken, um dorthin zu gehen)'
+the servo period, ns: die Servoperiode, ns
 SDO answer timeout: SDO-Antwort-Timeout
 max velocity: max. Geschwindigkeit
 software position limit: Software-Positionsgrenze
@@ -3028,6 +3029,7 @@ drive can move: Antrieb kann sich bewegen
 
   In der Standardzuordnung der ESI-Datei'
 '%s is not an object number': '%s ist keine Objektnummer'
+the mode (%s): die Betriebsart (%s)
 the profile: das Profil
 the cycle time: die Zykluszeit
 'state timeout ': 'Zustands-Timeout '

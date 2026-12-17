@@ -2950,6 +2950,7 @@ own PDO mapping: egen PDO-mappning
 serial channel %s: seriekanal %s
 A pin for the whole entry, beside its bit pins (an input may have both): En pinne för hela posten, bredvid dess bitpinnar (en ingång kan ha båda)
 'A bit field has no pin name: its bit pins are named in the Bit pins column (double-click here to go there)': 'Ett bitfält har inget pinnamn: dess bitpinnar namnges i kolumnen Bitpinnar (dubbelklicka här för att gå dit)'
+the servo period, ns: servoperioden, ns
 SDO answer timeout: SDO-svarstimeout
 max velocity: max hastighet
 software position limit: mjukvarugräns för position
@@ -3025,6 +3026,7 @@ drive can move: drivenhet kan röra sig
 
   I ESI-filens standardtilldelning'
 '%s is not an object number': '%s är inte ett objektnummer'
+the mode (%s): läget (%s)
 the profile: profilen
 the cycle time: cykeltiden
 'state timeout ': 'tillståndstimeout '

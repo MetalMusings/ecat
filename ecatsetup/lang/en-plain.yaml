@@ -87,7 +87,7 @@ followed a move of %.2f mm: followed a move of %.2f mm
 '%s, set once at start (0x6060:00); not read back (0x6061 not mapped)': '%s, set once at start (0x6060:00); not read back (0x6061 not in the cyclic data)'
 '%s, set once at start (0x6060:00)': '%s, set once at start (0x6060:00)'
 '%s, seen in 0x6061: the drive must be in it already': '%s, seen in 0x6061: the motor drive must be in it already'
-'neither set nor seen: put right in the advanced view (Process data)': 'neither set nor seen: put right in the advanced view (Data exchanged every cycle)'
+'neither set nor seen: put right in the advanced view (Process data)': 'neither set nor seen: put right in the expert view (Data exchanged every cycle)'
 ? '%s is not in the settings: in PP and PV the drive plans its own moves with it; Add what the device needs takes its present value'
 : '%s is not in the settings: in PP and PV the motor drive plans its own moves with it; Add what the device needs takes its present value'
 ? '%s: Diagnose shows its AL status code and what it means; when it is 0x0036 (SYNC0 cycle time), the device refused this servo period: worth remembering on the Synchronisation card (Bus, the master, Run), so that it is known for the device'
@@ -486,7 +486,7 @@ a command: a command
 Report - %s: Report - %s
 ? 'The report is copied and the thread opens in the browser: paste it there as a comment (GitHub does not take a comment from a link). It can be edited later, or another added.'
 : 'The report is copied and the thread opens in the browser: paste it there as a comment (GitHub does not take a comment from a link). It can be edited later, or another added.'
-Advanced view on, to show the %s card: Advanced view on, to show the %s card
+Advanced view on, to show the %s card: Expert view on, to show the %s card
 '<p><b>%s</b>: as it would change what is in use. Choose its facts one by one below.</p>': '<p><b>%s</b>: as it would change what is in use. Choose its facts one by one below.</p>'
 'Notes and device data: %s - %s': 'Notes and device data: %s - %s'
 ? '<b>Notes on this device</b>: what is worth knowing beyond the standards and its own data. A sentence that names an object (0x2010) shows as its tooltip in the window.'
@@ -943,7 +943,7 @@ lcec's modParam %s: lcec's modParam %s
 ? No ESI file for this device. It works without one; the vendor's XML file adds the PDO sets to choose from, the DC modes and the names and units of settings (Choose ESI files...).
 : There is no description file (ESI) from the maker for this device. It works without one. With it, you get more ready-made choices for the data it exchanges, its timing modes, and the names and units of its settings (Choose the makers' description files (ESI)...).
 ? 'The advanced view shows everything: process data, DC and sync, settings (SDOs), init commands, the status word, the SDO card, the event log, every pin. The simple view shows what a new machine needs; nothing in the file changes.'
-: The advanced view shows every detail, including the low-level data and timing. The simple view shows only what a new machine needs. Switching between them changes nothing in your settings.
+: The expert view shows every detail, including the low-level data and timing. The simple view shows only what a new machine needs. Switching between them changes nothing in your settings.
 Servo period check: Is the servo cycle time right?
 Thread latency: How late the real-time tasks start
 'Baseline measured attached to running HAL: start LinuxCNC, or New baseline for threads only.': The first measurement, the one the others are compared with, was taken while LinuxCNC was running. To measure the same way again, start LinuxCNC first. Or press New baseline to start over, measuring the computer on its own.
@@ -995,10 +995,10 @@ Baud rate: Speed (baud)
 Frame: Character format
 Send continuous: Send continuously
 RS485 (half duplex): RS485 (one direction at a time)
-CSP - Cyclic synchronous position: 'CSP - Position, every cycle: for an axis'
-CSV - Cyclic synchronous velocity: CSV - Speed, every cycle
-PV - Profile velocity, a spindle or conveyor: 'PV - Speed, the drive ramps itself: a spindle or conveyor'
-PP - Profile position, positioning that is not a joint: 'PP - Move to a position, the drive plans it: not an axis'
+CSP - Cyclic synchronous position: 'Position, every cycle (CSP): for an axis'
+CSV - Cyclic synchronous velocity: Speed, every cycle (CSV)
+PV - Profile velocity, a spindle or conveyor: 'Speed, the drive ramps itself (PV): a spindle or conveyor'
+PP - Profile position, positioning that is not a joint: 'Move to a position, the drive plans it (PP): not an axis'
 Configure: Set up
 Run: Run
 Slave answers; identity read.: The device answers and says what it is.
@@ -1071,9 +1071,9 @@ All %d slaves answer, %s, and nothing was found when they were examined.: All %d
 : '
 
   Change it there (or on the From lcec card). Connecting it here as well would give it two connections.'
-To put right in the advanced view: To fix in the advanced view
-Show it in the advanced view: Show it in the advanced view
-Advanced: Advanced
+To put right in the advanced view: To fix in the expert view
+Show it in the advanced view: Show it in the expert view
+Advanced: Expert
 File ▾: File ▾
 The window's language: The window's language
 Save: Save
@@ -1214,7 +1214,7 @@ Add PDO...: Add a data group...
 Assign another of the device's PDOs, with its entries: Use one more of the device's ready-made data groups, with its values
 Add what is missing: Add what is missing
 Map the objects the mode set needs and the file lacks: Add the values the chosen mode needs and that are missing
-SDOs written at every start.: Settings written to the device every time it starts.
+SDOs written at every start.: Settings written to the device every time it starts. Add them from the device's list, or type a number such as 0x2000:01; the name and type are filled in.
 Type an object such as 0x2000:01 (it completes); name and type come from the dictionary.: Type a number such as 0x2000:01; the name and type are filled in.
 Add setting...: Add a setting...
 Choose from the objects the slave's dictionary (or its ESI file) lists: Choose from the settings the device (or its maker's file) lists
@@ -1229,8 +1229,8 @@ Add what the device needs: Add what the device needs
 Remember for the device type...: Remember for this kind of device...
 ? Keep the chosen setting in the local device file for this device type, with where it comes from, so the next one gets it and it can be shared (Device data...)
 : Keep the chosen setting for this kind of device on this computer, so the next one gets it and it can be shared (Device data...)
-InitCmds: InitCmds
-From the ESI file and user-added.: From the device's description file (ESI) and the ones you added.
+InitCmds: Written at start, as the maker's file says
+From the ESI file and user-added.: Each start-up command from the maker's file, with what happens to it. Ticked rows are written before the settings above every time the device starts. Tick a row to add it; untick one to leave it out. The mode follows the drive's mode; the cycle time is the control cycle.
 ? Ticked rows are written before the settings whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
 : Ticked rows are written before the settings every time the device starts. Tick a row to add it; untick one to leave it out. The mode follows the drive's mode; the cycle time is the control cycle.
 About the proposal: About the suggested settings
@@ -1601,7 +1601,7 @@ Check: Check
 Add ESI files...: Add description files (ESI)...
 Watch LinuxCNC that runs: Watch LinuxCNC while it runs
 Stop the workbench or the watching: Stop the Workbench or the watching
-Advanced view: Advanced view
+Advanced view: Expert view
 Appearance: Appearance
 the tuning program: the tuning program
 the drive test: the drive test
@@ -1671,8 +1671,8 @@ Connect it to a joint: Connect it to an axis
   '
 Help on this card (F1 for the page): Help on this card (F1 for the page)
 a card: a card
-'%s has an error or a warning. It shows only in the advanced view, where it is put right.': '%s has a problem. It shows only in the advanced view, where it can be fixed.'
-'%s have an error or a warning. They show only in the advanced view, where they are put right.': '%s have a problem. They show only in the advanced view, where they can be fixed.'
+'%s has an error or a warning. It shows only in the advanced view, where it is put right.': '%s has a problem. It shows only in the expert view, where it can be fixed.'
+'%s have an error or a warning. They show only in the advanced view, where they are put right.': '%s have a problem. They show only in the expert view, where they can be fixed.'
 for LinuxCNC: for LinuxCNC
 ' (isolated for real time: recommended)': ' (kept for machine control: recommended)'
 ' (isolated: keep it for the servo thread)': ' (kept free: leave it for machine control)'
@@ -2949,6 +2949,7 @@ own PDO mapping: own data layout
 serial channel %s: serial channel %s
 A pin for the whole entry, beside its bit pins (an input may have both): A signal for the whole value, beside its bit signals (an input may have both)
 'A bit field has no pin name: its bit pins are named in the Bit pins column (double-click here to go there)': 'Separate bits have no name of their own: the bits are named in the Bit signals column (double-click here to go there)'
+the servo period, ns: the control cycle, ns
 SDO answer timeout: time to wait for a settings answer
 max velocity: top speed
 software position limit: position limit set in the drive
@@ -3024,6 +3025,7 @@ drive can move: a drive can move
 
   In the maker''s default layout'
 '%s is not an object number': '%s is not a setting number'
+the mode (%s): the mode (%s)
 the profile: ecat's drive handling
 the cycle time: the cycle time
 'state timeout ': 'time to wait for a state '
@@ -3401,7 +3403,7 @@ the drive does not report %s in 0x6502: the motor drive does not list %s in 0x65
 predefined set "%s": ready-made layout "%s"
 fixed PDOs %s: fixed data blocks %s
 'cannot run as CiA 402 in %s: %s missing': 'cannot run as a motor drive (CiA 402) in %s: %s is missing'
-PDOs meet CiA 402 for %s: the data meets what a motor drive (CiA 402) needs in %s
+PDOs meet CiA 402 for %s: enough to run as a motor drive (CiA 402) in %s
 'fixed: %d entries': 'fixed: %d values'
 'open, but the ESI file does not let the master change it (PdoConfig): its entries stay as the device has them': 'open, but the maker''s file does not let the master change it (PdoConfig): its values stay as the device has them'
 ? 'no serial port: the file''s PDOs have no serial channel (the serial function handles up to %d data bytes per cycle); the device''s %s has one'
@@ -3415,7 +3417,7 @@ no open %s PDO to build in: no changeable %s data block to build in
 ? the ESI file says the device's PDO assignment cannot be changed (PdoAssign is off), but the file assigns other PDOs than its default
 : the maker's file says the device's data layout cannot be changed (PdoAssign is off), but the file uses other data blocks than its default
 ? 'the file runs this CiA 402 drive as generic: the drive profile''s protections (enable, fault handling, mode) do not apply; its PDOs meet CiA 402 for CSP'
-: 'the file runs this motor drive as a plain device: the drive profile''s protections (enable, fault handling, mode) do not apply; its data meets what a drive in position mode (CSP) needs'
+: 'the file runs this motor drive as a plain device: the drive profile''s protections (enable, fault handling, mode) do not apply; its data would be enough to run it as a drive in position mode (CSP)'
 'serial %s: %d data bytes per cycle; the device''s set "%s" gives %d, so a frame goes out in fewer cycles': 'serial %s: %d data bytes per cycle; the device''s layout "%s" gives %d, so a message goes out in fewer cycles'
 '0x%04X is not mapped: the mode is written at every start (0x%04X:00 = %d)': '0x%04X is not in the data exchanged every cycle: the mode is written at every start (0x%04X:00 = %d)'
 '0x%04X not mapped: mode not read back, a wrong mode not detected': '0x%04X not in the data exchanged every cycle: the mode is not read back, so a wrong mode goes unnoticed'

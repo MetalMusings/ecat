@@ -3869,8 +3869,12 @@ class SlaveView(QWidget):
             # numbers, as written: the drive's mode (0x6060) and the servo period in ns
             mode = (s.get("cia402") or {}).get("mode") or ""
             period = self.win.session.period or 1000000
-            value = {"profile": str(pdoreq.MODE_NUMBERS.get(mode, "")),
-                     "cycle-time": str(period)}.get(f) or str(r.get("value", r.get("data", "")))
+            if i18n.current() == "en-plain":       # EN casual says it in words
+                value = {"profile": tr("the mode (%s)") % mode.upper(),
+                         "cycle-time": tr("the servo period, ns")}.get(f)
+            else:
+                value = {"profile": str(pdoreq.MODE_NUMBERS.get(mode, "")), "cycle-time": str(period)}.get(f)
+            value = value or str(r.get("value", r.get("data", "")))
             if r.get("complete"):
                 value += tr(" (complete access)")
             colour = {"AMBER": AMBER, "GREY": GREY}.get(self.IC_COLOURS.get(v["state"]))
