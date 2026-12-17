@@ -9751,7 +9751,9 @@ class HalPage(QWidget):
         self.ini_text.setText(
             tr("INI file: %s") % ini if ini else
             tr("Choose the machine's INI file to connect its joints to drives."))
-        self.ini_button.setText(tr("Other INI file or read again...") if ini else tr("INI file..."))
+        # "INI file..." either way (the user, 2026-12-17); EN casual keeps its own words
+        self.ini_button.setText(tr("Other INI file or read again...") if ini and i18n.current() == "en-plain"
+                                else tr("INI file..."))
         expanded = bool(ini and ini.endswith(integrate.EXPANDED))
         self.expanded_warning.setVisible(expanded)
         if expanded:

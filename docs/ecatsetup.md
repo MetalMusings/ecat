@@ -744,7 +744,7 @@ what Write would put there now, the top strip shows **LinuxCNC: not
 written** (its tooltip names the files); a click brings you here.
 
 - **Joints**: choose the INI file, then the drive for each joint. The
-  card always shows the INI file in use; its button chooses another one
+  card always shows the INI file in use; its button *INI file...* chooses another one
   or reads the same one again (also *File > Open the INI file...*).
   *Take over from the HAL files* reads what your HAL files already use;
 - **From lcec** (only for a configuration that uses lcec): every pin of
