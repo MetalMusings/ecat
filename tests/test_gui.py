@@ -623,6 +623,13 @@ class TestWindow(WindowBase):
         for c in (4, 5):
             self.assertIsNotNone(page.wiring.item(0, c))
             self.assertIsInstance(page.wiring.cellWidget(0, c), gui.InCell)
+        # the list of the selected row takes the selection's colour, the others not
+        page.wiring.selectRow(1)
+        self.assertEqual([page.wiring.cellWidget(r, 4).styleSheet() == gui.InCell.SELECTED for r in range(3)],
+                         [False, True, False])
+        page.wiring.selectRow(2)
+        self.assertEqual([page.wiring.cellWidget(r, 4).styleSheet() == gui.InCell.SELECTED for r in range(3)],
+                         [False, False, True])
         self.assertEqual(page.wiring_card.title.text(), "COMMON LINUXCNC PINS")     # no count
 
     def test_show_value_in_hex(self):

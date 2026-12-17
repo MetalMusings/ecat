@@ -580,13 +580,23 @@ NO_ESI_PDO_TEXT = (N_("No ESI file for this device. It works without one; the ve
 class InCell(QWidget):
     """A table cell's widget in a transparent frame with a margin, so that a selected
     row's colour shows around it (the user, 2026-12-17: the row turned blue but not its
-    list and Invert box). The widget itself is .inner."""
+    list and Invert box); a list in a selected row takes that colour too
+    (set_selected, see put_in_cell). The widget itself is .inner."""
+
+    STYLE = "QWidget#inCell { background: transparent; }"
+    SELECTED = (STYLE + " QComboBox { background: palette(highlight); color: palette(highlighted-text);"
+                " border: 1px solid palette(highlighted-text); border-radius: 3px; padding: 1px 6px; }")
+
+    def set_selected(self, on):
+        if getattr(self, "_selected", False) != on:
+            self._selected = on
+            self.setStyleSheet(self.SELECTED if on else self.STYLE)
 
     def __init__(self, inner, margins=(3, 2, 3, 2)):
         super().__init__()
         self.inner = inner
         self.setObjectName("inCell")
-        self.setStyleSheet("QWidget#inCell { background: transparent; }")
+        self.setStyleSheet(self.STYLE)
         lay = QHBoxLayout(self)
         lay.setContentsMargins(*margins)
         lay.addWidget(inner)
@@ -598,6 +608,19 @@ def put_in_cell(t, r, c, widget, margins=(3, 2, 3, 2)):
     if t.item(r, c) is None:
         t.setItem(r, c, QTableWidgetItem(""))
     t.setCellWidget(r, c, InCell(widget, margins))
+    if not t.property("inCellWatched"):
+        t.setProperty("inCellWatched", True)
+        t.itemSelectionChanged.connect(lambda t=t: mark_selected_cells(t))
+
+
+def mark_selected_cells(t):
+    """The InCell frames of t's selected rows shown selected, the others not."""
+    rows = {i.row() for i in t.selectionModel().selectedRows()}
+    for r in range(t.rowCount()):
+        for c in range(t.columnCount()):
+            w = t.cellWidget(r, c)
+            if isinstance(w, InCell):
+                w.set_selected(r in rows)
 
 
 def cell_widget(t, r, c):
