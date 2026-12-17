@@ -453,6 +453,9 @@ Show what is not known yet: Zeigen, was noch nicht bekannt ist
 Share...: Teilen...
 ? Post the local notes and settings for this device (not the pin names or scales) so that others can use them; needs a GitHub account
 : Die lokalen Notizen und Einstellungen für dieses Gerät veröffentlichen (nicht die Pin-Namen oder Skalierungen), damit andere sie nutzen können; braucht ein GitHub-Konto
+Save as device file...: Als Gerätedatei speichern...
+? Save this slave's pins and settings as a local device file for the device (vendor and product), so the next proposal for one starts from them
+: Pins und Einstellungen des Slaves als lokale Gerätedatei für das Gerät (Hersteller und Produkt) speichern, damit der nächste Vorschlag für eines davon ausgeht
 Show the whole shared file: Die ganze geteilte Datei zeigen
 Show the chosen shared file above, grouped like the local one, each fact marked against what is in use: Die gewählte geteilte Datei oben zeigen, gruppiert wie die lokale, jeder Fakt gegen das Verwendete markiert
 Fetch shared data: Geteilte Daten abrufen
@@ -474,6 +477,7 @@ Skip: Überspringen
 Close: Schließen
 No ESI file for it.: Keine ESI-Datei dafür.
 'ESI file: %s (%s)%s': 'ESI-Datei: %s (%s)%s'
+Device files (*.yaml): Gerätedateien (*.yaml)
 'Opened the post in the browser: send it from there': 'Beitrag im Browser geöffnet: von dort absenden'
 Fetching shared device data...: Geteilte Gerätedaten werden abgerufen...
 'The report is copied: paste it as a comment in the thread': 'Der Bericht ist kopiert: als Kommentar in den Thread einfügen'
@@ -497,6 +501,9 @@ Advanced view on, to show the %s card: Erweiterte Ansicht an, um die Karte %s zu
 <b>The rest that is known about this device type</b>, grouped; each fact is changed on its card.: <b>Das Übrige, was über diesen Gerätetyp bekannt ist</b>, gruppiert; jeder Fakt wird auf seiner Karte geändert.
 '<b>Shared by others</b>: fetched only when asked for; nothing is used until it is chosen, fact by fact.': '<b>Von anderen geteilt</b>: nur auf Anforderung abgerufen; nichts wird verwendet, bevor es gewählt ist, Fakt für Fakt.'
 <p><i>None came with the program.</i></p>: <p><i>Keine kamen mit dem Programm.</i></p>
+Save as device file - %s: Als Gerätedatei speichern - %s
+' It is read only from %s; move it there to use it.': ' Sie wird nur aus %s gelesen; dorthin verschieben, um sie zu verwenden.'
+'Device file saved: %s.%s': 'Gerätedatei gespeichert: %s.%s'
 'Notes on %s: %s': 'Notizen zu %s: %s'
 'Nothing local to share yet: write notes first (press to see how)': 'Noch nichts Lokales zu teilen: zuerst Notizen schreiben (drücken, um zu sehen, wie)'
 'Forgotten: %s': 'Vergessen: %s'
@@ -545,6 +552,7 @@ the shared notes, under the local ones: die geteilten Notizen, unter den lokalen
 <a href='forget:%s'>forget</a>: <a href='forget:%s'>vergessen</a>
 measured: gemessen
 ', profile %d': ', Profil %d'
+'Could not save the device file: %s': 'Gerätedatei konnte nicht gespeichert werden: %s'
 'Shared file #%s by %s': 'Geteilte Datei #%s von %s'
 The file from %s: Die Datei von %s
 ? 'Share %d fact about %s?
@@ -1084,7 +1092,6 @@ Write the configuration; the old file is kept as .bak: Konfiguration schreiben; 
 'Stop the workbench: outputs back to 0, halrun ends. When watching LinuxCNC: stop watching; LinuxCNC is not touched': 'Workbench stoppen: Ausgänge zurück auf 0, halrun endet. Beim Beobachten von LinuxCNC: Beobachten beenden; LinuxCNC bleibt unberührt'
 Read the bus: Bus einlesen
 'Read the slaves on the bus: SII, CoE dictionary, ESI files. Nothing is written to them.': 'Die Slaves am Bus lesen: SII, CoE-Verzeichnis, ESI-Dateien. Nichts wird in sie geschrieben.'
-Start the master...: Master starten...
 Run sudo ethercat-uspace start, after the command is shown and confirmed: sudo ethercat-uspace start ausführen, nachdem der Befehl gezeigt und bestätigt wurde
 Update the file from the bus: Datei aus dem Bus aktualisieren
 'Bring the file up to date with the bus: slaves keep their entries, new ones get proposals, missing ones are left out': 'Datei an den Bus anpassen: Slaves behalten ihre Einträge, neue bekommen Vorschläge, fehlende werden weggelassen'
@@ -1142,8 +1149,6 @@ Use these pins: Diese Pins verwenden
 Device notes: Gerätenotizen
 Show or hide the notes on this device type: Notizen zu diesem Gerätetyp ein- oder ausblenden
 Choose ESI files...: ESI-Dateien wählen...
-? Save this slave's pins and settings as a local device file for the device (vendor and product), so the next proposal for one starts from them
-: Pins und Einstellungen des Slaves als lokale Gerätedatei für das Gerät (Hersteller und Produkt) speichern, damit der nächste Vorschlag für eines davon ausgeht
 'The start of the slave''s HAL pin names: <name>.<pin>': 'Anfang der HAL-Pin-Namen des Slaves: <name>.<pin>'
 Notes on this device: Notizen zu diesem Gerät
 ? A sentence that names an object (0x2010) shows as its tooltip on the Settings and Process data cards, in the workbench's watch list and on From lcec.
@@ -1238,7 +1243,6 @@ Add InitCmd...: InitCmd hinzufügen...
 ? A user-added SDO written at a state change (PS or IP), before the settings, as the ESI file's InitCmds are. For an SDO at every start the Settings card is enough.
 : Ein vom Anwender hinzugefügtes SDO, geschrieben bei einem Zustandswechsel (PS oder IP), vor den Einstellungen, wie die InitCmds der ESI-Datei. Für ein SDO bei jedem Start genügt die Karte Einstellungen.
 About the proposal: Zum Vorschlag
-Device files (*.yaml): Gerätedateien (*.yaml)
 The slave's address: Adresse des Slaves
 The slave's IPv4 address with the prefix length (/24 is the mask 255.255.255.0): IPv4-Adresse des Slaves mit Präfixlänge (/24 ist die Maske 255.255.255.0)
 Subnet mask: Subnetzmaske
@@ -1585,6 +1589,7 @@ No master runs.: Kein Master läuft.
 Not read yet.: Noch nicht eingelesen.
 '%s: the bus alone, without a LinuxCNC machine.': '%s: nur der Bus, ohne LinuxCNC-Maschine.'
 No machine chosen.: Keine Maschine gewählt.
+Start the master...: Master starten...
 Joints and pins: Joints und Pins
 'Written: LinuxCNC''s folder has what the configuration gives.': 'Geschrieben: der LinuxCNC-Ordner enthält, was die Konfiguration ergibt.'
 ? 'Start LinuxCNC: home (nothing moves) and jog each axis a little. Is it the right axis, the right way, the right distance? Closing AXIS gives the bus back for the workbench.'
@@ -1697,7 +1702,6 @@ no pin: kein Pin
 'Invert this pin: a normally closed switch then reads 0 when it is open': 'Diesen Pin invertieren: ein Öffner liest dann 0, wenn er offen ist'
 'Give every bit without a name one: %s-0, %s-1 ...': 'Jedem Bit ohne Namen einen geben: %s-0, %s-1 ...'
 '%d of %d bits have a pin%s; mask 0x%0*X': '%d von %d Bits haben einen Pin%s; Maske 0x%0*X'
-Save as device file...: Als Gerätedatei speichern...
 Vendor: Hersteller
 Product: Produkt
 Revision: Revision
@@ -1712,9 +1716,6 @@ From: Von
 This slave has no vendor and product: Dieser Slave hat keinen Hersteller und kein Produkt
 Choose a setting first: Zuerst eine Einstellung wählen
 Setting %s %s: Einstellung %s %s
-Save as device file - %s: Als Gerätedatei speichern - %s
-' It is read only from %s; move it there to use it.': ' Sie wird nur aus %s gelesen; dorthin verschieben, um sie zu verwenden.'
-'Device file saved: %s.%s': 'Gerätedatei gespeichert: %s.%s'
 Slave %d · %s: Slave %d · %s
 'On the bus: vendor 0x%08X, product 0x%08X, revision 0x%08X': 'Am Bus: Hersteller 0x%08X, Produkt 0x%08X, Revision 0x%08X'
 'PDO assignment: the ESI file''s default': 'PDO-Zuordnung: Standard der ESI-Datei'
@@ -2099,7 +2100,6 @@ Written: Geschrieben
 Everything is written into the machine's configuration: Alles ist in die Konfiguration der Maschine geschrieben
 ? The configuration proposed from the bus is not in a file yet. Writing it into LinuxCNC (LinuxCNC tab) puts it into the machine's INI file; without a machine, save it as an INI file of the bus alone here.
 : Die vom Bus vorgeschlagene Konfiguration steht noch in keiner Datei. Schreiben in LinuxCNC (Reiter LinuxCNC) legt sie in die INI-Datei der Maschine; ohne Maschine hier als INI-Datei nur für den Bus speichern.
-BUS · %s: BUS · %s
 '%s can do xdp-native': '%s kann xdp-native'
 from %s: aus %s
 'typed in: no INI file chosen': 'eingegeben: keine INI-Datei gewählt'
@@ -2616,7 +2616,6 @@ ESI file %s, for this revision: ESI-Datei %s, für diese Revision
 Type a name for each bit that should be a pin; a bit left empty gets none. The pins are %s<name>.: Für jedes Bit, das ein Pin sein soll, einen Namen eingeben; ein leeres Bit bekommt keinen. Die Pins heißen %s<name>.
 output (RxPDO): Ausgang (RxPDO)
 input (TxPDO): Eingang (TxPDO)
-'Could not save the device file: %s': 'Gerätedatei konnte nicht gespeichert werden: %s'
 '0x%04X:06 "Enable half duplex" as a setting: for a two-wire RS485 bus': '0x%04X:06 "Enable half duplex" als Einstellung: für einen zweidrahtigen RS485-Bus'
 'The axis MOVES. ': 'Die Achse BEWEGT SICH. '
 ? 'Homing by the drive is off: the homing choice (method %s) and its settings are taken out; they come back if it is ticked again'

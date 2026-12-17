@@ -2427,7 +2427,7 @@ class TestWindow(WindowBase):
         m.transport.setCurrentText("xdp-native")
         self.assertEqual(w.session.cfg["master"]["interface"], "enp9s0")
         self.assertEqual(w.session.cfg["master"]["transport"], "xdp-native")
-        self.assertEqual(w.bus_page.list.title.text(), "BUS · ENP9S0")
+        self.assertEqual(w.bus_page.list.title.text(), "BUS")            # the interface: on the Master row
         self.assertIn("enp9s0", w.header.info.text())
         self.assertIn("Not known whether enp9s0", m.xdp_hint.text())  # no such interface
         from ecatsetup import netif

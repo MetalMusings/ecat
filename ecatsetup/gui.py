@@ -715,6 +715,14 @@ class Card(QFrame):
         if title or hint:
             self.lay.addLayout(self.head)
 
+    def add_head(self, w, stretch=0):
+        """w in the title row, before the ? (which stays at the far right)."""
+        at = self.head.count() - (1 if self.help_button else 0)
+        if isinstance(w, QWidget):
+            self.head.insertWidget(at, w, stretch)
+        else:
+            self.head.insertLayout(at, w, stretch)
+
     def ask_help(self, topic):
         w = self.window()
         if hasattr(w, "show_help"):
@@ -1197,15 +1205,18 @@ class BusList(Card):
                                "Nothing is written to them."))
         self.rescan.clicked.connect(win.read_bus)
         # the card is 300 px: the button keeps its text, the title gives way
-        self.rescan.setMinimumWidth(self.rescan.sizeHint().width())
-        self.head.addWidget(self.rescan)
+        # (Fixed: its size hint as the style gives it when shown, margins included; a minimum
+        # taken here, before the style sheet, cut the margins off on the screen, 2026-12-17)
+        self.rescan.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+        self.add_head(self.rescan)
         # in the title row's corner, in Read the bus's place: on two lines, so that it fits
         # the 300 px card in every language (the user, 2026-12-17)
         self.start_master = QPushButton(two_lines(tr("Start the master...")))
         self.start_master.setToolTip(tr("Run sudo ethercat-uspace start, after the command "
                                      "is shown and confirmed"))
         self.start_master.clicked.connect(lambda: win.offer_master_start(force=True))
-        self.head.addWidget(self.start_master)
+        self.start_master.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+        self.add_head(self.start_master)
         self.list = QListWidget()
         self.list.setObjectName("slaves")
         self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -1255,7 +1266,9 @@ class BusList(Card):
     def fill(self):
         win, s = self.win, self.win.session
         m = (s.cfg or {}).get("master") or {}
-        self.title.setText((tr("BUS · %s") % m["interface"].upper()) if m.get("interface") else "BUS")
+        # the interface is on the Master row: in the title too it left Read the bus no room
+        # in the 300 px card (2026-12-17)
+        self.title.setText(tr("Bus").upper())
         self.list.blockSignals(True)
         self.list.clear()
         rows = []
@@ -2556,7 +2569,7 @@ class SlaveView(QWidget):
         self.pd_more.setToolTip(tr("Scale, Offset, Bit pins and Invert are shown when an entry uses "
                                 "them; tick this to see them all, to set one"))
         self.pd_more.toggled.connect(self.pd_more_toggled)
-        pd.head.addWidget(self.pd_more)
+        pd.add_head(self.pd_more)
         self.pd.itemChanged.connect(self.pd_edited)
         self.pd.cellDoubleClicked.connect(self.pd_double_clicked)
         pd.add(self.pd)
@@ -4703,7 +4716,7 @@ class TableFilter(QWidget):
         self.text.setFixedWidth(160)
         self.text.textChanged.connect(self.apply)
         lay.addWidget(self.text)
-        card.head.insertWidget(card.head.count() - (1 if card.help_button else 0), self)
+        card.add_head(self)
 
     def row_text(self, r):
         out = []
@@ -4922,7 +4935,7 @@ class LivePage(QWidget):
         self.slave.activated.connect(lambda i: win.select(self.slave.itemData(i), source=self))
         self.slave.hide()       # the slave list on the left chooses (MainWindow.place_slave_list)
         row.addStretch(1)
-        self.pins_card.head.addLayout(row)
+        self.pins_card.add_head(row)
         lay.addStretch(1)
 
     def fill_slaves(self):
@@ -7886,7 +7899,7 @@ class TestPage(QWidget):
         sw = Card(N_("Status word"))
         self.sw_value = label()
         self.sw_value.setFont(mono())
-        sw.head.addWidget(self.sw_value)
+        sw.add_head(self.sw_value)
         self.bits = {}
         for bit, text in STATUS_BITS:
             text = tr(text)
@@ -7936,7 +7949,7 @@ class TestPage(QWidget):
                            "0x6041:00 bit 2 ...); the pin's tooltip has it always"))
             box.setChecked(PinTable.objects_wanted())
             box.toggled.connect(self.objects_toggled)
-            card.head.addWidget(box)
+            card.add_head(box)
             self.objects_boxes.append(box)
 
         # SDOs
@@ -11604,7 +11617,7 @@ class StartPage(QWidget):
             more.setText(tr("Steps") + " ▸")
             more.setAutoRaise(True)
             more.setCheckable(True)
-            card.head.insertWidget(card.head.count() - (1 if card.help_button else 0), more)
+            card.add_head(more)
             body = QWidget()
             bl = QVBoxLayout(body)
             bl.setContentsMargins(0, 0, 0, 0)

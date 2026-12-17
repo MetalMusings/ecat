@@ -449,6 +449,9 @@ Show what is not known yet: Show what is not known yet
 Share...: Share...
 ? Post the local notes and settings for this device (not the pin names or scales) so that others can use them; needs a GitHub account
 : Post the local notes and settings for this device (not the signal names or scales) so that others can use them; needs a GitHub account
+Save as device file...: Save as device file...
+? Save this slave's pins and settings as a local device file for the device (vendor and product), so the next proposal for one starts from them
+: Keep this device's signals and settings on this computer, so that the next device of the same kind starts from them
 Show the whole shared file: Show the whole shared file
 Show the chosen shared file above, grouped like the local one, each fact marked against what is in use: Show the chosen shared file above, grouped like the local one, each fact marked against what is in use
 Fetch shared data: Fetch shared data
@@ -470,6 +473,7 @@ Skip: Skip
 Close: Close
 No ESI file for it.: No description file (ESI) for it.
 'ESI file: %s (%s)%s': 'Description file (ESI): %s (%s)%s'
+Device files (*.yaml): Device files (*.yaml)
 'Opened the post in the browser: send it from there': 'Opened the post in the browser: send it from there'
 Fetching shared device data...: Fetching shared device data...
 'The report is copied: paste it as a comment in the thread': 'The report is copied: paste it as a comment in the thread'
@@ -493,6 +497,9 @@ Advanced view on, to show the %s card: Expert view on, to show the %s card
 <b>The rest that is known about this device type</b>, grouped; each fact is changed on its card.: <b>The rest that is known about this kind of device</b>, grouped; each fact is changed on its card.
 '<b>Shared by others</b>: fetched only when asked for; nothing is used until it is chosen, fact by fact.': '<b>Shared by others</b>: fetched only when asked for; nothing is used until it is chosen, fact by fact.'
 <p><i>None came with the program.</i></p>: <p><i>None came with the program.</i></p>
+Save as device file - %s: Save as device file - %s
+' It is read only from %s; move it there to use it.': ' It is only read from %s; move it there to use it.'
+'Device file saved: %s.%s': 'Device file saved: %s.%s'
 'Notes on %s: %s': 'Notes on %s: %s'
 'Nothing local to share yet: write notes first (press to see how)': 'Nothing local to share yet: write notes first (press to see how)'
 'Forgotten: %s': 'Forgotten: %s'
@@ -541,6 +548,7 @@ the shared notes, under the local ones: the shared notes, under the local ones
 <a href='forget:%s'>forget</a>: <a href='forget:%s'>forget</a>
 measured: measured
 ', profile %d': ', profile %d'
+'Could not save the device file: %s': 'Could not save the device file: %s'
 'Shared file #%s by %s': 'Shared file #%s by %s'
 The file from %s: The file from %s
 ? 'Share %d fact about %s?
@@ -1080,7 +1088,6 @@ Write the configuration; the old file is kept as .bak: Write the settings; the o
 'Stop the workbench: outputs back to 0, halrun ends. When watching LinuxCNC: stop watching; LinuxCNC is not touched': 'Stop the Workbench: outputs go back to off and it ends. When watching LinuxCNC: stop watching; LinuxCNC itself keeps running'
 Read the bus: Find devices
 'Read the slaves on the bus: SII, CoE dictionary, ESI files. Nothing is written to them.': Ask the connected devices what they are and what they can do. Nothing is written to them.
-Start the master...: Start the EtherCAT master...
 Run sudo ethercat-uspace start, after the command is shown and confirmed: Start the EtherCAT master with sudo ethercat-uspace start, after showing the command and asking
 Update the file from the bus: Use the found devices
 'Bring the file up to date with the bus: slaves keep their entries, new ones get proposals, missing ones are left out': 'Bring the settings up to date with what is connected: known devices keep their settings, new ones get suggestions, missing ones are left out'
@@ -1138,8 +1145,6 @@ Use these pins: Use these signals
 Device notes: Device notes
 Show or hide the notes on this device type: Show or hide the notes on this kind of device
 Choose ESI files...: Choose the makers' description files (ESI)...
-? Save this slave's pins and settings as a local device file for the device (vendor and product), so the next proposal for one starts from them
-: Keep this device's signals and settings on this computer, so that the next device of the same kind starts from them
 'The start of the slave''s HAL pin names: <name>.<pin>': 'The first part of this device''s signal names in LinuxCNC: <name>.<pin>'
 Notes on this device: Notes on this device
 ? A sentence that names an object (0x2010) shows as its tooltip on the Settings and Process data cards, in the workbench's watch list and on From lcec.
@@ -1234,7 +1239,6 @@ Add InitCmd...: Add a start-up command...
 ? A user-added SDO written at a state change (PS or IP), before the settings, as the ESI file's InitCmds are. For an SDO at every start the Settings card is enough.
 : A command you add yourself, written while the device starts up (PS or IP), before the settings, like the ones from the maker's file. For a setting written at every start, the Settings card is enough.
 About the proposal: About the suggested settings
-Device files (*.yaml): Device files (*.yaml)
 The slave's address: The device's address
 The slave's IPv4 address with the prefix length (/24 is the mask 255.255.255.0): The device's IPv4 address with the prefix length (/24 means the mask 255.255.255.0)
 Subnet mask: Subnet mask
@@ -1581,6 +1585,7 @@ No master runs.: The EtherCAT master (the program that talks to the cable) is no
 Not read yet.: Not searched yet.
 '%s: the bus alone, without a LinuxCNC machine.': '%s: only the devices, no LinuxCNC machine yet.'
 No machine chosen.: No machine picked yet.
+Start the master...: Start the EtherCAT master...
 Joints and pins: Motors and signals
 'Written: LinuxCNC''s folder has what the configuration gives.': 'Done: the LinuxCNC configuration has everything.'
 ? 'Start LinuxCNC: home (nothing moves) and jog each axis a little. Is it the right axis, the right way, the right distance? Closing AXIS gives the bus back for the workbench.'
@@ -1693,7 +1698,6 @@ no pin: no signal
 'Invert this pin: a normally closed switch then reads 0 when it is open': 'Turn this signal around: a switch that is normally closed then reads 0 when it opens'
 'Give every bit without a name one: %s-0, %s-1 ...': 'Give every unnamed bit a name: %s-0, %s-1 ...'
 '%d of %d bits have a pin%s; mask 0x%0*X': '%d of %d bits have a signal%s; mask 0x%0*X'
-Save as device file...: Save as device file...
 Vendor: Maker
 Product: Product
 Revision: Version
@@ -1708,9 +1712,6 @@ From: From
 This slave has no vendor and product: This device does not say who made it or what it is
 Choose a setting first: Choose a setting first
 Setting %s %s: Setting %s %s
-Save as device file - %s: Save as device file - %s
-' It is read only from %s; move it there to use it.': ' It is only read from %s; move it there to use it.'
-'Device file saved: %s.%s': 'Device file saved: %s.%s'
 Slave %d · %s: Device %d · %s
 'On the bus: vendor 0x%08X, product 0x%08X, revision 0x%08X': 'Connected: maker 0x%08X, product 0x%08X, revision 0x%08X'
 'PDO assignment: the ESI file''s default': 'Data layout: the maker''s default'
@@ -2095,7 +2096,6 @@ Written: Written
 Everything is written into the machine's configuration: Everything is written into the machine's setup
 ? The configuration proposed from the bus is not in a file yet. Writing it into LinuxCNC (LinuxCNC tab) puts it into the machine's INI file; without a machine, save it as an INI file of the bus alone here.
 : The settings suggested from the devices are not in a file yet. Writing them into LinuxCNC (LinuxCNC tab) puts them into the machine's INI file; without a machine, save them here as an INI file of the devices alone.
-BUS · %s: DEVICES · %s
 '%s can do xdp-native': '%s can use the fastest way (xdp-native)'
 from %s: from %s
 'typed in: no INI file chosen': 'typed in: no INI file chosen'
@@ -2612,7 +2612,6 @@ ESI file %s, for this revision: Maker's file %s, for this version
 Type a name for each bit that should be a pin; a bit left empty gets none. The pins are %s<name>.: Type a name for each bit that should be a signal; a bit left empty gets none. The signals are %s<name>.
 output (RxPDO): output (to the device)
 input (TxPDO): input (from the device)
-'Could not save the device file: %s': 'Could not save the device file: %s'
 '0x%04X:06 "Enable half duplex" as a setting: for a two-wire RS485 bus': '0x%04X:06 "Enable half duplex" as a setting: for a two-wire RS485 line'
 'The axis MOVES. ': 'The axis MOVES. '
 ? 'Homing by the drive is off: the homing choice (method %s) and its settings are taken out; they come back if it is ticked again'

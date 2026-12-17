@@ -450,6 +450,9 @@ Show what is not known yet: Visa det som inte är känt än
 Share...: Dela...
 ? Post the local notes and settings for this device (not the pin names or scales) so that others can use them; needs a GitHub account
 : Publicera de lokala anteckningarna och inställningarna för den här enheten (inte pinnamnen eller skalorna) så att andra kan använda dem; kräver ett GitHub-konto
+Save as device file...: Spara som enhetsfil...
+? Save this slave's pins and settings as a local device file for the device (vendor and product), so the next proposal for one starts from them
+: Spara slavens pinnar och inställningar som en lokal enhetsfil för enheten (tillverkare och produkt), så att nästa förslag för en sådan utgår från dem
 Show the whole shared file: Visa hela den delade filen
 Show the chosen shared file above, grouped like the local one, each fact marked against what is in use: Visa den valda delade filen ovan, grupperad som den lokala, varje faktum markerat mot det som används
 Fetch shared data: Hämta delade data
@@ -471,6 +474,7 @@ Skip: Hoppa över
 Close: Stäng
 No ESI file for it.: Ingen ESI-fil för den.
 'ESI file: %s (%s)%s': 'ESI-fil: %s (%s)%s'
+Device files (*.yaml): Enhetsfiler (*.yaml)
 'Opened the post in the browser: send it from there': 'Inlägget öppnades i webbläsaren: skicka det därifrån'
 Fetching shared device data...: Hämtar delade enhetsdata...
 'The report is copied: paste it as a comment in the thread': 'Rapporten är kopierad: klistra in den som en kommentar i tråden'
@@ -494,6 +498,9 @@ Advanced view on, to show the %s card: Avancerade vyn på, för att visa kortet 
 <b>The rest that is known about this device type</b>, grouped; each fact is changed on its card.: <b>Resten av det som är känt om den här enhetstypen</b>, grupperat; varje faktum ändras på sitt kort.
 '<b>Shared by others</b>: fetched only when asked for; nothing is used until it is chosen, fact by fact.': '<b>Delat av andra</b>: hämtas bara på begäran; inget används förrän det väljs, faktum för faktum.'
 <p><i>None came with the program.</i></p>: <p><i>Inga följde med programmet.</i></p>
+Save as device file - %s: Spara som enhetsfil - %s
+' It is read only from %s; move it there to use it.': ' Den läses bara från %s; flytta den dit för att använda den.'
+'Device file saved: %s.%s': 'Enhetsfil sparad: %s.%s'
 'Notes on %s: %s': 'Anteckningar om %s: %s'
 'Nothing local to share yet: write notes first (press to see how)': 'Inget lokalt att dela än: skriv anteckningar först (tryck för att se hur)'
 'Forgotten: %s': 'Glömt: %s'
@@ -542,6 +549,7 @@ the shared notes, under the local ones: de delade anteckningarna, under de lokal
 <a href='forget:%s'>forget</a>: <a href='forget:%s'>glöm</a>
 measured: uppmätt
 ', profile %d': ', profil %d'
+'Could not save the device file: %s': 'Kunde inte spara enhetsfilen: %s'
 'Shared file #%s by %s': 'Delad fil #%s av %s'
 The file from %s: Filen från %s
 ? 'Share %d fact about %s?
@@ -1081,7 +1089,6 @@ Write the configuration; the old file is kept as .bak: Skriv konfigurationen; de
 'Stop the workbench: outputs back to 0, halrun ends. When watching LinuxCNC: stop watching; LinuxCNC is not touched': 'Stoppa Workbench: utgångar tillbaka till 0, halrun avslutas. Vid bevakning av LinuxCNC: sluta bevaka; LinuxCNC påverkas inte'
 Read the bus: Läs bussen
 'Read the slaves on the bus: SII, CoE dictionary, ESI files. Nothing is written to them.': 'Läs slavarna på bussen: SII, CoE-katalog, ESI-filer. Inget skrivs till dem.'
-Start the master...: Starta mastern...
 Run sudo ethercat-uspace start, after the command is shown and confirmed: Kör sudo ethercat-uspace start, efter att kommandot visats och bekräftats
 Update the file from the bus: Uppdatera filen från bussen
 'Bring the file up to date with the bus: slaves keep their entries, new ones get proposals, missing ones are left out': 'Uppdatera filen efter bussen: slavar behåller sina poster, nya får förslag, saknade utelämnas'
@@ -1139,8 +1146,6 @@ Use these pins: Använd dessa pinnar
 Device notes: Enhetsanteckningar
 Show or hide the notes on this device type: Visa eller dölj anteckningarna om den här enhetstypen
 Choose ESI files...: Välj ESI-filer...
-? Save this slave's pins and settings as a local device file for the device (vendor and product), so the next proposal for one starts from them
-: Spara slavens pinnar och inställningar som en lokal enhetsfil för enheten (tillverkare och produkt), så att nästa förslag för en sådan utgår från dem
 'The start of the slave''s HAL pin names: <name>.<pin>': 'Början på slavens HAL-pinnamn: <name>.<pin>'
 Notes on this device: Anteckningar om den här enheten
 ? A sentence that names an object (0x2010) shows as its tooltip on the Settings and Process data cards, in the workbench's watch list and on From lcec.
@@ -1235,7 +1240,6 @@ Add InitCmd...: Lägg till InitCmd...
 ? A user-added SDO written at a state change (PS or IP), before the settings, as the ESI file's InitCmds are. For an SDO at every start the Settings card is enough.
 : En SDO tillagd av användaren som skrivs vid en tillståndsövergång (PS eller IP), före inställningarna, som ESI-filens InitCmds. För en SDO vid varje start räcker kortet Inställningar.
 About the proposal: Om förslaget
-Device files (*.yaml): Enhetsfiler (*.yaml)
 The slave's address: Slavens adress
 The slave's IPv4 address with the prefix length (/24 is the mask 255.255.255.0): Slavens IPv4-adress med prefixlängd (/24 är masken 255.255.255.0)
 Subnet mask: Nätmask
@@ -1582,6 +1586,7 @@ No master runs.: Ingen master körs.
 Not read yet.: Inte läst än.
 '%s: the bus alone, without a LinuxCNC machine.': '%s: bara bussen, utan LinuxCNC-maskin.'
 No machine chosen.: Ingen maskin vald.
+Start the master...: Starta mastern...
 Joints and pins: Leder och pinnar
 'Written: LinuxCNC''s folder has what the configuration gives.': 'Skrivet: LinuxCNC:s mapp har det konfigurationen ger.'
 ? 'Start LinuxCNC: home (nothing moves) and jog each axis a little. Is it the right axis, the right way, the right distance? Closing AXIS gives the bus back for the workbench.'
@@ -1694,7 +1699,6 @@ no pin: ingen pinne
 'Invert this pin: a normally closed switch then reads 0 when it is open': 'Invertera den här pinnen: en normalt sluten givare läser då 0 när den är öppen'
 'Give every bit without a name one: %s-0, %s-1 ...': 'Ge varje bit utan namn ett: %s-0, %s-1 ...'
 '%d of %d bits have a pin%s; mask 0x%0*X': '%d av %d bitar har en pinne%s; mask 0x%0*X'
-Save as device file...: Spara som enhetsfil...
 Vendor: Tillverkare
 Product: Produkt
 Revision: Revision
@@ -1709,9 +1713,6 @@ From: Från
 This slave has no vendor and product: Den här slaven har ingen tillverkare och produkt
 Choose a setting first: Välj en inställning först
 Setting %s %s: Inställning %s %s
-Save as device file - %s: Spara som enhetsfil - %s
-' It is read only from %s; move it there to use it.': ' Den läses bara från %s; flytta den dit för att använda den.'
-'Device file saved: %s.%s': 'Enhetsfil sparad: %s.%s'
 Slave %d · %s: Slav %d · %s
 'On the bus: vendor 0x%08X, product 0x%08X, revision 0x%08X': 'På bussen: tillverkare 0x%08X, produkt 0x%08X, revision 0x%08X'
 'PDO assignment: the ESI file''s default': 'PDO-tilldelning: ESI-filens standard'
@@ -2096,7 +2097,6 @@ Written: Skrivet
 Everything is written into the machine's configuration: Allt är skrivet in i maskinens konfiguration
 ? The configuration proposed from the bus is not in a file yet. Writing it into LinuxCNC (LinuxCNC tab) puts it into the machine's INI file; without a machine, save it as an INI file of the bus alone here.
 : Konfigurationen som föreslogs från bussen finns inte i en fil än. Att skriva in den i LinuxCNC (fliken LinuxCNC) lägger den i maskinens INI-fil; utan maskin, spara den här som en INI-fil för bara bussen.
-BUS · %s: BUSS · %s
 '%s can do xdp-native': '%s klarar xdp-native'
 from %s: från %s
 'typed in: no INI file chosen': 'inskrivet: ingen INI-fil vald'
@@ -2613,7 +2613,6 @@ ESI file %s, for this revision: ESI-fil %s, för den här revisionen
 Type a name for each bit that should be a pin; a bit left empty gets none. The pins are %s<name>.: Skriv ett namn för varje bit som ska vara en pinne; en bit som lämnas tom får ingen. Pinnarna är %s<name>.
 output (RxPDO): utgång (RxPDO)
 input (TxPDO): ingång (TxPDO)
-'Could not save the device file: %s': 'Kunde inte spara enhetsfilen: %s'
 '0x%04X:06 "Enable half duplex" as a setting: for a two-wire RS485 bus': '0x%04X:06 "Enable half duplex" som en inställning: för en tvåtrådig RS485-buss'
 'The axis MOVES. ': 'Axeln RÖR SIG. '
 ? 'Homing by the drive is off: the homing choice (method %s) and its settings are taken out; they come back if it is ticked again'
