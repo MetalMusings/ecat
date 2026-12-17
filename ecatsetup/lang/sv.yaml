@@ -1215,7 +1215,6 @@ Remove entry: Ta bort post
 Take the selected entry out of its PDO (not from a fixed PDO): Ta ut den valda posten ur dess PDO (inte från en fast PDO)
 Add PDO...: Lägg till PDO...
 Assign another of the device's PDOs, with its entries: Tilldela ytterligare en av enhetens PDO:er, med dess poster
-Add what is missing: Lägg till det som saknas
 Map the objects the mode set needs and the file lacks: Mappa objekten som lägesuppsättningen behöver och filen saknar
 SDOs written at every start.: SDO:er som skrivs vid varje start.
 Type an object such as 0x2000:01 (it completes); name and type come from the dictionary.: Skriv ett objekt som 0x2000:01 (det kompletteras); namn och typ kommer från katalogen.
@@ -1226,7 +1225,6 @@ Read present values: Läs aktuella värden
 Read each setting's object from the slave, to compare: Läs varje inställnings objekt från slaven, för jämförelse
 Values in hex: Värden i hex
 'Show the values (and what the slave has now) as 0x hex. A value can be typed in either form: 255 or 0xFF': 'Visa värdena (och vad slaven har nu) som 0x-hex. Ett värde kan skrivas på båda sätten: 255 eller 0xFF'
-Add what the device needs: Lägg till det enheten behöver
 ? Add the settings the device's ESI file writes at start (its InitCmds) and, for a drive whose 0x6060 is not in the process data, its mode
 : Lägg till inställningarna som enhetens ESI-fil skriver vid start (dess InitCmds) och, för en drivenhet vars 0x6060 inte finns i processdata, dess läge
 Remember for the device type...: Kom ihåg för enhetstypen...
@@ -2316,7 +2314,6 @@ joint.%d: joint.%d
 'Written: %s has what the configuration gives. Start LinuxCNC with it.': 'Skrivet: %s har det konfigurationen ger. Starta LinuxCNC med den.'
 the scale must not be 0: skalan får inte vara 0
 '%s, %s. Errors are what HAL would refuse at start, or what cannot work.': '%s, %s. Fel är det HAL skulle neka vid start, eller det som inte kan fungera.'
-Not connected; type LinuxCNC pins, or choose one: Inte ansluten; skriv LinuxCNC-pinnar, eller välj en
 'The machine''s HAL files connect ': 'Maskinens HAL-filer ansluter '
 Suggestions from %s.: Förslag från %s.
 '%d pin of the cia402 component and the lcec pins it connects to is taken care of by the profile.': '%d pinne i cia402-komponenten och lcec-pinnarna den ansluter till sköts av profilen.'
@@ -2711,9 +2708,7 @@ Slave %d is not in the file: Slav %d finns inte i filen
 'joint.%d: %r is not a number (use . as the decimal point)': 'joint.%d: %r är inte ett tal (använd . som decimaltecken)'
 a number: ett tal
 a whole number: ett heltal
-Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.: Tar platsen för %s (kortet Från lcec); skrivs in i maskinens HAL-filer av Apply, på den här sidan.
-open net %s: öppet nät %s
-'In the machine''s HAL files: %s %s': 'I maskinens HAL-filer: %s %s'
+Not connected; type LinuxCNC pins, or choose one: Inte ansluten; skriv LinuxCNC-pinnar, eller välj en
 Use the suggestion %s for %s: Använd förslaget %s för %s
 'Start position (optional, not needed with ecat: not added by Add all)': 'Startposition (valfri, behövs inte med ecat: läggs inte till av Add all)'
 'The HAL files could not be read: %s': 'HAL-filerna kunde inte läsas: %s'
@@ -2987,6 +2982,9 @@ not homed: inte referenskörd
 'written to the drive: %s<br>': 'skrivet till drivenheten: %s<br>'
 Check in the drive's manual what writing it does.: Kontrollera i drivenhetens manual vad det gör att skriva den.
 encoder %s: pulsgivare %s
+Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.: Tar platsen för %s (kortet Från lcec); skrivs in i maskinens HAL-filer av Apply, på den här sidan.
+open net %s: öppet nät %s
+'In the machine''s HAL files: %s %s': 'I maskinens HAL-filer: %s %s'
 No new pin chosen yet: Ingen ny pinne vald än
 ' (%d with the machine off)': ' (%d med maskinen avslagen)'
 ', PREEMPT_RT': ', PREEMPT_RT'
@@ -3056,8 +3054,6 @@ over 5000 µs: över 5000 µs
 The joint's scale ([JOINT_%d]SCALE): Ledens skala ([JOINT_%d]SCALE)
 From the configuration's HAL files: Från konfigurationens HAL-filer
 ', turn-around 2 cycles': ', vändning 2 cykler'
-joint %d (Joints card): led %d (kortet Leder)
-joint %d, in bus order: led %d, i bussordning
 The signal: Signalen
 ' … (the list is on that card)': ' … (listan finns på det kortet)'
 '# optional, later, to keep it for good (a kernel parameter: needs a restart; not done here): %s': '# valfritt, senare, för att behålla det för gott (en kärnparameter: kräver omstart; görs inte här): %s'
@@ -3092,6 +3088,8 @@ Its messages are in the window LinuxCNC showed when it stopped.: Dess meddelande
 
 
   Inte behållet: %s (en annan orsak).'
+joint %d (Joints card): led %d (kortet Leder)
+joint %d, in bus order: led %d, i bussordning
 handshake pin (both ways): handskakningspinne (båda hållen)
 from the machine: från maskinen
 to the machine: till maskinen

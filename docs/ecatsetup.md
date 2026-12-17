@@ -149,7 +149,7 @@ view on and scrolls to it): on a slave's page for *Process data* (a mode such
 as CSV chosen whose objects, 0x60FF and 0x606C, are not mapped yet) and
 *Settings*, in Diagnose for the slave's own processor and the long-term
 history. Where the program can put it right by itself the card has that
-button too: *Add what is missing* maps the objects the mode set needs. The screenshots in this document show the advanced view.
+button too: *Add needed* maps the objects the mode set needs. The screenshots in this document show the advanced view.
 
 Five tabs, each for one thing you work with: **Start** (what to do next),
 **Bus** (the slaves and the master), **LinuxCNC** (the machine's
@@ -466,7 +466,7 @@ Choosing a slave shows:
   all right with one mode), and what the device's ESI file says about the
   PDOs in the file (a fixed PDO that was changed, PDOs that exclude each
   other, too many entries, an object that cannot be mapped that way).
-  *Add what is missing* maps the objects the red line names, *Add
+  *Add needed* (blue: it puts the red line right) maps the objects the red line names, *Add
   object...* any object the ESI file lets be mapped (it goes into the
   first open PDO of its direction), *Remove entry* takes the selected
   entry out, and *Add PDO...* assigns another of the device's PDOs with
@@ -525,7 +525,8 @@ Choosing a slave shows:
   A CiA 402 drive in PP or PV (as its mode or one of its modes) plans its
   own moves, so its maximum velocity (`0x607F`, each axis's) must be a
   setting where the drive has the object: the list under the table says so
-  in red while it is missing, and *Add what the device needs* adds it with
+  in red while it is missing, and *Add needed* (blue then; shown but not blue
+  when it only offers the ESI file's InitCmds or timeouts) adds it with
   the drive's present value (check it); in PP it adds the software position
   limits `0x607D:01` and `:02` the same way. For a drive that keeps that limit,
   or its software position limits, in an object of its own, or ignores the
@@ -848,10 +849,10 @@ To OP and moving:
 |---|---|
 | ESI file | A file for this device and revision gives the PDO choice and the DC modes (*Choose ESI files...*). |
 | Process data | The check of the PDOs against what the profile needs. |
-| Settings | Shown when the file lacks a setting the drive's mode needs, such as PP's software position limits `0x607D:01` and `:02`: the PDOs can be right and the file still refused. *Add what the device needs* on the Settings card adds the drive's present values (check them). |
+| Settings | Shown when the file lacks a setting the drive's mode needs, such as PP's software position limits `0x607D:01` and `:02`: the PDOs can be right and the file still refused. *Add needed* on the Settings card adds the drive's present values (check them). |
 | Mode | Set every cycle (0x6060 mapped), once at start (0x6060:00), or only seen (0x6061). |
 | Sync | DC with SYNC0, and the shortest period measured on this device; your servo period against it. |
-| Velocity limit | In PP or PV: the drive's maximum velocity (0x607F) is a setting, or the drive has no such object. Missing until it is: *Add what the device needs* on the Settings card adds the drive's present value. |
+| Velocity limit | In PP or PV: the drive's maximum velocity (0x607F) is a setting, or the drive has no such object. Missing until it is: *Add needed* on the Settings card adds the drive's present value. |
 | Reaches OP | Seen on the workbench; if not, Diagnose has the AL status code and what it means. |
 | Enables | "Operation enabled" seen when you hold Enable on the Move card. A fault shows its code (0x603F; read once by SDO when the drive's PDOs lack it, as the ECT60's do) in words: the standard's name, and the sentence of the device's notes that names the code. A drive that stays in "Switch on disabled" is usually held by its hardware (STO, an enable input, the power stage), not by the configuration. |
 | Follows | Seen when you jog it on the Move card. A fault after "Operation enabled" (such as a following error in a fast jog) makes this row red, with the code in words, until the drive is reset and has moved again. |

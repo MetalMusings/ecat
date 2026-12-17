@@ -1214,7 +1214,6 @@ Remove entry: Remove value
 Take the selected entry out of its PDO (not from a fixed PDO): Stop exchanging the chosen value (not possible for fixed layouts)
 Add PDO...: Add a data group...
 Assign another of the device's PDOs, with its entries: Use one more of the device's ready-made data groups, with its values
-Add what is missing: Add what is missing
 Map the objects the mode set needs and the file lacks: Add the values the chosen mode needs and that are missing
 SDOs written at every start.: Settings written to the device every time it starts. Add them from the device's list, or type a number such as 0x2000:01; the name and type are filled in.
 Type an object such as 0x2000:01 (it completes); name and type come from the dictionary.: Type a number such as 0x2000:01; the name and type are filled in.
@@ -1225,7 +1224,6 @@ Read present values: Read the values now
 Read each setting's object from the slave, to compare: Read each setting from the device, to compare
 Values in hex: Values in hex
 'Show the values (and what the slave has now) as 0x hex. A value can be typed in either form: 255 or 0xFF': 'Show the values in hexadecimal (0x...). You can type either form: 255 or 0xFF'
-Add what the device needs: Add what the device needs
 ? Add the settings the device's ESI file writes at start (its InitCmds) and, for a drive whose 0x6060 is not in the process data, its mode
 : Add the settings the maker's file writes at start and, for a drive, its operating mode if needed
 Remember for the device type...: Remember for this kind of device...
@@ -2315,7 +2313,6 @@ joint.%d: axis joint.%d
 'Written: %s has what the configuration gives. Start LinuxCNC with it.': 'Written: %s has what the settings give. Start LinuxCNC with it.'
 the scale must not be 0: the scale must not be 0
 '%s, %s. Errors are what HAL would refuse at start, or what cannot work.': '%s, %s. Errors are what LinuxCNC would refuse at start, or what cannot work.'
-Not connected; type LinuxCNC pins, or choose one: Not connected; type LinuxCNC signals, or choose one
 'The machine''s HAL files connect ': 'The machine''s HAL files connect '
 Suggestions from %s.: Suggestions from %s.
 '%d pin of the cia402 component and the lcec pins it connects to is taken care of by the profile.': '%d signal of the old drive component, and the lcec signals it connects to, is handled by ecat itself.'
@@ -2710,9 +2707,7 @@ Slave %d is not in the file: Device %d is not in the settings
 'joint.%d: %r is not a number (use . as the decimal point)': 'joint.%d: %r is not a number (use . as the decimal point)'
 a number: a number
 a whole number: a whole number
-Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.: Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.
-open net %s: left open as %s, for you to connect
-'In the machine''s HAL files: %s %s': 'In the machine''s HAL files: %s %s'
+Not connected; type LinuxCNC pins, or choose one: Not connected; type LinuxCNC signals, or choose one
 Use the suggestion %s for %s: Use the suggestion %s for %s
 'Start position (optional, not needed with ecat: not added by Add all)': 'Start position (optional, not needed with ecat: Add all leaves it out)'
 'The HAL files could not be read: %s': 'The HAL files could not be read: %s'
@@ -2986,6 +2981,9 @@ not homed: not homed
 'written to the drive: %s<br>': 'written to the drive: %s<br>'
 Check in the drive's manual what writing it does.: Check in the drive's manual what writing it does.
 encoder %s: counter %s
+Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.: Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.
+open net %s: left open as %s, for you to connect
+'In the machine''s HAL files: %s %s': 'In the machine''s HAL files: %s %s'
 No new pin chosen yet: No new signal chosen yet
 ' (%d with the machine off)': ' (%d with the machine off)'
 ', PREEMPT_RT': ', real-time kernel'
@@ -3055,8 +3053,6 @@ over 5000 µs: over 5000 µs
 The joint's scale ([JOINT_%d]SCALE): The axis's scale ([JOINT_%d]SCALE)
 From the configuration's HAL files: From the setup's HAL files
 ', turn-around 2 cycles': ', answers after 2 cycles'
-joint %d (Joints card): axis joint %d (Joints card)
-joint %d, in bus order: axis joint %d, in bus order
 The signal: The connection
 ' … (the list is on that card)': ' … (the list is on that card)'
 '# optional, later, to keep it for good (a kernel parameter: needs a restart; not done here): %s': '# optional, later, to keep it for good (a start-up setting: needs a restart; not done here): %s'
@@ -3091,6 +3087,8 @@ Its messages are in the window LinuxCNC showed when it stopped.: Its messages ar
 
 
   Not kept: %s (another reason).'
+joint %d (Joints card): axis joint %d (Joints card)
+joint %d, in bus order: axis joint %d, in bus order
 handshake pin (both ways): handshake signal (both ways)
 from the machine: from the machine
 to the machine: to the machine

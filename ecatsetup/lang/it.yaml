@@ -1214,7 +1214,6 @@ Remove entry: Rimuovere la voce
 Take the selected entry out of its PDO (not from a fixed PDO): Togliere la voce selezionata dal suo PDO (non da un PDO fisso)
 Add PDO...: Aggiungere PDO...
 Assign another of the device's PDOs, with its entries: Assegnare un altro PDO del dispositivo, con le sue voci
-Add what is missing: Aggiungere ciò che manca
 Map the objects the mode set needs and the file lacks: Mappare gli oggetti richiesti dalle modalità e assenti nel file
 SDOs written at every start.: SDO scritti a ogni avvio.
 Type an object such as 0x2000:01 (it completes); name and type come from the dictionary.: Digitare un oggetto come 0x2000:01 (si completa); nome e tipo vengono dal dizionario.
@@ -1225,7 +1224,6 @@ Read present values: Leggere i valori attuali
 Read each setting's object from the slave, to compare: Leggere dallo slave l'oggetto di ogni impostazione, per confronto
 Values in hex: Valori in esadecimale
 'Show the values (and what the slave has now) as 0x hex. A value can be typed in either form: 255 or 0xFF': 'Mostrare i valori (e ciò che lo slave ha ora) in esadecimale 0x. Un valore si può digitare in entrambe le forme: 255 o 0xFF'
-Add what the device needs: Aggiungere ciò che serve al dispositivo
 ? Add the settings the device's ESI file writes at start (its InitCmds) and, for a drive whose 0x6060 is not in the process data, its mode
 : Aggiungere le impostazioni che il file ESI del dispositivo scrive all'avvio (le sue InitCmds) e, per un azionamento il cui 0x6060 non è nei dati di processo, la sua modalità
 Remember for the device type...: Memorizzare per il tipo di dispositivo...
@@ -2315,7 +2313,6 @@ joint.%d: joint.%d
 'Written: %s has what the configuration gives. Start LinuxCNC with it.': 'Scritto: %s contiene ciò che dà la configurazione. Avviare LinuxCNC con esso.'
 the scale must not be 0: la scala non deve essere 0
 '%s, %s. Errors are what HAL would refuse at start, or what cannot work.': '%s, %s. Gli errori sono ciò che HAL rifiuterebbe all''avvio, o ciò che non può funzionare.'
-Not connected; type LinuxCNC pins, or choose one: Non collegato; scrivere pin LinuxCNC, o sceglierne uno
 'The machine''s HAL files connect ': 'I file HAL della macchina collegano '
 Suggestions from %s.: Suggerimenti da %s.
 '%d pin of the cia402 component and the lcec pins it connects to is taken care of by the profile.': '%d pin del componente cia402 e i pin lcec a cui è collegato sono gestiti dal profilo.'
@@ -2710,9 +2707,7 @@ Slave %d is not in the file: Lo slave %d non è nel file
 'joint.%d: %r is not a number (use . as the decimal point)': 'joint.%d: %r non è un numero (usare . come separatore decimale)'
 a number: un numero
 a whole number: un numero intero
-Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.: Sostituisce %s (scheda Da lcec); scritto nei file HAL della macchina da Apply, in questa pagina.
-open net %s: net aperta %s
-'In the machine''s HAL files: %s %s': 'Nei file HAL della macchina: %s %s'
+Not connected; type LinuxCNC pins, or choose one: Non collegato; scrivere pin LinuxCNC, o sceglierne uno
 Use the suggestion %s for %s: Usare il suggerimento %s per %s
 'Start position (optional, not needed with ecat: not added by Add all)': 'Posizione iniziale (facoltativa, non necessaria con ecat: non aggiunta da Add all)'
 'The HAL files could not be read: %s': 'Impossibile leggere i file HAL: %s'
@@ -2986,6 +2981,9 @@ not homed: zero non eseguito
 'written to the drive: %s<br>': 'scritto nell''azionamento: %s<br>'
 Check in the drive's manual what writing it does.: Verificare nel manuale dell'azionamento cosa fa scriverlo.
 encoder %s: encoder %s
+Takes the place of %s (From lcec card); written into the machine's HAL files by Apply, on this page.: Sostituisce %s (scheda Da lcec); scritto nei file HAL della macchina da Apply, in questa pagina.
+open net %s: net aperta %s
+'In the machine''s HAL files: %s %s': 'Nei file HAL della macchina: %s %s'
 No new pin chosen yet: Nessun nuovo pin ancora scelto
 ' (%d with the machine off)': ' (%d con la macchina spenta)'
 ', PREEMPT_RT': ', PREEMPT_RT'
@@ -3055,8 +3053,6 @@ over 5000 µs: oltre 5000 µs
 The joint's scale ([JOINT_%d]SCALE): La scala del joint ([JOINT_%d]SCALE)
 From the configuration's HAL files: Dai file HAL della configurazione
 ', turn-around 2 cycles': ', ritardo di risposta 2 cicli'
-joint %d (Joints card): joint %d (scheda Joints)
-joint %d, in bus order: joint %d, nell'ordine del bus
 The signal: Il segnale
 ' … (the list is on that card)': ' … (l''elenco è su quella scheda)'
 '# optional, later, to keep it for good (a kernel parameter: needs a restart; not done here): %s': '# facoltativo, più tardi, per mantenerlo in modo permanente (un parametro del kernel: richiede un riavvio; non fatto qui): %s'
@@ -3091,6 +3087,8 @@ Its messages are in the window LinuxCNC showed when it stopped.: I suoi messaggi
 
 
   Non registrato: %s (un altro motivo).'
+joint %d (Joints card): joint %d (scheda Joints)
+joint %d, in bus order: joint %d, nell'ordine del bus
 handshake pin (both ways): pin di handshake (in entrambe le direzioni)
 from the machine: dalla macchina
 to the machine: verso la macchina

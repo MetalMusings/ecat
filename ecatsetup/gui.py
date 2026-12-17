@@ -981,6 +981,19 @@ class filling:
         return False
 
 
+def casual_keeps(new, old):
+    """tr(new), or in EN casual tr(old): a wording change for EN and the other languages
+    that EN casual does not take (the user, 2026-12-17)."""
+    return tr(old) if i18n.current() == "en-plain" else tr(new)
+
+
+def set_primary(button, on):
+    """A button blue (the next step: pressing it puts right what is wrong) or not."""
+    if (button.objectName() == "primary") != bool(on):
+        button.setObjectName("primary" if on else "")
+        restyle(button)
+
+
 def rtcheck_running_linuxcnc():
     from . import rtcheck
     return rtcheck.running_linuxcnc()
@@ -2176,7 +2189,7 @@ class SlaveView(QWidget):
 
         # what the simple view hides and needs putting right (a mode set that lacks objects)
         self.expert_note = ExpertNote(win, self, [
-            (tr("Add what is missing"), lambda: self.add_pd_missing(),
+            (casual_keeps("Add needed", "Add what is missing"), lambda: self.add_pd_missing(),
              lambda: bool(getattr(self, "pd_adds", None)))])
         lay.addWidget(self.expert_note)
 
@@ -2616,7 +2629,7 @@ class SlaveView(QWidget):
         self.pd_add_pdo = QPushButton(tr("Add PDO..."))
         self.pd_add_pdo.setToolTip(tr("Assign another of the device's PDOs, with its entries"))
         self.pd_add_pdo.clicked.connect(self.add_pd_pdo)
-        self.pd_add_missing = QPushButton(tr("Add what is missing"))
+        self.pd_add_missing = QPushButton(casual_keeps("Add needed", "Add what is missing"))
         self.pd_add_missing.setToolTip(tr("Map the objects the mode set needs and the file lacks"))
         self.pd_add_missing.clicked.connect(self.add_pd_missing)
         for b in (self.pd_add_object, self.pd_remove, self.pd_add_pdo, self.pd_add_missing):
@@ -2658,7 +2671,7 @@ class SlaveView(QWidget):
         buttons.addWidget(add)
         buttons.addWidget(remove)
         buttons.addWidget(self.read_now_button)
-        self.init_button = QPushButton(tr("Add what the device needs"))
+        self.init_button = QPushButton(casual_keeps("Add needed", "Add what the device needs"))
         self.init_button.setToolTip(tr("Add the settings the device's ESI file writes at start (its InitCmds) "
                                     "and, for a drive whose 0x6060 is not in the process data, its mode"))
         self.init_button.clicked.connect(self.add_device_needs)
@@ -3721,6 +3734,8 @@ class SlaveView(QWidget):
             box.setText("\n".join(lines))
             box.setVisible(bool(lines))
         self.pd_add_missing.setVisible(bool(self.pd_adds))
+        # what it adds is what the mode set needs and the PDOs lack (an error): blue
+        set_primary(self.pd_add_missing, bool(self.pd_adds))
         self.expert_note.update_note()
         self.show_ways(s)
         self.show_assignment(s)
@@ -4019,6 +4034,12 @@ class SlaveView(QWidget):
                         for _, i, sub, _ in config.travel_limits_missing(s) +
                         config.velocity_limits_missing(s, lambda i, sub_: i in d.objects)]
         self.init_button.setVisible(bool(missing))
+        # blue when it puts right an error: the drive's mode neither set nor seen, or the
+        # limits PP and PV need; only offered rows (the ESI file's, timeouts): not
+        limits = d is not None and d.objects and self.win.session.bus.get(self.position) is not None and bool(
+            config.travel_limits_missing(s) + config.velocity_limits_missing(s, lambda i, sub_: i in d.objects))
+        needed = any(v["state"] == "needed" for v in self.win.session.init_cmd_view(self.position))
+        set_primary(self.init_button, bool(missing) and (limits or needed))
         self.init_button.setToolTip(tr("Adds what the device's ESI file writes at start (init-cmds), its "
                                     "timeouts and, for PP and PV, its limits: %s")
                                     % ", ".join(missing) if missing else "")

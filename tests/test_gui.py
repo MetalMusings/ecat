@@ -3046,6 +3046,8 @@ class TestPdoEditing(WindowBase):
         self.assertIn("cannot run as CiA 402 in CSP", page.pd_errors.text())
         self.assertIn("0x607A Target position", page.pd_errors.text())
         self.assertFalse(page.pd_add_missing.isHidden())
+        self.assertEqual(page.pd_add_missing.text(), "Add needed")
+        self.assertEqual(page.pd_add_missing.objectName(), "primary")   # it puts the error right
         page.add_pd_missing()
         self.assertEqual([e["object"] for e in s["process-data"]["outputs"][0]["entries"]],
                          ["0x6040:00", "0x607A:00"])
@@ -3327,6 +3329,8 @@ class TestPdoEditing(WindowBase):
         # the fake bus has no InitCmds, but 0x6060 is not mapped: the mode at start is needed
         self.assertFalse(page.init_button.isHidden())
         self.assertIn("0x6060:00 = the mode", page.init_button.toolTip())
+        self.assertEqual(page.init_button.text(), "Add needed")
+        self.assertEqual(page.init_button.objectName(), "primary")      # the mode: an error
         missing = [{"at": "PS", "object": "0x8000:06", "type": "USINT", "value": 1},
                    {"at": "PS", "object": "0x1C32:02", "from": "cycle-time"}]
         with mock.patch.object(w.session, "missing_init_cmds", return_value=missing):
@@ -3334,6 +3338,12 @@ class TestPdoEditing(WindowBase):
             self.assertFalse(page.init_button.isHidden())
             self.assertIn("0x8000:06 = 1", page.init_button.toolTip())
             self.assertIn("0x1C32:02 = the cycle time", page.init_button.toolTip())
+        # only what the ESI file offers: shown, not blue
+        with mock.patch.object(w.session, "missing_init_cmds", return_value=missing), \
+                mock.patch.object(w.session, "init_cmd_view", return_value=[]):
+            page.show_settings(s)
+            self.assertFalse(page.init_button.isHidden())
+            self.assertEqual(page.init_button.objectName(), "")
         with mock.patch.object(w.session, "add_device_needs", return_value=missing) as add:
             page.add_device_needs()
         add.assert_called_once_with(1)
