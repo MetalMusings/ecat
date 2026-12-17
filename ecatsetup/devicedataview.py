@@ -39,14 +39,14 @@ CARDS = {
              N_("It shows under Bus, Run while something runs: the workbench, or a watched LinuxCNC.")),
     # the bring-up card's rows (bringup.py)
     "operation": (lambda w: w.bus_page, lambda w: w.slave_page.op_card, None, ""),
-    "source": (lambda w: w.bus_page, lambda w: w.slave_page.source, None, ""),
+    "source": (lambda w: w.bus_page, lambda w: w.slave_page.title, None, ""),     # the top card's marks
     "workbench": (lambda w: w.test_page, lambda w: w.test_page.start_card, None, ""),
     "diagnose": (lambda w: w.trouble_page, lambda w: w.trouble_page, None, ""),
 }
 CARD_NAMES = {"settings": N_("Settings"), "process-data": N_("Process data"), "homing": N_("Homing by the drive"),
               "sdo": "SDO", "switches": N_("Switches"), "move": N_("Move"), "response": N_("Response"),
               "sync": N_("Synchronization"), "operation": N_("Operation and synchronization"),
-              "source": N_("Where the configuration comes from"), "workbench": N_("Workbench"),
+              "source": N_("ESI file"), "workbench": N_("Workbench"),
               "diagnose": N_("Diagnose")}
 UNKNOWNS_SETTING = "device-data-unknowns"
 NOTHING_TO_SHARE = (

@@ -420,7 +420,6 @@ it is for another device (vendor %s, product %s): it is for another device (make
 Move: Move
 Response: How the drive follows
 Operation and synchronization: Mode and timing
-Where the configuration comes from: Where these settings come from
 Diagnose: Diagnose
 'It shows for a CiA 402 drive with homing among its modes: tick Homing (hm) under Operation and synchronization.': 'It shows for a standard (CiA 402) motor drive that can home itself: tick Homing (hm) under Mode and timing.'
 'It shows under Bus, Run while something runs: the workbench, or a watched LinuxCNC.': 'It shows under Bus, Run while something runs: the Workbench, or a LinuxCNC that is being watched.'
@@ -1138,6 +1137,9 @@ Cancel: Cancel
 Use these pins: Use these signals
 Device notes: Device notes
 Show or hide the notes on this device type: Show or hide the notes on this kind of device
+Choose ESI files...: Choose the makers' description files (ESI)...
+? Save this slave's pins and settings as a local device file for the device (vendor and product), so the next proposal for one starts from them
+: Keep this device's signals and settings on this computer, so that the next device of the same kind starts from them
 'The start of the slave''s HAL pin names: <name>.<pin>': 'The first part of this device''s signal names in LinuxCNC: <name>.<pin>'
 Notes on this device: Notes on this device
 ? A sentence that names an object (0x2010) shows as its tooltip on the Settings and Process data cards, in the workbench's watch list and on From lcec.
@@ -1149,13 +1151,6 @@ Hide the notes; the Notes button at the top shows them again: Hide the notes; th
 Bring-up: Getting it running
 'The goal: first OP and moving, then homing by the drive and its switches': 'The goal: first running and moving, then finding home with the drive and its switches'
 Problems: Problems
-Choose ESI files...: Choose the makers' description files (ESI)...
-Save as device file...: Save as device file...
-? Save this slave's pins and settings as a local device file for the device (vendor and product), so the next proposal for one starts from them
-: Keep this device's signals and settings on this computer, so that the next device of the same kind starts from them
-Device data...: Device data...
-? What is known about this device type beyond its ESI file and where each fact comes from; share the local facts, fetch what others shared (prototype)
-: What is known about this kind of device beyond the maker's file, and where each fact comes from; share what you found, get what others shared (trial)
 Mode of operation: Operating mode
 Can also switch to: Can also switch to
 Homing by the drive's own method: Find home with the drive's own routine
@@ -1698,6 +1693,7 @@ no pin: no signal
 'Invert this pin: a normally closed switch then reads 0 when it is open': 'Turn this signal around: a switch that is normally closed then reads 0 when it opens'
 'Give every bit without a name one: %s-0, %s-1 ...': 'Give every unnamed bit a name: %s-0, %s-1 ...'
 '%d of %d bits have a pin%s; mask 0x%0*X': '%d of %d bits have a signal%s; mask 0x%0*X'
+Save as device file...: Save as device file...
 Vendor: Maker
 Product: Product
 Revision: Version

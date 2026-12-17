@@ -557,12 +557,7 @@ Choosing a slave shows:
   replaces its whole entry with a new proposal for the profile and mode
   chosen, after asking; the name is kept, and so are the pin names, bit pins,
   inverts and scales of objects that are still in the process data, where the
-  profile does not take them), and **Where the configuration comes from**: SII, CoE, ESI
-  file, DC, profile.
-  A green tick means the source was found, an amber mark that something
-  would improve the proposal (usually an ESI file). *Choose ESI files...*
-  and *Save as device file...* (what you chose, kept for the device, see
-  [device files](#device-files)) and *Device data...* are here.
+  profile does not take them).
 
 The links *Workbench →*, *Live →* and *Diagnose →* in the slave's header
 go to those tabs with the slave chosen.
@@ -870,9 +865,11 @@ is.
 
 ### Where the proposal comes from
 
-The slave's page on the *Bus* page has a card *Where the configuration
-comes from*, one line per source, marked ✓ (used), ✕ (missing or not
-matching) or – (not used):
+The top card of a slave's page on the *Bus* page has a mark for each of
+the SII, the CoE dictionary and the ESI file: ✓ (used), ! (missing or not
+matching) or – (not used), with *Choose ESI files...* beside them while no
+ESI file matches. A mark's tooltip says what the source gave, and lists
+every source below:
 
 | Source | What it gives |
 |---|---|
@@ -937,7 +934,7 @@ has not been tried at a machine yet.
    `0x6000:01` to `:03`: Ctrl, Value, Status, Value, Latch). The encoder
    function does not handle it, and the proposal says so in its notes.
 2. **Read the bus again** (*Read the bus*, or *Propose again from the bus...*
-   on the slave). *Where the configuration comes from* shows ✓ for the ESI file.
+   on the slave). The slave's top card shows *✓ ESI*.
    The proposal now uses the ESI file's default assignment, *Standard 16
    Bit (MDP 511)*, and finds the channel: the notes say *encoder enc:
    channel 0x6010 ...*, and the counter and latch entries are marked
@@ -1251,7 +1248,7 @@ performance](#servo-period-and-performance).
 
 ### Keeping what you chose
 
-*Save as device file...* on the slave's page saves its pin names, scales
+*Save as device file...* in the slave's top card (advanced view) saves its pin names, scales
 and settings as a device file of your own, for the device's vendor and
 product. The next slave of the same device is proposed with them, on
 this machine or, with the file shared, on another ([device files](#device-files)).
@@ -5367,7 +5364,7 @@ workbench's watch list and on *From lcec*.
 | `~/.config/ecatsetup/devices/*.yaml` (or `$ECATSETUP_DEVICES`) | Your own. A file here for a vendor and product is laid over the one that comes with the program, fact by fact: where both say something, yours is used; the rest of the shipped file stays. |
 | `ecatsetup/devices/*.yaml` in the program | Those that come with EtherCAT Setup: `rtelligent-ect60.yaml`, `stepperonline-a6.yaml`, `gerui-ec1.yaml`, `lichuan-cl3.yaml`, `beckhoff-el7041.yaml`. |
 
-*Save as device file...* on a slave's page writes one from a slave as you
+*Save as device file...* in a slave's top card (advanced view) writes one from a slave as you
 have configured it: its identity, the pin names, HAL types, scales and
 offsets of its process data, and its settings. It is saved as
 `<vendor>-<product>.yaml` in your folder, and the next slave of that
@@ -5389,8 +5386,8 @@ from `ecatsetup --check`.
 ### Shared device data (prototype)
 
 **A prototype, being tried; it uses a test repository that will go.**
-*Device data...* on a slave's page (or *Notes...* on the card
-*Notes on this device*) opens the window *Notes and device data*, with
+*Notes...* on the card *Notes on this device* (shown with *Device notes*
+in a slave's top card) opens the window *Notes and device data*, with
 everything known about its device type in one place. First the notes
 (drag the bar under them to give them or the rest more room; the window
 can be made as low as you like, and then scrolls): those that came with the program, and yours

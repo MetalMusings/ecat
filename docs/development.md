@@ -5022,7 +5022,8 @@ was mentioned as a possible middle way.
   window has seen a sign of the deviation and offers it (as the bring-up card offers
   enable-again after torque homing).
 - It shows as one line where the window already tells where the configuration comes
-  from (slave page, *Where the configuration comes from*): "Fix: 0x6064 has its words
+  from (the slave page's top card, the source marks' tooltip; a card of its own until
+  2026-12-17): "Fix: 0x6064 has its words
   swapped (device file lichuan-cl3.yaml)". Information, not a control.
 - Level 4 gets no path of its own in the window: *generic* in the profile box exists;
   a help section and the drive's notes point there.

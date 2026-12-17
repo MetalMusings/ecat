@@ -177,7 +177,6 @@ TOPICS = {
     "Bus health": ("ecatsetup.md", "diagnose"),
     "Machine INI file": ("ecatsetup.md", "linuxcnc"),
     "Problems": ("ecatsetup.md", "bus"),
-    "Where the configuration comes from": ("ecatsetup.md", "bus"),
     "Bring-up": ("ecatsetup.md", "bringing-a-drive-up"),
     "Notes on this device": ("ecatsetup.md", "notes-on-a-device"),
     "What runs": ("ecatsetup.md", "run-the-master"),

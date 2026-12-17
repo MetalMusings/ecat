@@ -3354,6 +3354,17 @@ class TestPdoEditing(WindowBase):
         self.assertEqual(s["init-cmds"], [{"at": "PS", "object": "0x6060:00", "from": "profile"}])
         self.assertEqual(page.ic.item(0, 5).text(), "written at start")
 
+    def test_sources_are_marks_in_the_top_card(self):
+        w, page, s = self.page([(0x1600, 2, [(0x6040, 16), (0x6060, 8)])], [(0x1A00, 3, [(0x6041, 16)])])
+        page.show_slave(page.position)
+        marks = {k: m.text() for k, m in page.source_marks.items()}
+        self.assertEqual(marks["SII"], "✓ SII")
+        self.assertTrue(marks["ESI"].endswith(" ESI") and marks["CoE"].endswith(" CoE"), marks)
+        tip = page.source_marks["SII"].toolTip()
+        self.assertIn("Slave's own EEPROM (SII)", tip)
+        self.assertIn("Process data: ", tip)              # every source in the tooltip
+        self.assertFalse(hasattr(page, "source"))
+
     def test_add_init_cmd(self):
         # the card is there for any slave (advanced view); the dialog adds a row of one's own,
         # shown as added
@@ -4824,7 +4835,7 @@ class TestBringup(WindowBase):
         # the expert cards at the end, where the configuration comes from last
         # (newbie review 2026-12-01)
         dl = p.details.layout()
-        self.assertEqual([dl.indexOf(c) for c in (p.ic_card, p.notes, p.source)], [0, 1, 2])
+        self.assertEqual([dl.indexOf(c) for c in (p.ic_card, p.notes)], [0, 1])
         # starting a slave over is on About the proposal, not among the settings (user, 2026-12-01)
         self.assertTrue(p.notes.isAncestorOf(p.again))
         self.assertFalse(p.details.isHidden())          # no fold: the advanced view shows it

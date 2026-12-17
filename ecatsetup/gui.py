@@ -1660,6 +1660,13 @@ def source_rows(p, b):
 
 
 
+def source_mark(key, p, b, rows):
+    """(ok, text) of one of the top card's source marks: "SII", "CoE" or "ESI"."""
+    if not p:
+        return None, rows[0][1]
+    return {"SII": rows[0], "CoE": rows[1], "ESI": rows[2]}[key]
+
+
 class SettingPicker(QDialog):
     """Choose settings from a slave's object dictionary: the objects that can
     be written in PREOP, filterable, with what is known about them."""
@@ -2063,7 +2070,24 @@ class SlaveView(QWidget):
         self.notes_button.setToolTip(tr("Show or hide the notes on this device type"))
         self.notes_button.toggled.connect(self.notes_toggled)
         row.addWidget(self.notes_button)
+        # where the data comes from, as marks (the user, 2026-12-17: no card of its own);
+        # each mark's tooltip says what the source gave, the row's all of source_rows
+        self.source_marks = {}
+        for key in ("SII", "CoE", "ESI"):
+            m = pill()
+            m.setAlignment(Qt.AlignCenter)
+            row.addWidget(m)
+            self.source_marks[key] = m
+        self.esi_button = QPushButton(tr("Choose ESI files..."))
+        self.esi_button.clicked.connect(win.add_esi)
+        row.addWidget(self.esi_button)
         row.addStretch(1)
+        self.quirk_button = expert_only(win, QPushButton(tr("Save as device file...")))
+        self.quirk_button.inner.setToolTip(
+            tr("Save this slave's pins and settings as a local device file for the device "
+            "(vendor and product), so the next proposal for one starts from them"))
+        self.quirk_button.inner.clicked.connect(self.save_quirk)
+        row.addWidget(self.quirk_button)
         grid = QGridLayout()
         grid.setHorizontalSpacing(24)
         self.fields = {}
@@ -2176,39 +2200,6 @@ class SlaveView(QWidget):
         self.problems = Card(N_("Problems"), tone="red")
         self.problem_text = self.problems.add(label(wrap=True))
         lay.addWidget(self.problems)
-
-        # where the configuration comes from: last on the page (added at the end)
-        self.source = Card(N_("Where the configuration comes from"))
-        self.source_rows = []
-        for _ in range(7):
-            r = QHBoxLayout()
-            mark = pill()
-            mark.setFixedWidth(26)
-            mark.setAlignment(Qt.AlignCenter)
-            text = label(wrap=True)
-            r.addWidget(mark)
-            r.addWidget(text, 1)
-            self.source.add(r)
-            self.source_rows.append((mark, text))
-        esi_row = QHBoxLayout()
-        self.esi_button = QPushButton(tr("Choose ESI files..."))
-        self.esi_button.clicked.connect(win.add_esi)
-        esi_row.addWidget(self.esi_button)
-        self.quirk_button = QPushButton(tr("Save as device file..."))
-        self.quirk_button.setToolTip(
-            tr("Save this slave's pins and settings as a local device file for the device "
-            "(vendor and product), so the next proposal for one starts from them"))
-        self.quirk_button.clicked.connect(self.save_quirk)
-        esi_row.addWidget(self.quirk_button)
-        self.device_data_button = QPushButton(tr("Device data..."))
-        self.device_data_button.setToolTip(
-            tr("What is known about this device type beyond its ESI file and where each fact comes "
-            "from; share the local facts, fetch what others shared (prototype)"))
-        self.device_data_button.clicked.connect(self.device_data)
-        esi_row.addWidget(self.device_data_button)
-        esi_row.addStretch(1)
-        self.source.add(esi_row)
-        self.source.lay.addStretch(1)
 
         op = self.op_card = Card(N_("Operation and synchronization"))
         self.cia402 = QWidget()
@@ -2673,7 +2664,7 @@ class SlaveView(QWidget):
         dl = QVBoxLayout(self.details)
         dl.setContentsMargins(0, 0, 0, 0)
         dl.setSpacing(16)
-        for card in (ic, self.notes, self.source):
+        for card in (ic, self.notes):
             dl.addWidget(card)
         lay.addWidget(expert_only(win, self.details))
         lay.addStretch(1)
@@ -2783,16 +2774,12 @@ class SlaveView(QWidget):
 
         # sources
         rows = source_rows(p, b)
-        for (mark, text), row in zip(self.source_rows, rows + [None] * len(self.source_rows)):
-            if row is None:
-                mark.hide()
-                text.hide()
-                continue
-            ok, t = row
-            set_pill(mark, "✓" if ok else "!" if ok is False else "–",
+        every = "\n".join(("✓ " if ok else "! " if ok is False else "– ") + t for ok, t in rows)
+        for key, mark in self.source_marks.items():
+            ok, t = source_mark(key, p, b, rows)
+            set_pill(mark, ("✓ " if ok else "! " if ok is False else "– ") + key,
                      "green" if ok else "amber" if ok is False else "grey")
-            text.show()
-            text.setText(t)
+            mark.setToolTip(t + "\n\n" + every)
         self.esi_button.setVisible(bool(p) and not p.esi_path)
 
         editable = (self.cia402, self.pdo_set, self.used, self.dc_mode, self.pd, self.st,

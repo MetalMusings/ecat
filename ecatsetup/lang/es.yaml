@@ -420,7 +420,6 @@ it is for another device (vendor %s, product %s): es para otro dispositivo (fabr
 Move: Move
 Response: Respuesta
 Operation and synchronization: Operación y sincronización
-Where the configuration comes from: Origen de la configuración
 Diagnose: Diagnose
 'It shows for a CiA 402 drive with homing among its modes: tick Homing (hm) under Operation and synchronization.': 'Aparece para un accionamiento CiA 402 con referenciado entre sus modos: marcar Homing (hm) en Operación y sincronización.'
 'It shows under Bus, Run while something runs: the workbench, or a watched LinuxCNC.': 'Aparece en Bus, Run mientras algo está en marcha: el Workbench o un LinuxCNC vigilado.'
@@ -1138,6 +1137,9 @@ Cancel: Cancelar
 Use these pins: Usar estos pines
 Device notes: Notas del dispositivo
 Show or hide the notes on this device type: Mostrar u ocultar las notas sobre este tipo de dispositivo
+Choose ESI files...: Elegir archivos ESI...
+? Save this slave's pins and settings as a local device file for the device (vendor and product), so the next proposal for one starts from them
+: Guardar los pines y ajustes de este esclavo como archivo de dispositivo local para el dispositivo (fabricante y producto), para que la próxima propuesta para uno parta de ellos
 'The start of the slave''s HAL pin names: <name>.<pin>': 'El comienzo de los nombres de pin HAL del esclavo: <name>.<pin>'
 Notes on this device: Notas sobre este dispositivo
 ? A sentence that names an object (0x2010) shows as its tooltip on the Settings and Process data cards, in the workbench's watch list and on From lcec.
@@ -1149,13 +1151,6 @@ Hide the notes; the Notes button at the top shows them again: Ocultar las notas;
 Bring-up: Puesta en marcha
 'The goal: first OP and moving, then homing by the drive and its switches': 'El objetivo: primero OP y movimiento, luego el referenciado por el accionamiento y sus sensores'
 Problems: Problemas
-Choose ESI files...: Elegir archivos ESI...
-Save as device file...: Guardar como archivo de dispositivo...
-? Save this slave's pins and settings as a local device file for the device (vendor and product), so the next proposal for one starts from them
-: Guardar los pines y ajustes de este esclavo como archivo de dispositivo local para el dispositivo (fabricante y producto), para que la próxima propuesta para uno parta de ellos
-Device data...: Datos del dispositivo...
-? What is known about this device type beyond its ESI file and where each fact comes from; share the local facts, fetch what others shared (prototype)
-: Lo que se sabe de este tipo de dispositivo más allá de su archivo ESI y de dónde viene cada dato; compartir los datos locales, obtener lo que otros compartieron (prototipo)
 Mode of operation: Modo de operación
 Can also switch to: Puede cambiar también a
 Homing by the drive's own method: Referenciado con el método propio del accionamiento
@@ -1698,6 +1693,7 @@ no pin: sin pin
 'Invert this pin: a normally closed switch then reads 0 when it is open': 'Invertir este pin: un contacto normalmente cerrado lee entonces 0 cuando está abierto'
 'Give every bit without a name one: %s-0, %s-1 ...': 'Dar un nombre a cada bit sin nombre: %s-0, %s-1 ...'
 '%d of %d bits have a pin%s; mask 0x%0*X': '%d de %d bits tienen un pin%s; máscara 0x%0*X'
+Save as device file...: Guardar como archivo de dispositivo...
 Vendor: Fabricante
 Product: Producto
 Revision: Revisión
