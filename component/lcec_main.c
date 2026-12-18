@@ -1313,7 +1313,8 @@ static void ecat_monitor(lcec_master_t *master) {
     }
   }
   // the cycles whose frame came back incomplete, while every slave of the file is in OP
-  if (master->all_op) {
+  // (not during a take-down: the slaves leave OP on request, and the cycles until all_op drops are no fault)
+  if (master->all_op && !master->taking_down) {
     ecat_mon_wc(&master->mon, master->domain_state.wc_state);
     hal_set_uint(master->hal_data->wc_bad_cycles, master->mon.wc_bad_all);
   }

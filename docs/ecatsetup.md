@@ -3180,7 +3180,9 @@ the servo thread. What that means:
   log): the ports that ever had communication (ESC DL status `0x0110`; an
   unused port's counters are left out unless they grew) and the counters it
   could read. When ecat stops, the 10 minutes begun are written too, so the
-  end of a run is not lost. With the userspace master 1.7 or later it also
+  end of a run is not lost (the event log gives that period its own length;
+  a take-down's cycles are not counted against the working counter). With
+  the userspace master 1.7 or later it also
   reads the master's own frame counts once a second: the frames sent that
   never came back are recorded the same way (an onset, and their number
   every 10 minutes); with an older master they are not counted and

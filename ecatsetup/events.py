@@ -289,7 +289,7 @@ def _states(bits):
     return "+".join(names) or tr("none")
 
 
-def text(e, names=None):
+def text(e, names=None, minutes=None):
     """(severity, text) of an event; names: {position: slave name}."""
     who = tr("master") if e.slave < 0 else tr("slave %d (%s)") % (e.slave, names[e.slave]) \
         if names and e.slave in names else tr("slave %d") % e.slave
@@ -364,14 +364,14 @@ def text(e, names=None):
     if t == MON_DC:
         return ("info" if e.a <= MON_DC_LIMIT_NS else "warn",
                 tr("%s: DC clock at most %d ns off the reference clock in %d min (%d samples)")
-                % (who, e.a, MON_PERIOD_S // 60, e.b))
+                % (who, e.a, minutes or MON_PERIOD_S // 60, e.b))
     if t == MON_DC_OVER:
         return "warn", tr("%s: DC clock %d ns off the reference clock (more than %d ns)") % (who, e.a, e.b)
     if t in (MON_ONSET, MON_SUM):
         what, sev = monitor_counter(e.a)
         if t == MON_ONSET:
             return sev, tr("%s: %s began to grow (+%d)") % (who, what, e.b)
-        return sev, tr("%s: %s: +%d in %d min") % (who, what, e.b, MON_PERIOD_S // 60)
+        return sev, tr("%s: %s: +%d in %d min") % (who, what, e.b, minutes or MON_PERIOD_S // 60)
     if t == MON_START:
         return "info", (tr("long-term monitoring started, with the master's frame statistics") if e.a & 1 else
                         tr("long-term monitoring started (this master has no frame statistics: lost "
@@ -380,7 +380,7 @@ def text(e, names=None):
         return "info", tr("%s: long-term monitoring of %d counters") % (who, bin(e.a).count("1"))
     if t == MON_WC:
         return "warn", tr("working counter not complete in %d cycles in %d min (%d zero, %d incomplete): " \
-                       "frames lost or late") % (e.a + e.b, MON_PERIOD_S // 60, e.a, e.b)
+                       "frames lost or late") % (e.a + e.b, minutes or MON_PERIOD_S // 60, e.a, e.b)
     return "info", tr("event %d (%s, %d, %d)") % (t, who, e.a, e.b)
 
 
@@ -568,6 +568,21 @@ def text_shown(t, times, began):
     return t.severity, line
 
 
+def period_minutes(evs):
+    """{event index: minutes} of the period summaries (MON_DC, MON_SUM, MON_WC) that a
+    MON_WATCH after them gives the length of: the period at the stop is shorter than
+    MON_PERIOD_S. Others (an ecat without MON_WATCH) are not in it."""
+    out, pending = {}, {}
+    for e in evs:
+        if e.type in (MON_DC, MON_SUM, MON_WC):
+            pending.setdefault(e.slave, []).append(e.index)
+        elif e.type == MON_WATCH:
+            for i in pending.pop(e.slave, []):
+                if e.b:
+                    out[i] = max(1, int(e.b / 60 + 0.5))
+    return out
+
+
 def annotate(evs, names=None):
     """{event index: (severity, text)} for events in order, with what the events
     before them say: the master reading the bus again, the slaves still
@@ -576,8 +591,9 @@ def annotate(evs, names=None):
     out = {}
     responding = master_al = link = None
     began = stop_began(evs)
+    lengths = period_minutes(evs)
     for e in evs:
-        sev, msg = text(e, names)
+        sev, msg = text(e, names, lengths.get(e.index))
         if at_stop(e, began):
             sev, msg = "info", msg + (tr(AT_STOP) if sev != "info" else "")
         elif e.type == LINK:

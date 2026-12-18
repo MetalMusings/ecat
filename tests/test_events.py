@@ -210,6 +210,20 @@ class TestStop(unittest.TestCase):
         self.assertEqual({c.total for c in h[0].counters}, {0, 2})
         self.assertEqual([c.total for c in h[-1].counters], [0, 0])
 
+    def test_the_period_at_the_stop_says_its_own_length(self):
+        E = self.E
+        evs = [E(0, 0.0, events.MON_SUM, 2, 1 << 8, 3), E(1, 0.0, events.MON_DC, 2, 40, 600),
+               E(2, 0.0, events.MON_WATCH, 2, 1, 600),
+               E(3, 150.0, events.MON_SUM, 2, 1 << 8, 1), E(4, 150.0, events.MON_WC, -1, 344, 0),
+               E(5, 150.0, events.MON_WATCH, 2, 1, 150), E(6, 150.0, events.MON_WATCH, -1, 1, 150),
+               E(7, 200.0, events.MON_SUM, 2, 1 << 8, 1)]       # no MON_WATCH after it (an older ecat)
+        t = events.annotate(evs)
+        self.assertTrue(t[0][1].endswith("+3 in 10 min"), t[0][1])
+        self.assertIn("in 10 min", t[1][1])
+        self.assertTrue(t[3][1].endswith("+1 in 3 min"), t[3][1])
+        self.assertIn("in 344 cycles in 3 min", t[4][1])
+        self.assertTrue(t[7][1].endswith("in 10 min"), t[7][1])
+
     def test_a_monitored_counter_has_no_value_before_a_period_ended(self):
         E = self.E
         log = events.Log("x", 0, 0, 0, "", 3, [E(0, 10.0, events.MON_WATCH, 0, 1 | events.MON_WATCH_DC, 0),
