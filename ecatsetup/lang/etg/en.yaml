@@ -284,12 +284,11 @@ Master: MainDevice
 Master (cyclic) · %s: MainDevice (cyclic) · %s
 Master (idle): MainDevice (idle)
 Master + NIC: MainDevice + NIC
+Master messages: MainDevice messages
 Master's own threads: MainDevice's own threads
 Master, slaves in OP, servo cycle: MainDevice, SubDevices in OP, servo cycle
 ? 'Measured on a Realtek card (r8169) at 500 us: about 50 bad cycles a second this way. Isolate a CPU for the servo thread and set master irq-cpu to it (the Master page): none. Without an isolated CPU, threaded NAPI at real-time priority (echo 1 > /sys/class/net/{nic_name}/threaded; chrt -f -p 50 on napi/{nic_name}-...): far fewer, with a turn-around of three cycles. Or a driver or card whose interrupt is threaded (Realtek''s r8168, a card with an Intel chip).'
 : 'Measured on a Realtek card (r8169) at 500 us: about 50 bad cycles a second this way. Isolate a CPU for the servo thread and set MainDevice irq-cpu to it (the MainDevice page): none. Without an isolated CPU, threaded NAPI at real-time priority (echo 1 > /sys/class/net/{nic_name}/threaded; chrt -f -p 50 on napi/{nic_name}-...): far fewer, with a turn-around of three cycles. Or a driver or card whose interrupt is threaded (Realtek''s r8168, a card with an Intel chip).'
-Messages from the master: Messages from the MainDevice
-Messages from the slave (0x10F3): Messages from the SubDevice (0x10F3)
 Name the slaves as lcec did: Name the SubDevices as lcec did
 ? 'New since last looked at: %s from the master or the event log%s.
 
@@ -298,7 +297,6 @@ Name the slaves as lcec did: Name the SubDevices as lcec did
 
   Bus, the MainDevice, Diagnose: the event log card shows them in bold.'
 New slave bring-up: New SubDevice bring-up
-Newest first, from the slave's diagnosis history.: Newest first, from the SubDevice's diagnosis history.
 'Next: the slaves on the bus, what they can do, and a proposal for each.': 'Next: the SubDevices on the bus, what they can do, and a proposal for each.'
 'No capture: no master could be reached (%s). Start one with `sudo ethercat-uspace start`, or run LinuxCNC.': 'No capture: no MainDevice could be reached (%s). Start one with `sudo ethercat-uspace start`, or run LinuxCNC.'
 No error counter of a slave grew since the bus started: No error counter of a SubDevice grew since the bus started
@@ -340,8 +338,6 @@ Not running well yet (all slaves in OP, two cycles).: Not running well yet (all 
 : Nothing recorded about this SubDevice in this run. ecat records it while LinuxCNC or the workbench runs (a run of an ecat older than this program has none).
 ? 'Objects of the slave''s dictionary (%s). Bold: manufacturer-specific (0x2000-0x5FFF). Commands, which do something when written, cannot be settings.'
 : 'Objects of the SubDevice''s dictionary (%s). Bold: manufacturer-specific (0x2000-0x5FFF). Commands, which do something when written, cannot be settings.'
-? 'Oldest first: what the master said about this slave while ecat ran (the workbench or LinuxCNC), from the event log, and while the idle master ran (reading the bus, SDOs), from the system journal.'
-: 'Oldest first: what the MainDevice said about this SubDevice while ecat ran (the workbench or LinuxCNC), from the event log, and while the idle MainDevice ran (reading the bus, SDOs), from the system journal.'
 ? 'On a PREEMPT_RT kernel each interrupt gets a thread of its own, at real-time priority, unless the card''s driver asks for none (r8169, Realtek''s RTL8111/8168 cards, does). The card''s received frames are then handled in ksoftirqd, at normal priority, on the CPUs the desktop uses: now and then a frame is handled after the next cycle has begun, and the master reports it as skipped, unmatched or timed out (working counter zero). The servo thread itself can be on time: latency tests do not show it, as they send no frames.'
 : 'On a PREEMPT_RT kernel each interrupt gets a thread of its own, at real-time priority, unless the card''s driver asks for none (r8169, Realtek''s RTL8111/8168 cards, does). The card''s received frames are then handled in ksoftirqd, at normal priority, on the CPUs the desktop uses: now and then a frame is handled after the next cycle has begun, and the MainDevice reports it as skipped, unmatched or timed out (working counter zero). The servo thread itself can be on time: latency tests do not show it, as they send no frames.'
 Only this slave and the master: Only this SubDevice and the MainDevice
@@ -443,6 +439,7 @@ Slave %d · %s · %s: SubDevice %d · %s · %s
 'Slave %d: identity, SII, dictionary': 'SubDevice %d: identity, SII, dictionary'
 'Slave %d: waiting for the master to read its object dictionary': 'SubDevice %d: waiting for the MainDevice to read its object dictionary'
 Slave answers; identity read.: SubDevice answers; identity read.
+Slave diagnosis history: SubDevice diagnosis history
 Slave needs INIT: SubDevice needs INIT
 Slave needs PREOP: SubDevice needs PREOP
 Slave needs SAFEOP: SubDevice needs SAFEOP

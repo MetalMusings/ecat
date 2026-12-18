@@ -185,7 +185,7 @@ TOPICS = {
     "Pins (the chosen slave)": ("ecatsetup.md", "run-the-master"),
     "Long-term (the chosen slave)": ("ecatsetup.md", "diagnose"),
     "PDI status": ("ecatsetup.md", "step-3-cable-and-connectors"),
-    "Messages from the slave (0x10F3)": ("ecatsetup.md", "diagnose"),
+    "Slave diagnosis history": ("ecatsetup.md", "diagnose"),
     "When something goes wrong in a running machine": ("ecatsetup.md", "diagnose"),
     "Faults in a running machine": ("ecatsetup.md", "diagnose"),     # the task
     "Servo period check": ("ecatsetup.md", "servo-period-check"),
@@ -219,7 +219,7 @@ TOPICS = {
     "About the proposal": ("ecatsetup.md", "where-the-proposal-comes-from"),
     "Cable and link": ("ecatsetup.md", "step-3-cable-and-connectors"),
     "State and messages": ("ecatsetup.md", "step-2-why-it-is-not-in-op"),
-    "Messages from the master": ("ecatsetup.md", "step-2-why-it-is-not-in-op"),
+    "Master messages": ("ecatsetup.md", "step-2-why-it-is-not-in-op"),
     "Drive state (CiA 402)": ("ecatsetup.md", "cia-402-drives"),
     "The workbench": ("ecatsetup.md", "the-workbench"),
     "All pins": ("ecatsetup.md", "io"),

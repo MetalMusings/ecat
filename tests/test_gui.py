@@ -2844,12 +2844,13 @@ class TestWindow(WindowBase):
 
     def test_free_master_messages_on_slave_status(self):
         """The idle master's messages (from the journal) are in the event log
-        and, for the chosen slave, under Messages from the master, marked as
+        and, for the chosen slave, under Master messages (newest first), marked as
         the idle master's; a journal that cannot be read is explained."""
         from ecatsetup import diagnose, events
         T = events.Text
         now = time.time()
-        free = [T(0, now, 3, "EtherCAT ERROR 0-0: Failed to set SAFEOP state.", "idle master"),
+        free = [T(0, now - 5, 6, "EtherCAT 0-0: an older one", "idle master"),
+                T(0, now, 3, "EtherCAT ERROR 0-0: Failed to set SAFEOP state.", "idle master"),
                 T(1, now, 6, "EtherCAT 0-1: other slave", "idle master")]
         d = tempfile.mkdtemp()
         with mock.patch.object(events, "PATH", os.path.join(d, "none")):
@@ -2868,7 +2869,8 @@ class TestWindow(WindowBase):
             self.assertEqual(page.events_table.item(rows.index(
                 "idle master: EtherCAT ERROR 0-0: Failed to set SAFEOP state."), 1).text(), "ERROR")
             said = [page.master_table.item(r, 1).text() for r in range(page.master_table.rowCount())]
-            self.assertEqual(said, ["idle master: EtherCAT ERROR 0-0: Failed to set SAFEOP state."])
+            self.assertEqual(said, ["idle master: EtherCAT ERROR 0-0: Failed to set SAFEOP state.",
+                                    "idle master: EtherCAT 0-0: an older one"])        # newest first
             # the journal cannot be read: said under the card
             w.master_log = self.FakeMasterLog(note="idle master's messages are in the system journal, "
                                                    "which this user cannot read")

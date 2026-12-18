@@ -1308,11 +1308,9 @@ State and messages: Tillstånd och meddelanden
 Cable and link: Kabel och länk
 PDI status: PDI-status
 'ESC to processor: watchdog, errors, cycle timing.': 'ESC till processor: watchdog, fel, cykeltider.'
-Messages from the slave (0x10F3): Meddelanden från slaven (0x10F3)
-Newest first, from the slave's diagnosis history.: Nyast först, från slavens diagnoshistorik.
-Messages from the master: Meddelanden från mastern
-? 'Oldest first: what the master said about this slave while ecat ran (the workbench or LinuxCNC), from the event log, and while the idle master ran (reading the bus, SDOs), from the system journal.'
-: 'Äldst först: vad mastern sa om den här slaven medan ecat körde (Workbench eller LinuxCNC), från händelseloggen, och medan idle-mastern körde (läsning av bussen, SDO:er), från systemjournalen.'
+Slave diagnosis history: Slavens diagnoshistorik
+Newest first.: Nyaste först.
+Master messages: Masterns meddelanden
 Long-term (the chosen slave): Långsiktigt (den valda slaven)
 Event log: Händelselogg
 ? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages ("master: ..."). It is kept after LinuxCNC stops; the run before is kept too.'

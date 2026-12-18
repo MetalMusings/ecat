@@ -661,7 +661,7 @@ drive its state and error code.
 A port counter that has reached 255 is marked: it cannot show whether the fault is
 still there, so the diagnosis says to write the counter (0x0300 for rx and phy
 errors, 0x0310 for lost links) or power the slave off, and run it again.
-**Messages from the master**: what the master said about this slave while
+**Master messages** (newest first): what the master said about this slave while
 `ecat` ran (the workbench or LinuxCNC), such as "Slave seems not to support
 distributed clocks!", and while the idle master ran (reading the bus, SDOs,
 the SII; marked "idle master:"), and the **Event log**: what the `ecat`
@@ -1161,7 +1161,7 @@ If it does not work:
 |---|---|
 | no *Network (EoE)* card | the slave has no EoE (step 1) |
 | `ping`: "Network is unreachable", or `ip addr show eoe0s4` has no address | LinuxCNC or the workbench is not running, the *computer's address* field is empty, or the master package is older than 1.4 (`ecat` then prints "this master cannot set eoe.host-ip" at start) |
-| `ping`: no answer, the device has the address | the slave did not take the address (*Diagnose* tab, "Messages from the master": a set-IP error), has a fixed address of its own, or the subnet is also the computer's ordinary network (`ip route`) |
+| `ping`: no answer, the device has the address | the slave did not take the address (*Diagnose* tab, "Master messages": a set-IP error), has a fixed address of its own, or the subnet is also the computer's ordinary network (`ip route`) |
 | `ping` answers, the browser does not | `http://` and port (the device's manual), a proxy setting in the browser |
 | the master's log says "No EoE processing because of missing callbacks!" | the master package is 1.3 or older |
 
@@ -1379,7 +1379,7 @@ it should): the fault is only in the EEPROM image made from it.
 
 3. "The master stopped bringing the slave up" (the master's error flag, no
    status code) means the master gave up while configuring it. The
-   **Messages from the master** under it say why, for example "Slave seems
+   **Master messages** under it say why, for example "Slave seems
    not to support distributed clocks!" or an SDO abort for a setting.
 4. Check the file: the check list on the *Bus* tab, or
    `ecatsetup --check <machine>.ini` with a master running, also warns

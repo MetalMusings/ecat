@@ -5449,16 +5449,12 @@ class TroubleshootPage(QWidget):
         self.cpu_text.setTextInteractionFlags(Qt.TextSelectableByMouse)
         body.addWidget(expert_only(win, self.cpu))
 
-        self.history = Card(N_("Messages from the slave (0x10F3)"), tr("Newest first, from the slave's "
-                                                                "diagnosis history."))
+        self.history = Card(N_("Slave diagnosis history"), tr("Newest first."))
         self.history_table = table(["Message"], 0)
         self.history.add(self.history_table)
         self.history_none = self.history.add(label("", "hint", wrap=True))
         body.addWidget(expert_only(win, self.history))
-        self.master_says = Card(N_("Messages from the master"), tr("Oldest first: what the master said "
-                                "about this slave while ecat ran (the workbench or LinuxCNC), "
-                                "from the event log, and while the idle master ran (reading "
-                                "the bus, SDOs), from the system journal."))
+        self.master_says = Card(N_("Master messages"), tr("Newest first."))
         self.master_table = table(["Time", "Message"], 1)
         self.master_says.add(self.master_table)
         self.master_none = self.master_says.add(label("", "hint", wrap=True))
@@ -5904,14 +5900,14 @@ class TroubleshootPage(QWidget):
     def fill_master_says(self):
         """The master's messages about the chosen slave: from the recorder (the
         latest run of ecat that has any) and from the idle master of this
-        session, in time order."""
+        session, newest first."""
         pos = self.win.current
         if not isinstance(pos, int) or pos < 0:
             return
         path, said = events.slave_messages(pos)
         free = events.folded([t for t in self.win.master_log.texts() + self.win.lcnc_texts
                               if t.slave == pos])
-        rows = sorted(said + free, key=lambda x: x[0].time)[-30:]
+        rows = sorted(said + free, key=lambda x: x[0].time, reverse=True)[:30]
         put_rows(self.master_table, [
             ((events.stamp(t.time), None, "mono"),
              (("%s: " % t.source if t.source else "") + t.text + (tr(" (%d times)") % n if n > 1 else ""),

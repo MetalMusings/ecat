@@ -1311,11 +1311,9 @@ State and messages: Zustand und Meldungen
 Cable and link: Kabel und Link
 PDI status: PDI-Status
 'ESC to processor: watchdog, errors, cycle timing.': 'ESC zum Prozessor: Watchdog, Fehler, Zyklus-Timing.'
-Messages from the slave (0x10F3): Meldungen vom Slave (0x10F3)
-Newest first, from the slave's diagnosis history.: Neueste zuerst, aus der Diagnosehistorie des Slaves.
-Messages from the master: Meldungen vom Master
-? 'Oldest first: what the master said about this slave while ecat ran (the workbench or LinuxCNC), from the event log, and while the idle master ran (reading the bus, SDOs), from the system journal.'
-: 'Älteste zuerst: was der Master über diesen Slave sagte, während ecat lief (Workbench oder LinuxCNC), aus dem Ereignisprotokoll, und während der Idle-Master lief (Lesen des Busses, SDOs), aus dem Systemjournal.'
+Slave diagnosis history: Diagnosehistorie des Slaves
+Newest first.: Neueste zuerst.
+Master messages: Meldungen des Masters
 Long-term (the chosen slave): Langzeit (der gewählte Slave)
 Event log: Ereignisprotokoll
 ? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages ("master: ..."). It is kept after LinuxCNC stops; the run before is kept too.'

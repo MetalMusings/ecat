@@ -224,12 +224,11 @@ Master: MainDevice
 Master (cyclic) · %s: MainDevice (cyklisk) · %s
 Master (idle): MainDevice (idle)
 Master + NIC: MainDevice + nätverkskort
+Master messages: MainDevicens meddelanden
 Master's own threads: MainDevicens egna trådar
 Master, slaves in OP, servo cycle: MainDevice, SubDevices i OP, servocykel
 ? 'Measured on a Realtek card (r8169) at 500 us: about 50 bad cycles a second this way. Isolate a CPU for the servo thread and set master irq-cpu to it (the Master page): none. Without an isolated CPU, threaded NAPI at real-time priority (echo 1 > /sys/class/net/{nic_name}/threaded; chrt -f -p 50 on napi/{nic_name}-...): far fewer, with a turn-around of three cycles. Or a driver or card whose interrupt is threaded (Realtek''s r8168, a card with an Intel chip).'
 : 'Mätt på ett Realtek-kort (r8169) vid 500 us: omkring 50 dåliga cykler per sekund på detta sätt. Isolera en CPU för servotråden och sätt MainDevicens irq-cpu till den (sidan MainDevice): inga. Utan isolerad CPU, trådad NAPI med realtidsprioritet (echo 1 > /sys/class/net/{nic_name}/threaded; chrt -f -p 50 på napi/{nic_name}-...): betydligt färre, med en vändning på tre cykler. Eller en drivrutin eller ett kort vars avbrott är trådat (Realteks r8168, ett kort med Intel-krets).'
-Messages from the master: Meddelanden från MainDevicen
-Messages from the slave (0x10F3): Meddelanden från SubDevicen (0x10F3)
 Name the slaves as lcec did: Namnge SubDevices som lcec gjorde
 ? 'New since last looked at: %s from the master or the event log%s.
 
@@ -238,7 +237,6 @@ Name the slaves as lcec did: Namnge SubDevices som lcec gjorde
 
   Bus, the MainDevice, Diagnose: kortet Event log visar dem i fetstil.'
 New slave bring-up: Driftsättning av en ny SubDevice
-Newest first, from the slave's diagnosis history.: Nyast först, från SubDevicens diagnoshistorik.
 'Next: the slaves on the bus, what they can do, and a proposal for each.': 'Nästa: SubDevices på bussen, vad de kan, och ett förslag för var och en.'
 No error counter of a slave grew since the bus started: Ingen SubDevices felräknare ökade sedan bussen startade
 No master: Ingen MainDevice
@@ -272,8 +270,6 @@ Not running well yet (all slaves in OP, two cycles).: Kör inte bra än (alla Su
 : Inget registrerat om den här SubDevicen i den här körningen. ecat registrerar det medan LinuxCNC eller Workbench körs (en körning med en ecat äldre än det här programmet har inget).
 ? 'Objects of the slave''s dictionary (%s). Bold: manufacturer-specific (0x2000-0x5FFF). Commands, which do something when written, cannot be settings.'
 : 'Objekt i SubDevicens katalog (%s). Fetstil: tillverkarspecifika (0x2000-0x5FFF). Kommandon, som gör något när de skrivs, kan inte vara inställningar.'
-? 'Oldest first: what the master said about this slave while ecat ran (the workbench or LinuxCNC), from the event log, and while the idle master ran (reading the bus, SDOs), from the system journal.'
-: 'Äldst först: vad MainDevicen sa om den här SubDevicen medan ecat körde (Workbench eller LinuxCNC), från händelseloggen, och medan idle-MainDevicen körde (läsning av bussen, SDO:er), från systemjournalen.'
 ? 'On a PREEMPT_RT kernel each interrupt gets a thread of its own, at real-time priority, unless the card''s driver asks for none (r8169, Realtek''s RTL8111/8168 cards, does). The card''s received frames are then handled in ksoftirqd, at normal priority, on the CPUs the desktop uses: now and then a frame is handled after the next cycle has begun, and the master reports it as skipped, unmatched or timed out (working counter zero). The servo thread itself can be on time: latency tests do not show it, as they send no frames.'
 : 'På en PREEMPT_RT-kärna får varje avbrott en egen tråd med realtidsprioritet, om inte kortets drivrutin ber om att slippa (r8169, Realteks RTL8111/8168-kort, gör det). Kortets mottagna ramar hanteras då i ksoftirqd, med normal prioritet, på de CPU:er som skrivbordet använder: då och då hanteras en ram efter att nästa cykel har börjat, och MainDevicen rapporterar den som skipped, unmatched eller timed out (working counter noll). Servotråden själv kan vara i tid: latenstester visar det inte, eftersom de inte skickar några ramar.'
 Only this slave and the master: Bara den här SubDevicen och MainDevicen
@@ -369,6 +365,7 @@ Slave %d · %s is in OP: SubDevice %d · %s är i OP
 Slave %d · %s waits in PREOP: SubDevice %d · %s väntar i PREOP
 Slave %d · %s · %s: SubDevice %d · %s · %s
 Slave answers; identity read.: SubDevicen svarar; identiteten läst.
+Slave diagnosis history: SubDevicens diagnoshistorik
 Slave needs INIT: SubDevicen behöver INIT
 Slave needs PREOP: SubDevicen behöver PREOP
 Slave needs SAFEOP: SubDevicen behöver SAFEOP

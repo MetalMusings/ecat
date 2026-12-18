@@ -225,12 +225,11 @@ Master: MainDevice
 Master (cyclic) · %s: MainDevice (zyklisch) · %s
 Master (idle): MainDevice (idle)
 Master + NIC: MainDevice + Netzwerkkarte
+Master messages: Meldungen des MainDevice
 Master's own threads: Eigene Threads des MainDevices
 Master, slaves in OP, servo cycle: MainDevice, SubDevices in OP, Servozyklus
 ? 'Measured on a Realtek card (r8169) at 500 us: about 50 bad cycles a second this way. Isolate a CPU for the servo thread and set master irq-cpu to it (the Master page): none. Without an isolated CPU, threaded NAPI at real-time priority (echo 1 > /sys/class/net/{nic_name}/threaded; chrt -f -p 50 on napi/{nic_name}-...): far fewer, with a turn-around of three cycles. Or a driver or card whose interrupt is threaded (Realtek''s r8168, a card with an Intel chip).'
 : 'Gemessen an einer Realtek-Karte (r8169) bei 500 us: so etwa 50 schlechte Zyklen pro Sekunde. Eine CPU für den Servo-Thread isolieren und den irq-cpu des MainDevices darauf setzen (Seite MainDevice): keine. Ohne isolierte CPU threaded NAPI mit Echtzeitpriorität (echo 1 > /sys/class/net/{nic_name}/threaded; chrt -f -p 50 auf napi/{nic_name}-...): deutlich weniger, mit einem Antwortverzug von drei Zyklen. Oder ein Treiber oder eine Karte mit Interrupt-Thread (Realteks r8168, eine Karte mit Intel-Chip).'
-Messages from the master: Meldungen vom MainDevice
-Messages from the slave (0x10F3): Meldungen vom SubDevice (0x10F3)
 Name the slaves as lcec did: Die SubDevices wie lcec benennen
 ? 'New since last looked at: %s from the master or the event log%s.
 
@@ -239,7 +238,6 @@ Name the slaves as lcec did: Die SubDevices wie lcec benennen
 
   Bus, the MainDevice, Diagnose: die Karte Event log zeigt sie fett.'
 New slave bring-up: Inbetriebnahme eines neuen SubDevices
-Newest first, from the slave's diagnosis history.: Neueste zuerst, aus der Diagnosehistorie des SubDevices.
 'Next: the slaves on the bus, what they can do, and a proposal for each.': 'Weiter: die SubDevices am Bus, was sie können, und ein Vorschlag für jeden.'
 No error counter of a slave grew since the bus started: Kein Fehlerzähler eines SubDevices ist seit Busstart gestiegen
 No master: Kein MainDevice
@@ -273,8 +271,6 @@ Not running well yet (all slaves in OP, two cycles).: Läuft noch nicht gut (all
 : In diesem Lauf nichts über dieses SubDevice aufgezeichnet. ecat zeichnet es auf, während LinuxCNC oder die Workbench läuft (ein Lauf mit einem älteren ecat hat nichts).
 ? 'Objects of the slave''s dictionary (%s). Bold: manufacturer-specific (0x2000-0x5FFF). Commands, which do something when written, cannot be settings.'
 : 'Objekte im Verzeichnis des SubDevices (%s). Fett: herstellerspezifisch (0x2000-0x5FFF). Kommandos, die beim Schreiben etwas tun, können keine Einstellungen sein.'
-? 'Oldest first: what the master said about this slave while ecat ran (the workbench or LinuxCNC), from the event log, and while the idle master ran (reading the bus, SDOs), from the system journal.'
-: 'Älteste zuerst: was das MainDevice über dieses SubDevice sagte, während ecat lief (Workbench oder LinuxCNC), aus dem Ereignisprotokoll, und während das Idle-MainDevice lief (Lesen des Busses, SDOs), aus dem Systemjournal.'
 ? 'On a PREEMPT_RT kernel each interrupt gets a thread of its own, at real-time priority, unless the card''s driver asks for none (r8169, Realtek''s RTL8111/8168 cards, does). The card''s received frames are then handled in ksoftirqd, at normal priority, on the CPUs the desktop uses: now and then a frame is handled after the next cycle has begun, and the master reports it as skipped, unmatched or timed out (working counter zero). The servo thread itself can be on time: latency tests do not show it, as they send no frames.'
 : 'Auf einem PREEMPT_RT-Kernel bekommt jeder Interrupt einen eigenen Thread mit Echtzeitpriorität, es sei denn, der Treiber der Karte verzichtet darauf (r8169, Realteks RTL8111/8168-Karten, tut das). Die empfangenen Frames der Karte werden dann in ksoftirqd behandelt, mit normaler Priorität, auf den CPUs des Desktops: ab und zu wird ein Frame erst nach Beginn des nächsten Zyklus behandelt, und das MainDevice meldet ihn als skipped, unmatched oder timed out (Working Counter null). Der Servo-Thread selbst kann pünktlich sein: Latenztests zeigen es nicht, da sie keine Frames senden.'
 Only this slave and the master: Nur dieses SubDevice und das MainDevice
@@ -370,6 +366,7 @@ Slave %d · %s is in OP: SubDevice %d · %s ist in OP
 Slave %d · %s waits in PREOP: SubDevice %d · %s wartet in PREOP
 Slave %d · %s · %s: SubDevice %d · %s · %s
 Slave answers; identity read.: SubDevice antwortet; Identität gelesen.
+Slave diagnosis history: Diagnosehistorie des SubDevices
 Slave needs INIT: SubDevice braucht INIT
 Slave needs PREOP: SubDevice braucht PREOP
 Slave needs SAFEOP: SubDevice braucht SAFEOP
