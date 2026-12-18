@@ -431,12 +431,12 @@ class TestReport(unittest.TestCase):
         self.assertIn("[EMCMOT]SERVO_PERIOD = 1000000", text)
         self.assertIn("[JOINT_0]SCALE = 100", text)
         self.assertNotIn("TWOPASS", text)
-        self.assertIn("No master could be reached (no MainDevice)", text)
+        self.assertIn("No MainDevice could be reached (no MainDevice)", text)
         # the event log, with the slaves' names
         self.assertIn("SubDevice 0 (x): drive fault 0x7500", text)
         self.assertIn("## Event log, the run before", text)
         # the masters and the computer, without the disk's UUID
-        self.assertIn("## EtherCAT masters\n\n- IgH kernel master: not loaded; modules ec_master", text)
+        self.assertIn("## EtherCAT MainDevices\n\n- IgH kernel MainDevice: not loaded; modules ec_master", text)
         self.assertIn("## Computer", text)
         self.assertIn("root=(left out) ro isolcpus=3   [/proc/cmdline]", text)
         self.assertNotIn("85eb", text)
@@ -486,11 +486,11 @@ class TestReport(unittest.TestCase):
                 interface="enp2s0", kernel_confs=(conf,)))
         # on another card it is listed, without a warning
         self.assertFalse(any(x.startswith("WARNING") for x in other))
-        self.assertEqual(lines[0], "IgH kernel master: loaded (%s); modules ec_generic, ec_master; "
+        self.assertEqual(lines[0], "IgH kernel MainDevice: loaded (%s); modules ec_generic, ec_master; "
                                    % os.path.join(d, "EtherCAT0") +
                                    "ethercat.service enabled, active")
-        self.assertEqual(lines[1], "Free userspace master: pid 12: /opt/x/ec_master -i enp1s0 -t raw")
-        self.assertEqual(lines[2], "LinuxCNC: running (milltask); rtapi_app (HAL, with ecat's master "
+        self.assertEqual(lines[1], "Free userspace MainDevice: pid 12: /opt/x/ec_master -i enp1s0 -t raw")
+        self.assertEqual(lines[2], "LinuxCNC: running (milltask); rtapi_app (HAL, with ecat's MainDevice "
                                    "when loaded): running")
         self.assertTrue(lines[3].startswith("WARNING: The kernel EtherCAT MainDevice is loaded and uses enp1s0"))
         self.assertIn("sudo systemctl disable ethercat", lines[3])
@@ -506,10 +506,10 @@ class TestReport(unittest.TestCase):
             loaded = report.masters(proc=d, kernel_device=os.path.join(d, "EtherCAT0"),
                                     run=lambda *a: "")
         # no kernel master: not named at all (the user, 2026-11-26)
-        self.assertEqual(lines, ["Free userspace master: none running",
-                                 "LinuxCNC: not running; rtapi_app (HAL, with ecat's master when "
+        self.assertEqual(lines, ["Free userspace MainDevice: none running",
+                                 "LinuxCNC: not running; rtapi_app (HAL, with ecat's MainDevice when "
                                  "loaded): not running"])
-        self.assertTrue(loaded[0].startswith("IgH kernel master: loaded ("))
+        self.assertTrue(loaded[0].startswith("IgH kernel MainDevice: loaded ("))
         self.assertTrue(loaded[-1].startswith("WARNING"))     # the card is not known: may be in the way
 
     def test_masters_modules_without_service(self):

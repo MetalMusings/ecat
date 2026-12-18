@@ -279,13 +279,13 @@ static void lcec_uspace_socket_access(const char *path, uid_t user) {
 
   if (group_name != NULL && group_name[0] != 0) {
     if ((group = getgrnam(group_name)) == NULL) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "userspace master: unknown group %s for %s\n", group_name, path);
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "userspace MainDevice: unknown group %s for %s\n", group_name, path);
     } else {
       gid = group->gr_gid;
     }
   }
   if (chown(path, user, gid) < 0) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "userspace master: cannot hand %s to uid %d: %s\n", path, (int)user,
+    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "userspace MainDevice: cannot hand %s to uid %d: %s\n", path, (int)user,
         strerror(errno));
   }
 }
@@ -326,7 +326,7 @@ static int lcec_uspace_take_interface(const char *interface) {
 
   snprintf(path, sizeof(path), EC_USPACE_LOCK_PATH_FMT, interface);
   if ((fd = open(path, O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0644)) < 0) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "userspace master: cannot open %s: %s\n", path, strerror(errno));
+    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "userspace MainDevice: cannot open %s: %s\n", path, strerror(errno));
     return -1;
   }
   if (flock(fd, LOCK_EX | LOCK_NB) < 0) {
@@ -336,17 +336,17 @@ static int lcec_uspace_take_interface(const char *interface) {
     }
     if (holder <= 0 || !lcec_uspace_is_ec_master(holder)) {
       rtapi_print_msg(
-          RTAPI_MSG_ERR, LCEC_MSG_PFX "userspace master: %s is in use by process %d\n", interface, (int)holder);
+          RTAPI_MSG_ERR, LCEC_MSG_PFX "userspace MainDevice: %s is in use by process %d\n", interface, (int)holder);
       close(fd);
       return -1;
     }
     rtapi_print_msg(
-        RTAPI_MSG_INFO, LCEC_MSG_PFX "userspace master: stopping ec_master (pid %d) on %s\n", (int)holder, interface);
+        RTAPI_MSG_INFO, LCEC_MSG_PFX "userspace MainDevice: stopping ec_master (pid %d) on %s\n", (int)holder, interface);
     kill(holder, SIGTERM);
     for (i = 0; flock(fd, LOCK_EX | LOCK_NB) < 0; i++) {
       if (i >= 100) {
         rtapi_print_msg(
-            RTAPI_MSG_ERR, LCEC_MSG_PFX "userspace master: ec_master (pid %d) did not release %s\n", (int)holder, interface);
+            RTAPI_MSG_ERR, LCEC_MSG_PFX "userspace MainDevice: ec_master (pid %d) did not release %s\n", (int)holder, interface);
         close(fd);
         return -1;
       }
@@ -393,13 +393,13 @@ static int lcec_uspace_kernel_master_check(const char *interface) {
   }
   if (conf == NULL) {
     rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX
-        "the kernel EtherCAT master is loaded (/dev/EtherCAT0) and its configuration cannot be read, so it may use %s too. "
+        "the kernel EtherCAT MainDevice is loaded (/dev/EtherCAT0) and its configuration cannot be read, so it may use %s too. "
         "Stop it first: sudo systemctl stop ethercat (and disable it to keep it stopped)\n", interface);
     return -1;
   }
   if (ecat_kernel_master_uses(text, interface, mac[0] ? mac : NULL, what, sizeof(what))) {
     rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX
-        "the kernel EtherCAT master is loaded and uses %s (%s in %s); two masters on one card do not work. "
+        "the kernel EtherCAT MainDevice is loaded and uses %s (%s in %s); two MainDevices on one card do not work. "
         "Stop it first: sudo systemctl stop ethercat (and disable it to keep it stopped)\n", interface, what, conf);
     return -1;
   }
@@ -450,7 +450,7 @@ static int lcec_start_check_own_pdos(lcec_master_t *master, int *stop) {
     if (slave->sync_info != NULL || slave->generic_sync_managers == NULL) continue;  // ecat writes its mapping
     if (ecrt_master_get_sync_manager == NULL || ecrt_master_get_pdo == NULL || ecrt_master_get_pdo_entry == NULL) {
       rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX
-          "start check: slave %d (%s) runs on its own PDO mapping (configure-pdos: false), which is not "
+          "start check: SubDevice %d (%s) runs on its own PDO mapping (configure-pdos: false), which is not "
           "compared with the configuration: that needs linuxcnc-ethercat-uspace 1.6 or later\n",
           slave->index, slave->name);
       continue;
@@ -534,7 +534,7 @@ static int lcec_start_check(lcec_master_t *master) {
   }
   for (;;) {
     if (ecrt_master(master->master, &info) != 0) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "start check: cannot read the master's state\n");
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "start check: cannot read the MainDevice's state\n");
       return stop ? -1 : 0;
     }
     if (info.link_up && link_at < 0) link_at = waited;
@@ -547,7 +547,7 @@ static int lcec_start_check(lcec_master_t *master) {
     }
     if (link_at < 0 && waited >= LCEC_START_CHECK_LINK_MS) {
       rtapi_print_msg(stop ? RTAPI_MSG_ERR : RTAPI_MSG_WARN, LCEC_MSG_PFX
-          "start check: no link on %s after %d s: is the cable in, and the first slave powered?\n",
+          "start check: no link on %s after %d s: is the cable in, and the first SubDevice powered?\n",
           master->interface, LCEC_START_CHECK_LINK_MS / 1000);
       return stop ? -1 : 0;
     }
@@ -571,16 +571,16 @@ static int lcec_start_check(lcec_master_t *master) {
     rtapi_print_msg(stop ? RTAPI_MSG_ERR : RTAPI_MSG_WARN, LCEC_MSG_PFX
         "the bus does not match the configuration%s: run EtherCAT Setup (ecatsetup --gui) to update it%s\n",
         stop ? ", so ecat does not start" : "",
-        stop ? ", or set master: start-check: false to start anyway" : "");
+        stop ? ", or set MainDevice: start-check: false to start anyway" : "");
     return stop ? -1 : 0;
   }
   if (lcec_start_check_own_pdos(master, &stop) != 0) {
     rtapi_print_msg(stop ? RTAPI_MSG_ERR : RTAPI_MSG_WARN, LCEC_MSG_PFX
-        "a slave's own PDO mapping does not match the configuration%s\n",
+        "a SubDevice's own PDO mapping does not match the configuration%s\n",
         stop ? ", so ecat does not start: open the configuration in EtherCAT Setup (ecatsetup --gui)" : "");
     return stop ? -1 : 0;
   }
-  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "start check: the bus matches the configuration (%d slaves, %.1f s)\n",
+  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "start check: the bus matches the configuration (%d SubDevices, %.1f s)\n",
       n_found, waited / 1000.0);
   return 0;
 }
@@ -601,15 +601,15 @@ static void lcec_raise_irq_threads(lcec_master_t *master, const char *interface)
 
   if (found == 0) {
     rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX
-        "master %s: %s's interrupts have no threads (not PREEMPT_RT, or the driver asks for none); priority left\n",
+        "MainDevice %s: %s's interrupts have no threads (not PREEMPT_RT, or the driver asks for none); priority left\n",
         master->name, interface);
   } else if (ret < 0) {
     rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX
-        "master %s: could not raise %s's %d interrupt threads to FIFO %d (%s); a frame can wait behind the servo "
+        "MainDevice %s: could not raise %s's %d interrupt threads to FIFO %d (%s); a frame can wait behind the servo "
         "thread\n", master->name, interface, found, prio, strerror(-ret));
   } else {
     rtapi_print_msg(ret < found ? RTAPI_MSG_WARN : RTAPI_MSG_INFO, LCEC_MSG_PFX
-        "master %s: %d of %s's %d interrupt threads raised to FIFO %d, above the servo thread\n", master->name, ret,
+        "MainDevice %s: %d of %s's %d interrupt threads raised to FIFO %d, above the servo thread\n", master->name, ret,
         interface, found, prio);
   }
 }
@@ -629,12 +629,12 @@ static ec_master_t *lcec_request_master(lcec_master_t *master) {
   ec_master_t *ec_master;
 
   if (master->index != 0) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "userspace master: only master index 0 is supported\n");
+    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "userspace MainDevice: only MainDevice index 0 is supported\n");
     return NULL;
   }
   if (interface == NULL || interface[0] == 0) {
     rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX
-        "userspace master: no network interface: give it as master: interface in the configuration, or in LCEC_ETHERCAT_INTERFACE\n");
+        "userspace MainDevice: no network interface: give it as MainDevice: interface in the configuration, or in LCEC_ETHERCAT_INTERFACE\n");
     return NULL;
   }
   if (transport_name == NULL || transport_name[0] == 0) {
@@ -658,7 +658,7 @@ static ec_master_t *lcec_request_master(lcec_master_t *master) {
     }
     if (lcec_uspace_socket_served(socket_path)) {
       rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX
-          "userspace master: another master serves the ethercat tool on %s; this one runs without it\n", socket_path);
+          "userspace MainDevice: another MainDevice serves the ethercat tool on %s; this one runs without it\n", socket_path);
       socket_path = NULL;
     }
     int ret = ecrt_lib_init(lcec_uspace_log, socket_path);
@@ -667,7 +667,7 @@ static ec_master_t *lcec_request_master(lcec_master_t *master) {
     }
     setfsuid(user);
     if (ret < 0) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "userspace master: ecrt_lib_init() failed\n");
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "userspace MainDevice: ecrt_lib_init() failed\n");
       return NULL;
     }
     lcec_uspace_initialized = 1;
@@ -675,7 +675,7 @@ static ec_master_t *lcec_request_master(lcec_master_t *master) {
 
   if ((transport = ec_transport_create_by_name(transport_name, interface)) == NULL) {
     rtapi_print_msg(
-        RTAPI_MSG_ERR, LCEC_MSG_PFX "userspace master: cannot create transport %s on %s\n", transport_name, interface);
+        RTAPI_MSG_ERR, LCEC_MSG_PFX "userspace MainDevice: cannot create transport %s on %s\n", transport_name, interface);
     return NULL;
   }
   // Pinning the network card's interrupts writes under /proc/irq, which needs root: the fsuid of
@@ -692,11 +692,11 @@ static ec_master_t *lcec_request_master(lcec_master_t *master) {
   ec_master = ecrt_startup_master(master->index, transport, NULL, 0, master->cpu, master->irq_cpu);
   if (master->irq_cpu >= 0) setfsuid(user_fsuid);
   if (ec_master == NULL) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "userspace master: cannot start master on %s\n", interface);
+    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "userspace MainDevice: cannot start MainDevice on %s\n", interface);
     ec_transport_destroy(transport);
     return NULL;
   }
-  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "userspace master started on %s (%s)\n", interface, transport_name);
+  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "userspace MainDevice started on %s (%s)\n", interface, transport_name);
   // an older master: raised here, and left raised when LinuxCNC stops
   if (master->irq_cpu >= 0 && !master_raises) lcec_raise_irq_threads(master, interface);
   return ec_master;
@@ -749,20 +749,20 @@ static void *lcec_activator_main(void *arg) {
   if (ecrt_master_set_send_interval == NULL) {
     if (master->app_time_period < 4000000) {
       rtapi_print_msg(RTAPI_MSG_WARN,
-                      LCEC_MSG_PFX "master %s: this EtherCAT master cannot be told the servo period; "
+                      LCEC_MSG_PFX "MainDevice %s: this EtherCAT MainDevice cannot be told the servo period; "
                                    "its own SDO traffic may make frames late (linuxcnc-ethercat-uspace 1.9 can)\n",
                       master->name);
     }
   } else if (ecrt_master_set_send_interval(master->master, master->app_time_period / 2000)) {
-    rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX "master %s: could not set the send interval\n", master->name);
+    rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX "MainDevice %s: could not set the send interval\n", master->name);
   }
   if (ecrt_master_activate(master->master)) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failed to activate master %s\n", master->name);
+    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failed to activate MainDevice %s\n", master->name);
     return NULL;  // activated stays 0, so the servo thread keeps skipping this master
   }
   master->process_data = ecrt_domain_data(master->domain);
   master->process_data_len = ecrt_domain_size(master->domain);
-  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "master %s activated in %lld us (helper thread)\n", master->name, (rtapi_get_time() - t0) / 1000);
+  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "MainDevice %s activated in %lld us (helper thread)\n", master->name, (rtapi_get_time() - t0) / 1000);
 
   __atomic_store_n(&master->activated, 1, __ATOMIC_RELEASE);
   ecat_events_add(master->events, ECAT_EV_ACTIVATED, -1, master->app_time_period, 0);
@@ -892,8 +892,8 @@ static void lcec_guard_tick(lcec_master_t *master) {
     __atomic_store_n(&master->guard_state, LCEC_GUARD_DONE, __ATOMIC_RELEASE);
     lcec_guard_event(master, LCEC_GUARD_DONE, ms.al_states);
     rtapi_print_msg((ms.al_states & 0x0C) == 0 ? RTAPI_MSG_INFO : RTAPI_MSG_ERR,
-        LCEC_MSG_PFX "master %s: the servo thread stopped; %s after %lld ms, outputs zero\n", master->name,
-        (ms.al_states & 0x0C) == 0 ? "slaves taken to PREOP" : "slaves still above PREOP",
+        LCEC_MSG_PFX "MainDevice %s: the servo thread stopped; %s after %lld ms, outputs zero\n", master->name,
+        (ms.al_states & 0x0C) == 0 ? "SubDevices taken to PREOP" : "SubDevices still above PREOP",
         (now - master->guard_start) / 1000000);
   }
 }
@@ -919,7 +919,7 @@ static void lcec_create_guard(lcec_master_t *master) {
   master->guard_task = rtapi_task_new(lcec_guard_task, master, rtapi_prio_next_higher(rtapi_prio_lowest()),
       lcec_guard_module, 65536);
   if (master->guard_task < 0) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "master %s: no stop guard (rtapi_task_new %d)\n", master->name, master->guard_task);
+    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "MainDevice %s: no stop guard (rtapi_task_new %d)\n", master->name, master->guard_task);
     master->guard_task = -1;
   }
 }
@@ -931,7 +931,7 @@ static void lcec_start_guard(lcec_master_t *master) {
   }
   ret = rtapi_task_start(master->guard_task, master->app_time_period);
   if (ret != 0) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "master %s: stop guard not started (%d)\n", master->name, ret);
+    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "MainDevice %s: stop guard not started (%d)\n", master->name, ret);
   } else {
     master->guard_started = 1;
   }
@@ -969,7 +969,7 @@ static void lcec_guard_resumed(lcec_master_t *master) {
   if (!master->taking_down) {
     ecrt_master_request_al_state(master->master, EC_AL_STATE_OP);
   }
-  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "master %s: the servo thread runs again; slaves to OP\n", master->name);
+  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "MainDevice %s: the servo thread runs again; SubDevices to OP\n", master->name);
 }
 #endif
 
@@ -1003,21 +1003,21 @@ static void lcec_uspace_deactivate(lcec_master_t *master) {
     nanosleep(&period, NULL);
     ecrt_master_state(master->master, &ms);
     if (ms.al_states == 0x02) {  // every responding slave is in PREOP
-      rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "master %s: slaves in PREOP after %d ms\n", master->name, (i + 1) * 10);
+      rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "MainDevice %s: SubDevices in PREOP after %d ms\n", master->name, (i + 1) * 10);
       return;
     }
   }
-  rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "master %s: slaves not in PREOP after %d ms (AL states 0x%02x)\n", master->name,
+  rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "MainDevice %s: SubDevices not in PREOP after %d ms (AL states 0x%02x)\n", master->name,
       max_polls * 10, ms.al_states);
 }
 #else
 static ec_master_t *lcec_request_master(lcec_master_t *master) {
   if (master->interface[0]) {
-    rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "master %s: interface=\"%s\" is only used by lcec_uspace; the kernel master takes its interface from ethercat.conf\n",
+    rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "MainDevice %s: interface=\"%s\" is only used by lcec_uspace; the kernel MainDevice takes its interface from ethercat.conf\n",
         master->name, master->interface);
   }
   if (master->transport[0]) {
-    rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "master %s: transport=\"%s\" is only used by lcec_uspace\n",
+    rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "MainDevice %s: transport=\"%s\" is only used by lcec_uspace\n",
         master->name, master->transport);
   }
   return ecrt_request_master(master->index);
@@ -1052,14 +1052,14 @@ static int ecat_state_timeouts(ec_slave_config_t *sc, const LCEC_CONF_STATE_TIME
   if (t->sdo_response && ecrt_slave_config_sdo_timeout(sc, t->sdo_response) != 0) return -1;
 #else
   if (t->sdo_response)
-    rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX "this master has no per-slave SDO timeout (1.6 or later): "
-        "sdo-timeout-ms ignored, the master's 1000 ms is used\n");
+    rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX "this MainDevice has no per-slave SDO timeout (1.6 or later): "
+        "sdo-timeout-ms ignored, the MainDevice's 1000 ms is used\n");
 #endif
   return 0;
 #else
   (void)sc;
   (void)t;
-  rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX "this master has no per-slave state timeouts: state-timeouts-ms ignored\n");
+  rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX "this MainDevice has no per-slave state timeouts: state-timeouts-ms ignored\n");
   return 0;
 #endif
 }
@@ -1096,14 +1096,14 @@ static void ecat_config_eoe(lcec_master_t *master) {
       a.s_addr = e->host_ip;
       err |= ecrt_slave_config_eoe_host_address(slave->config, a, m);
 #else
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "slave %s.%s: this master cannot set eoe.host-ip (it is older than the "
-          "function): give the slave's network device its address by hand\n", master->name, slave->name);
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "SubDevice %s.%s: this MainDevice cannot set eoe.host-ip (it is older than the "
+          "function): give the SubDevice's network device its address by hand\n", master->name, slave->name);
 #endif
     }
     if (err) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "slave %s.%s: cannot set the EoE parameters\n", master->name, slave->name);
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "SubDevice %s.%s: cannot set the EoE parameters\n", master->name, slave->name);
     } else {
-      rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "slave %s.%s: EoE parameters set (IP %s)\n", master->name, slave->name,
+      rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "SubDevice %s.%s: EoE parameters set (IP %s)\n", master->name, slave->name,
           (e->given & LCEC_EOE_IP) ? inet_ntoa((struct in_addr){.s_addr = e->ip}) : "unchanged");
     }
   }
@@ -1111,7 +1111,7 @@ static void ecat_config_eoe(lcec_master_t *master) {
   lcec_slave_t *slave;
   for (slave = master->first_slave; slave != NULL; slave = slave->next) {
     if (slave->eoe_conf != NULL) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "slave %s.%s: this master has no EoE: eoe: is ignored\n", master->name, slave->name);
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "SubDevice %s.%s: this MainDevice has no EoE: eoe: is ignored\n", master->name, slave->name);
     }
   }
 #endif
@@ -1148,11 +1148,11 @@ static void ecat_select_ref_clock(lcec_master_t *master) {
   for (slave = master->first_slave; i > 0; slave = slave->next) i--;
   master->ref_clock_index = slave->index;
   if (ecrt_master_select_reference_clock(master->master, slave->config) != 0) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "master %s: could not make slave %s (position %d) the DC reference clock\n",
+    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "MainDevice %s: could not make SubDevice %s (position %d) the DC reference clock\n",
         master->name, slave->name, slave->index);
     return;
   }
-  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "master %s: DC reference clock is slave %s (position %d), the first with dc:\n",
+  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "MainDevice %s: DC reference clock is SubDevice %s (position %d), the first with dc:\n",
       master->name, slave->name, slave->index);
 }
 
@@ -1335,17 +1335,17 @@ static void ecat_queue_sdos(lcec_master_t *master, lcec_slave_t *slave) {
                                                sdo_config->length) != 0)
 #endif
         {
-          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failed to configure slave %s.%s sdo %04x:01 (complete access; "
-              "needs a master with ecrt_slave_config_complete_sdo_from)\n", master->name, slave->name, sdo_config->index);
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failed to configure SubDevice %s.%s sdo %04x:01 (complete access; "
+              "needs a MainDevice with ecrt_slave_config_complete_sdo_from)\n", master->name, slave->name, sdo_config->index);
         }
       } else if (sdo_config->subindex == LCEC_CONF_SDO_COMPLETE_SUBIDX) {
         if (ecrt_slave_config_complete_sdo(slave->config, sdo_config->index, &sdo_config->data[0], sdo_config->length) != 0) {
-          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failed to configure slave %s.%s sdo %04x (complete)\n", master->name,
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failed to configure SubDevice %s.%s sdo %04x (complete)\n", master->name,
               slave->name, sdo_config->index);
         }
       } else {
         if (lcec_write_sdo(slave, sdo_config->index, sdo_config->subindex, &sdo_config->data[0], sdo_config->length) != 0) {
-          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failed to configure slave %s.%s sdo %04x:%02x\n", master->name, slave->name,
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failed to configure SubDevice %s.%s sdo %04x:%02x\n", master->name, slave->name,
               sdo_config->index, sdo_config->subindex);
         }
       }
@@ -1363,8 +1363,8 @@ static int ecat_make_sdoparams(lcec_master_t *master, lcec_slave_t *slave) {
     const uint8_t *d = p->sdo->data;
     // no value in the file: the slave's own is the start value (read now, at load, not in real time)
     if (p->from_slave && lcec_read_sdo(slave, p->sdo->index, p->sdo->subindex, p->sdo->data, len) != 0) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "slave %s.%s: %s.%s has no value in the configuration and the "
-          "slave's own (setting %04x:%02x) could not be read\n", master->name, slave->name, slave->name, p->name,
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "SubDevice %s.%s: %s.%s has no value in the configuration and the "
+          "SubDevice's own (setting %04x:%02x) could not be read\n", master->name, slave->name, slave->name, p->name,
           p->sdo->index, p->sdo->subindex);
       return -EIO;
     }
@@ -1376,7 +1376,7 @@ static int ecat_make_sdoparams(lcec_master_t *master, lcec_slave_t *slave) {
       case ECAT_SDOPARAM_SIGNED:
       case ECAT_SDOPARAM_UNSIGNED:
         if (!ECAT_HAL_64 && len > 4) {
-          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "slave %s.%s: setting %04x:%02x: param needs a whole number of "
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "SubDevice %s.%s: setting %04x:%02x: param needs a whole number of "
               "64 bits, and HAL has 32 in this LinuxCNC (2.10 has 64)\n", master->name, slave->name, p->sdo->index,
               p->sdo->subindex);
           return -EINVAL;
@@ -1400,7 +1400,7 @@ static int ecat_make_sdoparams(lcec_master_t *master, lcec_slave_t *slave) {
     // for a change while LinuxCNC runs (ecat_sdoparams_live); made now, before activation
     p->req = ecrt_slave_config_create_sdo_request(slave->config, p->sdo->index, p->sdo->subindex, len);
     if (p->req == NULL) {
-      rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX "slave %s.%s: no SDO request for %s.%s: a change while LinuxCNC "
+      rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX "SubDevice %s.%s: no SDO request for %s.%s: a change while LinuxCNC "
           "runs is not written\n", master->name, slave->name, slave->name, p->name);
     } else {
       ecrt_sdo_request_timeout(p->req, 1000);
@@ -1437,7 +1437,7 @@ static int ecat_apply_sdoparams(lcec_slave_t *slave) {
     uint8_t own[8];
     memcpy(own, p->sdo->data, p->sdo->length);
     if (ecat_sdoparam_bytes(p, p->sdo->data) != 0) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s.%s does not fit setting %04x:%02x (%u bytes); the master is not "
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s.%s does not fit setting %04x:%02x (%u bytes); the MainDevice is not "
           "started\n", slave->name, p->name, p->sdo->index, p->sdo->subindex, (unsigned int)p->sdo->length);
       failed = 1;
     }
@@ -1480,14 +1480,14 @@ static void ecat_sdoparams_live(lcec_master_t *master, lcec_slave_t *slave) {
       ecat_sdoparam_format(p->kind, len, p->live.sent, text, sizeof(text));
       if (st == EC_REQUEST_SUCCESS) {
         ecat_sdolive_done(&p->live, len, 1);
-        rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "%s.%s = %s written to the slave (setting %04x:%02x)\n",
+        rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "%s.%s = %s written to the SubDevice (setting %04x:%02x)\n",
             slave->name, p->name, text, p->sdo->index, p->sdo->subindex);
         ecat_events_add(master->events, ECAT_EV_PARAM_WRITE, slave->index, obj, ECAT_PARAM_WRITTEN);
       } else {
         char had[32];
         ecat_sdolive_done(&p->live, len, 0);
         ecat_sdoparam_format(p->kind, len, p->live.applied, had, sizeof(had));
-        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s.%s = %s: the slave did not take it (setting %04x:%02x); it "
+        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s.%s = %s: the SubDevice did not take it (setting %04x:%02x); it "
             "keeps %s. Tried again when the value changes\n", slave->name, p->name, text, p->sdo->index,
             p->sdo->subindex, had);
         ecat_events_add(master->events, ECAT_EV_PARAM_WRITE, slave->index, obj, ECAT_PARAM_REFUSED);
@@ -1518,7 +1518,7 @@ static void ecat_sdoparams_live(lcec_master_t *master, lcec_slave_t *slave) {
 static void ecat_config_dc(lcec_master_t *master) {
   lcec_slave_t *slave;
 
-  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "master %s: servo period %u ns\n", master->name, master->app_time_period);
+  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "MainDevice %s: servo period %u ns\n", master->name, master->app_time_period);
   // sync0-shift-ns: auto starts in the middle of the period, and chooses
   // once the frames' timing has been measured
   if (master->auto_shift) {
@@ -1531,7 +1531,7 @@ static void ecat_config_dc(lcec_master_t *master) {
       uint8_t ns[4];
       EC_WRITE_U32(ns, master->app_time_period);
       if (ecrt_slave_config_sdo(slave->config, slave->cycle_sdos[k]->index, slave->cycle_sdos[k]->subindex, ns, 4) != 0)
-        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "slave %s.%s: failed to configure sdo %04x:%02x (cycle time)\n",
+        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "SubDevice %s.%s: failed to configure sdo %04x:%02x (cycle time)\n",
             master->name, slave->name, slave->cycle_sdos[k]->index, slave->cycle_sdos[k]->subindex);
     }
     if (slave->dc_conf == NULL) {
@@ -1543,7 +1543,7 @@ static void ecat_config_dc(lcec_master_t *master) {
     ecrt_slave_config_dc(slave->config, slave->dc_conf->assignActivate, slave->dc_conf->sync0Cycle, slave->dc_conf->sync0Shift,
         slave->dc_conf->sync1Cycle, slave->dc_conf->sync1Shift);
     rtapi_print_msg(RTAPI_MSG_DBG,
-        LCEC_MSG_PFX "configuring DC for slave %s.%s: assignActivate=x%x sync0Cycle=%d sync0Shift=%d sync1Cycle=%d sync1Shift=%d\n",
+        LCEC_MSG_PFX "configuring DC for SubDevice %s.%s: assignActivate=x%x sync0Cycle=%d sync0Shift=%d sync1Cycle=%d sync1Shift=%d\n",
         master->name, slave->name, slave->dc_conf->assignActivate, slave->dc_conf->sync0Cycle, slave->dc_conf->sync0Shift,
         slave->dc_conf->sync1Cycle, slave->dc_conf->sync1Shift);
     // SYNC0 can only keep a fixed phase to the servo thread if one period is a multiple of the other
@@ -1551,7 +1551,7 @@ static void ecat_config_dc(lcec_master_t *master) {
         (slave->dc_conf->sync0Cycle % master->app_time_period) != 0 &&
         (master->app_time_period % slave->dc_conf->sync0Cycle) != 0) {
       rtapi_print_msg(RTAPI_MSG_WARN,
-          LCEC_MSG_PFX "slave %s.%s: sync0Cycle=%u is not a multiple or divisor of appTimePeriod=%u, SYNC0 phase to the servo thread will drift\n",
+          LCEC_MSG_PFX "SubDevice %s.%s: sync0Cycle=%u is not a multiple or divisor of appTimePeriod=%u, SYNC0 phase to the servo thread will drift\n",
           master->name, slave->name, slave->dc_conf->sync0Cycle, master->app_time_period);
     }
     // Where SYNC0 fires in the servo thread period (only if SYNC0 is activated, 0x0981 bit 1).
@@ -1560,11 +1560,11 @@ static void ecat_config_dc(lcec_master_t *master) {
     if ((slave->dc_conf->assignActivate & 0x0200) != 0) {
       long long sync0_pos = (long long)master->global_shift_time + slave->dc_conf->sync0Shift;
       rtapi_print_msg(RTAPI_MSG_INFO,
-          LCEC_MSG_PFX "slave %s.%s: SYNC0 at globalShiftTime + sync0Shift = %u + %d = %lld ns after the servo period start\n",
+          LCEC_MSG_PFX "SubDevice %s.%s: SYNC0 at globalShiftTime + sync0Shift = %u + %d = %lld ns after the servo period start\n",
           master->name, slave->name, master->global_shift_time, slave->dc_conf->sync0Shift, sync0_pos);
       if (slave->dc_conf->sync0Cycle > 0 && (sync0_pos < 0 || sync0_pos >= (long long)slave->dc_conf->sync0Cycle)) {
         rtapi_print_msg(RTAPI_MSG_WARN,
-            LCEC_MSG_PFX "slave %s.%s: globalShiftTime + sync0Shift = %lld ns is outside 0..sync0Cycle (%u ns), SYNC0 falls in another "
+            LCEC_MSG_PFX "SubDevice %s.%s: globalShiftTime + sync0Shift = %lld ns is outside 0..sync0Cycle (%u ns), SYNC0 falls in another "
                          "cycle. Is the same shift given in both globalShiftTime and sync0Shift?\n",
             master->name, slave->name, sync0_pos, slave->dc_conf->sync0Cycle);
       }
@@ -1641,7 +1641,7 @@ int rtapi_app_main(void) {
     }
     // request ethercat master
     if (!(master->master = lcec_request_master(master))) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "requesting master %s (index %d) failed\n", master->name, master->index);
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "requesting MainDevice %s (index %d) failed\n", master->name, master->index);
       goto fail2;
     }
 #ifdef EC_USPACE_MASTER
@@ -1649,7 +1649,7 @@ int rtapi_app_main(void) {
       goto fail2;
     }
     if (lcec_start_activator(master) != 0) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "master %s: cannot start the activation thread\n", master->name);
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "MainDevice %s: cannot start the activation thread\n", master->name);
       goto fail2;
     }
 #ifdef LCEC_HAVE_GUARD
@@ -1664,7 +1664,7 @@ int rtapi_app_main(void) {
 
     // create domain
     if (!(master->domain = ecrt_master_create_domain(master->master))) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "master %s domain creation failed\n", master->name);
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "MainDevice %s domain creation failed\n", master->name);
       goto fail2;
     }
 
@@ -1672,14 +1672,14 @@ int rtapi_app_main(void) {
     for (slave = master->first_slave; slave != NULL; slave = slave->next) {
       // read slave config
 
-      rtapi_print_msg(RTAPI_MSG_DBG, LCEC_MSG_PFX "calling ecrt_master_slave_config for slave %s.%s\n", master->name, slave->name);
+      rtapi_print_msg(RTAPI_MSG_DBG, LCEC_MSG_PFX "calling ecrt_master_slave_config for SubDevice %s.%s\n", master->name, slave->name);
       if (!(slave->config = ecrt_master_slave_config(master->master, 0, slave->index, slave->vid, slave->pid))) {
-        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "fail to read slave %s.%s configuration\n", master->name, slave->name);
+        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "fail to read SubDevice %s.%s configuration\n", master->name, slave->name);
         goto fail2;
       }
 
       if (slave->state_timeouts != NULL && ecat_state_timeouts(slave->config, slave->state_timeouts) != 0) {
-        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "slave %s.%s: the master did not take the state timeouts\n",
+        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "SubDevice %s.%s: the MainDevice did not take the state timeouts\n",
             master->name, slave->name);
         goto fail2;
       }
@@ -1696,7 +1696,7 @@ int rtapi_app_main(void) {
              idn_config = (lcec_slave_idnconf_t *)&idn_config->data[idn_config->length]) {
           if (ecrt_slave_config_idn(
                   slave->config, idn_config->drive, idn_config->idn, idn_config->state, &idn_config->data[0], idn_config->length) != 0) {
-            rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "fail to configure slave %s.%s drive %d idn %c-%d-%d (state %d, length %u)\n",
+            rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "fail to configure SubDevice %s.%s drive %d idn %c-%d-%d (state %d, length %u)\n",
                 master->name, slave->name, idn_config->drive, (idn_config->idn & 0x8000) ? 'P' : 'S', (idn_config->idn >> 12) & 0x0007,
                 idn_config->idn & 0x0fff, idn_config->state, (unsigned int)idn_config->length);
           }
@@ -1705,28 +1705,28 @@ int rtapi_app_main(void) {
 
       slave->regs = lcec_allocate_pdo_entry_reg(LCEC_MAX_PDO_REG_COUNT);
       if (slave->regs == NULL) {
-        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure allocating PDO entries for slave %s.%s\n", master->name, slave->name);
+        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure allocating PDO entries for SubDevice %s.%s\n", master->name, slave->name);
         goto fail2;
       }
 
       // setup pdos
       if (slave->proc_init != NULL) {
-        rtapi_print_msg(RTAPI_MSG_DBG, LCEC_MSG_PFX "proc_init for slave %s.%s\n", master->name, slave->name);
+        rtapi_print_msg(RTAPI_MSG_DBG, LCEC_MSG_PFX "proc_init for SubDevice %s.%s\n", master->name, slave->name);
         if ((slave->proc_init(lcec_comp_id, slave)) != 0) {
-          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure in proc_init for slave %s.%s\n", master->name, slave->name);
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure in proc_init for SubDevice %s.%s\n", master->name, slave->name);
           goto fail2;
         }
       }
       if (ecat_make_sdoparams(master, slave) != 0) {
-        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure making the setting parameters of slave %s.%s\n", master->name, slave->name);
+        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure making the setting parameters of SubDevice %s.%s\n", master->name, slave->name);
         goto fail2;
       }
       if (ecat_encoder_init(lcec_comp_id, slave) != 0) {
-        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure setting up the encoders of slave %s.%s\n", master->name, slave->name);
+        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure setting up the encoders of SubDevice %s.%s\n", master->name, slave->name);
         goto fail2;
       }
       if (ecat_serial_init(lcec_comp_id, slave) != 0) {
-        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure setting up the serial channels of slave %s.%s\n", master->name, slave->name);
+        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure setting up the serial channels of SubDevice %s.%s\n", master->name, slave->name);
         goto fail2;
       }
 
@@ -1740,9 +1740,9 @@ int rtapi_app_main(void) {
 
       // configure slave
       if (slave->sync_info != NULL) {
-        rtapi_print_msg(RTAPI_MSG_DBG, LCEC_MSG_PFX "sync_info setup for slave %s.%s\n", master->name, slave->name);
+        rtapi_print_msg(RTAPI_MSG_DBG, LCEC_MSG_PFX "sync_info setup for SubDevice %s.%s\n", master->name, slave->name);
         if (ecrt_slave_config_pdos(slave->config, EC_END, slave->sync_info)) {
-          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "fail to configure slave %s.%s\n", master->name, slave->name);
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "fail to configure SubDevice %s.%s\n", master->name, slave->name);
           goto fail2;
         }
         // PDOs the SII puts on a mailbox sync manager (not standard) are taken
@@ -1764,10 +1764,10 @@ int rtapi_app_main(void) {
           for (i = 0; i < n_clear; i++) {
             char text[ECAT_TEXT_LEN];
             if (ecrt_slave_config_pdo_assign_clear(slave->config, clear[i])) {
-              rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "fail to clear SM%d of slave %s.%s\n", clear[i], master->name, slave->name);
+              rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "fail to clear SM%d of SubDevice %s.%s\n", clear[i], master->name, slave->name);
               goto fail2;
             }
-            snprintf(text, sizeof(text), "slave %d (%s): its SII assigns %u PDO%s to SM%d, the mailbox "
+            snprintf(text, sizeof(text), "SubDevice %d (%s): its SII assigns %u PDO%s to SM%d, the mailbox "
                      "(not standard: 0xFF means not assigned); they are not used",
                      slave->index, slave->name, default_pdos[clear[i]], default_pdos[clear[i]] == 1 ? "" : "s", clear[i]);
             if (master->events != NULL) ecat_events_text(master->events, 6, text);
@@ -1777,9 +1777,9 @@ int rtapi_app_main(void) {
       }
 
       // export state pins
-      rtapi_print_msg(RTAPI_MSG_DBG, LCEC_MSG_PFX "init slave state hal for slave %s.%s\n", master->name, slave->name);
+      rtapi_print_msg(RTAPI_MSG_DBG, LCEC_MSG_PFX "init SubDevice state hal for SubDevice %s.%s\n", master->name, slave->name);
       if ((slave->hal_state_data = lcec_init_slave_state_hal(master->name, slave->name)) == NULL) {
-        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure to export slave pins for slave %s.%s\n", master->name, slave->name);
+        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure to export SubDevice pins for SubDevice %s.%s\n", master->name, slave->name);
         goto fail2;
       }
 
@@ -1789,7 +1789,7 @@ int rtapi_app_main(void) {
     lcec_pdo_entry_reg_t *master_regs = lcec_allocate_pdo_entry_reg(pdo_entry_count + 1);
     for (slave = master->first_slave; slave != NULL; slave = slave->next) {
       if (lcec_append_pdo_entry_reg(master_regs, slave->regs) < 0) {
-        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure to append PDO entries for slave %s.%s\n", master->name, slave->name);
+        rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure to append PDO entries for SubDevice %s.%s\n", master->name, slave->name);
         goto fail2;
       }
     }
@@ -1797,7 +1797,7 @@ int rtapi_app_main(void) {
     // register PDO entries
     rtapi_print_msg(RTAPI_MSG_DBG, LCEC_MSG_PFX "register PDO entries\n");
     if (ecrt_domain_reg_pdo_entry_list(master->domain, master_regs->pdo_entry_regs)) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "master %s PDO entry registration failed\n", master->name);
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "MainDevice %s PDO entry registration failed\n", master->name);
       goto fail2;
     }
     // repeated entries (oversampling) were registered at their first occurrence
@@ -1813,13 +1813,13 @@ int rtapi_app_main(void) {
     // init hal data
     rtapi_snprintf(name, HAL_NAME_LEN, "%s.%s", LCEC_MODULE_NAME, master->name);
     if ((master->hal_data = lcec_init_master_hal(name, 0)) == NULL) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure to init hal pins for slave %s.%s\n", master->name, slave->name);
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failure to init hal pins for SubDevice %s.%s\n", master->name, slave->name);
       goto fail2;
     }
 
 #ifndef RTAPI_TASK_PLL_SUPPORT
     if (master->auto_shift) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "master %s: sync0-shift-ns: auto needs RTAPI_TASK_PLL_SUPPORT\n", master->name);
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "MainDevice %s: sync0-shift-ns: auto needs RTAPI_TASK_PLL_SUPPORT\n", master->name);
       goto fail2;
     }
 #endif
@@ -1827,13 +1827,13 @@ int rtapi_app_main(void) {
     // export read function
     rtapi_snprintf(name, HAL_NAME_LEN, "%s.%s.read", LCEC_MODULE_NAME, master->name);
     if (hal_export_funct(name, lcec_read_master, master, 0, lcec_comp_id) != 0) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "master %s read funct export failed\n", master->name);
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "MainDevice %s read funct export failed\n", master->name);
       goto fail2;
     }
     // export write function
     rtapi_snprintf(name, HAL_NAME_LEN, "%s.%s.write", LCEC_MODULE_NAME, master->name);
     if (hal_export_funct(name, lcec_write_master, master, 0, lcec_comp_id) != 0) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "master %s write funct export failed\n", master->name);
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "MainDevice %s write funct export failed\n", master->name);
       goto fail2;
     }
   }
@@ -1857,7 +1857,7 @@ int rtapi_app_main(void) {
     goto fail2;
   }
 
-  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "installed driver for %d slaves\n", slave_count);
+  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "installed driver for %d SubDevices\n", slave_count);
   hal_ready(lcec_comp_id);
   return 0;
 
@@ -2040,14 +2040,14 @@ int lcec_parse_config(void) {
 
         // check for master
         if (master == NULL) {
-          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "Master node for slave missing\n");
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "MainDevice node for SubDevice missing\n");
           goto fail2;
         }
 
         // a slave that is only on the bus: kept for the start check, never configured
         if (slave_conf->unused) {
           if (master->n_unused >= LCEC_UNUSED_MAX) {
-            rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "more than %d unused slaves\n", LCEC_UNUSED_MAX);
+            rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "more than %d unused SubDevices\n", LCEC_UNUSED_MAX);
             goto fail2;
           }
           master->unused[master->n_unused].position = slave_conf->index;
@@ -2113,7 +2113,7 @@ int lcec_parse_config(void) {
 
           // alloc hal memory (one more: a cia402 slave may have no generic pins)
           if ((generic_hal_data = LCEC_HAL_ALLOCATE_ARRAY(lcec_generic_pin_t, (slave_conf->pdoMappingCount + 1))) == NULL) {
-            rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "hal_malloc() for slave %s.%s failed\n", master->name, slave_conf->name);
+            rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "hal_malloc() for SubDevice %s.%s failed\n", master->name, slave_conf->name);
             goto fail2;
           }
           memset(generic_hal_data, 0, sizeof(lcec_generic_pin_t) * slave_conf->pdoMappingCount);
@@ -2137,7 +2137,7 @@ int lcec_parse_config(void) {
           sdo_config = (lcec_slave_sdoconf_t *)lcec_zalloc(slave_conf->sdoConfigLength + sizeof(lcec_slave_sdoconf_t));
           if (sdo_config == NULL) {
             rtapi_print_msg(
-                RTAPI_MSG_ERR, LCEC_MSG_PFX "Unable to allocate slave %s.%s sdo entry memory\n", master->name, slave_conf->name);
+                RTAPI_MSG_ERR, LCEC_MSG_PFX "Unable to allocate SubDevice %s.%s sdo entry memory\n", master->name, slave_conf->name);
             goto fail2;
           }
         }
@@ -2147,7 +2147,7 @@ int lcec_parse_config(void) {
           idn_config = (lcec_slave_idnconf_t *)lcec_zalloc(slave_conf->idnConfigLength + sizeof(lcec_slave_idnconf_t));
           if (idn_config == NULL) {
             rtapi_print_msg(
-                RTAPI_MSG_ERR, LCEC_MSG_PFX "Unable to allocate slave %s.%s idn entry memory\n", master->name, slave_conf->name);
+                RTAPI_MSG_ERR, LCEC_MSG_PFX "Unable to allocate SubDevice %s.%s idn entry memory\n", master->name, slave_conf->name);
             goto fail2;
           }
         }
@@ -2183,13 +2183,13 @@ int lcec_parse_config(void) {
 
         // check for slave
         if (slave == NULL) {
-          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "Slave node for dc config missing\n");
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "SubDevice node for dc config missing\n");
           goto fail2;
         }
 
         // check for double dc config
         if (slave->dc_conf != NULL) {
-          rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX "Double dc config for slave %s.%s\n", master->name, slave->name);
+          rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX "Double dc config for SubDevice %s.%s\n", master->name, slave->name);
           continue;
         }
 
@@ -2209,7 +2209,7 @@ int lcec_parse_config(void) {
 
       case lcecConfTypeSdoCycleTime:
         if (slave == NULL || slave->n_cycle_sdos == 4) {
-          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "init-cmds from: cycle-time: no slave, or more than 4\n");
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "init-cmds from: cycle-time: no SubDevice, or more than 4\n");
           goto fail2;
         }
         // copied: conf_buf is freed at the end of parsing, these are used later
@@ -2220,7 +2220,7 @@ int lcec_parse_config(void) {
 
       case lcecConfTypeStateTimeouts:
         if (slave == NULL) {
-          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "Slave node for state timeouts missing\n");
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "SubDevice node for state timeouts missing\n");
           goto fail2;
         }
         slave->state_timeouts = LCEC_ALLOCATE(LCEC_CONF_STATE_TIMEOUTS_T);  // copied, as above
@@ -2230,7 +2230,7 @@ int lcec_parse_config(void) {
 
       case lcecConfTypeEoe:
         if (slave == NULL) {
-          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "Slave node for eoe config missing\n");
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "SubDevice node for eoe config missing\n");
           goto fail2;
         }
         slave->eoe_conf = LCEC_ALLOCATE(LCEC_CONF_EOE_T);  // copied, as above
@@ -2245,13 +2245,13 @@ int lcec_parse_config(void) {
 
         // check for slave
         if (slave == NULL) {
-          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "Slave node for watchdog config missing\n");
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "SubDevice node for watchdog config missing\n");
           goto fail2;
         }
 
         // check for double wd config
         if (slave->wd_conf != NULL) {
-          rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX "Double watchdog config for slave %s.%s\n", master->name, slave->name);
+          rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX "Double watchdog config for SubDevice %s.%s\n", master->name, slave->name);
           continue;
         }
 
@@ -2362,7 +2362,7 @@ int lcec_parse_config(void) {
         generic_pdo_entries->subindex = pe_conf->subindex;
         generic_pdo_entries->bit_length = pe_conf->bitLength;
         if (lcec_generic_repeat(generic_slave_entries, generic_sm_entries, generic_pdo_entries, generic_sm_bits, &pe_delta)) {
-          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "slave %s.%s: 0x%04X:%02X is mapped in two sync managers\n", master->name,
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "SubDevice %s.%s: 0x%04X:%02X is mapped in two sync managers\n", master->name,
               slave->name, pe_conf->index, pe_conf->subindex);
           goto fail2;
         }
@@ -2451,11 +2451,11 @@ int lcec_parse_config(void) {
           ecat_sdoparam_slot_t *slot;
           if (slave->sdo_params == NULL &&
               (slave->sdo_params = LCEC_HAL_ALLOCATE_ARRAY(ecat_sdoparam_slot_t, ECAT_SDOPARAM_MAX)) == NULL) {
-            rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "hal_malloc() for slave %s.%s failed\n", master->name, slave->name);
+            rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "hal_malloc() for SubDevice %s.%s failed\n", master->name, slave->name);
             goto fail2;
           }
           if (slave->n_sdo_params == ECAT_SDOPARAM_MAX) {
-            rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "slave %s.%s: too many settings with param\n", master->name, slave->name);
+            rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "SubDevice %s.%s: too many settings with param\n", master->name, slave->name);
             goto fail2;
           }
           slot = &slave->sdo_params[slave->n_sdo_params++];
@@ -2500,7 +2500,7 @@ int lcec_parse_config(void) {
 
         // check for slave
         if (slave == NULL) {
-          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "Slave node for modparam config missing\n");
+          rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "SubDevice node for modparam config missing\n");
           goto fail2;
         }
 
@@ -2755,7 +2755,7 @@ static int lcec_activate_master(lcec_master_t *master) {
   }
 #endif
   
-  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "Activating master %s (delayed activation in RT thread)\n", master->name);
+  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "Activating MainDevice %s (delayed activation in RT thread)\n", master->name);
   
   // Initialize application time base (now we're in the RT thread context)
   lcec_gettimeofday(&tv);
@@ -2792,7 +2792,7 @@ static int lcec_activate_master(lcec_master_t *master) {
 #else
   initial_app_time = master->app_time_base + rtapi_get_time() + master->global_shift_time;
   if (master->sync_to_ref_clock) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "unable to sync master %s cycle to reference clock, RTAPI_TASK_PLL_SUPPORT not present\n",
+    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "unable to sync MainDevice %s cycle to reference clock, RTAPI_TASK_PLL_SUPPORT not present\n",
         master->name);
   }
 #endif
@@ -2813,10 +2813,10 @@ static int lcec_activate_master(lcec_master_t *master) {
     long long t0 = rtapi_get_time();
     ecat_queue_param_sdos(master);
     if (ecrt_master_activate(master->master)) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failed to activate master %s\n", master->name);
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "failed to activate MainDevice %s\n", master->name);
       return -1;
     }
-    rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "master %s activated in %lld us\n", master->name, (rtapi_get_time() - t0) / 1000);
+    rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "MainDevice %s activated in %lld us\n", master->name, (rtapi_get_time() - t0) / 1000);
   }
 
   // Get internal process data for domain
@@ -2826,7 +2826,7 @@ static int lcec_activate_master(lcec_master_t *master) {
   master->activated = 1;
   ecat_events_add(master->events, ECAT_EV_ACTIVATED, -1, master->app_time_period, 0);
 #endif
-  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "Master %s activated successfully\n", master->name);
+  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "MainDevice %s activated successfully\n", master->name);
   
   return 0;
 }
@@ -2864,7 +2864,7 @@ void lcec_read_master(void *arg, long period) {
   if (period != master->period_last) {
     master->period_last = period;
     if (master->app_time_period != period) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "Invalid appTimePeriod of %u for master %s (should be %ld).\n", master->app_time_period,
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "Invalid appTimePeriod of %u for MainDevice %s (should be %ld).\n", master->app_time_period,
           master->name, period);
     }
   }
@@ -3036,7 +3036,7 @@ static void lcec_update_dc_phase(lcec_master_t *master, int dc_time_valid, uint3
         // two cycles is the aim; the cia402 profile counts on it
         // (STATUS_CYCLES), so three is reported as an error
         rtapi_print_msg(master->autoshift.fits && master->autoshift.state == LCEC_AUTOSHIFT_TWO ? RTAPI_MSG_INFO : RTAPI_MSG_ERR,
-            LCEC_MSG_PFX "master %s: send-offset %lld..%lld ns, globalShiftTime %u ns, turn-around %d cycles%s\n", master->name,
+            LCEC_MSG_PFX "MainDevice %s: send-offset %lld..%lld ns, globalShiftTime %u ns, turn-around %d cycles%s\n", master->name,
             (long long)master->autoshift.send_min, (long long)master->autoshift.send_max, master->global_shift_time,
             master->autoshift.state,
             !master->autoshift.fits ? ", but the send-offset varies too much for it to be the same in every cycle"
@@ -3087,11 +3087,11 @@ static void lcec_take_down(lcec_master_t *master) {
     ecat_events_add(master->events, ECAT_EV_TAKE_DOWN, -1, take, 0);
 #ifdef EC_HAVE_REQUEST_AL_STATE
     ecrt_master_request_al_state(master->master, take ? EC_AL_STATE_PREOP : EC_AL_STATE_OP);
-    rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "master %s: %s\n", master->name,
-        take ? "take-down: outputs zero, slaves to PREOP" : "take-down cleared: slaves to OP");
+    rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "MainDevice %s: %s\n", master->name,
+        take ? "take-down: outputs zero, SubDevices to PREOP" : "take-down cleared: SubDevices to OP");
 #else
     if (take) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "master %s: take-down: outputs zero; this master cannot take the slaves to PREOP\n",
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "MainDevice %s: take-down: outputs zero; this MainDevice cannot take the SubDevices to PREOP\n",
           master->name);
     }
 #endif

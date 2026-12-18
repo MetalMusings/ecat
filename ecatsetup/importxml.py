@@ -48,7 +48,7 @@ def _entry(x, coe, where, notes):
         return {"object": obj, "bits": x.bitlen, "use": "gap"}
     coe_entry = coe.entries.get((x.index, x.subindex)) if coe else None
     if coe_entry is not None and coe_entry.bitlen != x.bitlen:
-        notes.append("%s: %s is mapped with %d bits in the XML file, but the slave's CoE "
+        notes.append("%s: %s is mapped with %d bits in the XML file, but the SubDevice's CoE "
                      "dictionary has %d (%s %s); imported as in the XML file, check it"
                      % (where, obj, x.bitlen, coe_entry.bitlen, coe_entry.data_type,
                         coe.name(x.index, x.subindex)))
@@ -113,7 +113,7 @@ def import_lcec(xml_cfg, bus=None, servo_period=None):
         master["interface"] = xml_cfg.interface
     master["transport"] = xml_cfg.transport or "raw"
     if not xml_cfg.transport:
-        notes.append("master: no transport in the XML file (lcec_uspace may have taken it from "
+        notes.append("MainDevice: no transport in the XML file (lcec_uspace may have taken it from "
                      "LCEC_ETHERCAT_TRANSPORT); imported as raw")
     dc = {}
     if xml_cfg.ref_clock_sync_cycles is not None:
@@ -123,21 +123,21 @@ def import_lcec(xml_cfg, bus=None, servo_period=None):
             dc["servo-thread-follows-ref-clock"] = bool(xml_cfg.sync_to_ref_clock) or (
                 xml_cfg.sync_to_ref_clock is None and legacy)
         if legacy and xml_cfg.sync_to_ref_clock is None:
-            notes.append("master: negative refClockSyncCycles means syncToRefClock in lcec; "
+            notes.append("MainDevice: negative refClockSyncCycles means syncToRefClock in lcec; "
                          "imported as servo-thread-follows-ref-clock: true")
     if xml_cfg.global_shift_time:
         dc["sync0-shift-ns"] = xml_cfg.global_shift_time
     if dc:
         master["dc"] = dc
     if not xml_cfg.interface:
-        notes.append("master: no interface in the XML file; give it before use")
+        notes.append("MainDevice: no interface in the XML file; give it before use")
     if servo_period and xml_cfg.app_time_period and xml_cfg.app_time_period != servo_period:
-        notes.append("master: appTimePeriod %d ns differs from the servo period %d ns; ecat uses "
+        notes.append("MainDevice: appTimePeriod %d ns differs from the servo period %d ns; ecat uses "
                      "the servo period" % (xml_cfg.app_time_period, servo_period))
 
     slaves = []
     for x in xml_cfg.slaves:
-        where = "slave %d" % x.idx
+        where = "SubDevice %d" % x.idx
         info, coe, prop = (bus or {}).get(x.idx, (None, None, None))
         name = _name(x.name, "slave-%d" % x.idx)
         if prop and (prop.vendor_id, prop.product_code) != (x.vendor_id, x.product_code):
@@ -149,7 +149,7 @@ def import_lcec(xml_cfg, bus=None, servo_period=None):
         if x.type != "generic":
             if prop:
                 s = config.slave_from_proposal(prop, name)
-                notes.append("%s: lcec type %s replaced by a configuration from the slave's own "
+                notes.append("%s: lcec type %s replaced by a configuration from the SubDevice's own "
                              "data (profile %s); its pins differ from lcec's" % (where, x.type, s["profile"]))
             else:
                 s = {"position": x.idx, "name": name, "device": x.type,
@@ -157,7 +157,7 @@ def import_lcec(xml_cfg, bus=None, servo_period=None):
                                   "product": config.hex32(x.product_code)},
                      "profile": "generic", "configure-pdos": False, "process-data": {}}
                 notes.append("%s: lcec type %s has its own driver and is not imported; read the "
-                             "slave from the bus to configure it" % (where, x.type))
+                             "SubDevice from the bus to configure it" % (where, x.type))
         else:
             s = {"position": x.idx, "name": name,
                  "device": prop.name if prop else "generic",
@@ -167,7 +167,7 @@ def import_lcec(xml_cfg, bus=None, servo_period=None):
             if prop:
                 s["identity"]["revision"] = config.hex32(prop.revision)
                 if prop.profile == 402:
-                    notes.append("%s: the slave is a CiA 402 drive; imported as generic so that HAL "
+                    notes.append("%s: the SubDevice is a CiA 402 drive; imported as generic so that HAL "
                                  "files that drive its control word keep working" % where)
             pd = {"outputs": [], "inputs": []}
             for p in x.pdo_list:
@@ -202,7 +202,7 @@ def import_lcec(xml_cfg, bus=None, servo_period=None):
                     continue
                 if what == "cia402.zero-at-start":
                     notes.append("%s: 0x%04X:%02X kept; with the cia402 profile it is not "
-                                 "needed (read the slave from the bus to get the profile): "
+                                 "needed (read the SubDevice from the bus to get the profile): "
                                  "%s" % (where, index, sub, why))
             settings.append(_setting(index, sub, data, coe))
         if x.modparams:

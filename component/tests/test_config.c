@@ -433,12 +433,12 @@ static void test_file_errors(void) {
   CHECK_FAILS("ecat: 1\nslaves: [\n- a\n", "line ");
   CHECK_FAILS("master: {}\nslaves: []\n", "not an ecat configuration of format version 1");
   CHECK_FAILS("ecat: 2\nslaves: []\n", "format version 1");
-  CHECK_FAILS("ecat: 1\nmaster: {}\nslaves: []\n", "no slaves");
+  CHECK_FAILS("ecat: 1\nmaster: {}\nslaves: []\n", "no SubDevices");
 }
 
 static void test_slave_errors(void) {
-  CHECK_FAILS(HEAD "- {name: s, profile: generic}\n", "slave -1: position missing");
-  CHECK_FAILS(HEAD "- {position: 3, profile: generic}\n", "slave 3: name missing");
+  CHECK_FAILS(HEAD "- {name: s, profile: generic}\n", "SubDevice -1: position missing");
+  CHECK_FAILS(HEAD "- {position: 3, profile: generic}\n", "SubDevice 3: name missing");
   CHECK_FAILS(HEAD "- {position: 3, name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, profile: generic}\n", "is too long");
   CHECK_FAILS(HEAD "- {position: 3, name: s, profile: ds402}\n", "profile \"ds402\" is not supported");
   CHECK_FAILS(HEAD "- {position: 3, name: s}\n", "profile \"\" is not supported");
@@ -478,8 +478,8 @@ static void test_eoe(void) {
   CHECK_EQ(load(EOE_SLAVE("{ip: 10.0.0.5, mask: 255.255.0.0, host-ip: 10.0.200.1}")), 0);
   CHECK_EQ(EOE(0)->host_ip, htonl(0x0A00C801));
   CHECK_FAILS(EOE_SLAVE("{ip: 10.0.0.5, host-ip: 10.0.0.1}"), "eoe.host-ip: needs the subnet");
-  CHECK_FAILS(EOE_SLAVE("{ip: 10.0.0.5/24, host-ip: 10.0.0.5}"), "is the slave's own address");
-  CHECK_FAILS(EOE_SLAVE("{ip: 10.0.0.5/24, host-ip: 10.0.1.1}"), "is not in the slave's subnet");
+  CHECK_FAILS(EOE_SLAVE("{ip: 10.0.0.5/24, host-ip: 10.0.0.5}"), "is the SubDevice's own address");
+  CHECK_FAILS(EOE_SLAVE("{ip: 10.0.0.5/24, host-ip: 10.0.1.1}"), "is not in the SubDevice's subnet");
   CHECK_FAILS(EOE_SLAVE("{ip: 10.0.0.5/24, host-ip: 10.0.0.1/24}"), "eoe.host-ip");
   CHECK_FAILS(EOE_SLAVE("{ip: 10.0.0.5/32, host-ip: 10.0.0.1}"), "room for one address only");
   CHECK_FAILS(EOE_SLAVE("{ip: 10.0.0.5/24, host-ip: nonsense}"), "eoe.host-ip: \"nonsense\" is not an IPv4 address");
@@ -559,7 +559,7 @@ static void test_dc_auto_shift(void) {
               "- position: 0\n"
               "  name: d\n"
               "  profile: generic\n",
-      "sync0-shift-ns: auto needs master.dc.servo-thread-follows-ref-clock: true");
+      "sync0-shift-ns: auto needs maindevice.dc.servo-thread-follows-ref-clock: true");
   CHECK_FAILS("ecat: 1\n"
               "master:\n"
               "  dc: {servo-thread-follows-ref-clock: true, sync0-shift-ns: often}\n"
@@ -706,7 +706,7 @@ static void test_settings_param(void) {
     int k;
     for (k = 0; k <= ECAT_SDOPARAM_MAX; k++)
       n += snprintf(yaml + n, sizeof(yaml) - n, "  - {object: '0x8000:%02x', type: UINT, value: 1, param: true}\n", k + 1);
-    CHECK_FAILS(yaml, "at most 16 settings of a slave can have param");
+    CHECK_FAILS(yaml, "at most 16 settings of a SubDevice can have param");
   }
   // in the process data: written every cycle, not a setting's parameter
   CHECK_FAILS(CIA402("csp", CSP_OUT E("0x2000:01", 16, "UINT", "pin: extra"), CSP_IN)
@@ -1233,8 +1233,8 @@ static void test_master_cpus(void) {
   CHECK_EQ(load("ecat: 1\nmaster: {irq-cpu: 3, cpu: 1}\nslaves:\n- position: 0\n  name: a\n  profile: generic\n"), 0);
   CHECK_EQ(MASTER->irqCpu, 3);
   CHECK_EQ(MASTER->cpu, 1);
-  CHECK_FAILS("ecat: 1\nmaster: {irq-cpu: -2}\nslaves:\n- position: 0\n  name: a\n  profile: generic\n", "master.irq-cpu");
-  CHECK_FAILS("ecat: 1\nmaster: {cpu: 5000}\nslaves:\n- position: 0\n  name: a\n  profile: generic\n", "master.cpu");
+  CHECK_FAILS("ecat: 1\nmaster: {irq-cpu: -2}\nslaves:\n- position: 0\n  name: a\n  profile: generic\n", "maindevice.irq-cpu");
+  CHECK_FAILS("ecat: 1\nmaster: {cpu: 5000}\nslaves:\n- position: 0\n  name: a\n  profile: generic\n", "maindevice.cpu");
 }
 
 // ---- slaves that are only on the bus --------------------------------
@@ -1302,7 +1302,7 @@ static void test_ini_errors(void) {
   // the INI file's line, also for a YAML error in a value
   CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a profile=generic\nPDO = b in 0x1A00 sm=3\n", "[ETHERCAT] line 8: no SLAVE line before it names b");
   CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a profile=generic\nENTRY = a 0x1A00 0x6000:01 8 USINT\n", "line 8: no PDO line before it gives PDO 0x1A00 of a");
-  CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a profile=generic\nSLAVE = 1 a profile=generic\n", "line 8: a slave named a is on line 7 already");
+  CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a profile=generic\nSLAVE = 1 a profile=generic\n", "line 8: a SubDevice named a is on line 7 already");
   CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a profile=generic\nPDO = a up 0x1A00\n", "line 8: the direction is out or in, not up");
   CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a profile=generic\nSLAVES = 1 b\n", "line 8: SLAVES is not a key of [ETHERCAT]");
   CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a profile=generic cia402={mode: csp\n", "line 7: a bracket is not closed");

@@ -596,7 +596,7 @@ char *ecat_ini_to_yaml(const char *text, int **where, int *nwhere, char *err, si
       char *name = unquote(pos_get(&f, "name"));
       for (j = 0; j < nslaves; j++) {
         if (!strcmp(slaves[j].name, name)) {
-          fail(&c, "line %d: a slave named %s is on line %d already", ln->n, name, slaves[j].n);
+          fail(&c, "line %d: a SubDevice named %s is on line %d already", ln->n, name, slaves[j].n);
         }
       }
       if (c.failed) {

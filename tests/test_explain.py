@@ -152,7 +152,7 @@ class TestLostOrLate(unittest.TestCase):
         ctx, c = self.judge(evs)
         self.assertEqual(ctx["frames_lost"], 2)
         self.assertEqual(c["cable"]["state"], "likely")
-        self.assertIn("during the run: slave 2 port 1: phy +5", c["cable"]["evidence"])
+        self.assertIn("during the run: SubDevice 2 port 1: phy +5", c["cable"]["evidence"])
         self.assertEqual(c["dropped-in-computer"]["state"], "ruled out")
         self.assertEqual(c["late-not-lost"]["state"], "ruled out")
 
@@ -243,14 +243,14 @@ class TestJudged(unittest.TestCase):
         evs = START + [ev(7, events.WC, a=0, b=2), ev(8, events.SLAVE_ONLINE, slave=3, a=0)]
         f = explain.findings(explain.context(log(evs)))[0]
         cable = next(c for c in f.causes if c["id"] == "cable")
-        self.assertEqual((cable["state"], cable["evidence"]), ("likely", "slaves offline 1 times while running"))
+        self.assertEqual((cable["state"], cable["evidence"]), ("likely", "SubDevices offline 1 times while running"))
         self.assertNotIn("\n", f.evidence)
 
     def test_port_errors(self):
         port = diagnose.Port(1, True, {"rx": 4, "phy": 0, "fwd": 2, "lost": 1},
                              {"rx": 0, "phy": 0, "fwd": 0, "lost": 0})
         c = explain.from_reports([diagnose.Report(2, "x", False, 8, False, 0, ports=[port])])
-        self.assertEqual(c["port_errors_text"], "slave 2 port 1: lost 1, rx 4")
+        self.assertEqual(c["port_errors_text"], "SubDevice 2 port 1: lost 1, rx 4")
 
 
 if __name__ == "__main__":

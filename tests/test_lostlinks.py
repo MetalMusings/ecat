@@ -23,7 +23,7 @@ class TestLostLinks(unittest.TestCase):
     def test_same_lost_count_at_both_ends_names_the_cable(self):
         notes = d.lost_link_notes([report(0, [port(0, 255), port(1, 1)]), report(1, [port(0, 1), port(1, 0)])])
         self.assertEqual(len(notes), 1)
-        self.assertIn("slave 0 port 1 and slave 1 port 0", notes[0])
+        self.assertIn("SubDevice 0 port 1 and SubDevice 1 port 0", notes[0])
 
     def test_saturated_or_unequal_counts_say_nothing(self):
         self.assertEqual(d.lost_link_notes([report(0, [port(1, 255)]), report(1, [port(0, 255)])]), [])

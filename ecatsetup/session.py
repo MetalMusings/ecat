@@ -300,9 +300,9 @@ class Session:
         self.cfg, notes = importxml.import_lcec(xml_cfg, bus, self.period)
         filled = netif.fill_master(self.cfg, self.bus_interface, keep_transport=bool(xml_cfg.transport))
         if filled:
-            notes = [n for n in notes if not n.startswith("master: no interface")]
+            notes = [n for n in notes if not n.startswith("MainDevice: no interface")]
             if self.cfg["master"]["transport"] != "raw":
-                notes = [n for n in notes if not n.startswith("master: no transport")]
+                notes = [n for n in notes if not n.startswith("MainDevice: no transport")]
         self.path, self.saved = None, None
         return notes + filled
 

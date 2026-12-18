@@ -215,7 +215,7 @@ def run(p, noninteractive=True, runner=subprocess.run):
 
 def confirm_terminal(p, input_fn=input, out=print):
     """Ask on a terminal; True on yes. Only call this when stdin is a tty."""
-    out("No master is running. To start one:")
+    out("No MainDevice is running. To start one:")
     for line in p.notes:
         out("  " + line)
     for line in text(p).splitlines():
@@ -238,7 +238,7 @@ def offer_terminal(cfg=None, stdin=None, stderr=None, input_fn=input, out=print,
     p = plan(cfg, sys_net=sys_net, conf=conf)
     if p.needs_interface:
         cards = wired(sys_net)
-        out("No master is running, and nothing names its network card (no file, and no "
+        out("No MainDevice is running, and nothing names its network card (no file, and no "
             "INTERFACE in ethercat-uspace.conf).")
         if not cards:
             out("No wired network card found.")
@@ -246,7 +246,7 @@ def offer_terminal(cfg=None, stdin=None, stderr=None, input_fn=input, out=print,
         out("Network cards: " + ", ".join("%s (%s)" % (n, "link" if up else "no link")
                                            for n, up in cards))
         try:
-            nic = input_fn("Start the master on [%s]: " % cards[0][0]).strip() or cards[0][0]
+            nic = input_fn("Start the MainDevice on [%s]: " % cards[0][0]).strip() or cards[0][0]
         except EOFError:
             return False
         if nic not in [n for n, _ in cards]:

@@ -154,7 +154,7 @@ def sdos_settled(pos, timeout=20.0, interval=0.3, progress=None):
         if again and again == text:
             return again
         if progress and not told:
-            progress("Slave %d: waiting for the master to read its object dictionary" % pos)
+            progress("SubDevice %d: waiting for the MainDevice to read its object dictionary" % pos)
             told = True
         text = again
     return text

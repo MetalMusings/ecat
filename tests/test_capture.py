@@ -236,8 +236,8 @@ class TestRecordedBus(unittest.TestCase):
 
     def test_describe(self):
         text = "\n".join(capture.describe(PLASMA))
-        self.assertIn("slave 0: ECT60V202(COE) 0x00000A88:0x0A880002", text)
-        self.assertIn("slave 3: MetalMusings EaserCAT 7000", text)
+        self.assertIn("SubDevice 0: ECT60V202(COE) 0x00000A88:0x0A880002", text)
+        self.assertIn("SubDevice 3: MetalMusings EaserCAT 7000", text)
 
     def test_proposal(self):
         s = session.Session()
@@ -251,7 +251,7 @@ class TestRecordedBus(unittest.TestCase):
         diagnose.diagnose(tool.slave_positions(), 0, out=lines.append)
         text = "\n".join(lines)
         self.assertIn("Switch on disabled", text)
-        self.assertIn("Slave 3: MetalMusings EaserCAT 7000", text)
+        self.assertIn("SubDevice 3: MetalMusings EaserCAT 7000", text)
 
 
 if __name__ == "__main__":

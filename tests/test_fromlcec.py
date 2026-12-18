@@ -232,9 +232,9 @@ class TestFind(Folder):
         with self.assertRaises(ValueError):
             lcecxml.load(os.path.join(self.dir.name, "ethercat-conf.xml"))
         f = fromlcec.find(self.ini)
-        self.assertTrue(any("2 masters" in x for x in f.problems))
+        self.assertTrue(any("2 MainDevices" in x for x in f.problems))
         p = integrate.plan(self.ini, self.ready())
-        self.assertTrue(any("2 masters" in e for e in p.errors))
+        self.assertTrue(any("2 MainDevices" in e for e in p.errors))
 
 
 class TestRows(Folder):

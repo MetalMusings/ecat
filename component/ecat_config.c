@@ -44,7 +44,7 @@ typedef struct {
 typedef struct {
   yaml_document_t *doc;
   const char *path;
-  char where[64];  // "slave 3", for messages
+  char where[64];  // "SubDevice 3", for messages
   int errors;
   int cia402;         // the slave being read has the cia402 profile
   unsigned int cia402_modes;  // the other modes it may switch to (bit n: mode n)
@@ -751,7 +751,7 @@ static int setting_param(ctx_t *c, yaml_node_t *slave, yaml_node_t *st, const ch
     return -1;
   }
   if (get_str(c, st, "data") != NULL || (dt = find_dtype(get_str(c, st, "type"))) == NULL) {
-    error(c, "setting %s: param needs a type, and a value or none (then the slave's own), not data", object);
+    error(c, "setting %s: param needs a type, and a value or none (then the SubDevice's own), not data", object);
     return -1;
   }
   if (c->cia402 && (ax = cia402_axis(c, index, 0x6060)) >= 0 && subindex == 0) {
@@ -781,7 +781,7 @@ static int setting_param(ctx_t *c, yaml_node_t *slave, yaml_node_t *st, const ch
     }
   }
   if (*n == ECAT_SDOPARAM_MAX) {
-    error(c, "setting %s: at most %d settings of a slave can have param", object, ECAT_SDOPARAM_MAX);
+    error(c, "setting %s: at most %d settings of a SubDevice can have param", object, ECAT_SDOPARAM_MAX);
     return -1;
   }
   objects[*n] = (uint32_t)index << 8 | subindex;
@@ -829,7 +829,7 @@ static void settings(ctx_t *c, buf_t *b, yaml_node_t *slave, yaml_node_t *list, 
       if (get(c, st, "value") == NULL && get(c, st, "data") == NULL && pv != NULL && strcmp(pv, "false") &&
           strcmp(pv, "False") && strcmp(pv, "no")) {
         if (dt == NULL) {
-          error(c, "setting %s: param needs a type, and a value or none (then the slave's own), not data", object);
+          error(c, "setting %s: param needs a type, and a value or none (then the SubDevice's own), not data", object);
           continue;
         }
         len = dt->bytes;
@@ -1239,9 +1239,9 @@ static void eoe(ctx_t *c, buf_t *b, yaml_node_t *e) {
     } else if (ec->mask == 0 || ec->mask == 0xffffffffu) {
       error(c, "eoe.host-ip: the subnet has room for one address only");
     } else if (ec->host_ip == ec->ip) {
-      error(c, "eoe.host-ip: \"%s\" is the slave's own address", v);
+      error(c, "eoe.host-ip: \"%s\" is the SubDevice's own address", v);
     } else if ((ec->host_ip & ec->mask) != (ec->ip & ec->mask)) {
-      error(c, "eoe.host-ip: \"%s\" is not in the slave's subnet", v);
+      error(c, "eoe.host-ip: \"%s\" is not in the SubDevice's subnet", v);
     } else {
       ec->given |= LCEC_EOE_HOST_IP;
     }
@@ -1258,7 +1258,7 @@ static void slave(ctx_t *c, buf_t *b, yaml_node_t *s) {
   LCEC_CONF_SLAVE_T *sc;
   int i;
 
-  snprintf(c->where, sizeof(c->where), "slave %lld", get_int(c, s, "position", -1));
+  snprintf(c->where, sizeof(c->where), "SubDevice %lld", get_int(c, s, "position", -1));
   if ((sc = append(b, sizeof(*sc))) == NULL) {
     error(c, "out of memory");
     return;
@@ -1280,7 +1280,7 @@ static void slave(ctx_t *c, buf_t *b, yaml_node_t *s) {
   // for a later `unused: false`).
   sc->unused = get_bool(c, s, "unused", 0);
   if (sc->unused) {
-    if (get(c, s, "eoe") != NULL) error(c, "unused: true and eoe: a slave with a network address is used (the master configures it)");
+    if (get(c, s, "eoe") != NULL) error(c, "unused: true and eoe: a SubDevice with a network address is used (the MainDevice configures it)");
     return;
   }
   c->cia402 = profile != NULL && !strcmp(profile, "cia402");
@@ -1662,15 +1662,15 @@ char *ecat_config_load(const char *path, size_t *length) {
   mc->startCheck = get_bool(&c, master, "start-check", 1);
   mc->irqCpu = get_int(&c, master, "irq-cpu", -1);
   mc->cpu = get_int(&c, master, "cpu", -1);
-  if (mc->irqCpu < -1 || mc->irqCpu > 1023) error(&c, "master.irq-cpu: %d is not a CPU number", mc->irqCpu);
-  if (mc->cpu < -1 || mc->cpu > 1023) error(&c, "master.cpu: %d is not a CPU number", mc->cpu);
+  if (mc->irqCpu < -1 || mc->irqCpu > 1023) error(&c, "maindevice.irq-cpu: %d is not a CPU number", mc->irqCpu);
+  if (mc->cpu < -1 || mc->cpu > 1023) error(&c, "maindevice.cpu: %d is not a CPU number", mc->cpu);
   mc->appTimePeriod = 0;  // the servo thread's period, see ecat_config.h
   mc->refClockSyncCycles = get_int(&c, mdc, "ref-clock-sync-cycles", 0);
   // true: the servo thread follows the DC reference clock (lcec's
   // syncToRefClock); false: the slaves' clocks follow the PC's
   mc->syncToRefClock = get_bool(&c, mdc, "servo-thread-follows-ref-clock", 0);
   if (get(&c, mdc, "sync-to-ref-clock") != NULL) {
-    error(&c, "master.dc.sync-to-ref-clock is now called servo-thread-follows-ref-clock");
+    error(&c, "maindevice.dc.sync-to-ref-clock is now called servo-thread-follows-ref-clock");
   }
   // sync0-shift-ns: auto lets the component choose it (lcec_autoshift.h),
   // which moves the servo thread against SYNC0 and so needs
@@ -1679,14 +1679,14 @@ char *ecat_config_load(const char *path, size_t *length) {
     const char *shift = get_str(&c, mdc, "sync0-shift-ns");
     if (shift != NULL && !strcmp(shift, "auto")) {
       mc->autoShift = 1;
-      if (!mc->syncToRefClock) error(&c, "master.dc.sync0-shift-ns: auto needs master.dc.servo-thread-follows-ref-clock: true");
+      if (!mc->syncToRefClock) error(&c, "maindevice.dc.sync0-shift-ns: auto needs maindevice.dc.servo-thread-follows-ref-clock: true");
     } else {
       mc->globalShiftTime = get_int(&c, mdc, "sync0-shift-ns", 0);
     }
   }
 
   slaves = get(&c, root, "slaves");
-  if (seq_len(slaves) == 0) error(&c, "no slaves");
+  if (seq_len(slaves) == 0) error(&c, "no SubDevices");
   for (i = 0; i < seq_len(slaves); i++) slave(&c, &b, seq_item(&c, slaves, i));
 
   if (append(&b, sizeof(LCEC_CONF_NULL_T)) == NULL) error(&c, "out of memory");

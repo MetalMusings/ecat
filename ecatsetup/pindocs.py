@@ -92,10 +92,10 @@ PATTERNS = [
     (r"spindle\.\d+\.index-enable", "motion",
      "A handshake pin (it is read and written by both sides). For spindle-synchronised moves "
      "(threading, G33, G95) it must be connected to the index-enable pin of the spindle "
-     "encoder: with an encoder channel of the slave, `<slave>.<channel>.index-enable`."),
+     "encoder: with an encoder channel of the SubDevice, `<slave>.<channel>.index-enable`."),
     (r"spindle\.\d+\.revs", "motion",
      "The spindle position in revolutions. For spindle-synchronised moves it must be connected "
-     "to the position pin of the spindle encoder: with an encoder channel of the slave, "
+     "to the position pin of the spindle encoder: with an encoder channel of the SubDevice, "
      "`<slave>.<channel>.pos` (with pos-scale in counts per revolution)."),
     (r"joint\.\d+\.index-enable", "motion",
      "A handshake pin (it is read and written by both sides). Connect it to the index-enable "

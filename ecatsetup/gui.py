@@ -13000,14 +13000,14 @@ class MainWindow(QMainWindow):
         text = ", ".join("0x%04X" % i for i in indexes)
         self.run(tr("Reading SubDevice %d...") % pos,
                  lambda progress: self.session.assign_pdos(pos, indexes),
-                 lambda notes: (self.changed(), self.check(extra=["slave %d: PDOs: %s" % (pos, text)])))
+                 lambda notes: (self.changed(), self.check(extra=["SubDevice %d: PDOs: %s" % (pos, text)])))
 
     def apply_way(self, pos, way, pdo_set=None):
         """The user chose a way to get the PDOs: the slave is read and only its PDOs replaced."""
         self.run(tr("Reading SubDevice %d...") % pos,
                  lambda progress: self.session.apply_pdos(pos, way=None if pdo_set else way,
                                                           pdo_set=pdo_set),
-                 lambda notes: (self.changed(), self.check(extra=["slave %d: PDOs: %s" % (pos, way)])))
+                 lambda notes: (self.changed(), self.check(extra=["SubDevice %d: PDOs: %s" % (pos, way)])))
 
     def change_profile(self, pos, profile):
         if QMessageBox.question(
@@ -13017,8 +13017,8 @@ class MainWindow(QMainWindow):
             return False
         self.run(tr("Reading SubDevice %d...") % pos,
                  lambda progress: self.session.change_profile(pos, profile),
-                 lambda notes: (self.changed(), self.check(extra=["slave %d: profile %s" % (pos, PROFILE_TEXT[profile])]
-                                                           + ["slave %d: %s" % (pos, n) for n in notes])))
+                 lambda notes: (self.changed(), self.check(extra=["SubDevice %d: profile %s" % (pos, PROFILE_TEXT[profile])]
+                                                           + ["SubDevice %d: %s" % (pos, n) for n in notes])))
         return True
 
     def add_esi(self):

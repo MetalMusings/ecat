@@ -2443,7 +2443,7 @@ def ecat_hal(cfg, ctx, p):
                      for comp, names in sorted(q_loads.items())]
 
     hdr = HEADER_INI if getattr(ctx, "in_ini", False) else HEADER
-    load = hdr + "\n# Loads the component before the other HAL files, so that the slaves'\n" \
+    load = hdr + "\n# Loads the component before the other HAL files, so that the SubDevices'\n" \
         "# pins exist for them.\n"
     if check_at_start(cfg):
         load += "\n# linuxcnc.check-hal-at-start: the HAL files against the configuration, before\n" \

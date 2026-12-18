@@ -53,7 +53,7 @@ static void test_startcheck_other_slave(void) {
   CHECK_EQ(ecat_startcheck_compare(plasma, 3, b, 3, collect, NULL), 1);
   CHECK_EQ(n_said, 1);
   CHECK_EQ(said_level[0], ECAT_CHECK_ERROR);
-  CHECK(strcmp(said[0], "slave 2 is EL2008 (vendor 0x00000002, product 0x07D83052); the configuration expects "
+  CHECK(strcmp(said[0], "SubDevice 2 is EL2008 (vendor 0x00000002, product 0x07D83052); the configuration expects "
                         "EaserCAT 7000 there (vendor 0xD0BED1D0, product 0x00007000) as io") == 0);
 }
 
@@ -63,14 +63,14 @@ static void test_startcheck_same_vendor_other_product(void) {
   b[1].pid = 0x0A880003;
   n_said = 0;
   CHECK_EQ(ecat_startcheck_compare(plasma, 3, b, 3, collect, NULL), 1);
-  CHECK(strstr(said[0], "slave 1 is ECT60V202(COE) (vendor 0x00000A88, product 0x0A880003)") == said[0]);
+  CHECK(strstr(said[0], "SubDevice 1 is ECT60V202(COE) (vendor 0x00000A88, product 0x0A880003)") == said[0]);
 }
 
 static void test_startcheck_missing_slaves(void) {
   n_said = 0;
   CHECK_EQ(ecat_startcheck_compare(plasma, 3, bus, 1, collect, NULL), 2);
   CHECK_EQ(n_said, 2);
-  CHECK(strcmp(said[0], "slave 1 (y, ECT60V202(COE)) is not on the bus: the bus has 1 slave") == 0);
+  CHECK(strcmp(said[0], "SubDevice 1 (y, ECT60V202(COE)) is not on the bus: the bus has 1 SubDevice") == 0);
   n_said = 0;
   CHECK_EQ(ecat_startcheck_compare(plasma, 3, bus, 0, collect, NULL), 3);
 }
@@ -83,9 +83,9 @@ static void test_startcheck_revision_and_extra(void) {
   CHECK_EQ(ecat_startcheck_compare(plasma, 3, b, 4, collect, NULL), 0);
   CHECK_EQ(n_said, 2);
   CHECK_EQ(said_level[0], ECAT_CHECK_WARN);
-  CHECK(strstr(said[0], "slave 1 (y) has revision 0x00000203, the configuration was made with 0x00000202") != NULL);
+  CHECK(strstr(said[0], "SubDevice 1 (y) has revision 0x00000203, the configuration was made with 0x00000202") != NULL);
   CHECK_EQ(said_level[1], ECAT_CHECK_INFO);
-  CHECK(strcmp(said[1], "the bus has 4 slaves; slave 3 is not in the configuration and stays unused") == 0);
+  CHECK(strcmp(said[1], "the bus has 4 SubDevices; SubDevice 3 is not in the configuration and stays unused") == 0);
 }
 
 static void test_kernel_master_conf(void) {
@@ -127,9 +127,9 @@ static void test_own_pdos(void) {
   CHECK_EQ(ecat_startcheck_own_pdos(4, "a6", want, 2, other, 2, collect, NULL), 1);  // SM2 differs, SM3 not
   CHECK_EQ(n_said, 1);
   CHECK_EQ(said_level[0], ECAT_CHECK_ERROR);
-  CHECK(strstr(said[0], "slave 4 (a6) runs on its own PDO mapping (configure-pdos: false), but on SM2 it has "
+  CHECK(strstr(said[0], "SubDevice 4 (a6) runs on its own PDO mapping (configure-pdos: false), but on SM2 it has "
                         "0x1600 (0x6040:00 16, 0x607A:00 32, 0x6060:00 8) where the file has 0x1701 (") != NULL);
-  CHECK(strstr(said[0], "choose the slave's PDOs on its Process data card") != NULL);   // the advice, not cut off
+  CHECK(strstr(said[0], "choose the SubDevice's PDOs on its Process data card") != NULL);   // the advice, not cut off
   CHECK(strstr(said[0], "it can change at a power-off)") != NULL);
   n_said = 0;
   CHECK_EQ(ecat_startcheck_own_pdos(4, "a6", want, 2, other, 1, collect, NULL), 2);  // SM3 missing on the slave

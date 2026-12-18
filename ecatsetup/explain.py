@@ -179,7 +179,7 @@ def from_log(log, names=None):
         if slave >= 0 and kind in (1, 2, 3) and n:
             run_errs.setdefault((slave, port), {})[("rx", "phy", "lost")[kind - 1]] = n
     ctx["port_errors_run"] = [{"slave": s, "port": p, "counts": c} for (s, p), c in sorted(run_errs.items())]
-    ctx["port_errors_run_text"] = "; ".join("slave %d port %d: %s" % (
+    ctx["port_errors_run_text"] = "; ".join("SubDevice %d port %d: %s" % (
         e["slave"], e["port"], ", ".join("%s +%d" % kv for kv in sorted(e["counts"].items())))
         for e in ctx["port_errors_run"])
     lates = [e.time for e in evs if e.type == events.LATE and not events.at_stop(e, began)]
@@ -243,7 +243,7 @@ def from_reports(reports):
             if bad:
                 errs.append({"slave": r.position, "port": p.number, "counts": bad})
     return {"ports_read": True, "port_errors": errs,
-            "port_errors_text": "; ".join("slave %d port %d: %s" % (
+            "port_errors_text": "; ".join("SubDevice %d port %d: %s" % (
                 e["slave"], e["port"], ", ".join("%s %d" % kv for kv in sorted(e["counts"].items())))
                 for e in errs)}
 
@@ -258,7 +258,7 @@ def context(log=None, names=None, masters=None, inv=None, interface=None, report
     parts = [("during the run: " + ctx["port_errors_run_text"]) if ctx.get("port_errors_run_text") else "",
              ("error counters: " + ctx["port_errors_text"]) if ctx.get("port_errors_text") else "",
              "link down %d times" % ctx["link_down"] if ctx.get("link_down") else "",
-             "slaves offline %d times while running" % ctx["offline"] if ctx.get("offline") else ""]
+             "SubDevices offline %d times while running" % ctx["offline"] if ctx.get("offline") else ""]
     ctx["cable_text"] = "; ".join(p for p in parts if p)
     return ctx
 

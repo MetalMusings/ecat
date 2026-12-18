@@ -238,7 +238,7 @@ def to_yaml(lines):
         elif key == "SLAVE":
             name = _unquote(pos["name"])
             if name in by_name:
-                raise IniConfigError("line %d: a slave named %s is on line %d already"
+                raise IniConfigError("line %d: a SubDevice named %s is on line %d already"
                                      % (n, name, by_name[name]["n"]))
             s = {"n": n, "items": [("position", pos["position"]), ("name", pos["name"])] + kv,
                  "pdos": {"outputs": [], "inputs": []}, "lists": {k: [] for k in SLAVE_LISTS.values()}}

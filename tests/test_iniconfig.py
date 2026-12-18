@@ -167,7 +167,7 @@ class Reading(unittest.TestCase):
     ERRORS = [
         ("SLAVE = 0 a\nPDO = b in 0x1A00 sm=3\n", "line 3: no SLAVE line before it names b"),
         ("SLAVE = 0 a\nENTRY = a 0x1A00 0x6000:01 8 USINT\n", "line 3: no PDO line before it gives PDO 0x1A00 of a"),
-        ("SLAVE = 0 a\nSLAVE = 1 a\n", "line 3: a slave named a is on line 2 already"),
+        ("SLAVE = 0 a\nSLAVE = 1 a\n", "line 3: a SubDevice named a is on line 2 already"),
         ("SLAVE = 0 a\nPDO = a up 0x1A00\n", "line 3: the direction is out or in, not up"),
         ("SLAVE = 0 a\nPDO = a in 0x1A00\nPDO = a out 0x1A00\n", "line 4: PDO 0x1A00 of a is given twice"),
         ("SLAVE = 0 a\nSLAVES = 1 b\n", "line 3: SLAVES is not a key of [ETHERCAT]"),

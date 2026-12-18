@@ -521,7 +521,7 @@ class TestRun:
         self.lock = None
 
     # what ecat says when it gives up, which says nothing on its own
-    NOISE = ("requesting master", "failure, clearing config", "exiting", "returning -")
+    NOISE = ("requesting MainDevice", "requesting master", "failure, clearing config", "exiting", "returning -")
 
     def ecat_errors(self):
         """The component's own messages in the log (the start check's among

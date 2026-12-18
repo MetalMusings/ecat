@@ -1,4 +1,4 @@
-"""ecat setup prototype: propose a configuration for the slaves on the bus,
+"""ecat setup prototype: propose a configuration for the SubDevices on the bus,
 from their own data and ESI files, and compare it with an lcec XML file.
 
     python3 -m ecatsetup [--esi DIR] [--ini FILE] [--compare XML] [-p POS]
@@ -7,7 +7,7 @@ from their own data and ESI files, and compare it with an lcec XML file.
     python3 -m ecatsetup --import ethercat-conf.xml --write ethercat.ini
     python3 -m ecatsetup --gui [--ini machine.ini] [--esi DIR]
 
-Only reads from the bus; nothing is written to the slaves.
+Only reads from the bus; nothing is written to the SubDevices.
 """
 
 import argparse
@@ -35,7 +35,7 @@ def entry_line(e, coe):
 
 def report(info, coe, p, period, hand, out):
     w = out.append
-    w("Slave %d  %s" % (p.position, p.name))
+    w("SubDevice %d  %s" % (p.position, p.name))
     w("  vendor 0x%08X  product 0x%08X  revision 0x%08X  serial %s  state %s"
       % (p.vendor_id, p.product_code, p.revision,
          "0 (cannot be told apart by serial number)" if not p.serial else "0x%08X" % p.serial,
@@ -76,7 +76,7 @@ def report(info, coe, p, period, hand, out):
 
 def compare(p, coe, h, out):
     w = out.append
-    w("  Compared with the XML file's slave %d \"%s\" (%s):" % (h.idx, h.name, h.type))
+    w("  Compared with the XML file's SubDevice %d \"%s\" (%s):" % (h.idx, h.name, h.type))
     if (h.vendor_id, h.product_code) != (p.vendor_id, p.product_code):
         w("    identity differs: XML 0x%08X/0x%08X" % (h.vendor_id, h.product_code))
 
@@ -85,7 +85,7 @@ def compare(p, coe, h, out):
     mine = key_set([(pd.sm, e) for pd in p.pdos for e in pd.entries if e.role != "gap"])
     theirs = key_set([(sm, e) for (sm, _pdo), es in h.pdos.items() for e in es])
     if not h.pdos:
-        w("    PDOs: the XML file keeps the slave's own mapping")
+        w("    PDOs: the XML file keeps the SubDevice's own mapping")
     elif set(mine) == set(theirs):
         w("    PDOs: the same entries")
     else:
@@ -133,14 +133,14 @@ def main(argv=None):
                          "velocity) for a spindle or conveyor, pp (profile position) for "
                          "positioning that is not a joint")
     ap.add_argument("--pdo-set", action="append", default=[], metavar="POS=NAME",
-                    help="use the ESI's predefined PDO assignment NAME for slave POS")
-    ap.add_argument("-p", "--position", type=int, action="append", help="only these slaves")
+                    help="use the ESI's predefined PDO assignment NAME for SubDevice POS")
+    ap.add_argument("-p", "--position", type=int, action="append", help="only these SubDevices")
     ap.add_argument("--json", action="store_true", help="the proposals as JSON")
     ap.add_argument("--write", metavar="FILE", help="write the proposals as an ecat configuration")
     ap.add_argument("--interface", help="network interface, for --write (default: the one the "
-                    "master reads the bus through)")
+                    "MainDevice reads the bus through)")
     ap.add_argument("--transport", choices=sorted(config.TRANSPORTS),
-                    help="master transport, for --write (default: xdp-native if the interface "
+                    help="MainDevice transport, for --write (default: xdp-native if the interface "
                     "can do it, else raw)")
     ap.add_argument("--update", metavar="FILE",
                     help="update an ecat configuration from the bus, keeping its choices; "
@@ -153,7 +153,7 @@ def main(argv=None):
                          "configuration (--check FILE or --ini), the INI lines, a diagnosis of "
                          "the bus and the event logs; FILE defaults to ethercat-report-<time>.md")
     ap.add_argument("--capture", nargs="?", const="", metavar="FILE",
-                    help="write a capture of the bus to send to a developer: every slave's "
+                    help="write a capture of the bus to send to a developer: every SubDevice's "
                          "identity, SII, dictionary and values, registers, the report and a "
                          "few seconds of frames; FILE defaults to ecat-capture-<time>.tar.gz")
     ap.add_argument("--no-values", action="store_true",
@@ -184,7 +184,7 @@ def main(argv=None):
                          "timerlat's wake-up latency with its analysis of the first spike")
     ap.add_argument("--rt-roundtrip", action="store_true",
                     help="--rt-check beside the running HAL with ecat: also the frames' round trip "
-                         "(the master stamps every frame; master 1.8 or newer)")
+                         "(the MainDevice stamps every frame; MainDevice 1.8 or newer)")
     ap.add_argument("--improve", action="store_true",
                     help="--rt-check: measure twice, then offer the run-time changes of the findings "
                          "one at a time (sudo), measure again, keep or undo each")
@@ -208,21 +208,21 @@ def main(argv=None):
                     help="analyse a response recording (the Response card's samples file) again; "
                     "with --ini, against the joint's MAX_VELOCITY and MAX_ACCELERATION")
     ap.add_argument("--capture-c", metavar="FILE",
-                    help="print a C header with fake slaves from a capture, for the "
+                    help="print a C header with fake SubDevices from a capture, for the "
                          "component's tests (component/tests)")
     ap.add_argument("--c-name", default="capture", metavar="NAME",
                     help="for --capture-c, the prefix of the C names")
     ap.add_argument("--c-cycles", type=int, default=1000, metavar="N",
-                    help="for --capture-c, at most N cycles of process data per slave")
+                    help="for --capture-c, at most N cycles of process data per SubDevice")
     ap.add_argument("--from-capture", metavar="FILE",
-                    help="read the bus from a capture instead of the master (with the "
+                    help="read the bus from a capture instead of the MainDevice (with the "
                          "proposal, --diagnose, --check, --gui); its ESI files are added")
     ap.add_argument("--check-hal", nargs="?", const="", metavar="INI",
                     help="check the HAL files of a LinuxCNC configuration against its "
                          "ethercat.yaml: pins that do not exist, pins on two signals, two "
                          "writers; INI defaults to --ini or $INI_FILE_NAME (as LinuxCNC sets it)")
     ap.add_argument("--diagnose", action="store_true",
-                    help="diagnose the slaves: state, cables, the slave's messages, CiA 402")
+                    help="diagnose the SubDevices: state, cables, the SubDevice's messages, CiA 402")
     ap.add_argument("--seconds", type=float, default=2.0,
                     help="for --diagnose, how long to watch the error counters")
     ap.add_argument("--check", metavar="FILE", help="check an ecat configuration, and the bus against it")
@@ -250,10 +250,10 @@ def main(argv=None):
                     help="for --apply and --export-hal, replace ecatsetup.hal or ecatsetup-load.hal even though "
                          "they were changed by hand")
     ap.add_argument("--net", action="append", default=[], metavar="PIN=PIN[,PIN...]",
-                    help="for --apply, connect a slave's pin to LinuxCNC pins (repeatable); "
+                    help="for --apply, connect a SubDevice's pin to LinuxCNC pins (repeatable); "
                          "PIN= with nothing after it removes the connection")
     ap.add_argument("--take-over-io", action="store_true",
-                    help="for --apply, also take over the slaves' I/O pins as the machine's HAL files "
+                    help="for --apply, also take over the SubDevices' I/O pins as the machine's HAL files "
                          "(not the POSTGUI ones) connect them")
     ap.add_argument("--gui", nargs="?", const="", metavar="FILE",
                     help="open the EtherCAT Setup window, with this configuration file if given")
@@ -331,7 +331,7 @@ def main(argv=None):
                 raise
             positions = args.position or tool.slave_positions()
     except tool.ToolError as e:
-        sys.exit("Cannot reach a master: %s\nStart one with: sudo ethercat-uspace start" % e)
+        sys.exit("Cannot reach a MainDevice: %s\nStart one with: sudo ethercat-uspace start" % e)
 
     out, proposals = [], []
     if args.esi:
@@ -512,7 +512,7 @@ def diagnose_bus(args):
             positions = args.position or tool.slave_positions()
         found = diagnose.diagnose(positions, args.seconds)
     except tool.ToolError as e:
-        print("Cannot reach a master: %s\nStart one with: sudo ethercat-uspace start" % e)
+        print("Cannot reach a MainDevice: %s\nStart one with: sudo ethercat-uspace start" % e)
         return 2
     print("No problems found" if not found else "%d problem%s found" % (found, "" if found == 1 else "s"))
     try:
@@ -855,7 +855,7 @@ def write_capture(args):
         print("No capture: %s" % e)
         return 1
     except tool.ToolError as e:
-        print("No capture: no master could be reached (%s). Start one with "
+        print("No capture: no MainDevice could be reached (%s). Start one with "
               "`sudo ethercat-uspace start`, or run LinuxCNC." % str(e).strip())
         return 1
     print("\n".join(capture.describe(path)))
@@ -946,9 +946,9 @@ def import_file(args):
         for x in xml_cfg.slaves:
             if x.idx in positions:
                 bus[x.idx] = read_slave(x.idx, esi_devices, args.mode)
-        print("Read %d slaves from the bus" % len(bus))
+        print("Read %d SubDevices from the bus" % len(bus))
     except tool.ToolError:
-        print("No master running: imported from the XML file alone")
+        print("No MainDevice running: imported from the XML file alone")
     cfg, notes = importxml.import_lcec(xml_cfg, bus, period)
     for n in notes:
         print("Note: %s" % n)
@@ -989,10 +989,10 @@ def _check_file(path, esi_paths=()):
         print("Warning: device file not read: %s" % e)
     if errors:
         return 1
-    print("%s: %d slaves, no errors in the file" % (path, len(cfg["slaves"])))
+    print("%s: %d SubDevices, no errors in the file" % (path, len(cfg["slaves"])))
     ref = config.ref_clock(cfg)
     if ref is not None:
-        print("DC reference clock: slave %s (%s), the first with dc: (ETG.1020)" % (ref["position"], ref.get("name")))
+        print("DC reference clock: SubDevice %s (%s), the first with dc: (ETG.1020)" % (ref["position"], ref.get("name")))
     for text in config.dc_warnings(cfg):
         print("Warning: %s" % text)
     for text in config.serial_notes(cfg):
@@ -1008,7 +1008,7 @@ def _check_file(path, esi_paths=()):
     try:
         positions = set(tool.slave_positions())
     except tool.ToolError:
-        print("No master running: the bus was not checked")
+        print("No MainDevice running: the bus was not checked")
         return 0
     problems, notes = compare_bus(cfg, positions)
     # way A: a slave on its own mapping must have the mapping the file has (the window's
@@ -1023,7 +1023,7 @@ def _check_file(path, esi_paths=()):
         except tool.ToolError:
             continue
         if text:
-            problems.append("slave %d (%s): %s" % (s["position"], s.get("name"), text))
+            problems.append("SubDevice %d (%s): %s" % (s["position"], s.get("name"), text))
     for m in problems + notes:
         print("Bus: %s" % m)
     # DC settings against what each slave can do (warnings only)
@@ -1039,7 +1039,7 @@ def _check_file(path, esi_paths=()):
         except tool.ToolError:
             continue
         for level, text in dcinfo.problems(s, d, ref_clock=ref is s):
-            print("%s: slave %s (%s): %s" % (level.capitalize(), s["position"], s.get("name"), text))
+            print("%s: SubDevice %s (%s): %s" % (level.capitalize(), s["position"], s.get("name"), text))
     bad = len(problems)
     if not bad:
         print("Bus: matches the file")

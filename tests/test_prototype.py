@@ -1580,10 +1580,10 @@ class TestDiagnose(unittest.TestCase):
                                           "No response."), 3)]
         regs = {0x0130: 0x02, 0x0110: 0x13}
         _, text = self.run_diagnose(FakeBus(regs, {}, slave_line="0  0:0  PREOP  E  Some IO"), said)
-        self.assertIn("Messages from the master:", text)
+        self.assertIn("Messages from the MainDevice:", text)
         self.assertIn("Slave seems not to support distributed clocks!", text)
         self.assertIn("Failed to set DC cycle times: No response. (3 times)", text)
-        self.assertIn("the master gave up bringing the slave up", text)
+        self.assertIn("the MainDevice gave up bringing the SubDevice up", text)
 
     def test_watchdog_codes_give_the_register_commands_for_the_slave(self):
         regs = {0x0130: 0x14, 0x0134: 0x1B, 0x0110: 0x13}    # SAFEOP + error, SM watchdog
@@ -1671,7 +1671,7 @@ class TestDiagnose(unittest.TestCase):
         regs = {0x0130: 0x02, 0x0110: 0x13}                # PREOP, no error flag, no code
         found, text = self.run_diagnose(FakeBus(regs, {}, slave_line="0  0:0  PREOP  E  Some IO"))
         self.assertEqual(found, 1)
-        self.assertIn("the master's messages say which", text)
+        self.assertIn("the MainDevice's messages say which", text)
 
     PDI_WATCHDOG_100MS = {0x0400: 0xC2, 0x0401: 0x09, 0x0410: 0xE8, 0x0411: 0x03}   # 2498 -> 100 us units
 
@@ -1680,7 +1680,7 @@ class TestDiagnose(unittest.TestCase):
         watchdog expired (0x0110 bit 1), and grows (0x0443); PDI errors grow."""
         regs = {0x0130: 0x08, 0x0110: 0x11, 0x0443: 5, 0x030D: 1, **self.PDI_WATCHDOG_100MS}
         found, text = self.run_diagnose(FakeBus(regs, {}, later={0x0443: 9, 0x030D: 3}))
-        self.assertIn("The slave's processor (behind the PDI):", text)
+        self.assertIn("The SubDevice's processor (behind the PDI):", text)
         self.assertIn("has stopped talking to its EtherCAT chip (PDI watchdog of 100 ms expired", text)
         self.assertIn("the PDI watchdog expired 4 times", text)
         self.assertIn("(PDI, such as SPI) grew by 2", text)

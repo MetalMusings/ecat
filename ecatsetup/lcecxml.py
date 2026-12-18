@@ -94,7 +94,7 @@ def load(path):
     cfg = LcecConfig()
     masters = root.findall("master")
     if len(masters) > 1:
-        raise ValueError("%s has %d masters; ecat drives one EtherCAT master, so a configuration "
+        raise ValueError("%s has %d MainDevices; ecat drives one EtherCAT MainDevice, so a configuration "
                          "with more cannot be converted" % (os.path.basename(path), len(masters)))
     master = root.find("master")
     if master is None:
