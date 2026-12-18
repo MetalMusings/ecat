@@ -2784,8 +2784,6 @@ No findings.: Inga fynd.
 
   Meddela utvecklarna, med Save report.'
 'drives without a joint: %s': 'drivenheter utan led: %s'
-'LinuxCNC pins to connect: %d': 'LinuxCNC-pinnar att ansluta: %d'
-'still to connect: %d': 'kvar att koppla: %d'
 with this configuration.: med den här konfigurationen.
 No configuration open.: Ingen konfiguration öppen.
 'Written: ready to start.': 'Skrivet: klart att starta.'

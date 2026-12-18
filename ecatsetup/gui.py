@@ -11503,13 +11503,10 @@ def stage_texts(win):
         conf = os.path.basename(ini) + (" " + tr("(made to try the bus in)") if tryconfig.is_try(ini) else "")
         if s.cfg is not None:
             free, empty = joints_left(win, ini)
-            left = wiring_left(win, ini)
-            parts = []
             if free and empty:
-                parts.append(tr("drives without a joint: %s") % ", ".join(free))
-            if left:
-                parts.append(casual_keeps("LinuxCNC pins to connect: %d", "still to connect: %d") % left)
-            conf += ". " + ("; ".join(parts).capitalize() + "." if parts else tr("Joints connected."))
+                conf += ". " + (tr("drives without a joint: %s") % ", ".join(free)).capitalize() + "."
+            else:
+                conf += ". " + tr("Joints connected.")
         stale = win.linuxcnc_stale()
         if win.owner == busowner.LINUXCNC:
             lcnc = tr("LinuxCNC runs") + (" " + tr("with this configuration.") if win.lcnc_started else ".")
