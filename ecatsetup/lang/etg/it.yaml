@@ -214,7 +214,6 @@ Kernel master: MainDevice del kernel
 ? 'LinuxCNC runs another configuration: none of this one''s slaves (%s) has pins in its HAL. Open the configuration LinuxCNC runs with: the file its INI file names ([ETHERCAT]CONFIG).'
 : 'LinuxCNC gira con un''altra configurazione: nessuno dei SubDevice di questa (%s) ha pin nel suo HAL. Aprire la configurazione con cui gira LinuxCNC: il file indicato dal suo file INI ([ETHERCAT]CONFIG).'
 LinuxCNC will not start ecat, or says the slaves do not match: LinuxCNC non avvia ecat, o dice che i SubDevice non corrispondono
-Long-term (the chosen slave): Lungo termine (il SubDevice scelto)
 Look at the cable and connectors at the port with the errors, and the power of the slave after it.: Controllare il cavo e i connettori sulla porta con gli errori, e l'alimentazione del SubDevice che la segue.
 ? 'Look at the network card''s findings above (its interrupt on the real-time CPU: the master''s irq-cpu; threaded NAPI; an isolated CPU), try one, and measure the round trip again the same way: the frames later than a cycle should go to none.'
 : 'Vedere i risultati sulla scheda di rete sopra (il suo interrupt sulla CPU in tempo reale: irq-cpu del MainDevice; NAPI in thread; una CPU isolata), provarne uno e misurare di nuovo l''andata e ritorno allo stesso modo: i frame oltre un ciclo dovrebbero scendere a zero.'
@@ -537,8 +536,6 @@ Values for the slaves' parameters, written as setp lines in ecatsetup.hal. Leave
 Watch the synchronisation and the slaves' state.: Osservare la sincronizzazione e lo stato dei SubDevice.
 Watching 0x%04X:%02X of slave %d: Osservazione di 0x%04X:%02X del SubDevice %d
 'Ways to get this (choose one: the PDOs are proposed again with it, the rest of the slave''s entry stays):': 'Modi per ottenerlo (sceglierne uno: i PDO vengono riproposti con esso, il resto della voce del SubDevice rimane):'
-? 'What ecat recorded about this slave while LinuxCNC or the workbench ran: its DC clock against the reference clock (the largest difference in each %d minutes) and the error counters that grew, with when they began. From the run chosen in the event log below.'
-: 'Ciò che ecat ha registrato su questo SubDevice mentre LinuxCNC o il Workbench erano in esecuzione: il suo clock DC rispetto al clock di riferimento (la differenza maggiore ogni %d minuti) e i contatori di errori aumentati, con il loro inizio. Dall''esecuzione scelta nel registro eventi qui sotto.'
 ? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages. It is kept after LinuxCNC stops; the run before is kept too.'
 : 'Ciò che il componente ecat ha registrato: collegamento, stati, working counter, guasti dell''azionamento, la protezione di arresto e i messaggi del MainDevice. Viene conservato dopo l''arresto di LinuxCNC; anche l''esecuzione precedente.'
 'Wire: NIC stamps (cables + slaves)': 'Cavo: timestamp della scheda di rete (cavi + SubDevice)'

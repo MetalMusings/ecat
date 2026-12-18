@@ -45,6 +45,8 @@
 #define ECAT_MON_QUIET_S 60           // a counter quiet this long, then growing: an onset
 #define ECAT_MON_DC_LIMIT_NS 1000     // |system time difference| worth an event at once
 #define ECAT_MON_DC_OVER_EVERY_S 60   // at most one such event a minute per slave
+#define ECAT_MON_ANNOUNCE_S 10        // ECAT_EV_MON_WATCH this long after the start: what is monitored
+#define ECAT_MON_WATCH_DC (1u << 18)  // the DC clock's bit in ECAT_EV_MON_WATCH
 
 // What a counter counts; the code in the events is kind << 8 | port.
 enum {
@@ -77,6 +79,11 @@ typedef struct {
   uint32_t dc_samples;         // samples in this period
   uint64_t dc_over_ns;         // last ECAT_EV_MON_DC_OVER
   uint64_t period_ns;          // start of this period
+  uint64_t start_ns;           // the monitoring's start
+  uint32_t seen;               // the counters read at least once (bit i: index i), ECAT_MON_WATCH_DC
+  int announced;               // the first ECAT_EV_MON_WATCH written
+  int ports_known;             // 0x0110 read at least once
+  uint8_t ports;               // the ports with communication seen (bit p: port p)
 } ecat_mon_slave_t;
 
 typedef struct {
@@ -89,6 +96,9 @@ typedef struct {
   uint64_t lost_grew_ns;
   uint32_t lost_sum;                        // in this period
   uint32_t lost_all;                        // since activation
+  uint64_t start_ns;
+  uint32_t seen;                            // bit 0 the working counter counted, bit 1 the lost frames
+  int announced;
 } ecat_mon_master_t;
 
 /// The single-miss rule. A slave must get valid process data at least every
@@ -125,6 +135,11 @@ void ecat_mon_master_init(ecat_mon_master_t *m, uint64_t now_ns);
 
 /// 0x0300-0x0313 as read (20 bytes).
 void ecat_mon_errors(ecat_events_t *log, ecat_mon_slave_t *s, uint64_t now_ns, const uint8_t *r);
+/// 0x0110 (ESC DL status) as read: the ports with communication (bits 9, 11, 13, 15). A port
+/// never seen with communication is left out of what is monitored, unless its counters grew.
+void ecat_mon_ports(ecat_mon_slave_t *s, uint16_t dl_status);
+/// What is monitored (ECAT_EV_MON_WATCH's a).
+uint32_t ecat_mon_watched(const ecat_mon_slave_t *s);
 /// 0x0440-0x0443 as read (4 bytes); the process data watchdog counts only in OP.
 void ecat_mon_watchdogs(ecat_events_t *log, ecat_mon_slave_t *s, uint64_t now_ns, const uint8_t *r, int op);
 /// 0x092C as read (sign and magnitude: bit 31 set when the local copy is behind).
@@ -133,12 +148,16 @@ void ecat_mon_watchdogs(ecat_events_t *log, ecat_mon_slave_t *s, uint64_t now_ns
 void ecat_mon_dc(ecat_events_t *log, ecat_mon_slave_t *s, uint64_t now_ns, uint32_t raw, int op);
 /// 0x1C32:0B (kind ECAT_MON_SM_MISSED) or :0C (ECAT_MON_TOO_SMALL), 16 bits.
 void ecat_mon_sync(ecat_events_t *log, ecat_mon_slave_t *s, uint64_t now_ns, int kind, uint16_t value);
-/// End a period that is over: the summaries. Call it now and then (once a second).
+/// End a period that is over: the summaries and ECAT_EV_MON_WATCH. Call it now and then
+/// (once a second); it also writes the first ECAT_EV_MON_WATCH, ECAT_MON_ANNOUNCE_S after the start.
 void ecat_mon_slave_period(ecat_events_t *log, ecat_mon_slave_t *s, uint64_t now_ns);
+/// At the stop: the period begun, ended now (its summaries and ECAT_EV_MON_WATCH).
+void ecat_mon_slave_flush(ecat_events_t *log, ecat_mon_slave_t *s, uint64_t now_ns);
 
 /// Every cycle: the domain's working counter state (0 zero, 1 incomplete, 2 complete).
 void ecat_mon_wc(ecat_mon_master_t *m, unsigned wc_state);
 void ecat_mon_master_period(ecat_events_t *log, ecat_mon_master_t *m, uint64_t now_ns);
+void ecat_mon_master_flush(ecat_events_t *log, ecat_mon_master_t *m, uint64_t now_ns);
 /// The master's frame counts since it started (sent, received), once a second
 /// after a receive: the difference grows by the frames lost.
 void ecat_mon_frames(ecat_events_t *log, ecat_mon_master_t *m, uint64_t now_ns, uint64_t tx, uint64_t rx);

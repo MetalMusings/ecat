@@ -832,6 +832,7 @@ PDI errors, the bus to the slave's processor (0x030D): PDI-fel, bussen till slav
 cycles too short for the slave (0x1C32:0C): cykler för korta för slaven (0x1C32:0C)
 frames lost (sent by the master, never came back): förlorade ramar (skickade av mastern, kom aldrig tillbaka)
 master: master
+cycles with the working counter not complete: cykler med ofullständig working counter
 ecat unloading: ecat avlastas
 event %d (%s, %d, %d): händelse %d (%s, %d, %d)
 counter %d: räknare %d
@@ -862,6 +863,7 @@ SYNC0 shift %d us, turn-around %d cycles: SYNC0-förskjutning %d us, vändtid %d
 '%s: %s: +%d in %d min': '%s: %s: +%d på %d min'
 long-term monitoring started, with the master's frame statistics: långtidsövervakning startad, med masterns ramstatistik
 'long-term monitoring started (this master has no frame statistics: lost frames are not counted)': 'långtidsövervakning startad (den här mastern har ingen ramstatistik: förlorade ramar räknas inte)'
+'%s: long-term monitoring of %d counters': '%s: långtidsövervakning av %d räknare'
 'working counter not complete in %d cycles in %d min (%d zero, %d incomplete): frames lost or late': 'arbetsräknaren inte fullständig i %d cykler på %d min (%d noll, %d ofullständiga): ramar förlorade eller sena'
 port %d %s: port %d %s
 (%d older events were overwritten): (%d äldre händelser skrevs över)
@@ -1311,7 +1313,7 @@ PDI status: PDI-status
 Slave diagnosis history: Slavens diagnoshistorik
 Newest first.: Nyaste först.
 Master messages: Masterns meddelanden
-Long-term (the chosen slave): Långsiktigt (den valda slaven)
+Long-term counters: Långtidsräknare
 Event log: Händelselogg
 ? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages. It is kept after LinuxCNC stops; the run before is kept too.'
 : 'Vad ecat-komponenten registrerade: länk, tillstånd, working counter, fel i drivenheter, stoppskyddet, och masterns egna meddelanden. Den behålls efter att LinuxCNC stoppar; körningen innan behålls också.'
@@ -1324,6 +1326,7 @@ Measure how late the servo thread runs on this computer.: Mät hur sent servotr�
 Read every slave's port error counters (cable, connectors).: Läs varje slavs felräknare per port (kabel, kontakter).
 Symptoms: Symptom
 What is seen in LinuxCNC, what it usually comes from, and where to look here.: Vad som syns i LinuxCNC, vad det oftast kommer av och var man ska titta här.
+Choose a slave.: Välj en slav.
 Type a value and press Enter: Skriv ett värde och tryck Enter
 position: position
 velocity: hastighet
@@ -1765,12 +1768,13 @@ Link: Länk
 RX errors: RX-fel
 PHY errors: PHY-fel
 Lost link: Förlorad länk
-? 'What ecat recorded about this slave while LinuxCNC or the workbench ran: its DC clock against the reference clock (the largest difference in each %d minutes) and the error counters that grew, with when they began. From the run chosen in the event log below.'
-: 'Vad ecat registrerade om den här slaven medan LinuxCNC eller Workbench körde: dess DC-klocka mot referensklockan (största skillnaden under varje %d minuter) och felräknarna som ökade, med när de började. Från körningen vald i händelseloggen nedan.'
+Recorded while LinuxCNC or the workbench runs, updated every %d minutes.: Registreras medan LinuxCNC eller Workbench körs, uppdateras var %d:e minut.
+Counter: Räknare
+Total: Summa
+Began to grow: Började öka
 WHAT THIS MEANS: VAD DETTA BETYDER
 ecat %s since %s, %s%s%s: ecat %s sedan %s, %s%s%s
 ; %d new since last looked at, in bold: ; %d nya sedan senaste titt, i fetstil
-No error counter grew.: Ingen felräknare ökade.
 'The bus: event log and symptoms': 'Bussen: händelselogg och symptom'
 The slave keeps no diagnosis history (0x10F3).: Slaven har ingen diagnoshistorik (0x10F3).
 PDI running: PDI körs
@@ -2192,12 +2196,11 @@ data %s: data %s
 
   Döp om pinnarna där också? Varje fil behålls som .bak först; kommentarer lämnas som de är.'
 Enabled: Aktiverad
+'DC clock: largest difference to the reference clock': 'DC-klocka: största skillnad mot referensklockan'
 ? Nothing recorded about this slave in this run. ecat records it while LinuxCNC or the workbench runs (a run of an ecat older than this program has none).
 : Inget registrerat om den här slaven i den här körningen. ecat registrerar det medan LinuxCNC eller Workbench körs (en körning med en ecat äldre än det här programmet har inget).
-Choose a slave.: Välj en slav.
-'DC clock: at most %d ns off the reference clock over %.1f h (each point: the largest in %d min; the dashed line: %d ns)%s': 'DC-klocka: högst %d ns från referensklockan under %.1f h (varje punkt: den största under %d min; streckad linje: %d ns)%s'
-'DC clock: not watched (no dc:, or the reference clock itself), or no %d minutes have passed yet.': 'DC-klocka: inte bevakad (ingen dc:, eller själva referensklockan), eller så har inte %d minuter gått än.'
-'Began to grow (the last %d):': 'Började öka (de senaste %d):'
+'This run does not list what it monitors (an ecat older than this program): only the counters that grew.': 'Den här körningen listar inte vad den övervakar (en ecat äldre än det här programmet): bara räknarna som ökade.'
+'DC clock: the largest difference in each %d min; the dashed line: %d ns.': 'DC-klocka: största skillnaden under varje %d min; den streckade linjen: %d ns.'
 Choose a slave: Välj en slav
 Slave %d · %s is in OP: Slav %d · %s är i OP
 PREOP, as it should: PREOP, som det ska
@@ -2654,6 +2657,8 @@ Double-click to name the bit pins: Dubbelklicka för att namnge bitpinnarna
   %s'
 ; this ecat is older and does not record the master's messages: ; den här ecat är äldre och registrerar inte masterns meddelanden
 ' bold': ' fetstil'
+Monitored since %s; the first totals after %d minutes, or at the stop.: Övervakas sedan %s; de första summorna efter %d minuter, eller vid stopp.
+Totals over %d min.: Summor över %d min.
 'The explanation could not be made: %s': 'Förklaringen kunde inte göras: %s'
 Slave %d · %s waits in PREOP: Slav %d · %s väntar i PREOP
 Slave %d · %s does not reach OP: Slav %d · %s når inte OP
@@ -3040,7 +3045,6 @@ the mode (%s): läget (%s)
 the profile: profilen
 the cycle time: cykeltiden
 'state timeout ': 'tillståndstimeout '
-; beyond the limit %d times, the last at %s: ; över gränsen %d gånger, senast vid %s
 ' + ERROR': ' + FEL'
 ? 'The slave waits in PREOP: normal while only the idle master runs (ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.'
 : 'Slaven väntar i PREOP: normalt när bara idle-mastern körs (ethercat-uspace start). LinuxCNC, eller Workbench, tar den till OP.'

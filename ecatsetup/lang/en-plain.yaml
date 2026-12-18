@@ -831,6 +831,7 @@ PDI errors, the bus to the slave's processor (0x030D): errors on the link to the
 cycles too short for the slave (0x1C32:0C): cycles too short for the device (0x1C32:0C)
 frames lost (sent by the master, never came back): messages lost (sent by the master, never came back)
 master: master
+cycles with the working counter not complete: cycles where not every device answered
 ecat unloading: ecat is being unloaded
 event %d (%s, %d, %d): event %d (%s, %d, %d)
 counter %d: counter %d
@@ -861,6 +862,7 @@ SYNC0 shift %d us, turn-around %d cycles: shared clock offset (SYNC0 shift) %d u
 '%s: %s: +%d in %d min': '%s: %s: +%d in %d min'
 long-term monitoring started, with the master's frame statistics: long-term watching started, with the master's message counts
 'long-term monitoring started (this master has no frame statistics: lost frames are not counted)': 'long-term watching started (this master has no message counts: lost messages are not counted)'
+'%s: long-term monitoring of %d counters': '%s: keeping an eye on %d counters'
 'working counter not complete in %d cycles in %d min (%d zero, %d incomplete): frames lost or late': 'not every device answered in %d cycles in %d min (%d none, %d some): messages lost or late'
 port %d %s: port %d %s
 (%d older events were overwritten): (%d older events were overwritten)
@@ -1310,7 +1312,7 @@ PDI status: The device's own processor
 Slave diagnosis history: Messages from the device (0x10F3)
 Newest first.: Newest first.
 Master messages: Messages from the master
-Long-term (the chosen slave): Over a longer time (the chosen device)
+Long-term counters: Error counts over time
 Event log: Event log
 ? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages. It is kept after LinuxCNC stops; the run before is kept too.'
 : 'What ecat noted while running: the cable connection, device states, missing answers, drive faults, safety stops, and the master''s own messages. It is kept after LinuxCNC stops, and so is the run before.'
@@ -1323,6 +1325,7 @@ Measure how late the servo thread runs on this computer.: Measure how late the m
 Read every slave's port error counters (cable, connectors).: Read every device's error counts per port (cables, plugs).
 Symptoms: Symptoms
 What is seen in LinuxCNC, what it usually comes from, and where to look here.: What you see in LinuxCNC, what usually causes it, and where to look here.
+Choose a slave.: Choose a device.
 Type a value and press Enter: Type a value and press Enter
 position: position
 velocity: speed
@@ -1764,12 +1767,13 @@ Link: Connection
 RX errors: Receive errors
 PHY errors: Line errors
 Lost link: Lost link
-? 'What ecat recorded about this slave while LinuxCNC or the workbench ran: its DC clock against the reference clock (the largest difference in each %d minutes) and the error counters that grew, with when they began. From the run chosen in the event log below.'
-: 'What ecat noted about this device while LinuxCNC or the Workbench ran: how far its clock was from the others (the largest gap in each %d minutes) and which error counts grew, and when. From the run chosen in the event log below.'
+Recorded while LinuxCNC or the workbench runs, updated every %d minutes.: Kept while LinuxCNC or the workbench runs, and brought up to date every %d minutes.
+Counter: Counter
+Total: Total
+Began to grow: Started going up
 WHAT THIS MEANS: WHAT THIS MEANS
 ecat %s since %s, %s%s%s: ecat %s since %s, %s%s%s
 ; %d new since last looked at, in bold: ; %d new since you last looked, in bold
-No error counter grew.: No error count grew.
 'The bus: event log and symptoms': 'The devices: event log and symptoms'
 The slave keeps no diagnosis history (0x10F3).: This device keeps no fault history of its own.
 PDI running: Its processor runs
@@ -2191,12 +2195,11 @@ data %s: data %s
 
   Rename the signals there too? Each file is kept as .bak first; comments are left as they are.'
 Enabled: 'On'
+'DC clock: largest difference to the reference clock': 'DC clock: furthest off the reference clock'
 ? Nothing recorded about this slave in this run. ecat records it while LinuxCNC or the workbench runs (a run of an ecat older than this program has none).
 : Nothing noted about this device in this run. ecat notes it while LinuxCNC or the Workbench runs (an older ecat notes nothing).
-Choose a slave.: Choose a device.
-'DC clock: at most %d ns off the reference clock over %.1f h (each point: the largest in %d min; the dashed line: %d ns)%s': 'Clock: at most %d ns from the others over %.1f h (each point: the largest gap in %d min; dashed line: %d ns)%s'
-'DC clock: not watched (no dc:, or the reference clock itself), or no %d minutes have passed yet.': 'Clock: not watched (no shared clock, or this is the one the others follow), or %d minutes have not passed yet.'
-'Began to grow (the last %d):': 'Began to grow (the last %d):'
+'This run does not list what it monitors (an ecat older than this program): only the counters that grew.': This run doesn't say what it keeps an eye on (its ecat is older than this program), so only the counters that went up are shown.
+'DC clock: the largest difference in each %d min; the dashed line: %d ns.': 'DC clock: the furthest off in each %d minutes; the dashed line is %d ns.'
 Choose a slave: Choose a device
 Slave %d · %s is in OP: Device %d · %s is running
 PREOP, as it should: waiting (PREOP), as it should
@@ -2653,6 +2656,8 @@ Double-click to name the bit pins: Double-click to name the bit signals
   %s'
 ; this ecat is older and does not record the master's messages: ; this ecat is older and does not note the master's messages
 ' bold': ' bold'
+Monitored since %s; the first totals after %d minutes, or at the stop.: Watched since %s; the first numbers come after %d minutes, or when it stops.
+Totals over %d min.: Totals for %d minutes.
 'The explanation could not be made: %s': 'The explanation could not be made: %s'
 Slave %d · %s waits in PREOP: Device %d · %s is waiting to start
 Slave %d · %s does not reach OP: Device %d · %s does not start running
@@ -3039,7 +3044,6 @@ the mode (%s): the mode (%s)
 the profile: ecat's drive handling
 the cycle time: the cycle time
 'state timeout ': 'time to wait for a state '
-; beyond the limit %d times, the last at %s: ; over the limit %d times, the last at %s
 ' + ERROR': ' + ERROR'
 ? 'The slave waits in PREOP: normal while only the idle master runs (ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.'
 : 'The device is waiting to start: normal while only the master runs on its own. LinuxCNC, or the Workbench, starts it.'

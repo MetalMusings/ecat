@@ -273,7 +273,6 @@ Kernel master: Kernel MainDevice
 : 'LinuxCNC runs another configuration: none of this one''s SubDevices (%s) has pins in its HAL. Open the configuration LinuxCNC runs with: the file its INI file names ([ETHERCAT]CONFIG).'
 LinuxCNC will not start ecat, or says the slaves do not match: LinuxCNC will not start ecat, or says the SubDevices do not match
 'LinuxCNC: %s; rtapi_app (HAL, with ecat''s master when loaded): %s': 'LinuxCNC: %s; rtapi_app (HAL, with ecat''s MainDevice when loaded): %s'
-Long-term (the chosen slave): Long-term (the chosen SubDevice)
 Look at the cable and connectors at the port with the errors, and the power of the slave after it.: Look at the cable and connectors at the port with the errors, and the power of the SubDevice after it.
 ? 'Look at the network card''s findings above (its interrupt on the real-time CPU: the master''s irq-cpu; threaded NAPI; an isolated CPU), try one, and measure the round trip again the same way: the frames later than a cycle should go to none.'
 : 'Look at the network card''s findings above (its interrupt on the real-time CPU: the MainDevice''s irq-cpu; threaded NAPI; an isolated CPU), try one, and measure the round trip again the same way: the frames later than a cycle should go to none.'
@@ -614,8 +613,6 @@ Values for the slaves' parameters, written as setp lines in ecatsetup.hal. Leave
 Watch the synchronisation and the slaves' state.: Watch the synchronisation and the SubDevices' state.
 Watching 0x%04X:%02X of slave %d: Watching 0x%04X:%02X of SubDevice %d
 'Ways to get this (choose one: the PDOs are proposed again with it, the rest of the slave''s entry stays):': 'Ways to get this (choose one: the PDOs are proposed again with it, the rest of the SubDevice''s entry stays):'
-? 'What ecat recorded about this slave while LinuxCNC or the workbench ran: its DC clock against the reference clock (the largest difference in each %d minutes) and the error counters that grew, with when they began. From the run chosen in the event log below.'
-: 'What ecat recorded about this SubDevice while LinuxCNC or the workbench ran: its DC clock against the reference clock (the largest difference in each %d minutes) and the error counters that grew, with when they began. From the run chosen in the event log below.'
 ? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages. It is kept after LinuxCNC stops; the run before is kept too.'
 : 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the MainDevice''s own messages. It is kept after LinuxCNC stops; the run before is kept too.'
 'Wire: NIC stamps (cables + slaves)': 'Wire: NIC stamps (cables + SubDevices)'

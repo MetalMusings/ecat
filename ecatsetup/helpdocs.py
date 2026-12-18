@@ -183,7 +183,7 @@ TOPICS = {
     "LinuxCNC that runs": ("ecatsetup.md", "run-the-master"),
     "Slaves": ("ecatsetup.md", "run-the-master"),
     "Pins (the chosen slave)": ("ecatsetup.md", "run-the-master"),
-    "Long-term (the chosen slave)": ("ecatsetup.md", "diagnose"),
+    "Long-term counters": ("ecatsetup.md", "diagnose"),
     "PDI status": ("ecatsetup.md", "step-3-cable-and-connectors"),
     "Slave diagnosis history": ("ecatsetup.md", "diagnose"),
     "When something goes wrong in a running machine": ("ecatsetup.md", "diagnose"),

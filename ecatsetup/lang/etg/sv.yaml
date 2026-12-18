@@ -213,7 +213,6 @@ Keep the slaves' clocks in step with the servo thread.: Håll SubDevices klockor
 ? 'LinuxCNC runs another configuration: none of this one''s slaves (%s) has pins in its HAL. Open the configuration LinuxCNC runs with: the file its INI file names ([ETHERCAT]CONFIG).'
 : 'LinuxCNC kör en annan konfiguration: ingen av den här konfigurationens SubDevices (%s) har pinnar i dess HAL. Öppna konfigurationen som LinuxCNC kör med: filen som dess INI-fil anger ([ETHERCAT]CONFIG).'
 LinuxCNC will not start ecat, or says the slaves do not match: LinuxCNC startar inte ecat, eller säger att SubDevices inte stämmer
-Long-term (the chosen slave): Långsiktigt (den valda SubDevicen)
 Look at the cable and connectors at the port with the errors, and the power of the slave after it.: Titta på kabeln och kontakterna vid porten med felen, och matningen till SubDevicen efter den.
 ? 'Look at the network card''s findings above (its interrupt on the real-time CPU: the master''s irq-cpu; threaded NAPI; an isolated CPU), try one, and measure the round trip again the same way: the frames later than a cycle should go to none.'
 : 'Titta på nätverkskortets fynd ovan (dess avbrott på realtids-CPU:n: MainDevicens irq-cpu; trådad NAPI; en isolerad CPU), prova ett, och mät tur och retur igen på samma sätt: ramarna senare än en cykel ska bli inga.'
@@ -532,8 +531,6 @@ Values for the slaves' parameters, written as setp lines in ecatsetup.hal. Leave
 Watch the synchronisation and the slaves' state.: Bevaka synkroniseringen och SubDevices tillstånd.
 Watching 0x%04X:%02X of slave %d: Bevakar 0x%04X:%02X på SubDevice %d
 'Ways to get this (choose one: the PDOs are proposed again with it, the rest of the slave''s entry stays):': 'Sätt att få detta (välj ett: PDO:erna föreslås igen med det, resten av SubDevicens post stannar):'
-? 'What ecat recorded about this slave while LinuxCNC or the workbench ran: its DC clock against the reference clock (the largest difference in each %d minutes) and the error counters that grew, with when they began. From the run chosen in the event log below.'
-: 'Vad ecat registrerade om den här SubDevicen medan LinuxCNC eller Workbench körde: dess DC-klocka mot referensklockan (största skillnaden under varje %d minuter) och felräknarna som ökade, med när de började. Från körningen vald i händelseloggen nedan.'
 ? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages. It is kept after LinuxCNC stops; the run before is kept too.'
 : 'Vad ecat-komponenten registrerade: länk, tillstånd, working counter, fel i drivenheter, stoppskyddet, och MainDevicens egna meddelanden. Den behålls efter att LinuxCNC stoppar; körningen innan behålls också.'
 'Wire: NIC stamps (cables + slaves)': 'Kabel: NIC-stämplar (kablar + SubDevices)'

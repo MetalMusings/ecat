@@ -54,19 +54,66 @@ static void test_monitor_counters(void) {
   r[0x0D] = 1;                 // cleared, or the slave restarted: grew by the new value
   ecat_mon_errors(&L, &s, t + 101 * S, r);
   CHECK_EQ((int)s.total, 10);
-  // the period's summary: one line per counter that grew, then nothing
-  ecat_mon_slave_period(&L, &s, t + 200 * S);     // not over yet
-  CHECK_EQ((int)L.next, 4);
+  // not over yet: what is monitored, once (the 12 port counters, processing and PDI errors)
+  ecat_mon_slave_period(&L, &s, t + 200 * S);
+  CHECK_EQ((int)L.next, 5);
+  CHECK_EQ(last(0)->type, ECAT_EV_MON_WATCH);
+  CHECK_EQ(last(0)->slave, 3);
+  CHECK_EQ(last(0)->a, 0x3FFF);
+  CHECK_EQ(last(0)->b, 0);
+  ecat_mon_slave_period(&L, &s, t + 300 * S);
+  CHECK_EQ((int)L.next, 5);
+  // the period's summary: one line per counter that grew, then what is monitored
   ecat_mon_slave_period(&L, &s, t + ECAT_MON_PERIOD_S * S);
-  CHECK_EQ((int)L.next, 7);
-  CHECK_EQ(last(2)->type, ECAT_EV_MON_SUM);
-  CHECK_EQ(last(2)->a, ecat_mon_code(ECAT_MON_PHY, 1));
-  CHECK_EQ(last(2)->b, 5);
-  CHECK_EQ(last(1)->a, ecat_mon_code(ECAT_MON_LOST, 0));
-  CHECK_EQ(last(0)->a, ecat_mon_code(ECAT_MON_PDI, 0));
-  CHECK_EQ(last(0)->b, 4);
+  CHECK_EQ((int)L.next, 9);
+  CHECK_EQ(last(3)->type, ECAT_EV_MON_SUM);
+  CHECK_EQ(last(3)->a, ecat_mon_code(ECAT_MON_PHY, 1));
+  CHECK_EQ(last(3)->b, 5);
+  CHECK_EQ(last(2)->a, ecat_mon_code(ECAT_MON_LOST, 0));
+  CHECK_EQ(last(1)->a, ecat_mon_code(ECAT_MON_PDI, 0));
+  CHECK_EQ(last(1)->b, 4);
+  CHECK_EQ(last(0)->type, ECAT_EV_MON_WATCH);
+  CHECK_EQ(last(0)->b, ECAT_MON_PERIOD_S);
+  // a quiet period: only what is monitored
   ecat_mon_slave_period(&L, &s, t + 2 * ECAT_MON_PERIOD_S * S);
-  CHECK_EQ((int)L.next, 7);
+  CHECK_EQ((int)L.next, 10);
+  CHECK_EQ(last(0)->type, ECAT_EV_MON_WATCH);
+  // the stop: the period begun, 42 s long, with what grew in it
+  r[0x0D] = 2;
+  ecat_mon_errors(&L, &s, t + 2 * ECAT_MON_PERIOD_S * S + 30 * S, r);
+  CHECK_EQ((int)L.next, 11);       // an onset
+  ecat_mon_slave_flush(&L, &s, t + 2 * ECAT_MON_PERIOD_S * S + 42 * S);
+  CHECK_EQ((int)L.next, 13);
+  CHECK_EQ(last(1)->type, ECAT_EV_MON_SUM);
+  CHECK_EQ(last(1)->a, ecat_mon_code(ECAT_MON_PDI, 0));
+  CHECK_EQ(last(1)->b, 1);
+  CHECK_EQ(last(0)->type, ECAT_EV_MON_WATCH);
+  CHECK_EQ(last(0)->b, 42);
+  ecat_mon_slave_flush(&L, &s, t + 2 * ECAT_MON_PERIOD_S * S + 42 * S);   // nothing begun
+  CHECK_EQ((int)L.next, 13);
+}
+
+static void test_monitor_ports(void) {
+  ecat_mon_slave_t s;
+  uint8_t r[0x14];
+  uint64_t t = 1000 * S;
+
+  ecat_events_init(&L, NULL);
+  ecat_mon_slave_init(&s, 1, 0, t);
+  memset(r, 0, sizeof(r));
+  ecat_mon_errors(&L, &s, t, r);
+  CHECK_EQ((int)ecat_mon_watched(&s), 0x3FFF);    // DL status not read yet: every port
+  ecat_mon_ports(&s, 0x0200 | 0x0010);             // communication on port 0 (bit 9), a link on 0
+  CHECK_EQ((int)ecat_mon_watched(&s), 0x3000 | 0x111);
+  ecat_mon_ports(&s, 0x0800);                      // port 1 (bit 11) later: kept from then on
+  ecat_mon_ports(&s, 0);
+  CHECK_EQ((int)ecat_mon_watched(&s), 0x3000 | 0x333);
+  r[0x04] = 1;                                     // port 2 rx grew: shown although unused
+  ecat_mon_errors(&L, &s, t + S, r);
+  CHECK_EQ((int)ecat_mon_watched(&s), 0x3000 | 0x337);
+  ecat_mon_slave_period(&L, &s, t + 20 * S);
+  CHECK_EQ(last(0)->type, ECAT_EV_MON_WATCH);
+  CHECK_EQ((int)last(0)->a, 0x3000 | 0x337);
 }
 
 static void test_monitor_watchdogs_and_sync(void) {
@@ -119,16 +166,20 @@ static void test_monitor_dc(void) {
   ecat_mon_dc(&L, &s, t + 2 * S + ECAT_MON_DC_OVER_EVERY_S * S, 3000, 1);
   CHECK_EQ((int)L.next, 2);
   ecat_mon_slave_period(&L, &s, t + ECAT_MON_PERIOD_S * S);
-  CHECK_EQ((int)L.next, 3);
-  CHECK_EQ(last(0)->type, ECAT_EV_MON_DC);
-  CHECK_EQ((int)last(0)->a, 6000);
-  CHECK_EQ((int)last(0)->b, 5);
+  CHECK_EQ((int)L.next, 4);
+  CHECK_EQ(last(1)->type, ECAT_EV_MON_DC);
+  CHECK_EQ((int)last(1)->a, 6000);
+  CHECK_EQ((int)last(1)->b, 5);
+  CHECK_EQ(last(0)->type, ECAT_EV_MON_WATCH);
+  CHECK_EQ((int)last(0)->a, (int)ECAT_MON_WATCH_DC);     // the DC clock, read in OP
   CHECK_EQ((int)s.dc_max, 0);
   CHECK_EQ((int)s.dc_max_all, 6000);
-  // a slave that is not watched for DC has no DC summary
+  // a slave that is not watched for DC has no DC summary, and no DC in what is monitored
   ecat_mon_slave_init(&s, 0, 0, t);
   ecat_mon_slave_period(&L, &s, t + ECAT_MON_PERIOD_S * S);
-  CHECK_EQ((int)L.next, 3);
+  CHECK_EQ((int)L.next, 5);
+  CHECK_EQ(last(0)->type, ECAT_EV_MON_WATCH);
+  CHECK_EQ((int)last(0)->a, 0);
 }
 
 static void test_monitor_wc(void) {
@@ -138,19 +189,33 @@ static void test_monitor_wc(void) {
 
   ecat_events_init(&L, NULL);
   ecat_mon_master_init(&m, t);
+  ecat_mon_master_period(&L, &m, t + 20 * S);
+  CHECK_EQ((int)L.next, 1);                // nothing counted yet: monitored, nothing
+  CHECK_EQ(last(0)->type, ECAT_EV_MON_WATCH);
+  CHECK_EQ((int)last(0)->a, 0);
   for (i = 0; i < 1000; i++) ecat_mon_wc(&m, 2);
   ecat_mon_master_period(&L, &m, t + ECAT_MON_PERIOD_S * S);
-  CHECK_EQ((int)L.next, 0);                // all complete: nothing
+  CHECK_EQ((int)L.next, 2);                // all complete: only what is monitored
+  CHECK_EQ(last(0)->type, ECAT_EV_MON_WATCH);
+  CHECK_EQ((int)last(0)->a, 1);
+  CHECK_EQ((int)last(0)->b, ECAT_MON_PERIOD_S);
   ecat_mon_wc(&m, 0);
   ecat_mon_wc(&m, 1);
   ecat_mon_wc(&m, 1);
   ecat_mon_master_period(&L, &m, t + 2 * ECAT_MON_PERIOD_S * S);
-  CHECK_EQ((int)L.next, 1);
-  CHECK_EQ(last(0)->type, ECAT_EV_MON_WC);
-  CHECK_EQ(last(0)->slave, -1);
-  CHECK_EQ((int)last(0)->a, 1);
-  CHECK_EQ((int)last(0)->b, 2);
+  CHECK_EQ((int)L.next, 4);
+  CHECK_EQ(last(1)->type, ECAT_EV_MON_WC);
+  CHECK_EQ(last(1)->slave, -1);
+  CHECK_EQ((int)last(1)->a, 1);
+  CHECK_EQ((int)last(1)->b, 2);
   CHECK_EQ((int)m.wc_bad_all, 3);
+  // the stop: the period begun
+  ecat_mon_wc(&m, 1);
+  ecat_mon_master_flush(&L, &m, t + 2 * ECAT_MON_PERIOD_S * S + 5 * S);
+  CHECK_EQ((int)L.next, 6);
+  CHECK_EQ(last(1)->type, ECAT_EV_MON_WC);
+  CHECK_EQ(last(0)->type, ECAT_EV_MON_WATCH);
+  CHECK_EQ((int)last(0)->b, 5);
 }
 
 static void test_monitor_frames_lost(void) {
@@ -172,9 +237,11 @@ static void test_monitor_frames_lost(void) {
   CHECK_EQ((int)L.next, 1);
   CHECK_EQ((int)m.lost_all, 4);
   ecat_mon_master_period(&L, &m, t + ECAT_MON_PERIOD_S * S);
-  CHECK_EQ((int)L.next, 2);
-  CHECK_EQ(last(0)->type, ECAT_EV_MON_SUM);
-  CHECK_EQ((int)last(0)->b, 4);
+  CHECK_EQ((int)L.next, 3);
+  CHECK_EQ(last(1)->type, ECAT_EV_MON_SUM);
+  CHECK_EQ((int)last(1)->b, 4);
+  CHECK_EQ(last(0)->type, ECAT_EV_MON_WATCH);
+  CHECK_EQ((int)last(0)->a, 2);           // the lost frames, no working counter counted
 }
 
 static void test_single_miss_rule(void) {
@@ -203,5 +270,5 @@ static void test_single_miss_rule(void) {
   CHECK_EQ((int)h.held_all, 3);
 }
 
-RUN_TESTS("monitor", test_single_miss_rule, test_monitor_counters, test_monitor_watchdogs_and_sync, test_monitor_dc, test_monitor_wc,
+RUN_TESTS("monitor", test_single_miss_rule, test_monitor_counters, test_monitor_ports, test_monitor_watchdogs_and_sync, test_monitor_dc, test_monitor_wc,
           test_monitor_frames_lost)

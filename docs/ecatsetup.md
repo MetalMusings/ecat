@@ -669,12 +669,18 @@ component recorded while LinuxCNC ran ([event log](#event-log-and-report)),
 optionally only for this slave and the master. Both are refreshed every 2 s
 while the page is shown.
 
-The **Long-term** card shows the chosen slave's history in the run chosen
-in the event log: its DC clock's largest difference to the reference clock
-in each 10 minutes as a curve (the dashed line is 1 us), how often it went
-beyond that, and the error counters that grew, with when they began. It
-needs no *Examine*: the component records it while LinuxCNC or the workbench
-runs ([long-term monitoring](#the-component-in-linuxcnc)).
+The **Long-term counters** card lists what the component monitors about the
+chosen slave in the run chosen in the event log, and the master's rows last:
+the DC clock's largest difference to the reference clock, each error counter
+of the ports in use and of the chip, the watchdogs and `0x1C32:0B`/`:0C`, the
+cycles whose working counter was not complete, and the frames lost. Each row
+shows a dash until the first 10 minutes have passed (or the run stopped),
+then its total (0, or the growth in red) and when it began to grow. Under
+the table, the DC clock's largest difference in each 10 minutes as a curve
+(the dashed line is 1 us). It needs no *Examine*: the component records it
+while LinuxCNC or the workbench runs ([long-term
+monitoring](#the-component-in-linuxcnc)). A run of an ecat older than 0.37
+does not say what it monitors: only the counters that grew are listed.
 
 When the master or the event log reports an error or a warning while
 another tab is shown, the *Diagnose* tab gets a dot: red for an error, amber
@@ -3167,7 +3173,12 @@ the servo thread. What that means:
   minutes the growth of each counter that grew and each DC slave's
   largest difference, at once a DC difference beyond 1 us (at most once a
   minute per slave), and every 10 minutes the cycles in OP whose working
-  counter was not complete. With the userspace master 1.7 or later it also
+  counter was not complete. After each 10 minutes, and once ten seconds
+  after the start, it records what it monitors (not shown in the event
+  log): the ports that ever had communication (ESC DL status `0x0110`; an
+  unused port's counters are left out unless they grew) and the counters it
+  could read. When ecat stops, the 10 minutes begun are written too, so the
+  end of a run is not lost. With the userspace master 1.7 or later it also
   reads the master's own frame counts once a second: the frames sent that
   never came back are recorded the same way (an onset, and their number
   every 10 minutes); with an older master they are not counted and
@@ -3175,7 +3186,7 @@ the servo thread. What that means:
   difference), `<slave>.dc-diff-max-ns` (the largest since loading),
   `<slave>.error-count` (all monitored counters' growth since loading),
   `ecat.0.wc-bad-cycles` and (master 1.7) `ecat.0.frames-lost`. The *Synchronisation* card (test and *Watch
-  LinuxCNC*) and the *Long-term* card on the *Diagnose* tab show them.
+  LinuxCNC*) and the *Long-term counters* card on the *Diagnose* tab show them.
 - `ecat.take-down` does the same on request while the thread runs, and
   `ecat-take-down` sets it and waits for PREOP; it is no longer needed in
   `[HAL]SHUTDOWN`.

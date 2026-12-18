@@ -831,6 +831,7 @@ PDI errors, the bus to the slave's processor (0x030D): errores PDI, el bus hacia
 cycles too short for the slave (0x1C32:0C): ciclos demasiado cortos para el esclavo (0x1C32:0C)
 frames lost (sent by the master, never came back): tramas perdidas (enviadas por el maestro, nunca volvieron)
 master: maestro
+cycles with the working counter not complete: ciclos con el working counter incompleto
 ecat unloading: ecat descargándose
 event %d (%s, %d, %d): evento %d (%s, %d, %d)
 counter %d: contador %d
@@ -861,6 +862,7 @@ SYNC0 shift %d us, turn-around %d cycles: desplazamiento SYNC0 %d us, retorno de
 '%s: %s: +%d in %d min': '%s: %s: +%d en %d min'
 long-term monitoring started, with the master's frame statistics: supervisión de larga duración iniciada, con las estadísticas de tramas del maestro
 'long-term monitoring started (this master has no frame statistics: lost frames are not counted)': 'supervisión de larga duración iniciada (este maestro no tiene estadísticas de tramas: las tramas perdidas no se cuentan)'
+'%s: long-term monitoring of %d counters': '%s: supervisión a largo plazo de %d contadores'
 'working counter not complete in %d cycles in %d min (%d zero, %d incomplete): frames lost or late': 'working counter incompleto en %d ciclos en %d min (%d a cero, %d incompletos): tramas perdidas o con retraso'
 port %d %s: puerto %d %s
 (%d older events were overwritten): (%d eventos más antiguos se sobrescribieron)
@@ -1310,7 +1312,7 @@ PDI status: Estado del PDI
 Slave diagnosis history: Historial de diagnóstico del esclavo
 Newest first.: Los más recientes primero.
 Master messages: Mensajes del maestro
-Long-term (the chosen slave): Largo plazo (el esclavo elegido)
+Long-term counters: Contadores a largo plazo
 Event log: Registro de eventos
 ? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages. It is kept after LinuxCNC stops; the run before is kept too.'
 : 'Lo que registró el componente ecat: enlace, estados, working counter, fallos de accionamiento, la guarda de parada y los mensajes propios del maestro. Se conserva tras detenerse LinuxCNC; también la ejecución anterior.'
@@ -1323,6 +1325,7 @@ Measure how late the servo thread runs on this computer.: Medir cuánto se retra
 Read every slave's port error counters (cable, connectors).: Leer los contadores de errores de puerto de cada esclavo (cable, conectores).
 Symptoms: Síntomas
 What is seen in LinuxCNC, what it usually comes from, and where to look here.: Lo que se ve en LinuxCNC, de dónde suele venir y dónde mirar aquí.
+Choose a slave.: Elegir un esclavo.
 Type a value and press Enter: Escribir un valor y pulsar Intro
 position: posición
 velocity: velocidad
@@ -1764,12 +1767,13 @@ Link: Enlace
 RX errors: Errores RX
 PHY errors: Errores PHY
 Lost link: Enlace perdido
-? 'What ecat recorded about this slave while LinuxCNC or the workbench ran: its DC clock against the reference clock (the largest difference in each %d minutes) and the error counters that grew, with when they began. From the run chosen in the event log below.'
-: 'Lo que ecat registró sobre este esclavo mientras LinuxCNC o el Workbench funcionaban: su reloj DC frente al reloj de referencia (la mayor diferencia en cada %d minutos) y los contadores de errores que crecieron, con cuándo empezaron. De la ejecución elegida en el registro de eventos de abajo.'
+Recorded while LinuxCNC or the workbench runs, updated every %d minutes.: Se registra mientras LinuxCNC o el banco de pruebas funciona; se actualiza cada %d minutos.
+Counter: Contador
+Total: Total
+Began to grow: Empezó a aumentar
 WHAT THIS MEANS: QUÉ SIGNIFICA
 ecat %s since %s, %s%s%s: ecat %s desde %s, %s%s%s
 ; %d new since last looked at, in bold: ; %d nuevos desde la última consulta, en negrita
-No error counter grew.: Ningún contador de errores ha crecido.
 'The bus: event log and symptoms': 'El bus: registro de eventos y síntomas'
 The slave keeps no diagnosis history (0x10F3).: El esclavo no guarda historial de diagnóstico (0x10F3).
 PDI running: PDI en marcha
@@ -2191,12 +2195,11 @@ data %s: datos %s
 
   ¿Renombrar también allí los pines? Cada archivo se conserva primero como .bak; los comentarios quedan como están.'
 Enabled: Habilitado
+'DC clock: largest difference to the reference clock': 'Reloj DC: mayor diferencia con el reloj de referencia'
 ? Nothing recorded about this slave in this run. ecat records it while LinuxCNC or the workbench runs (a run of an ecat older than this program has none).
 : Nada registrado sobre este esclavo en esta ejecución. ecat lo registra mientras LinuxCNC o el Workbench están en marcha (una ejecución de un ecat más antiguo que este programa no tiene nada).
-Choose a slave.: Elegir un esclavo.
-'DC clock: at most %d ns off the reference clock over %.1f h (each point: the largest in %d min; the dashed line: %d ns)%s': 'Reloj DC: como máximo %d ns de desviación respecto al reloj de referencia en %.1f h (cada punto: el mayor en %d min; la línea discontinua: %d ns)%s'
-'DC clock: not watched (no dc:, or the reference clock itself), or no %d minutes have passed yet.': 'Reloj DC: no observado (sin dc:, o es el propio reloj de referencia), o aún no han pasado %d minutos.'
-'Began to grow (the last %d):': 'Empezó a crecer (los últimos %d):'
+'This run does not list what it monitors (an ecat older than this program): only the counters that grew.': 'Esta ejecución no indica lo que supervisa (un ecat más antiguo que este programa): solo los contadores que aumentaron.'
+'DC clock: the largest difference in each %d min; the dashed line: %d ns.': 'Reloj DC: la mayor diferencia en cada %d min; la línea discontinua: %d ns.'
 Choose a slave: Elegir un esclavo
 Slave %d · %s is in OP: Esclavo %d · %s está en OP
 PREOP, as it should: PREOP, como debe ser
@@ -2653,6 +2656,8 @@ Double-click to name the bit pins: Doble clic para nombrar los pines de bits
   %s'
 ; this ecat is older and does not record the master's messages: ; este ecat es más antiguo y no registra los mensajes del maestro
 ' bold': ' negrita'
+Monitored since %s; the first totals after %d minutes, or at the stop.: Supervisado desde %s; los primeros totales tras %d minutos, o al detenerse.
+Totals over %d min.: Totales en %d min.
 'The explanation could not be made: %s': 'No se pudo generar la explicación: %s'
 Slave %d · %s waits in PREOP: Esclavo %d · %s espera en PREOP
 Slave %d · %s does not reach OP: Esclavo %d · %s no llega a OP
@@ -3039,7 +3044,6 @@ the mode (%s): el modo (%s)
 the profile: el perfil
 the cycle time: el tiempo de ciclo
 'state timeout ': 'tiempo de espera de estado '
-; beyond the limit %d times, the last at %s: ; por encima del límite %d veces, la última a las %s
 ' + ERROR': ' + ERROR'
 ? 'The slave waits in PREOP: normal while only the idle master runs (ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.'
 : 'El esclavo espera en PREOP: normal mientras solo funciona el Master (idle) (ethercat-uspace start). LinuxCNC, o el Workbench, lo lleva a OP.'

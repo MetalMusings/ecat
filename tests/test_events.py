@@ -192,6 +192,33 @@ class TestStop(unittest.TestCase):
         self.assertIsNone(events.stop_began(evs))
         self.assertIn("orderly stop", events.text(E(0, 0, events.TAKE_DOWN, -1, 1, 0))[1])
 
+    def test_the_monitorings_last_period_at_the_stop(self):
+        """The component writes the period begun just before STOP: the stop
+        is still found from its end, and MON_WATCH is no line of the log."""
+        flush = [(0.506, events.MON_SUM, 0, 1 << 8, 2), (0.506, events.MON_WATCH, 0, 0x3FFF, 42),
+                 (0.506, events.MON_WATCH, -1, 3, 42), (0.507, events.STOP, -1, 0, 0)]
+        # found from STOP back (no stop guard): over the monitoring's events
+        self.assertEqual(events.stop_began(self.run_then(self.STOP[:2] + flush)), 30.0)
+        evs = self.run_then(self.STOP[:-1] + flush)
+        self.assertEqual(events.stop_began(evs), 30.0)
+        log = events.Log("x", 0, 0, 0, "", len(evs), evs)
+        self.assertFalse(any(e.type == events.MON_WATCH for k, e in events.merged(log) if k == "event"))
+        h = events.history(log)
+        self.assertTrue(h[0].listed)
+        self.assertEqual(h[0].measured_s, 42)
+        self.assertEqual(len(h[0].counters), 14)
+        self.assertEqual({c.total for c in h[0].counters}, {0, 2})
+        self.assertEqual([c.total for c in h[-1].counters], [0, 0])
+
+    def test_a_monitored_counter_has_no_value_before_a_period_ended(self):
+        E = self.E
+        log = events.Log("x", 0, 0, 0, "", 3, [E(0, 10.0, events.MON_WATCH, 0, 1 | events.MON_WATCH_DC, 0),
+                                                E(1, 20.0, events.MON_ONSET, 0, 2 << 8, 5)])
+        h = events.history(log)[0]
+        self.assertTrue(h.dc_watched)
+        self.assertEqual(h.measured_s, 0)
+        self.assertEqual([(c.code, c.total) for c in h.counters], [(1 << 8, None), (2 << 8, 5)])
+
     def test_a_fault_before_the_stop_stays_a_fault(self):
         # the working counter dropped 10 s before the user stopped: a fault
         stop = [(-10.0, events.WC, -1, 0, 2)] + self.STOP[2:]
@@ -346,10 +373,14 @@ class TestMasterMessages(unittest.TestCase):
         h = events.history(log)[2]
         self.assertEqual([v for _, v in h.dc], [40, 5000])
         self.assertEqual([v for _, v in h.dc_over], [5000])
-        self.assertEqual(h.counters, {"port 1 phy errors (the physical layer)": 7,
-                                      "PDI watchdog expired: the slave's processor stopped answering (0x0443)": 1})
-        self.assertEqual([(w[:6], n) for _, w, n in h.onsets], [("port 1", 3), ("PDI wa", 1)])
-        self.assertNotIn(-1, events.history(log))
+        self.assertEqual({c.what: c.total for c in h.counters},
+                         {"port 1 phy errors (the physical layer)": 7,
+                          "PDI watchdog expired: the slave's processor stopped answering (0x0443)": 1})
+        self.assertEqual([[n for _, n in c.onsets] for c in h.counters], [[3], [1]])
+        self.assertFalse(h.listed)              # an ecat without MON_WATCH
+        m = events.history(log)[-1]
+        self.assertEqual([(c.what, c.total) for c in m.counters],
+                         [("cycles with the working counter not complete", 7)])
         lost = events.Event(9, 0, events.MON_ONSET, -1, 10 << 8, 4)
         self.assertEqual(events.text(lost), ("warn", "master: frames lost (sent by the master, never came "
                                                      "back) began to grow (+4)"))

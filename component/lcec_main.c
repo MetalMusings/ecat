@@ -1218,6 +1218,13 @@ static void ecat_monitor_slave(lcec_master_t *master, lcec_slave_t *slave, uint6
         st = ecrt_reg_request_state(reg);
         if (st == EC_REQUEST_BUSY) return;
         if (st == EC_REQUEST_SUCCESS) ecat_mon_errors(master->events, &slave->mon, now, ecrt_reg_request_data(reg));
+        ecrt_reg_request_read(reg, 0x0110, 2);
+        slave->mon_step = 10;
+        return;
+      case 10:  // the ports with communication (ESC DL status)
+        st = ecrt_reg_request_state(reg);
+        if (st == EC_REQUEST_BUSY) return;
+        if (st == EC_REQUEST_SUCCESS) ecat_mon_ports(&slave->mon, EC_READ_U16(ecrt_reg_request_data(reg)));
         ecrt_reg_request_read(reg, 0x0440, 4);
         slave->mon_step = 2;
         return;
@@ -1922,6 +1929,15 @@ void rtapi_app_exit(void) {
   ecat_serial_bridge_stop();
 
   for (master = first_master; master != NULL; master = master->next) {
+    // the long-term monitoring's period begun: its summaries now (the servo thread has stopped)
+    if (master->mon_started) {
+      lcec_slave_t *slave;
+      uint64_t now = ecat_events_now();
+      ecat_mon_master_flush(master->events, &master->mon, now);
+      for (slave = master->first_slave; slave != NULL; slave = slave->next) {
+        ecat_mon_slave_flush(master->events, &slave->mon, now);
+      }
+    }
     ecat_events_add(master->events, ECAT_EV_STOP, -1, 0, 0);
     if (master->hold.held_all) {
       rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: %u servo cycles without valid process data were held during "

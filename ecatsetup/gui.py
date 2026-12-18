@@ -5462,16 +5462,15 @@ class TroubleshootPage(QWidget):
         lay.addWidget(self.body)
 
         # long-term monitoring: the chosen slave's history in the run shown in the event log
-        self.longterm = Card(N_("Long-term (the chosen slave)"),
-                             tr("What ecat recorded about this slave while LinuxCNC or the workbench ran: "
-                             "its DC clock against the reference clock (the largest difference in "
-                             "each %d minutes) and the error counters that grew, with when they "
-                             "began. From the run chosen in the event log below.") % (events.MON_PERIOD_S // 60))
-        self.longterm_dc = self.longterm.add(label(wrap=True))
+        self.longterm = Card(N_("Long-term counters"),
+                             tr("Recorded while LinuxCNC or the workbench runs, updated every %d minutes.")
+                             % (events.MON_PERIOD_S // 60))
+        self.longterm_dc = self.longterm.add(label("", "hint", wrap=True))
+        self.longterm_table = table([tr("Counter"), tr("Total"), tr("Began to grow")], 0)
+        self.longterm.add(self.longterm_table)
         self.longterm_curve = Sparkline()
         self.longterm.add(self.longterm_curve)
-        self.longterm_counts = self.longterm.add(label(wrap=True))
-        self.longterm_counts.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.longterm_counts = self.longterm.add(label("", "hint", wrap=True))
         lay.addWidget(expert_only(win, self.longterm))
 
         # the flight recorder: events of the bus while LinuxCNC ran
@@ -5625,43 +5624,61 @@ class TroubleshootPage(QWidget):
             pass    # the window closed meanwhile
 
     def show_longterm(self, log):
-        """The chosen slave's long-term history in a run (events.history)."""
+        """The Long-term counters card: what the run monitors about the chosen slave and the
+        master (events.history), a dash until a period ended, then the total."""
         pos = self.win.current if isinstance(self.win.current, int) else None
-        h = events.history(log).get(pos) if log is not None and pos is not None else None
-        if h is None:
-            self.longterm_dc.setText(
-                tr("Nothing recorded about this slave in this run. ecat records it while LinuxCNC or "
-                "the workbench runs (a run of an ecat older than this program has none).")
-                if pos is not None else tr("Choose a slave."))
-            self.longterm_curve.hide()
-            self.longterm_counts.setText("")
-            self.longterm_counts.hide()
-            self.longterm.set_tone(None)
-            return
-        bad = False
-        if h.dc:
-            worst = max(v for _, v in h.dc)
-            hours = (h.dc[-1][0] - h.dc[0][0]) / 3600 + events.MON_PERIOD_S / 3600
-            self.longterm_dc.setText(
-                tr("DC clock: at most %d ns off the reference clock over %.1f h (each point: the largest "
-                "in %d min; the dashed line: %d ns)%s") % (
-                    worst, hours, events.MON_PERIOD_S // 60, events.MON_DC_LIMIT_NS,
-                    tr("; beyond the limit %d times, the last at %s") % (len(h.dc_over), events.stamp(h.dc_over[-1][0]))
-                    if h.dc_over else ""))
+        hist = events.history(log) if log is not None else {}
+        h, m = hist.get(pos) if pos is not None else None, hist.get(-1)
+        rows, bad = [], False
+        if h is not None and h.dc_watched:
+            worst = max((v for _, v in h.dc), default=None)
+            rows.append((tr("DC clock: largest difference to the reference clock"),
+                         "\u2014" if worst is None else "%d ns" % worst,
+                         events.stamp(h.dc_over[-1][0]) if h.dc_over else "", bool(h.dc_over)))
+            bad = bool(h.dc_over) or (worst or 0) > events.MON_DC_LIMIT_NS
+        for who, hh in ((None, h), (tr("Master"), m)):
+            for c in hh.counters if hh is not None else []:
+                if c.onsets:
+                    began = events.stamp(c.onsets[-1][0]) + (" (%d\u00d7)" % len(c.onsets) if len(c.onsets) > 1 else "")
+                else:
+                    began = ""
+                rows.append(("%s: %s" % (who, c.what) if who else c.what,
+                             "\u2014" if c.total is None else ("+%d" % c.total if c.total else "0"), began,
+                             bool(c.total)))
+        t = self.longterm_table
+        with filling(t):
+            t.setRowCount(len(rows))
+            for r, (what, total, began, grew) in enumerate(rows):
+                for col, text in enumerate((what, total, began)):
+                    it = QTableWidgetItem(text)
+                    if grew:
+                        it.setForeground(RED)
+                    t.setItem(r, col, it)
+        t.setVisible(bool(rows))
+        fit_table(t)
+        if pos is None:
+            note = tr("Choose a slave.")
+        elif h is None or not h.listed:
+            note = (tr("Nothing recorded about this slave in this run. ecat records it while LinuxCNC or "
+                    "the workbench runs (a run of an ecat older than this program has none).") if h is None else
+                    tr("This run does not list what it monitors (an ecat older than this program): "
+                       "only the counters that grew."))
+        elif not h.measured_s:
+            note = tr("Monitored since %s; the first totals after %d minutes, or at the stop.") % (
+                events.stamp(log.start), events.MON_PERIOD_S // 60)
+        else:
+            note = tr("Totals over %d min.") % round(h.measured_s / 60)
+        self.longterm_dc.setText(note)
+        if h is not None and len(h.dc) > 1:
             self.longterm_curve.set_values([v for _, v in h.dc], events.MON_DC_LIMIT_NS)
             self.longterm_curve.show()
-            bad = bool(h.dc_over) or worst > events.MON_DC_LIMIT_NS
+            self.longterm_counts.setText(tr("DC clock: the largest difference in each %d min; the dashed "
+                                         "line: %d ns.") % (events.MON_PERIOD_S // 60, events.MON_DC_LIMIT_NS))
+            self.longterm_counts.show()
         else:
-            self.longterm_dc.setText(tr("DC clock: not watched (no dc:, or the reference clock itself), or "
-                                     "no %d minutes have passed yet.") % (events.MON_PERIOD_S // 60))
             self.longterm_curve.hide()
-        lines = ["%s: +%d" % (what, n) for what, n in sorted(h.counters.items())]
-        if h.onsets:
-            lines.append(tr("Began to grow (the last %d):") % min(10, len(h.onsets)))
-            lines += ["  %s  %s (+%d)" % (events.stamp(t), what, n) for t, what, n in h.onsets[-10:]]
-        self.longterm_counts.setText("\n".join(lines) if lines else tr("No error counter grew."))
-        self.longterm_counts.show()
-        self.longterm.set_tone("red" if bad or h.counters or h.onsets else None)
+            self.longterm_counts.hide()
+        self.longterm.set_tone("red" if bad or any(g for *_, g in rows) else None)
         self.expert_note.update_note()
 
     def show_meaning(self, log, names, path):

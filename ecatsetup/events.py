@@ -40,7 +40,12 @@ DRIVE_FAULT, DRIVE_BLOCK, DRIVE_CLEAR, PARAM_WRITE = 30, 31, 32, 33
 PARAM_WRITTEN, PARAM_REFUSED, PARAM_MISFIT = 0, 1, 2
 GUARD, LATE, SHIFT, TAKE_DOWN = 40, 41, 42, 43
 # long-term monitoring (component/ecat_monitor_core.h): a code is kind << 8 | port
-MON_DC, MON_DC_OVER, MON_ONSET, MON_SUM, MON_WC, MON_START = 50, 51, 52, 53, 54, 55
+MON_DC, MON_DC_OVER, MON_ONSET, MON_SUM, MON_WC, MON_START, MON_WATCH = 50, 51, 52, 53, 54, 55, 56
+MONITOR_EVENTS = (MON_DC, MON_DC_OVER, MON_ONSET, MON_SUM, MON_WC, MON_WATCH)
+# ECAT_EV_MON_WATCH's a: bit i the counter of index i (ecat_monitor_core.c code_of), and the DC clock
+MON_INDEX_CODES = [k << 8 | p for k in (1, 2, 3) for p in range(4)] + [k << 8 for k in range(4, 10)]
+MON_WATCH_DC = 1 << 18
+MON_WC_CODE = 0xFF00          # the master's cycles with the working counter not complete (MON_WC)
 MON_FRAMES_LOST = 10        # the kind of the master's lost frames (slave -1)
 MON_PERIOD_S = 600          # ECAT_MON_PERIOD_S: the summaries' period
 MON_DC_LIMIT_NS = 1000      # ECAT_MON_DC_LIMIT_NS
@@ -264,7 +269,8 @@ def merged(log, events=None, texts=None):
     ("text", (Text, times))]."""
     evs = log.events if events is None else events
     tx = folded(log.texts or []) if texts is None else texts
-    rows = [(e.time, 0, e.index, ("event", e)) for e in evs]
+    # what is monitored is for the Long-term counters card, not a line of the log
+    rows = [(e.time, 0, e.index, ("event", e)) for e in evs if e.type != MON_WATCH]
     rows += [(t.time, 1, t.index, ("text", (t, n))) for t, n in tx]
     return [r[3] for r in sorted(rows, key=lambda r: r[:3])]
 
@@ -370,6 +376,8 @@ def text(e, names=None):
         return "info", (tr("long-term monitoring started, with the master's frame statistics") if e.a & 1 else
                         tr("long-term monitoring started (this master has no frame statistics: lost "
                            "frames are not counted)"))
+    if t == MON_WATCH:
+        return "info", tr("%s: long-term monitoring of %d counters") % (who, bin(e.a).count("1"))
     if t == MON_WC:
         return "warn", tr("working counter not complete in %d cycles in %d min (%d zero, %d incomplete): " \
                        "frames lost or late") % (e.a + e.b, MON_PERIOD_S // 60, e.a, e.b)
@@ -385,12 +393,27 @@ def monitor_counter(code):
 
 
 @dataclass
+class Counter:
+    """One row of the Long-term counters card."""
+    code: int           # kind << 8 | port; MON_WC_CODE: the master's working counter
+    what: str
+    total: object       # the growth recorded; None: no value yet (monitored, no period ended)
+    onsets: list        # [(time, growth)]: when it began to grow
+
+
+@dataclass
 class SlaveHistory:
-    """What the long-term monitoring recorded about one slave in a run."""
+    """What the long-term monitoring recorded about one slave (or the master, -1) in a run."""
     dc: list            # [(time, largest |difference| ns in the period)], oldest first
     dc_over: list       # [(time, |difference| ns)]: beyond the limit
-    counters: dict      # what -> total growth recorded (sums, and onsets after the last sum)
-    onsets: list        # [(time, what, growth)]
+    counters: list      # [Counter], the monitored ones in code order, then any other that grew
+    listed: bool        # the run says what is monitored (MON_WATCH; an older ecat does not)
+    measured_s: int     # the periods ended (summaries written), in s
+    dc_watched: bool    # the DC clock is monitored
+
+    @property
+    def grew(self):
+        return [c for c in self.counters if c.total]
 
 
 def counter_totals(log):
@@ -414,29 +437,62 @@ def frame_stats(log):
     return any(e.type == MON_START and e.a & 1 for e in log.events)
 
 
+def _what(code):
+    if code == MON_WC_CODE:
+        return tr("cycles with the working counter not complete")
+    return monitor_counter(code)[0]
+
+
 def history(log):
-    """{position: SlaveHistory} from a run's long-term monitoring events."""
-    out = {}
-    pending = {}        # (slave, code) -> growth in onsets since the last sum
+    """{position: SlaveHistory} from a run's long-term monitoring events; -1: the master."""
+    watched, measured, dc, over, onsets, total, pending = {}, {}, {}, {}, {}, {}, {}
+    seen = set()
     for e in log.events:
-        if e.type not in (MON_DC, MON_DC_OVER, MON_ONSET, MON_SUM) or e.slave < 0:
+        if e.type not in MONITOR_EVENTS:
             continue
-        h = out.setdefault(e.slave, SlaveHistory([], [], {}, []))
-        if e.type == MON_DC:
-            h.dc.append((e.time, e.a))
+        seen.add(e.slave)
+        if e.type == MON_WATCH:
+            if e.slave < 0:
+                codes = ({MON_WC_CODE} if e.a & 1 else set()) | ({MON_FRAMES_LOST << 8} if e.a & 2 else set())
+                bits = 0
+            else:
+                codes = {c for i, c in enumerate(MON_INDEX_CODES) if e.a >> i & 1}
+                bits = e.a & MON_WATCH_DC
+            w = watched.setdefault(e.slave, [set(), 0])
+            w[0] |= codes
+            w[1] |= bits
+            measured[e.slave] = measured.get(e.slave, 0) + e.b
+        elif e.type == MON_DC:
+            dc.setdefault(e.slave, []).append((e.time, e.a))
         elif e.type == MON_DC_OVER:
-            h.dc_over.append((e.time, e.a))
-        else:
-            what = monitor_counter(e.a)[0]
-            if e.type == MON_ONSET:
-                h.onsets.append((e.time, what, e.b))
-                pending[(e.slave, what)] = pending.get((e.slave, what), 0) + e.b
-            else:   # a period's sum includes its onsets
-                h.counters[what] = h.counters.get(what, 0) + e.b
-                pending[(e.slave, what)] = 0
-    for (slave, what), n in pending.items():
+            over.setdefault(e.slave, []).append((e.time, e.a))
+        elif e.type == MON_WC:
+            key = (e.slave, MON_WC_CODE)
+            total[key] = total.get(key, 0) + e.a + e.b
+        elif e.type == MON_ONSET:
+            key = (e.slave, e.a)
+            onsets.setdefault(key, []).append((e.time, e.b))
+            pending[key] = pending.get(key, 0) + e.b
+        else:   # a period's sum includes its onsets
+            key = (e.slave, e.a)
+            total[key] = total.get(key, 0) + e.b
+            pending[key] = 0
+    for key, n in pending.items():
         if n:
-            out[slave].counters[what] = out[slave].counters.get(what, 0) + n
+            total[key] = total.get(key, 0) + n
+    out = {}
+    for slave in seen:
+        codes, bits = watched.get(slave, (set(), 0))
+        listed = slave in watched
+        ended = measured.get(slave, 0) > 0
+        rows = []
+        order = sorted(codes | {c for s_, c in total if s_ == slave} | {c for s_, c in onsets if s_ == slave},
+                       key=lambda c: (c == MON_WC_CODE, c >> 8, c & 0xFF))
+        for c in order:
+            n = total.get((slave, c), 0)
+            rows.append(Counter(c, _what(c), n if n or ended or not listed else None, onsets.get((slave, c), [])))
+        out[slave] = SlaveHistory(dc.get(slave, []), over.get(slave, []), rows, listed,
+                                  measured.get(slave, 0), bool(bits) or slave in dc)
     return out
 
 
@@ -482,7 +538,7 @@ def stop_began(evs):
     for e in reversed(evs[:end]):
         if e.time < evs[end].time - STOP_LEAD_S:
             break
-        if e.type in (MON_DC, MON_DC_OVER, MON_ONSET, MON_SUM, MON_WC):
+        if e.type in MONITOR_EVENTS:
             continue
         if not _stop_like(e):
             break

@@ -2959,9 +2959,13 @@ class TestWindow(WindowBase):
             page.show_events()
             self.assertFalse(any(t.item(r, 2).font().bold() for r in range(t.rowCount())))
 
+    def longterm_rows(self, page):
+        t = page.longterm_table
+        return {t.item(r, 0).text(): (t.item(r, 1).text(), t.item(r, 2).text()) for r in range(t.rowCount())}
+
     def test_long_term_history_of_a_slave(self):
-        """The Live page shows the chosen slave's long-term history
-        from the run in the event log: its DC curve and the counters."""
+        """An ecat older than MON_WATCH: the chosen slave's DC curve and the
+        counters that grew, nothing else listed."""
         from ecatsetup import events
         sys.path.insert(0, os.path.dirname(__file__))
         from test_events import write_log
@@ -2974,11 +2978,63 @@ class TestWindow(WindowBase):
             w.select_slave(0)
             page = w.trouble_page
             page.show_events()
-            self.assertIn("at most 45 ns off the reference clock", page.longterm_dc.text())
+            rows = self.longterm_rows(page)
+            self.assertEqual(rows["DC clock: largest difference to the reference clock"][0], "45 ns")
+            pdi = [k for k in rows if "PDI watchdog expired" in k]
+            self.assertEqual(len(pdi), 1)
+            self.assertEqual(rows[pdi[0]][0], "+2")
+            self.assertTrue(rows[pdi[0]][1])
+            self.assertEqual(len(rows), 2)
+            self.assertIn("does not list what it monitors", page.longterm_dc.text())
             self.assertFalse(page.longterm_curve.isHidden())
             self.assertEqual(page.longterm_curve.values, [30, 45])
-            self.assertIn("PDI watchdog expired", page.longterm_counts.text())
-            self.assertIn("Began to grow", page.longterm_counts.text())
+
+    def test_long_term_counters_monitored(self):
+        """What the run monitors is listed with a dash until a period ended (or
+        the stop), then 0 or the growth; the master's rows last; unused ports
+        are not listed (the component leaves them out)."""
+        from ecatsetup import events
+        sys.path.insert(0, os.path.dirname(__file__))
+        from test_events import write_log
+        d = tempfile.mkdtemp()
+        path = os.path.join(d, "ev")
+        port0 = 1 << 0 | 1 << 4 | 1 << 8               # rx, phy, lost of port 0
+        chip = 0x3F << 12                               # processing ... cycle time too small
+        evs = [(events.START, -1, 1, 0), (events.MON_START, -1, 1, 0),
+               (events.MON_WATCH, 0, port0 | chip | events.MON_WATCH_DC, 0),
+               (events.MON_WATCH, -1, 3, 0)]
+        write_log(path, [(i,) + e for i, e in enumerate(evs)])
+        with mock.patch.object(events, "PATH", path):
+            w = self.window()
+            w.select_slave(0)
+            page = w.trouble_page
+            page.show_events()
+            rows = self.longterm_rows(page)
+            self.assertEqual(len(rows), 1 + 3 + 6 + 2)
+            self.assertEqual({v[0] for v in rows.values()}, {"\u2014"})
+            self.assertIn("port 0 link lost", rows)
+            self.assertNotIn("port 1 link lost", rows)
+            self.assertIn("Master: frames lost (sent by the master, never came back)", rows)
+            self.assertIn("first totals after 10 minutes", page.longterm_dc.text())
+            self.assertFalse(page.longterm.property("tone"))
+            # not in the event log's lines
+            t = page.events_table
+            self.assertFalse(any("long-term monitoring of" in t.item(r, 2).text() for r in range(t.rowCount())))
+            # the stop after 5 min: the period begun, with what grew
+            evs += [(events.MON_ONSET, 0, 1 << 8 | 0, 3), (events.MON_SUM, 0, 1 << 8 | 0, 3),
+                    (events.MON_DC, 0, 80, 290), (events.MON_WATCH, 0, port0 | chip | events.MON_WATCH_DC, 300),
+                    (events.MON_WC, -1, 0, 4), (events.MON_WATCH, -1, 3, 300), (events.STOP, -1, 0, 0)]
+            write_log(path, [(i,) + e for i, e in enumerate(evs)])
+            page.show_events()
+            rows = self.longterm_rows(page)
+            self.assertEqual(rows["port 0 rx errors (invalid frames received)"][0], "+3")
+            self.assertTrue(rows["port 0 rx errors (invalid frames received)"][1])
+            self.assertEqual(rows["port 0 link lost"], ("0", ""))
+            self.assertEqual(rows["DC clock: largest difference to the reference clock"][0], "80 ns")
+            self.assertEqual(rows["Master: cycles with the working counter not complete"][0], "+4")
+            self.assertEqual(rows["Master: frames lost (sent by the master, never came back)"][0], "0")
+            self.assertIn("Totals over 5 min", page.longterm_dc.text())
+            self.assertEqual(page.longterm.property("tone"), "red")
 
     def test_test_page_without_a_test(self):
         w = self.window()

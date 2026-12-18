@@ -62,6 +62,10 @@ enum {
   ECAT_EV_MON_SUM = 53,     // a counter's growth in the period; a: code, b: growth
   ECAT_EV_MON_WC = 54,      // master: cycles in the period with the working counter a: zero, b: incomplete
   ECAT_EV_MON_START = 55,   // the monitoring started (after activation); a: bit 0 the master's frame statistics are read
+  ECAT_EV_MON_WATCH = 56,   // what is monitored, after a period's summaries (and once soon after the start);
+                            // slave: position or -1 (the master); a: slave: bit i the counter of index i
+                            // (ecat_monitor_core.c code_of), bit 18 the DC clock; master: bit 0 the working
+                            // counter, bit 1 the lost frames; b: the period's length in s (0: none ended yet)
 };
 
 typedef struct {
