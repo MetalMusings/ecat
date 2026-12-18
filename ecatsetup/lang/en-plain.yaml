@@ -2784,8 +2784,6 @@ No findings.: No findings.
 
   Please tell the developers, with Save report.'
 'drives without a joint: %s': 'motor drives without an axis: %s'
-'LinuxCNC pins to connect: %d': 'LinuxCNC signals to connect: %d'
-'still to connect: %d': 'signals still to connect: %d'
 with this configuration.: with these settings.
 No configuration open.: No settings open.
 'Written: ready to start.': 'Written: ready to start.'

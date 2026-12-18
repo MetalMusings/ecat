@@ -2784,8 +2784,6 @@ No findings.: Nessun risultato.
 
   Segnalarlo agli sviluppatori, con Salvare il rapporto.'
 'drives without a joint: %s': 'azionamenti senza joint: %s'
-'LinuxCNC pins to connect: %d': 'Pin LinuxCNC da collegare: %d'
-'still to connect: %d': 'da collegare: %d'
 with this configuration.: con questa configurazione.
 No configuration open.: Nessuna configurazione aperta.
 'Written: ready to start.': 'Scritto: pronto per l''avvio.'

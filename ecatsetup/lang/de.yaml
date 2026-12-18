@@ -2788,8 +2788,6 @@ No findings.: Keine Befunde.
 
   Bitte den Entwicklern melden, mit Save report.'
 'drives without a joint: %s': 'Antriebe ohne Joint: %s'
-'LinuxCNC pins to connect: %d': 'Zu verbindende LinuxCNC-Pins: %d'
-'still to connect: %d': 'noch zu verbinden: %d'
 with this configuration.: mit dieser Konfiguration.
 No configuration open.: Keine Konfiguration geöffnet.
 'Written: ready to start.': 'Geschrieben: startbereit.'
