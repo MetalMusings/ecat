@@ -1229,16 +1229,6 @@ class Header(QFrame):
             group.addAction(a)
             menu.addAction(a)
             self.language_actions[key] = a
-        # the terms: slave and master, or ETG's SubDevice and MainDevice
-        menu.addSeparator()
-        terms = QActionGroup(self.language)
-        self.terms_actions = {}
-        for key, text in i18n.TERMS:
-            a = QAction(text, self.language, checkable=True)
-            a.triggered.connect(lambda _=False, k=key: win.set_terms(k))
-            terms.addAction(a)
-            menu.addAction(a)
-            self.terms_actions[key] = a
         self.language.setMenu(menu)
         self.show_language(i18n.current())
         lay.addWidget(self.language)
@@ -1260,8 +1250,6 @@ class Header(QFrame):
         self.language.setText(short + " ▾")
         for key, a in self.language_actions.items():
             a.setChecked(key == lang)
-        for key, a in getattr(self, "terms_actions", {}).items():
-            a.setChecked(key == i18n.terms())
 
 
 # -- the Bus page
@@ -12223,6 +12211,17 @@ class MainWindow(QMainWindow):
             group.addAction(a)
             look.addAction(a)
             self.a_theme[key] = a
+        # the terms: slave and master, or ETG's SubDevice and MainDevice
+        terms = menu.addMenu(tr("EtherCAT terms"))
+        group = QActionGroup(self)
+        self.a_terms = {}
+        for key, text in i18n.TERMS:
+            a = QAction(text, self, checkable=True)
+            a.setChecked(key == i18n.terms())
+            a.triggered.connect(lambda _=False, k=key: self.set_terms(k))
+            group.addAction(a)
+            terms.addAction(a)
+            self.a_terms[key] = a
         menu.addSeparator()
         act("Quit", self.close, QKeySequence.Quit)
         self.header.menu_button.setMenu(menu)
@@ -12295,8 +12294,9 @@ class MainWindow(QMainWindow):
                 settings.save(data)
             except OSError as e:
                 self.status(tr("Could not save the terms: %s") % e)
+        for key, a in getattr(self, "a_terms", {}).items():
+            a.setChecked(key == choice)
         if choice == i18n.terms() and self.pending_terms is None:
-            self.header.show_language(i18n.current())
             return
         self.pending_terms = choice
         if self.pending_language is None:

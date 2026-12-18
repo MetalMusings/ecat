@@ -32,7 +32,7 @@ takes lang/etg/<code>.yaml first ({source text: text with ETG's terms}, for
 English too), and T_() gives a text outside the window (the report, the
 command line) with ETG's terms. EN casual has no such file: it keeps its own
 words. The choice is `terms:` in settings.yaml (master or etg), or
-ECATSETUP_TERMS; the header's list changes it at once.
+ECATSETUP_TERMS; File > EtherCAT terms changes it at once.
 """
 
 import contextlib

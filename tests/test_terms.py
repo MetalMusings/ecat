@@ -239,12 +239,12 @@ class TestWindow(WindowBase):
         w = self.window()
         w.select_slave(1)
         self.assertEqual(w.slave_page.title.text(), "Slave 1 · MetalMusings EaserCAT 7000")
-        self.assertTrue(w.header.terms_actions["master"].isChecked())
+        self.assertTrue(w.a_terms["master"].isChecked())
         w.set_terms("etg", save=False)
         self.assertTrue(i18n.etg())
         self.assertEqual(w.current, 1)                          # the window made again, same slave
         self.assertEqual(w.slave_page.title.text(), "SubDevice 1 · MetalMusings EaserCAT 7000")
-        self.assertTrue(w.header.terms_actions["etg"].isChecked())
+        self.assertTrue(w.a_terms["etg"].isChecked())
         self.assertEqual(w.header.language.text(), "EN ▾")
         w.set_language("sv", save=False)                         # a language keeps the terms
         self.assertTrue(w.slave_page.title.text().startswith("SubDevice 1"))
