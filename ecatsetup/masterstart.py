@@ -144,7 +144,7 @@ def master_status(text):
     import re
     m = re.search(r"^\s*Main:\s+([0-9a-f]{2}(?::[0-9a-f]{2}){5})", text, re.M | re.I)
     link = re.search(r"^\s*Link:\s+(UP|DOWN)", text, re.M | re.I)
-    n = re.search(r"^\s*Slaves:\s+(\d+)", text, re.M)
+    n = re.search(r"^\s*(?:Slaves|SubDevices):\s+(\d+)", text, re.M)
     active = re.search(r"^\s*Active:\s+(\w+)", text, re.M)
     return {"mac": m.group(1).lower() if m else None,
             "link": link.group(1).upper() == "UP" if link else None,

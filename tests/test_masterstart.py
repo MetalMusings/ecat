@@ -50,6 +50,8 @@ class StaleTest(unittest.TestCase):
     def test_status(self):
         self.assertEqual(masterstart.master_status(MASTER_TEXT), {
             "mac": "e8:ea:6a:09:88:2b", "link": True, "slaves": 6, "active": False})
+        # a master with ETG's terms (1.11+subdevice1) says SubDevices:
+        self.assertEqual(masterstart.master_status(MASTER_TEXT.replace("Slaves: 6", "SubDevices: 6"))["slaves"], 6)
 
     def test_a_good_master_is_not_stale(self):
         self.assertEqual(self.reason(), "")
