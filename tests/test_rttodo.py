@@ -22,6 +22,7 @@ if "ECATSETUP_TEST_STATE" not in os.environ:
     __import__("atexit").register(__import__("shutil").rmtree, os.environ["ECATSETUP_TEST_STATE"], True)
 
 from ecatsetup import rtcheck, rtflow, rtrules, rttodo  # noqa: E402
+os.environ.setdefault("ECATSETUP_TERMS", "master")    # the command line takes the terms of the setting
 
 
 def finding(id_, kind, title=None, commands=(), undo=(), kernel_param=None, keep=None, action=None, item=None):

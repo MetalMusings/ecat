@@ -28,7 +28,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
-from . import config, integrate, lcecxml
+from . import config, halpins, integrate, lcecxml
 from .i18n import tr
 
 COMPONENT = "cia402"
@@ -335,6 +335,7 @@ def suggest(f, cfg, pin, pins=None):
     master, slave, rest = k
     if slave is None:
         if rest in MASTER_PINS:
+            rest = halpins.named(rest)
             return ("ecat.0.%s" % rest if master is not None else "ecat.%s" % rest), \
                 tr("the master's pin")
         return None, tr("ecat's master has no %s") % rest
@@ -344,7 +345,7 @@ def suggest(f, cfg, pin, pins=None):
         return None, (tr("no slave at position %d in the configuration") % x.idx if x is not None
                       else tr("no slave of the configuration is %s") % slave)
     if rest in SLAVE_PINS:
-        return "%s.%s" % (s["name"], rest), tr("the slave's state pin")
+        return "%s.%s" % (s["name"], halpins.named(rest)), tr("the slave's state pin")
     x = xml_slave(f, "lcec.%s.%s" % (master, slave))
     if x is not None:
         obj, bit = _xml_object(x, rest)

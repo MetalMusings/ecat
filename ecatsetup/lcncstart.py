@@ -20,7 +20,7 @@ from .i18n import tr
 # can be read to the end after that
 SCRIPT_FILES = re.compile(r"^/tmp/linuxcnc\.(print|debug)\.[^/]+$")
 # a line about EtherCAT: the component, the master, ecat's HAL files, the slaves
-ECAT_LINE = re.compile(r"ecat|ethercat|\bec_|\blcec|\bslave\b|\bAL status\b", re.I)
+ECAT_LINE = re.compile(r"ecat|ethercat|\bec_|\blcec|\bslave\b|\bsubdevice\b|\bmaindevice\b|\bAL status\b", re.I)
 ERROR_LINE = re.compile(r"\b(error|errors|fail|failed|fails|failure|cannot|can't|could not|"
                         r"not found|refused|timed out|timeout)\b", re.I)
 # LinuxCNC's script names every HAL file it finds: not a message about EtherCAT

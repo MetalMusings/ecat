@@ -16,7 +16,7 @@ import shutil
 import subprocess
 
 from . import config, kernelmaster, tool
-from .i18n import tr
+from .i18n import T_, tr
 
 SYS_NET = "/sys/class/net"
 KERNEL_MASTER_DEVICE = "/dev/EtherCAT0"
@@ -144,7 +144,7 @@ def master_status(text):
     import re
     m = re.search(r"^\s*Main:\s+([0-9a-f]{2}(?::[0-9a-f]{2}){5})", text, re.M | re.I)
     link = re.search(r"^\s*Link:\s+(UP|DOWN)", text, re.M | re.I)
-    n = re.search(r"^\s*Slaves:\s+(\d+)", text, re.M)
+    n = re.search(r"^\s*(?:Slaves|SubDevices):\s+(\d+)", text, re.M)
     active = re.search(r"^\s*Active:\s+(\w+)", text, re.M)
     return {"mac": m.group(1).lower() if m else None,
             "link": link.group(1).upper() == "UP" if link else None,
@@ -215,7 +215,7 @@ def run(p, noninteractive=True, runner=subprocess.run):
 
 def confirm_terminal(p, input_fn=input, out=print):
     """Ask on a terminal; True on yes. Only call this when stdin is a tty."""
-    out("No master is running. To start one:")
+    out(T_("No master is running. To start one:"))
     for line in p.notes:
         out("  " + line)
     for line in text(p).splitlines():
@@ -238,15 +238,15 @@ def offer_terminal(cfg=None, stdin=None, stderr=None, input_fn=input, out=print,
     p = plan(cfg, sys_net=sys_net, conf=conf)
     if p.needs_interface:
         cards = wired(sys_net)
-        out("No master is running, and nothing names its network card (no file, and no "
-            "INTERFACE in ethercat-uspace.conf).")
+        out(T_("No master is running, and nothing names its network card (no file, and no "
+            "INTERFACE in ethercat-uspace.conf)."))
         if not cards:
             out("No wired network card found.")
             return False
         out("Network cards: " + ", ".join("%s (%s)" % (n, "link" if up else "no link")
                                            for n, up in cards))
         try:
-            nic = input_fn("Start the master on [%s]: " % cards[0][0]).strip() or cards[0][0]
+            nic = input_fn(T_("Start the master on [%s]: ") % cards[0][0]).strip() or cards[0][0]
         except EOFError:
             return False
         if nic not in [n for n, _ in cards]:

@@ -23,6 +23,7 @@ import subprocess
 import time
 
 from . import config, diagnose, events, integrate, kernelmaster, masterstart, netif, quirks, tool
+from .i18n import T_
 
 PACKAGES = ["linuxcnc-ecat", "linuxcnc-ethercat-uspace", "linuxcnc-uspace", "linuxcnc"]
 INI_KEYS = {
@@ -151,15 +152,15 @@ def masters(proc="/proc", kernel_device=KERNEL_MASTER_DEVICE, run=None, facts=No
     f = facts or master_facts(proc, kernel_device, run)
     out = []
     if f["kernel_master"] or f["enabled"] == "enabled":     # named only when it is there
-        out.append("IgH kernel master: %s; modules %s; ethercat.service %s" % (
+        out.append(T_("IgH kernel master: %s; modules %s; ethercat.service %s") % (
             "loaded (%s)" % f.get("device_path", kernel_device) if f["device"] else "not loaded",
             ", ".join(f["modules"]) if f["modules"] else "none",
             "%s, %s" % (f["enabled"], f["active"]) if f["enabled"] else "not installed"))
     for pid, cmd in f["free"]:
-        out.append("Free userspace master: pid %s: %s" % (pid, cmd))
+        out.append(T_("Free userspace master: pid %s: %s") % (pid, cmd))
     if not f["free"]:
-        out.append("Free userspace master: none running")
-    out.append("LinuxCNC: %s; rtapi_app (HAL, with ecat's master when loaded): %s" % (
+        out.append(T_("Free userspace master: none running"))
+    out.append(T_("LinuxCNC: %s; rtapi_app (HAL, with ecat's master when loaded): %s") % (
         "running (%s)" % ", ".join(f["linuxcnc"]) if f["linuxcnc"] else "not running",
         "running" if f["rtapi"] else "not running"))
     if f.get("kernel_in_way"):
@@ -237,11 +238,11 @@ def build(cfg_path=None, ini_path=None, bus=True, seconds=2.0):
     INI file; bus: diagnose the slaves if a master can be reached."""
     out = ["# EtherCAT report, %s" % time.strftime("%Y-%m-%d %H:%M:%S"),
            "",
-           "Written by EtherCAT Setup (ecatsetup --report). It holds the configuration, "
+           T_("Written by EtherCAT Setup (ecatsetup --report). It holds the configuration, "
            "the INI lines about EtherCAT and the joints, the EtherCAT masters on this "
            "computer, the computer as the real-time check reads it, a diagnosis of the bus "
            "and the ecat component's event log. Disk UUIDs, MAC addresses and the home "
-           "folder's name are left out. Look it through before posting it."]
+           "folder's name are left out. Look it through before posting it.")]
 
     _section(out, "Versions")
     out += ["- " + v for v in versions()]
@@ -286,13 +287,13 @@ def build(cfg_path=None, ini_path=None, bus=True, seconds=2.0):
                 _file(out, path)
 
     facts = master_facts(interface=((cfg or {}).get("master") or {}).get("interface"))
-    _section(out, "EtherCAT masters")
+    _section(out, T_("EtherCAT masters"))
     out += ["- " + x for x in masters(facts=facts)]
     if bus:
         status = master_status()
         if status:
             out.append("")
-            out.append("The running master (`ethercat-uspace master`):")
+            out.append(T_("The running master (`ethercat-uspace master`):"))
             out.append("```")
             out.append(status)
             out.append("```")
@@ -318,8 +319,8 @@ def build(cfg_path=None, ini_path=None, bus=True, seconds=2.0):
             out.append("```")
             out.append("%d problem(s) found" % found if found else "No problems found")
         except tool.ToolError as e:
-            out.append("No master could be reached (%s): LinuxCNC with ecat, or "
-                       "`sudo ethercat-uspace start`, must run for this part." % str(e).strip())
+            out.append(T_("No master could be reached (%s): LinuxCNC with ecat, or "
+                       "`sudo ethercat-uspace start`, must run for this part.") % str(e).strip())
     else:
         out.append("(not diagnosed)")
 

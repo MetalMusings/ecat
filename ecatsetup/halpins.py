@@ -124,14 +124,49 @@ def _mapped(slave):
     return out
 
 
-def pins(cfg, settings=True):
-    """{name: (HAL type, direction)} of every pin and parameter; settings=False leaves out
-    the parameters of settings (param:)."""
+# Pins with ETG's terms (i18n.terms() "etg"): the component makes them under
+# the old name (the C tables above) and, with ETG's terms in the INI file,
+# gives them the new one as a HAL alias (component/ecat_pinalias.c): HAL
+# shows the new name and finds either.
+RENAMED = {"slave-online": "subdevice-online", "slave-oper": "subdevice-oper",
+           "slave-state-init": "subdevice-state-init", "slave-state-preop": "subdevice-state-preop",
+           "slave-state-safeop": "subdevice-state-safeop", "slave-state-op": "subdevice-state-op",
+           "slave-dc-sync-failed": "subdevice-dc-sync-failed",
+           "slaves-responding": "subdevices-responding"}
+OLD = {v: k for k, v in RENAMED.items()}
+
+
+def named(name, etg=None):
+    """A pin's name as the terms in use name it (etg: ETG's terms, None: i18n's
+    choice): "x.slave-online" <-> "x.subdevice-online"; any other name as it is."""
+    if etg is None:
+        from . import i18n
+        etg = i18n.etg()
+    head, dot, last = name.rpartition(".")
+    new = (RENAMED if etg else OLD).get(last)
+    return head + dot + new if new and (dot or not head) else name
+
+
+def other_name(name):
+    """The other name of a renamed pin, or None."""
+    head, dot, last = name.rpartition(".")
+    new = RENAMED.get(last) or OLD.get(last)
+    return head + dot + new if new and (dot or not head) else None
+
+
+def pins(cfg, settings=True, both=False):
+    """{name: (HAL type, direction)} of every pin and parameter, renamed pins as
+    the terms in use name them (named()); settings=False leaves out the parameters
+    of settings (param:); both=True adds the other names of renamed pins, which HAL
+    may find too (the HAL check, a machine's own lines)."""
     out = {}
 
     def add(prefix, table):
         for name, t, d in table:
-            out["%s.%s" % (prefix, name)] = (t, d)
+            full = "%s.%s" % (prefix, name)
+            out[named(full)] = (t, d)
+            if both and name in RENAMED:
+                out[other_name(named(full))] = (t, d)
     add("ecat", MASTER_GLOBAL)
     add("ecat.0", MASTER_GLOBAL + MASTER)
     for s in (cfg or {}).get("slaves") or []:

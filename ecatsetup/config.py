@@ -842,9 +842,30 @@ def load(path, wiring=True):
         if wiring:
             from . import halwiring
             halwiring.read(path, cfg)
-        return cfg
+        return renamed_pins(cfg)
     with open(path) as f:
-        return canonical_hal_types(yaml.safe_load(f))
+        return renamed_pins(canonical_hal_types(yaml.safe_load(f)))
+
+
+def renamed_pins(cfg):
+    """cfg with renamed pins (halpins.RENAMED) in its nets, parameters and old
+    pins as the terms in use name them: a file written with slave and master
+    names x.slave-online, the window with ETG's terms x.subdevice-online, and
+    the other way round."""
+    from . import halpins
+    lc = (cfg or {}).get("linuxcnc") if isinstance(cfg, dict) else None
+    if not isinstance(lc, dict):
+        return cfg
+    for net in lc.get("nets") or []:
+        if isinstance(net, dict) and isinstance(net.get("pins"), list):
+            net["pins"] = [halpins.named(p) if isinstance(p, str) else p for p in net["pins"]]
+    for p in lc.get("params") or []:
+        if isinstance(p, dict) and isinstance(p.get("pin"), str):
+            p["pin"] = halpins.named(p["pin"])
+    for o in lc.get("old-pins") or []:
+        if isinstance(o, dict) and isinstance(o.get("new"), str):
+            o["new"] = halpins.named(o["new"])
+    return cfg
 
 
 def axes(slave):
@@ -1342,7 +1363,7 @@ def check_name_lengths(cfg, series):
     component refuses to load ("length N too long for name")."""
     from . import halpins
     try:
-        names = halpins.pins(cfg)
+        names = halpins.pins(cfg, both=True)
     except Exception:                   # a broken file: its own errors say why
         return []
     limit = hal_name_len(series)

@@ -19,6 +19,7 @@ import test_integrate  # noqa: E402,F401  (the environment: quirks, state, serie
 from test_tryconfig import drives  # noqa: E402
 
 from ecatsetup import __main__ as cli, config, halcheck, halwiring, iniconfig, integrate, session, tryconfig  # noqa: E402
+os.environ.setdefault("ECATSETUP_TERMS", "master")    # the command line takes the terms of the setting
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data", "ini")

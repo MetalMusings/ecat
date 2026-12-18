@@ -48,7 +48,7 @@ import shutil
 from dataclasses import dataclass, field
 
 from . import config, halwiring, iniconfig, lcnc_env
-from .i18n import N_, casual_keeps, ntr, tr
+from .i18n import T_, N_, casual_keeps, ntr, tr
 
 LOAD_FILE = "ecatsetup-load.hal"
 MAIN_FILE = "ecatsetup.hal"
@@ -2443,8 +2443,8 @@ def ecat_hal(cfg, ctx, p):
                      for comp, names in sorted(q_loads.items())]
 
     hdr = HEADER_INI if getattr(ctx, "in_ini", False) else HEADER
-    load = hdr + "\n# Loads the component before the other HAL files, so that the slaves'\n" \
-        "# pins exist for them.\n"
+    load = hdr + T_("\n# Loads the component before the other HAL files, so that the slaves'\n" \
+        "# pins exist for them.\n")
     if check_at_start(cfg):
         load += "\n# linuxcnc.check-hal-at-start: the HAL files against the configuration, before\n" \
             "# anything is loaded (ecatsetup --check-hal reads INI_FILE_NAME)\n" \
@@ -2549,7 +2549,7 @@ def broken_lines(p, ini_path, ini_e, cfg, hal_files, hits, text_of):
     there: the plan says so before anything is written. Lines this plan
     comments out do not count."""
     from . import halcheck, halpins
-    have = halpins.pins(cfg)
+    have = halpins.pins(cfg, both=True)
     prefixes = set(own_prefixes(cfg)) | {"ecat."}
     renamed = {}             # old prefix -> new, by the slave's position on the bus
     old_path = ini_config(ini_path)

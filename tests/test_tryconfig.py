@@ -21,6 +21,7 @@ import test_integrate  # noqa: E402,F401  (the environment: quirks, state, serie
 from test_integrate import cfg  # noqa: E402
 
 from ecatsetup import __main__ as cli, config, halcheck, iniconfig, integrate, tryconfig  # noqa: E402
+os.environ.setdefault("ECATSETUP_TERMS", "master")    # the command line takes the terms of the setting
 
 try:
     from PyQt5.QtWidgets import QApplication, QMessageBox

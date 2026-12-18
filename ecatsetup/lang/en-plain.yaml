@@ -2017,7 +2017,6 @@ The LinuxCNC the tests (halrun) and the HAL files' library come from; set `linux
 'Click: the guide, one step at a time.': Click to be guided one step at a time.
 the watching: watching LinuxCNC
 the workbench: the Workbench
-'Language: %s': 'Language: %s'
 not in file: not in the settings
 not on bus: not connected
 '%d slaves on the bus.': '%d devices connected.'
@@ -2471,6 +2470,8 @@ not read: not searched
 'LinuxCNC: %s: ecat does not load in it': 'LinuxCNC: %s: ecat does not work with this version'
 'Step %d of %d: %s': 'Step %d of %d: %s'
 The language changes when %s ends.: The language changes when %s is over.
+The terms change when %s ends.: The words change when %s ends.
+'Language: %s': 'Language: %s'
 '%d problem': '%d problem'
 '%d problems': '%d problems'
 '%s now in the running HAL%s': '%s now in the running LinuxCNC%s'
@@ -2783,7 +2784,6 @@ No findings.: No findings.
 
 
   Please tell the developers, with Save report.'
-'drives without a joint: %s': 'motor drives without an axis: %s'
 with this configuration.: with these settings.
 No configuration open.: No settings open.
 'Written: ready to start.': 'Written: ready to start.'
@@ -2848,6 +2848,7 @@ Writing the drive's own limits back to %s: Putting the drive's own limits back i
 nothing moves: nothing moves
 all OP: all running
 NOT all OP: NOT all running
+'%s slaves': '%s devices'
 ', link DOWN': ', cable DISCONNECTED'
 ? 'Cannot read %s:
 
@@ -3010,6 +3011,7 @@ No new pin chosen yet: No new signal chosen yet
 from the bus, not written yet: found on the cable, not saved yet
 'Could not save the view: %s': 'Could not save the view: %s'
 'Could not save the language: %s': 'Could not save the language: %s'
+'Could not save the terms: %s': 'Could not save the words: %s'
 'Could not save the mode: %s': 'Could not save the appearance: %s'
 ; Write keeps it for the next start: ; Write keeps it for the next start
 encoder channel: counter channel
@@ -3093,6 +3095,7 @@ handshake pin (both ways): handshake signal (both ways)
 from the machine: from the machine
 to the machine: to the machine
 that both sides drive (such as an encoder channel's index-enable): that both sides set (such as a counter's index-enable)
+'drives without a joint: %s': 'motor drives without an axis: %s'
 'slave %d: proposed again: %s': 'device %d: suggested again: %s'
 'slave %d: proposed again': 'device %d: suggested again'
 'slave %d: its own PDO mapping': 'device %d: its own choice of the data it exchanges every cycle'

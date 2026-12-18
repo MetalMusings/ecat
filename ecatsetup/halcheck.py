@@ -153,7 +153,7 @@ def check(ini_path, cfg):
     out = []
     if not os.path.exists(ini_path):
         return [Finding("error", os.path.basename(ini_path), 0, tr("does not exist"))]
-    have = halpins.pins(cfg)
+    have = halpins.pins(cfg, both=True)
     prefixes = tuple(integrate.own_prefixes(cfg)) + ("ecat.",)
     # the first part of the slaves' names too ("lcec." for lcec.0.X): a pin of
     # a slave renamed or gone still looks like one of ours

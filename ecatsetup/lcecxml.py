@@ -3,6 +3,7 @@ import into ecat."""
 
 import os
 import xml.etree.ElementTree as ET
+from .i18n import T_
 from dataclasses import dataclass, field
 
 
@@ -94,8 +95,8 @@ def load(path):
     cfg = LcecConfig()
     masters = root.findall("master")
     if len(masters) > 1:
-        raise ValueError("%s has %d masters; ecat drives one EtherCAT master, so a configuration "
-                         "with more cannot be converted" % (os.path.basename(path), len(masters)))
+        raise ValueError(T_("%s has %d masters; ecat drives one EtherCAT master, so a configuration "
+                         "with more cannot be converted") % (os.path.basename(path), len(masters)))
     master = root.find("master")
     if master is None:
         return cfg

@@ -10,6 +10,7 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 from ecatsetup import rtcheck, rtperiod  # noqa: E402
+os.environ.setdefault("ECATSETUP_TERMS", "master")    # the command line takes the terms of the setting
 
 THREADS = """\
 Realtime Threads:

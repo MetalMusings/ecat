@@ -2017,7 +2017,6 @@ The LinuxCNC the tests (halrun) and the HAL files' library come from; set `linux
 'Click: the guide, one step at a time.': 'Cliquer : le guide, une étape à la fois.'
 the watching: la surveillance
 the workbench: le Workbench
-'Language: %s': 'Langue : %s'
 not in file: absent du fichier
 not on bus: absent du bus
 '%d slaves on the bus.': '%d esclaves sur le bus.'
@@ -2471,6 +2470,8 @@ not read: non lu
 'LinuxCNC: %s: ecat does not load in it': 'LinuxCNC : %s : ecat ne se charge pas dedans'
 'Step %d of %d: %s': 'Étape %d sur %d : %s'
 The language changes when %s ends.: La langue change quand %s se termine.
+The terms change when %s ends.: Les termes changent à la fin de %s.
+'Language: %s': 'Langue : %s'
 '%d problem': '%d problème'
 '%d problems': '%d problèmes'
 '%s now in the running HAL%s': '%s maintenant dans le HAL en cours%s'
@@ -2783,7 +2784,6 @@ No findings.: Aucun constat.
 
 
   Merci de le signaler aux développeurs, avec Enregistrer le rapport.'
-'drives without a joint: %s': 'variateurs sans joint : %s'
 with this configuration.: avec cette configuration.
 No configuration open.: Aucune configuration ouverte.
 'Written: ready to start.': 'Écrit : prêt à démarrer.'
@@ -2848,6 +2848,7 @@ Writing the drive's own limits back to %s: Réécriture des limites propres du v
 nothing moves: rien ne bouge
 all OP: tous en OP
 NOT all OP: PAS tous en OP
+'%s slaves': '%s esclaves'
 ', link DOWN': ', lien COUPÉ'
 ? 'Cannot read %s:
 
@@ -3010,6 +3011,7 @@ No new pin chosen yet: Aucun nouveau pin choisi
 from the bus, not written yet: depuis le bus, pas encore écrit
 'Could not save the view: %s': 'Impossible d''enregistrer la vue : %s'
 'Could not save the language: %s': 'Impossible d''enregistrer la langue : %s'
+'Could not save the terms: %s': 'Impossible d''enregistrer les termes : %s'
 'Could not save the mode: %s': 'Impossible d''enregistrer le mode : %s'
 ; Write keeps it for the next start: ; Écrire le garde pour le prochain démarrage
 encoder channel: canal codeur
@@ -3093,6 +3095,7 @@ handshake pin (both ways): pin de handshake (dans les deux sens)
 from the machine: depuis la machine
 to the machine: vers la machine
 that both sides drive (such as an encoder channel's index-enable): que les deux côtés pilotent (comme l'index-enable d'un canal codeur)
+'drives without a joint: %s': 'variateurs sans joint : %s'
 'slave %d: proposed again: %s': 'esclave %d : proposé à nouveau : %s'
 'slave %d: proposed again': 'esclave %d : proposé à nouveau'
 'slave %d: its own PDO mapping': 'esclave %d : son propre mapping PDO'

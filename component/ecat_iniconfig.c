@@ -14,6 +14,7 @@
 /// (tests/test_iniconfig.py compares them through tests/ini2yaml).
 
 #include "ecat_iniconfig.h"
+#include "ecat_terms.h"
 
 #include <ctype.h>
 #include <stdarg.h>
@@ -491,8 +492,19 @@ static void emit_item(ctx_t *c, int indent, items_t *it) {
   }
 }
 
+// Lines with ETG's terms: MAINDEVICE and SUBDEVICE, read as MASTER and SLAVE;
+// one of them gives the component ETG's terms (ecat_terms.h).
+// ecatsetup/iniconfig.py ALIASES: keep in step.
+static const char *const renamed_kinds[][2] = {{"MAINDEVICE", "MASTER"}, {"SUBDEVICE", "SLAVE"}};
+
 static const kind_t *find_kind(const char *key) {
   int i;
+  for (i = 0; i < (int)(sizeof(renamed_kinds) / sizeof(renamed_kinds[0])); i++) {
+    if (!strcmp(renamed_kinds[i][0], key)) {
+      key = renamed_kinds[i][1];
+      ecat_terms_etg = 1;
+    }
+  }
   for (i = 0; i < N_KINDS; i++) {
     if (!strcmp(kinds[i].kind, key)) return &kinds[i];
   }
@@ -547,6 +559,8 @@ char *ecat_ini_to_yaml(const char *text, int **where, int *nwhere, char *err, si
   char *fmt = NULL;
   int i, j, d;
 
+  ecat_terms_etg = 0;            // ETG's terms only with their lines
+
   err[0] = 0;
   section_lines(&c, text, &l);
   for (i = 0; i < l.n && !c.failed; i++) {
@@ -589,7 +603,7 @@ char *ecat_ini_to_yaml(const char *text, int **where, int *nwhere, char *err, si
       char *name = unquote(pos_get(&f, "name"));
       for (j = 0; j < nslaves; j++) {
         if (!strcmp(slaves[j].name, name)) {
-          fail(&c, "line %d: a slave named %s is on line %d already", ln->n, name, slaves[j].n);
+          fail(&c, ECAT_T("line %d: a slave named %s is on line %d already", "line %d: a SubDevice named %s is on line %d already"), ln->n, name, slaves[j].n);
         }
       }
       if (c.failed) {

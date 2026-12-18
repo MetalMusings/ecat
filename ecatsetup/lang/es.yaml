@@ -2017,7 +2017,6 @@ The LinuxCNC the tests (halrun) and the HAL files' library come from; set `linux
 'Click: the guide, one step at a time.': 'Clic: la guía, un paso cada vez.'
 the watching: la observación
 the workbench: el Workbench
-'Language: %s': 'Idioma: %s'
 not in file: no está en el archivo
 not on bus: no está en el bus
 '%d slaves on the bus.': '%d esclavos en el bus.'
@@ -2471,6 +2470,8 @@ not read: no leído
 'LinuxCNC: %s: ecat does not load in it': 'LinuxCNC: %s: ecat no se carga en él'
 'Step %d of %d: %s': 'Paso %d de %d: %s'
 The language changes when %s ends.: El idioma cambia cuando termina %s.
+The terms change when %s ends.: Los términos cambian cuando termine %s.
+'Language: %s': 'Idioma: %s'
 '%d problem': '%d problema'
 '%d problems': '%d problemas'
 '%s now in the running HAL%s': '%s ahora en el HAL en ejecución%s'
@@ -2783,7 +2784,6 @@ No findings.: Ningún hallazgo.
 
 
   Informar a los desarrolladores, con Guardar informe.'
-'drives without a joint: %s': 'accionamientos sin joint: %s'
 with this configuration.: con esta configuración.
 No configuration open.: Ninguna configuración abierta.
 'Written: ready to start.': 'Escrito: listo para arrancar.'
@@ -2848,6 +2848,7 @@ Writing the drive's own limits back to %s: Reescribiendo los límites propios de
 nothing moves: nada se mueve
 all OP: todos en OP
 NOT all OP: NO todos en OP
+'%s slaves': '%s esclavos'
 ', link DOWN': ', enlace CAÍDO'
 ? 'Cannot read %s:
 
@@ -3010,6 +3011,7 @@ No new pin chosen yet: Ningún pin nuevo elegido aún
 from the bus, not written yet: del bus, aún no escrito
 'Could not save the view: %s': 'No se pudo guardar la vista: %s'
 'Could not save the language: %s': 'No se pudo guardar el idioma: %s'
+'Could not save the terms: %s': 'No se pudieron guardar los términos: %s'
 'Could not save the mode: %s': 'No se pudo guardar el modo: %s'
 ; Write keeps it for the next start: ; Escribir lo guarda para el próximo arranque
 encoder channel: canal de encoder
@@ -3093,6 +3095,7 @@ handshake pin (both ways): pin de handshake (en ambos sentidos)
 from the machine: desde la máquina
 to the machine: hacia la máquina
 that both sides drive (such as an encoder channel's index-enable): que ambos lados controlan (como el index-enable de un canal de encoder)
+'drives without a joint: %s': 'accionamientos sin joint: %s'
 'slave %d: proposed again: %s': 'esclavo %d: propuesto de nuevo: %s'
 'slave %d: proposed again': 'esclavo %d: propuesto de nuevo'
 'slave %d: its own PDO mapping': 'esclavo %d: su propio mapeo PDO'

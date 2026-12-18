@@ -1,0 +1,746 @@
+# it with ETG's terms (SubDevice, MainDevice) where the window's text says
+# slave or master: {the English source text: its text with ETG's terms}.
+? '
+
+
+  The configuration sets objects it tunes, at every start, over what it stores: %s. Remove them from the slave''s Settings to keep its tuning.'
+: '
+
+
+  La configurazione imposta a ogni avvio oggetti che esso tara, sopra ciò che memorizza: %s. Rimuoverli dalle Impostazioni del SubDevice per mantenerne la taratura.'
+? '
+
+
+  Use the slave''s own mapping anyway?'
+: '
+
+
+  Usare comunque il mapping proprio del SubDevice?'
+? '
+
+
+  What depends on the missing slaves:
+
+  '
+: '
+
+
+  Ciò che dipende dai SubDevice mancanti:
+
+  '
+? '
+
+  Kept by the master: the slave''s own code was cleared when the master acknowledged the error.'
+: '
+
+  Conservato dal MainDevice: il codice proprio del SubDevice è stato cancellato quando il MainDevice ha confermato l''errore.'
+' (the default: no INI file chosen, none typed on the Master page)': ' (predefinito: nessun file INI scelto, nessuno digitato nella pagina MainDevice)'
+' Port 1 is open: this is the last slave.': ' La porta 1 è aperta: è l''ultimo SubDevice.'
+? ' The counts at their limit (255+: port %s) cannot show whether the fault is still there: write to the counter''s register (0x0300, 0x0310 for lost links) or power the slave off, then look again.'
+: ' I contatori al loro limite (255+: porta %s) non possono mostrare se il guasto c''è ancora: scrivere nel registro del contatore (0x0300, 0x0310 per i link persi) o spegnere il SubDevice, poi guardare di nuovo.'
+'%d cycles were too short for the slave in %g s (0x%04X:0C): its work does not fit in the cycle': '%d cicli troppo brevi per il SubDevice in %g s (0x%04X:0C): il suo lavoro non sta nel ciclo'
+? '%d cycles without new process data in %g s (0x%04X:0B SM event missed): the frame came after the slave''s cycle started (the master''s timing, the SYNC0 shift, or frames lost)'
+: '%d cicli senza nuovi dati di processo in %g s (0x%04X:0B evento SM perso): il frame è arrivato dopo l''inizio del ciclo del SubDevice (la temporizzazione del MainDevice, lo shift di SYNC0, o frame persi)'
+'%d slave needs attention': '%d SubDevice richiede attenzione'
+'%d slave read.': '%d SubDevice letto.'
+'%d slaves in OP': '%d SubDevice in OP'
+'%d slaves need attention': '%d SubDevice richiedono attenzione'
+'%d slaves on the bus.': '%d SubDevice sul bus.'
+'%d slaves read': '%d SubDevice letti'
+? '%d slaves read, each with a proposal. A slave''s page (Bus, choose it in the list) says what it is and whether something is left.'
+: '%d SubDevice letti, ognuno con una proposta. La pagina di un SubDevice (Bus, sceglierlo nell''elenco) dice cos''è e se resta qualcosa da fare.'
+'%d slaves read.': '%d SubDevice letti.'
+'%d slaves read. Take them into a configuration.': '%d SubDevice letti. Portarli in una configurazione.'
+'%d slaves respond (was %d)': '%d SubDevice rispondono (erano %d)'
+'%d slaves, not all in OP': '%d SubDevice, non tutti in OP'
+'%s (%s) cannot do xdp-native: choose the transport raw or xdp-skb on the Master page.': '%s (%s) non supporta xdp-native: scegliere il trasporto raw o xdp-skb nella pagina MainDevice.'
+'%s adds %s to the servo thread after ecat.write-all: their outputs reach the slaves a cycle later': '%s aggiunge %s al thread servo dopo ecat.write-all: le loro uscite raggiungono i SubDevice un ciclo più tardi'
+? '%s are on CPU %s, while CPU %s is the isolated one: a frame''s arrival waits behind the GUI and other work (master: irq-cpu: %d pins them there)'
+: '%s sono sulla CPU %s, mentre la CPU %s è quella isolata: l''arrivo di un frame attende dietro la GUI e altro lavoro (maindevice: irq-cpu: %d li fissa lì)'
+'%s cannot do xdp-native: choose the transport raw or xdp-skb on the Master page.': '%s non supporta xdp-native: scegliere il trasporto raw o xdp-skb nella pagina MainDevice.'
+'%s is already an InitCmd of this slave': '%s è già una InitCmd di questo SubDevice'
+'%s is connected to more than one lcec slave (%s): it is not replaced; choose the new pins of its lines by hand': '%s è collegato a più di un SubDevice lcec (%s): non viene sostituito; scegliere a mano i nuovi pin delle sue righe'
+? '%s is made for this drive: the workbench stops, it runs the bus in its own window with this drive as its axis, and the idle master comes back when it is closed'
+: '%s è fatto per questo azionamento: il Workbench si ferma, esegue il bus nella propria finestra con questo azionamento come asse, e il MainDevice (idle) torna quando viene chiuso'
+? '%s line %d sets %s in a POSTGUI file, read after the master has started: the drive gets the start value first and this one a moment later. Set it in a HALFILE (or with hal-value in the window) for the drive to start with it'
+: '%s riga %d imposta %s in un file POSTGUI, letto dopo l''avvio del MainDevice: l''azionamento riceve prima il valore iniziale e questo poco dopo. Impostarlo in un HALFILE (o con hal-value nella finestra) perché l''azionamento parta con esso'
+? '%s line %d uses %s, which the configuration does not have (the nearest pin is %s): LinuxCNC stops at that line; change it there (renaming a slave in the window offers to rename its pins in the machine''s files)'
+: '%s riga %d usa %s, che la configurazione non ha (il pin più vicino è %s): LinuxCNC si ferma a quella riga; modificarla lì (rinominare un SubDevice nella finestra propone di rinominarne i pin nei file della macchina)'
+? '%s line %d uses %s, which the configuration does not have: LinuxCNC stops at that line; change it there (renaming a slave in the window offers to rename its pins in the machine''s files)'
+: '%s riga %d usa %s, che la configurazione non ha: LinuxCNC si ferma a quella riga; modificarla lì (rinominare un SubDevice nella finestra propone di rinominarne i pin nei file della macchina)'
+'%s offline while the master reads the bus again (it responds)': '%s offline mentre il MainDevice rilegge il bus (risponde)'
+'%s slaves': '%s SubDevice'
+'%s: %s is not a pin of slave %s': '%s: %s non è un pin del SubDevice %s'
+? '%s: Diagnose shows its AL status code and what it means; when it is 0x0036 (SYNC0 cycle time), the device refused this servo period: worth remembering on the Synchronisation card (Bus, the master, Run), so that it is known for the device'
+: '%s: Diagnose mostra il suo codice di stato AL e il suo significato; se è 0x0036 (SYNC0 cycle time), il dispositivo ha rifiutato questo periodo servo: da memorizzare nella scheda Sincronizzazione (Bus, il MainDevice, Run), così che sia noto per il dispositivo'
+'%s: axis name %r is used for another slave or axis': '%s: il nome dell''asse %r è usato per un altro SubDevice o asse'
+'%s: eoe gateway %s is not in the slave''s subnet %s': '%s: il gateway eoe %s non è nella sottorete %s del SubDevice'
+? '%s: eoe host-ip is in %s, as %s''s: each slave has its own network device on the computer, and two in one subnet reach only one of the slaves. Give each slave its own subnet'
+: '%s: host-ip eoe è in %s, come quello di %s: ogni SubDevice ha un proprio dispositivo di rete sul computer, e due nella stessa sottorete raggiungono solo uno dei SubDevice. Dare a ogni SubDevice una propria sottorete'
+? '%s: eoe subnet %s is also the computer''s own on %s (%s): with host-ip the computer would have two ways into it, and its network may stop working. Use a subnet of its own for the slave'
+: '%s: la sottorete eoe %s è anche quella del computer su %s (%s): con host-ip il computer avrebbe due vie per raggiungerla, e la sua rete potrebbe smettere di funzionare. Usare una sottorete propria per il SubDevice'
+'%s: none of its pins is a slave''s pin': '%s: nessuno dei suoi pin è un pin di un SubDevice'
+'%s: not a parameter of a slave (the master''s and a joint''s pos-scale are not set here)': '%s: non è un parametro di un SubDevice (il pos-scale del MainDevice e di un joint non si impostano qui)'
+'%s: param %s is a pin or parameter of the slave already: give it another name': '%s: param %s è già un pin o un parametro del SubDevice: dargli un altro nome'
+'%s: setting %s: at most %d settings of a slave can have param': '%s: impostazione %s: al massimo %d impostazioni di un SubDevice possono avere param'
+'%s: setting %s: param needs a type, and a value or none (then the slave''s own), not data': '%s: impostazione %s: param richiede un type, e un value o nessuno (allora quello del SubDevice), non data'
+'%s: setting %s: the slave did not take the value of its HAL parameter; it keeps the one before': '%s: impostazione %s: il SubDevice non ha accettato il valore del suo parametro HAL; mantiene il precedente'
+'%s: unused: true and eoe: a slave with a network address is used (the master configures it)': '%s: unused: true ed eoe: un SubDevice con un indirizzo di rete è usato (il MainDevice lo configura)'
+(%d older messages of the master were overwritten): (%d messaggi più vecchi del MainDevice sono stati sovrascritti)
+'4/5 Bringing the bus up: waiting for the slaves to reach OP (%d s)': '4/5 Avvio del bus: attesa che i SubDevice raggiungano OP (%d s)'
+5/5 All slaves in OP: 5/5 Tutti i SubDevice in OP
+; this ecat is older and does not record the master's messages: ; questo ecat è più vecchio e non registra i messaggi del MainDevice
+A cable or connector, or a slave losing power; the master does not see the frames come back.: Un cavo o un connettore, o un SubDevice che perde l'alimentazione; il MainDevice non vede tornare i frame.
+A cable, a connector or a slave's power: Un cavo, un connettore o l'alimentazione di un SubDevice
+? A drive reaches "Operation enabled" and falls back at once; the event log has working counter zero, or the master's skipped, unmatched or timed-out datagrams
+: Un azionamento raggiunge "Funzionamento abilitato" e ricade subito; il registro eventi ha working counter zero, o datagrammi del MainDevice saltati, senza corrispondenza o scaduti
+? 'A drive test ended without writing these drive values back:
+
+
+  %s
+
+
+  Write them back now? (A master must run.)'
+: 'Un test dell''azionamento è terminato senza riscrivere questi valori dell''azionamento:
+
+
+  %s
+
+
+  Riscriverli ora? (Deve essere in esecuzione un MainDevice.)'
+? 'A frame the slaves answered was dropped by the card or the system: the card''s receive queue was full (a late interrupt, coalescing, a busy CPU), or another program takes the card. Put the card''s interrupt on the real-time CPU, turn coalescing off (ethtool -C {nic_name} rx-usecs 0), give it its own card.'
+: 'Un frame a cui i SubDevice avevano risposto è stato scartato dalla scheda o dal sistema: la coda di ricezione della scheda era piena (un interrupt in ritardo, la coalescenza, una CPU occupata), oppure un altro programma usa la scheda. Mettere l''interrupt della scheda sulla CPU in tempo reale, disattivare la coalescenza (ethtool -C {nic_name} rx-usecs 0), darle una scheda propria.'
+? A longer servo period (the INI's SERVO_PERIOD), or fewer slaves on this card. The round trip on the wire is the bus's own and does not change with the computer.
+: Un periodo servo più lungo (SERVO_PERIOD dell'INI), o meno SubDevice su questa scheda. L'andata e ritorno sul cavo è propria del bus e non cambia con il computer.
+A slave stays in PREOP or SAFEOP: Un SubDevice resta in PREOP o SAFEOP
+A slave stops with an error when LinuxCNC ends: Un SubDevice si ferma con un errore quando LinuxCNC termina
+? 'A slave''s own mapping is what a master or a tool last wrote into it. Many slaves keep it only until the power goes off, and then start with another one: the configuration no longer matches, and LinuxCNC does not start (ecat stops at load). A mapping ecat writes at every start does not have that problem. Use the slave''s own only for a slave that refuses every mapping written to it, or whose maker''s tool has stored the mapping in it.'
+: 'Il mapping proprio di un SubDevice è ciò che un MainDevice o uno strumento vi ha scritto per ultimo. Molti SubDevice lo mantengono solo fino allo spegnimento, e poi partono con un altro: la configurazione non corrisponde più e LinuxCNC non si avvia (ecat si ferma al caricamento). Un mapping che ecat scrive a ogni avvio non ha questo problema. Usare quello proprio del SubDevice solo per un SubDevice che rifiuta ogni mapping scritto, o in cui lo strumento del produttore ha salvato il mapping.'
+'About the proposal: on the page of slave %s': 'Sulla proposta: nella pagina del SubDevice %s'
+'About the proposal: on the page of slaves %s': 'Sulla proposta: nella pagina dei SubDevice %s'
+? Adds it to the slave's Settings in the configuration (written at every start); Write (or Save without a machine) keeps it. ecat does not ask the drive to store it in its EEPROM (some drives store every write themselves).
+: Lo aggiunge alle Impostazioni del SubDevice nella configurazione (scritto a ogni avvio); Scrivere (o Salvare senza macchina) lo conserva. ecat non chiede all'azionamento di memorizzarlo nella sua EEPROM (alcuni azionamenti memorizzano da soli ogni scrittura).
+All %d slaves answer, %s, and nothing was found when they were examined.: Tutti i %d SubDevice rispondono, %s, e non è stato trovato nulla nell'esame.
+All %d slaves answer, %s. <i>Examine all</i> also reads their error counters (cables, connectors).: Tutti i %d SubDevice rispondono, %s. <i>Esaminare tutti</i> legge anche i loro contatori di errori (cavi, connettori).
+All slaves in OP: Tutti i SubDevice in OP
+Also the pins that tell the state (stat-*, drv-*, opmode-*, the slave's); a filter text finds them too: Anche i pin che danno lo stato (stat-*, drv-*, opmode-*, quelli del SubDevice); un testo di filtro li trova anche
+An IPv4 address, sent to the slave: Un indirizzo IPv4, inviato al SubDevice
+? 'AssignActivate: which sync signals the slave uses, in hex, such as 0x0300 (SYNC0). Typed here only with "DC mode with user settings"; a mode sets it.'
+: 'AssignActivate: quali segnali di sync usa il SubDevice, in esadecimale, ad esempio 0x0300 (SYNC0). Si digita qui solo con "Modalità DC con impostazioni utente"; una modalità lo imposta.'
+At most 31 characters, sent to the slave: Al massimo 31 caratteri, inviato al SubDevice
+? Beside the running HAL with ecat only. The master stamps every frame; nothing on the network card or in the kernel is switched for it, so it can run beside a machine that runs. Needs the EtherCAT master 1.8 or newer. The time on the wire needs the raw transport and a card that stamps frames (e.g. Intel igc).
+: Accanto all'HAL in esecuzione con solo ecat. Il MainDevice applica un timestamp a ogni frame; per questo non viene cambiato nulla sulla scheda di rete né nel kernel, quindi può girare accanto a una macchina in funzione. Richiede il MainDevice EtherCAT 1.8 o successivo. Il tempo sul cavo richiede il trasporto raw e una scheda che applichi timestamp ai frame (ad es. Intel igc).
+'Bring the file up to date with the bus: slaves keep their entries, new ones get proposals, missing ones are left out': 'Allineare il file al bus: i SubDevice mantengono le loro voci, i nuovi ricevono proposte, quelli mancanti vengono omessi'
+? 'Bus, Diagnose, Examine: the slave''s AL status code and the steps of the state machine; Bus tab: the slave''s process data and Sync settings against its ESI file.'
+: 'Bus, Diagnose, Examine: il codice di stato AL del SubDevice e i passi della macchina a stati; scheda Bus: i dati di processo e le impostazioni Sync del SubDevice confrontati con il suo file ESI.'
+Bus, the master: Bus, the MainDevice
+? 'Bus, the master, Run, Synchronisation: turnaround-cycles should be 2 and the send-offset spread small; sync0-shift-ns: auto places SYNC0 for it. Event log: servo thread late. The real-time computer''s settings (isolated CPUs, latency) matter most.'
+: 'Bus, il MainDevice, Run, Sincronizzazione: turnaround-cycles deve essere 2 e la dispersione di send-offset piccola; sync0-shift-ns: auto colloca SYNC0 di conseguenza. Registro eventi: servo thread late. Le impostazioni del computer tempo reale (CPU isolate, latenza) contano di più.'
+? 'Cannot reach a master: %s
+
+  Start one with: sudo ethercat-uspace start'
+: 'Impossibile raggiungere un MainDevice: %s
+
+  Avviarne uno con: sudo ethercat-uspace start'
+Check the slaves' names, modes and pins.: Verificare nomi, modalità e pin dei SubDevice.
+Choose a slave: Scegliere un SubDevice
+Choose a slave.: Scegliere un SubDevice.
+Choose from the objects the slave's dictionary (or its ESI file) lists: Scegliere tra gli oggetti elencati dal dizionario del SubDevice (o dal suo file ESI)
+? 'Choose the machine''s INI file (Bus tab, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives EtherCAT Setup''s HAL files as they are on their own (shown here).'
+: 'Scegliere il file INI della macchina (scheda Bus, MainDevice, o la scheda Joints): i file vengono scritti nella sua cartella. Senza di esso, Esportare i file HAL... fornisce i file HAL di EtherCAT Setup così come sono da soli (mostrati qui).'
+'CoE dictionary read from the slave: settings with their names and types': 'Dizionario CoE letto dal SubDevice: impostazioni con i loro nomi e tipi'
+? 'Common LinuxCNC pins has %d that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
+: 'Pin LinuxCNC comuni ne ha %d che la simulazione pilota ancora o che nulla pilota: finecorsa e sensori di riferimento, arresto di emergenza, mandrino. Scegliere il pin del SubDevice per ognuno che la macchina ha; il resto rimane com''è.'
+'Could not read slave %s''s state: %s': 'Impossibile leggere lo stato del SubDevice %s: %s'
+'DC SYNC0 is on, but the slave describes no DC mode (%s): it may refuse OP or run without SYNC0; free run is its mode': 'DC SYNC0 è attivo, ma il SubDevice non descrive alcuna modalità DC (%s): può rifiutare OP o funzionare senza SYNC0; free run è la sua modalità'
+DC SYNC0 is on, but the slave's CoE 0x1C32/0x1C33:04 lists no DC mode: DC SYNC0 è attivo, ma il CoE 0x1C32/0x1C33:04 del SubDevice non elenca alcuna modalità DC
+? 'DC SYNC0 is on, but the slave''s EtherCAT chip has %s: it will not reach OP with DC (the master says "Slave seems not to support distributed clocks")'
+: 'DC SYNC0 è attivo, ma il chip EtherCAT del SubDevice ha %s: non raggiungerà OP con DC (il MainDevice segnala "SubDevice seems not to support distributed clocks")'
+'DC is off, but the slave lists only DC modes (%s): it may refuse OP without DC (AL 0x0027 "Freerun not supported")': 'DC è disattivato, ma il SubDevice elenca solo modalità DC (%s): può rifiutare OP senza DC (AL 0x0027 "Freerun non supportato")'
+'DC: %d slave, clocks in step': 'DC: %d SubDevice, clock sincronizzati'
+'DC: %d slaves, clocks in step': 'DC: %d SubDevice, clock sincronizzati'
+'Distributed clocks, as the slave describes them: ': 'Clock distribuiti, come li descrive il SubDevice: '
+'ESI file %s is for revision 0x%08X, the slave is 0x%08X: check what it gave': 'Il file ESI %s è per la revisione 0x%08X, il SubDevice è 0x%08X: verificare ciò che ha fornito'
+ESI file is for revision 0x%08X, the slave is 0x%08X: il file ESI è per la revisione 0x%08X, il SubDevice è 0x%08X
+'ESI: no file for this slave': 'ESI: nessun file per questo SubDevice'
+Each slave's state, from the component's pins. Click one to choose it (its Run shows its pins).: Stato di ogni SubDevice, dai pin del componente. Fare clic su uno per sceglierlo (il suo Run mostra i suoi pin).
+Empty is allowed with a HAL parameter only (the slave's own value): Vuoto è consentito solo con un parametro HAL (il valore proprio del SubDevice)
+'Empty: the slave keeps its own value; the HAL parameter starts with it (read when LinuxCNC starts)': 'Vuoto: il SubDevice mantiene il proprio valore; il parametro HAL parte da esso (letto all''avvio di LinuxCNC)'
+'Error counters grew since the bus started: %s (Bus, the master, Diagnose: the event log says which, and when)': 'Contatori di errore aumentati dall''avvio del bus: %s (Bus, il MainDevice, Diagnose: il registro eventi dice quali, e quando)'
+? Estimated minimum period and lost cycles, measured on the master with this configuration (cyclic) or beside the running LinuxCNC. Read-only.
+: Periodo minimo stimato e cicli persi, misurati sul MainDevice con questa configurazione (ciclico) o accanto al LinuxCNC in esecuzione. Sola lettura.
+? 'EtherCAT %s: object dictionary: %d subindex of %s does not exist (gaps in the numbering, which is allowed; the master asks for every subindex up to the highest)'
+: 'EtherCAT %s: dizionario oggetti: %d sottoindice di %s non esiste (lacune nella numerazione, il che è ammesso; il MainDevice chiede ogni sottoindice fino al più alto)'
+? 'EtherCAT %s: object dictionary: %d subindexes of %s do not exist (gaps in the numbering, which is allowed; the master asks for every subindex up to the highest)'
+: 'EtherCAT %s: dizionario oggetti: %d sottoindici di %s non esistono (lacune nella numerazione, il che è ammesso; il MainDevice chiede ogni sottoindice fino al più alto)'
+? 'EtherCAT Setup writes the EtherCAT part into a LinuxCNC configuration: the joints connected to the drives, the slaves'' pins to the machine''s, and two HAL files beside the INI file. Below: the EtherCAT part as it is so far, on its own.'
+: 'EtherCAT Setup scrive la parte EtherCAT in una configurazione LinuxCNC: i joint collegati agli azionamenti, i pin dei SubDevice a quelli della macchina e due file HAL accanto al file INI. Sotto: la parte EtherCAT com''è finora, da sola.'
+'Event log: the stop guard (did the slaves reach PREOP?).': 'Registro eventi: la guardia di arresto (i SubDevice hanno raggiunto PREOP?).'
+? 'Event log: working counter, slave states, link; Bus, Diagnose, Examine: the port error counters (Rx errors and lost links point at the cable between the two slaves).'
+: 'Registro eventi: working counter, stati dei SubDevice, link; Bus, Diagnose, Examine: i contatori di errore delle porte (errori Rx e link persi indicano il cavo tra i due SubDevice).'
+'Everything written. Next: LinuxCNC, or the slaves on the workbench first.': 'Tutto scritto. Avanti: LinuxCNC, o prima i SubDevice sul Workbench.'
+Examined %d slave; %d need attention: '%d SubDevice esaminato; %d richiedono attenzione'
+Examined %d slaves; %d need attention: '%d SubDevice esaminati; %d richiedono attenzione'
+Examining %d slave (watching the error counters for 2 s)...: Esame di %d SubDevice (contatori di errore osservati per 2 s)...
+Examining %d slaves (watching the error counters for 2 s)...: Esame di %d SubDevice (contatori di errore osservati per 2 s)...
+? 'Examining only reads: the slave''s state (INIT, PREOP, SAFEOP, OP) and AL status code, the error counters per port while they are watched for 2 s, whether its own processor runs (PDI watchdog and errors) and its synchronisation (0x1C32/0x1C33), the slave''s own diagnosis history, and for a CiA 402 drive its state and error code. It starts by itself when a master answers; Examine again reads again.'
+: 'L''esame legge soltanto: lo stato del SubDevice (INIT, PREOP, SAFEOP, OP) e il codice AL status, i contatori di errore per porta osservati per 2 s, se il suo processore funziona (watchdog ed errori PDI) e la sua sincronizzazione (0x1C32/0x1C33), la cronologia diagnostica del SubDevice e, per un azionamento CiA 402, il suo stato e codice di errore. Parte da solo quando un MainDevice risponde; Esaminare di nuovo rilegge.'
+? 'For a device the developer does not have: one file with every slave''s identity, SII, object dictionary and values, PDOs and registers, the report, the ESI descriptions and, if tcpdump may run as root, a few seconds of frames. Takes about a minute; only reads. Run it while the workbench runs to have the frames of a bus in OP.'
+: 'Per un dispositivo che lo sviluppatore non ha: un file con l''identità di ogni SubDevice, SII, dizionario degli oggetti e valori, PDO e registri, il rapporto, le descrizioni ESI e, se tcpdump può girare come root, alcuni secondi di frame. Richiede circa un minuto; solo lettura. Eseguirlo con il Workbench in funzione per avere i frame di un bus in OP.'
+? 'Free run, one of the slave''s DC modes (from its ESI file or SII, with the AssignActivate it needs), or DC mode with user settings: any AssignActivate, typed in the field. A choice the slave does not describe gets a warning, nothing is forbidden.'
+: 'Free run, una delle modalità DC del SubDevice (dal suo file ESI o SII, con l''AssignActivate necessario), o modalità DC con impostazioni utente: qualsiasi AssignActivate, digitato nel campo. Una scelta che il SubDevice non descrive riceve un avviso, nulla è vietato.'
+Give the slave an IP address: Dare un indirizzo IP al SubDevice
+HAL files edited, or the bus changed (a slave added, moved or replaced).: File HAL modificati, o il bus è cambiato (un SubDevice aggiunto, spostato o sostituito).
+? 'Handle the card''s received frames in a kernel thread of their own at real-time priority (threaded NAPI, FIFO 50), for this boot. Measured on a Realtek card at 500 µs without an isolated CPU (2026-11-29): in the Workbench''s I/O test under stress-ng 10.8 bad cycles a second -> none, turn-around 2; in a bare halrun about 50 -> 0.3, turn-around 3. Also with none at all: a CPU isolated for the servo thread (the kernel findings: isolcpus, nohz_full, rcu_nocbs) with the master''s irq-cpu on it (EtherCAT Setup''s Master page); irq-cpu on a CPU that is not isolated did not help. Or a driver whose interrupt is threaded (Realtek''s own r8168, as the r8168-dkms package: its interrupt thread runs at FIFO 50, and the plasma bus at 500 µs under stress-ng had no bad cycle with it, interrupts on any CPU), or a card with an Intel chip (igb, igc). Measure beside the running HAL (LinuxCNC, or the Workbench''s I/O test): only then are the frames counted.'
+: 'Gestire i frame ricevuti dalla scheda in un thread kernel proprio a priorità tempo reale (NAPI in thread, FIFO 50), per questo avvio. Misurato su una scheda Realtek a 500 µs senza CPU isolata (2026-11-29): nel test I/O del Workbench sotto stress-ng 10,8 cicli errati al secondo -> nessuno, ritardo di risposta 2; in un halrun semplice circa 50 -> 0,3, ritardo di risposta 3. Anche senza alcuno: una CPU isolata per il thread servo (i risultati sul kernel: isolcpus, nohz_full, rcu_nocbs) con irq-cpu del MainDevice su di essa (pagina MainDevice di EtherCAT Setup); irq-cpu su una CPU non isolata non ha aiutato. Oppure un driver con interrupt in thread (il r8168 di Realtek, come pacchetto r8168-dkms: il suo thread di interrupt gira a FIFO 50, e il bus del plasma a 500 µs sotto stress-ng non ha avuto alcun ciclo errato, interrupt su qualsiasi CPU), o una scheda con chip Intel (igb, igc). Misurare accanto all''HAL in funzione (LinuxCNC, o il test I/O del Workbench): solo allora i frame vengono contati.'
+? 'How ecat runs the slave. CiA 402: a drive, with the profile''s enable, fault handling and modes. Modular device: I/O terminals, with encoder and serial channels. Generic: every entry a pin. Changing it proposes the slave''s PDOs again for the profile (asks first; name and settings are kept).'
+: 'Come ecat gestisce il SubDevice. CiA 402: un azionamento, con abilitazione, gestione dei guasti e modalità del profilo. Dispositivo modulare: morsetti I/O, con canali encoder e seriali. Generico: ogni voce un pin. Una modifica propone di nuovo i PDO del SubDevice per il profilo (chiede prima; nome e impostazioni restano).'
+? 'In those cycles the frame with the process data did not come back before the next one was sent, so no data was exchanged with the slaves. A single such cycle is held: the drives keep their last command and run on, and LinuxCNC shows a message. Two in a row shut every drive down (fault-reason 2), and it stays off until enable drops: that is why a drive reaches "Operation enabled" and falls back at once. Skipped and unmatched datagrams mean a frame came back late, not that it was broken: this is mostly timing, or a second user of the network card, and seldom the cable.'
+: 'In quei cicli il frame con i dati di processo non è tornato prima dell''invio del successivo, quindi nessun dato è stato scambiato con i SubDevice. Un singolo ciclo così viene mantenuto: gli azionamenti tengono l''ultimo comando e proseguono, e LinuxCNC mostra un messaggio. Due di seguito spengono ogni azionamento (fault-reason 2), che resta spento finché enable non cade: per questo un azionamento raggiunge "Funzionamento abilitato" e ricade subito. Datagrammi saltati e non abbinati significano che un frame è tornato in ritardo, non che fosse danneggiato: è per lo più temporizzazione, o un secondo utente della scheda di rete, e raramente il cavo.'
+Inputs (from the slave): Ingressi (dal SubDevice)
+'Instead of the prefix length in the slave''s address: not both': 'Al posto della lunghezza del prefisso nell''indirizzo del SubDevice: non entrambi'
+? It lost the process data while in OP. The component takes the slaves to PREOP first; this goes wrong when the servo thread stops early or LinuxCNC is killed.
+: Ha perso i dati di processo mentre era in OP. Il componente porta prima i SubDevice in PREOP; questo fallisce quando il thread servo si ferma presto o LinuxCNC viene terminato a forza.
+'Keep that %s works at the servo period %s: all slaves in OP for %s?': 'Registrare che %s funziona al periodo servo %s: tutti i SubDevice in OP per %s?'
+Keep the slaves' clocks in step with the servo thread.: Mantenere i clock dei SubDevice al passo con il thread servo.
+? 'Keep what this run shows about the drives'' SYNC0 cycle: after a minute or more with all slaves in OP and the turn-around at two cycles, that the servo period works; when a drive does not go to OP because it does not take the cycle (AL status 0x0030, 0x0035, 0x0036), that it refused it. Written to a local file, ~/.config/ecatsetup/measured/sync0.yaml, and shown on the slave''s page; only the periods that were tried count.'
+: 'Conservare ciò che questa esecuzione mostra sul ciclo SYNC0 degli azionamenti: dopo un minuto o più con tutti i SubDevice in OP e il ritardo di risposta a due cicli, che il periodo servo funziona; quando un azionamento non va in OP perché non accetta il ciclo (AL status 0x0030, 0x0035, 0x0036), che lo ha rifiutato. Scritto in un file locale, ~/.config/ecatsetup/measured/sync0.yaml, e mostrato nella pagina del SubDevice; contano solo i periodi provati.'
+Kernel master: MainDevice del kernel
+'LinuxCNC is watched: Bus, Run shows its pins (a slave) and the synchronisation (the master).': 'LinuxCNC è osservato: Bus, Run mostra i suoi pin (un SubDevice) e la sincronizzazione (il MainDevice).'
+? LinuxCNC runs and owns the bus. Watch it to see and set its pins; SDOs are read and written through its master. The workbench cannot start while it runs.
+: LinuxCNC è in esecuzione e possiede il bus. Osservarlo permette di vedere e impostare i suoi pin; gli SDO si leggono e scrivono tramite il suo MainDevice. Il Workbench non può avviarsi mentre è in esecuzione.
+? LinuxCNC runs and owns the bus; this window shows its pins (each slave's Run), sets the EtherCAT inputs LinuxCNC does not connect, and reads and writes SDOs. Nothing moves from here.
+: LinuxCNC è in esecuzione e possiede il bus; questa finestra mostra i suoi pin (il Run di ogni SubDevice), imposta gli ingressi EtherCAT che LinuxCNC non collega, e legge e scrive gli SDO. Nulla si muove da qui.
+? 'LinuxCNC runs another configuration: none of this one''s slaves (%s) has pins in its HAL. Open the configuration LinuxCNC runs with: the file its INI file names ([ETHERCAT]CONFIG).'
+: 'LinuxCNC gira con un''altra configurazione: nessuno dei SubDevice di questa (%s) ha pin nel suo HAL. Aprire la configurazione con cui gira LinuxCNC: il file indicato dal suo file INI ([ETHERCAT]CONFIG).'
+LinuxCNC will not start ecat, or says the slaves do not match: LinuxCNC non avvia ecat, o dice che i SubDevice non corrispondono
+Long-term (the chosen slave): Lungo termine (il SubDevice scelto)
+Look at the cable and connectors at the port with the errors, and the power of the slave after it.: Controllare il cavo e i connettori sulla porta con gli errori, e l'alimentazione del SubDevice che la segue.
+? 'Look at the network card''s findings above (its interrupt on the real-time CPU: the master''s irq-cpu; threaded NAPI; an isolated CPU), try one, and measure the round trip again the same way: the frames later than a cycle should go to none.'
+: 'Vedere i risultati sulla scheda di rete sopra (il suo interrupt sulla CPU in tempo reale: irq-cpu del MainDevice; NAPI in thread; una CPU isolata), provarne uno e misurare di nuovo l''andata e ritorno allo stesso modo: i frame oltre un ciclo dovrebbero scendere a zero.'
+? 'Make the slave''s pin the opposite of its bit (for a normally closed switch such as an E-stop). It is a property of the pin: every net it is in gets it, and the Process data page shows it in the Invert column'
+: 'Rendere il pin del SubDevice l''opposto del suo bit (per un contatto normalmente chiuso come un arresto di emergenza). È una proprietà del pin: ogni net in cui si trova la riceve, e la pagina Dati di processo la mostra nella colonna Invert'
+Manual slave operation: Comando manuale di un SubDevice
+Master: MainDevice
+Master (cyclic) · %s: MainDevice (ciclico) · %s
+Master (idle): MainDevice (idle)
+Master + NIC: MainDevice + scheda di rete
+Master's own threads: Thread propri del MainDevice
+Master, slaves in OP, servo cycle: MainDevice, SubDevice in OP, ciclo servo
+? 'Measured on a Realtek card (r8169) at 500 us: about 50 bad cycles a second this way. Isolate a CPU for the servo thread and set master irq-cpu to it (the Master page): none. Without an isolated CPU, threaded NAPI at real-time priority (echo 1 > /sys/class/net/{nic_name}/threaded; chrt -f -p 50 on napi/{nic_name}-...): far fewer, with a turn-around of three cycles. Or a driver or card whose interrupt is threaded (Realtek''s r8168, a card with an Intel chip).'
+: 'Misurato su una scheda Realtek (r8169) a 500 us: circa 50 cicli errati al secondo così. Isolare una CPU per il thread servo e impostarvi MainDevice irq-cpu (la pagina MainDevice): nessuno. Senza CPU isolata, NAPI in thread a priorità tempo reale (echo 1 > /sys/class/net/{nic_name}/threaded; chrt -f -p 50 su napi/{nic_name}-...): molti meno, con un ritardo di risposta di tre cicli. Oppure un driver o una scheda con interrupt in thread (il r8168 di Realtek, una scheda con chip Intel).'
+Messages from the master: Messaggi del MainDevice
+Messages from the slave (0x10F3): Messaggi del SubDevice (0x10F3)
+Name the slaves as lcec did: Nominare i SubDevice come lcec
+? 'New since last looked at: %s from the master or the event log%s.
+
+  Bus, the master, Diagnose: the event log card shows them in bold.'
+: 'Nuovo dall''ultima consultazione: %s dal MainDevice o dal registro eventi%s.
+
+  Bus, il MainDevice, Diagnose: la scheda Registro eventi li mostra in grassetto.'
+New slave bring-up: Messa in servizio di un nuovo SubDevice
+Newest first, from the slave's diagnosis history.: I più recenti per primi, dalla cronologia diagnostica del SubDevice.
+'Next: the slaves on the bus, what they can do, and a proposal for each.': 'Avanti: i SubDevice sul bus, cosa sanno fare e una proposta per ciascuno.'
+No error counter of a slave grew since the bus started: Nessun contatore di errore di un SubDevice è aumentato dall'avvio del bus
+No master: Nessun MainDevice
+No master is running, and no wired network card was found to start one on.: Nessun MainDevice in esecuzione, e non è stata trovata alcuna scheda di rete cablata su cui avviarne uno.
+? 'No master is running, and nothing names its network card (no configuration file yet, and no INTERFACE in ethercat-uspace.conf).
+
+
+  Which network card are the slaves connected to?'
+: 'Nessun MainDevice in esecuzione e nulla indica la sua scheda di rete (ancora nessun file di configurazione e nessun INTERFACE in ethercat-uspace.conf).
+
+
+  A quale scheda di rete sono collegati i SubDevice?'
+No master is running. Start one with this command?: Nessun MainDevice in esecuzione. Avviarne uno con questo comando?
+'No master running: Start the master (sudo ethercat-uspace start), then Read the bus.': 'Nessun MainDevice in esecuzione: Avviare il MainDevice... (sudo ethercat-uspace start), poi Leggere il bus.'
+No master runs, so the bus cannot be read.: Nessun MainDevice in esecuzione, quindi il bus non può essere letto.
+No master runs.: Nessun MainDevice in esecuzione.
+'No master runs. Next: the idle master, then the bus.': 'Nessun MainDevice in esecuzione. Poi: il MainDevice (idle), quindi il bus.'
+'No master runs. Start it: then the bus can be read.': 'Nessun MainDevice in esecuzione. Avviarlo: poi il bus può essere letto.'
+'No master runs: the files can be edited; reading the bus needs the idle master (Start the master) or LinuxCNC.': 'Nessun MainDevice in esecuzione: i file si possono modificare; leggere il bus richiede il MainDevice (idle) (Avviare il MainDevice...) o LinuxCNC.'
+'No object dictionary (the slave was not read and no ESI file matches): type the object': 'Nessun dizionario degli oggetti (il SubDevice non è stato letto e nessun file ESI corrisponde): digitare l''oggetto'
+'No settings: the slave starts with the values it has. Most slaves need none.': 'Nessuna impostazione: il SubDevice si avvia con i valori che ha. La maggior parte dei SubDevice non ne ha bisogno.'
+'No slave pin of type %s %s: make one on the Bus tab': 'Nessun pin di SubDevice del tipo %s %s: crearne uno nella scheda Bus'
+'No slave uses distributed clocks: no SYNC0 to place': 'Nessuno SubDevice usa i clock distribuiti: nessun SYNC0 da posizionare'
+'Not advised: the slave''s own (not written; read the bus to see what it has)': 'Sconsigliato: quello del SubDevice (non scritto; leggere il bus per vedere cosa ha)'
+Not all slaves in OP: Non tutti i SubDevice in OP
+Not all slaves reached OP in %g s; the test runs anyway: Non tutti i SubDevice hanno raggiunto OP in %g s; il test prosegue comunque
+'Not in the dictionary read from the slave: choose a type': 'Non nel dizionario letto dal SubDevice: scegliere un tipo'
+'Not read from the bus: Read the bus to see the slave''s own data': 'Non letto dal bus: leggere il bus per vedere i dati propri del SubDevice'
+Not running well yet (all slaves in OP, two cycles).: Non funziona ancora bene (tutti i SubDevice in OP, due cicli).
+? Nothing recorded about this slave in this run. ecat records it while LinuxCNC or the workbench runs (a run of an ecat older than this program has none).
+: Nulla registrato su questo SubDevice in questa esecuzione. ecat lo registra mentre LinuxCNC o il Workbench sono in esecuzione (un'esecuzione di un ecat più vecchio di questo programma non ha nulla).
+? 'Objects of the slave''s dictionary (%s). Bold: manufacturer-specific (0x2000-0x5FFF). Commands, which do something when written, cannot be settings.'
+: 'Oggetti del dizionario del SubDevice (%s). In grassetto: specifici del produttore (0x2000-0x5FFF). I comandi, che fanno qualcosa quando vengono scritti, non possono essere impostazioni.'
+? 'Oldest first: what the master said about this slave while ecat ran (the workbench or LinuxCNC), from the event log, and while the idle master ran (reading the bus, SDOs), from the system journal.'
+: 'I più vecchi per primi: ciò che il MainDevice ha detto di questo SubDevice mentre ecat era in esecuzione (il Workbench o LinuxCNC), dal registro eventi, e mentre era in esecuzione il MainDevice (idle) (lettura del bus, SDO), dal journal di sistema.'
+? 'On a PREEMPT_RT kernel each interrupt gets a thread of its own, at real-time priority, unless the card''s driver asks for none (r8169, Realtek''s RTL8111/8168 cards, does). The card''s received frames are then handled in ksoftirqd, at normal priority, on the CPUs the desktop uses: now and then a frame is handled after the next cycle has begun, and the master reports it as skipped, unmatched or timed out (working counter zero). The servo thread itself can be on time: latency tests do not show it, as they send no frames.'
+: 'Su un kernel PREEMPT_RT ogni interrupt riceve un thread proprio, a priorità tempo reale, a meno che il driver della scheda non ne chieda nessuno (r8169, schede Realtek RTL8111/8168, lo fa). I frame ricevuti dalla scheda sono allora gestiti in ksoftirqd, a priorità normale, sulle CPU usate dal desktop: ogni tanto un frame è gestito dopo l''inizio del ciclo successivo, e il MainDevice lo segnala come saltato, non abbinato o scaduto (working counter zero). Il thread servo stesso può essere puntuale: i test di latenza non lo mostrano, perché non inviano frame.'
+Only this slave and the master: Solo questo SubDevice e il MainDevice
+Outputs (to the slave): Uscite (verso il SubDevice)
+PDI errors, the bus to the slave's processor (0x030D): errori PDI, il bus verso il processore del SubDevice (0x030D)
+'PDI watchdog expired: the slave''s processor stopped answering (0x0443)': 'watchdog PDI scaduto: il processore del SubDevice non risponde più (0x0443)'
+'PDO assignment: the slave''s own': 'Assegnazione dei PDO: quella propria del SubDevice'
+? 'Pin the network card''s interrupts to this CPU when the master starts: the servo thread''s, the one isolated for real time (isolcpus). Needs the privilege rtapi_app has. master: irq-cpu'
+: 'Fissare gli interrupt della scheda di rete su questa CPU all''avvio del MainDevice: quella del thread servo, isolata per il tempo reale (isolcpus). Richiede il privilegio che ha rtapi_app. maindevice: irq-cpu'
+Pins (the chosen slave): Pin (il SubDevice scelto)
+Ran command 0x%04X:%02X = %s on slave %d: Comando 0x%04X:%02X = %s eseguito sul SubDevice %d
+Read %d slaves: '%d SubDevice letti'
+'Read and write whenever a master runs: the workbench, or the idle master.': 'Lettura e scrittura ogni volta che un MainDevice è in esecuzione: il Workbench o il MainDevice (idle).'
+'Read and write while a master runs: the idle master, the workbench or LinuxCNC''s.': 'Leggere e scrivere finché un MainDevice è in esecuzione: il MainDevice (idle), il Workbench o quello di LinuxCNC.'
+Read each setting's object from the slave, to compare: Leggere dal SubDevice l'oggetto di ogni impostazione, per confronto
+Read every slave's port error counters (cable, connectors).: Leggere i contatori di errore di porta di ogni SubDevice (cavo, connettori).
+'Read the bus first: the slave is read for this': 'Leggere prima il bus: per questo viene letto il SubDevice'
+'Read the bus to change the profile: the slave''s PDOs are proposed again': 'Leggere il bus per cambiare il profilo: i PDO del SubDevice vengono proposti di nuovo'
+Read the bus to see which DC modes the slave has.: Leggere il bus per vedere quali modalità DC ha il SubDevice.
+'Read the bus: the program finds the slaves and proposes a configuration for each.': 'Leggere il bus: il programma trova i SubDevice e propone una configurazione per ciascuno.'
+'Read the bus: the slaves and what they can do.': 'Leggere il bus: i SubDevice e cosa sanno fare.'
+'Read the bus: the slaves get EtherCAT Setup''s proposal, the drives the cia402 profile.': 'Leggere il bus: i SubDevice ricevono la proposta di EtherCAT Setup, gli azionamenti il profilo cia402.'
+Read the settings' present values from slave %s: Leggere i valori attuali delle impostazioni dal SubDevice %s
+? Read the slave and replace its whole entry (process data, pins, DC, settings, init-cmds) with a new proposal for the chosen profile and mode. The name and the pin names of objects still mapped are kept; asks first. To change only the PDOs, use the PDO boxes on the Process data card.
+: Leggere il SubDevice e sostituire tutta la sua voce (dati di processo, pin, DC, impostazioni, init-cmds) con una nuova proposta per il profilo e la modalità scelti. Il nome e i nomi dei pin degli oggetti ancora mappati restano; chiede prima. Per cambiare solo i PDO, usare le caselle PDO della scheda Dati di processo.
+? Read the slave's state, its error counters (watched for 2 s), its messages and, for a drive, the CiA 402 state. Only reads.
+: Leggere lo stato del SubDevice, i contatori di errore (osservati per 2 s), i messaggi e, per un azionamento, lo stato CiA 402. Solo lettura.
+'Read the slaves on the bus: SII, CoE dictionary, ESI files. Nothing is written to them.': 'Leggere i SubDevice sul bus: SII, dizionario CoE, file ESI. Non viene scritto nulla su di essi.'
+Read the slaves' states and error counters, the event log and the symptom guide.: Leggere gli stati e i contatori di errore dei SubDevice, il registro eventi e la guida ai sintomi.
+Reading slave %d: Lettura del SubDevice %d
+Reading slave %d...: Lettura del SubDevice %d...
+Reads the slave and takes this PDO mapping: Legge il SubDevice e prende questa mappatura PDO
+? 'Recommended: the interrupts on CPU %d, isolated for real time (isolcpus=%s), where the servo thread runs, so that a frame''s arrival does not wait behind the GUI (lost cycles at 250 us and shorter were seen without it); the master''s own threads not bound: they do no work in the servo cycle.'
+: 'Consigliato: gli interrupt sulla CPU %d, isolata per il tempo reale (isolcpus=%s), dove gira il thread servo, così che l''arrivo di un frame non attenda dietro l''interfaccia grafica (senza, sono stati visti cicli persi a 250 us e meno); i thread propri del MainDevice non vincolati: non lavorano nel ciclo servo.'
+? Replace slave %d's process data, pins, DC and settings with a new proposal from the bus? Its name, and the pin names of objects it still maps, are kept; other changes made to it are lost (until %s, the file is not changed).
+: Sostituire dati di processo, pin, DC e impostazioni del SubDevice %d con una nuova proposta dal bus? Il nome e i nomi dei pin degli oggetti che mappa ancora restano; le altre modifiche fatte su di esso vanno perse (fino a %s, il file non cambia).
+Restarting the master...: Riavvio del MainDevice...
+? 'Round trip max %.0f µs (all loads; assumed: the master could not measure it). Need = max send time + round trip; min. period = need / 0.75.'
+: 'Andata e ritorno max %.0f µs (tutti i carichi; ipotizzato: il MainDevice non ha potuto misurarlo). Fabbisogno = tempo di invio max + andata e ritorno; periodo min. = fabbisogno / 0.75.'
+Run slave %d as %s? Its PDOs are proposed again for that profile (pins may change); its name, settings and DC stay.: Usare il SubDevice %d come %s? I suoi PDO vengono riproposti per quel profilo (i pin possono cambiare); nome, impostazioni e DC restano.
+? 'Run the command 0x%04X:%02X on slave %d, writing %s?
+
+
+  %s%s
+
+
+  It runs once, now; it is not written at start.'
+: 'Eseguire il comando 0x%04X:%02X sul SubDevice %d, scrivendo %s?
+
+
+  %s%s
+
+
+  Viene eseguito una volta, ora; non viene scritto all''avvio.'
+? 'Runs this configuration (as edited, saved or not) without LinuxCNC and takes the slaves to OP. Then set outputs, read inputs, and move a drive: only after limits are written to it, and only while a button is held. Outputs go back to 0 when it stops.
+
+
+  Before starting: LinuxCNC stopped, and nothing wired to the outputs that can do harm.'
+: 'Esegue questa configurazione (come modificata, salvata o no) senza LinuxCNC e porta i SubDevice in OP. Poi: impostare le uscite, leggere gli ingressi e muovere un azionamento: solo dopo che gli sono stati scritti dei limiti, e solo finché un pulsante è tenuto premuto. Le uscite tornano a 0 all''arresto.
+
+
+  Prima di avviare: LinuxCNC arrestato, e nulla collegato alle uscite che possa causare danni.'
+SDO answers may take %d ms (the ESI file's ResponseTimeout; the master's own is 1000 ms): le risposte SDO possono richiedere %d ms (ResponseTimeout del file ESI; quello del MainDevice è 1000 ms)
+'SM events missed: a frame came after the slave''s cycle started (0x1C32:0B)': 'eventi SM persi: un frame è arrivato dopo l''inizio del ciclo del SubDevice (0x1C32:0B)'
+'Save report (section EtherCAT masters), or: lsmod | grep ec_ ; systemctl status ethercat': 'Salvare il rapporto (sezione EtherCAT MainDevices), oppure: lsmod | grep ec_ ; systemctl status ethercat'
+? Save this slave's pins and settings as a local device file for the device (vendor and product), so the next proposal for one starts from them
+: Salvare i pin e le impostazioni di questo SubDevice come file del dispositivo locale per il dispositivo (produttore e prodotto), così che la prossima proposta per uno di essi parta da questi
+Servo period %s%s; this slave runs without SYNC0.: Periodo servo %s%s; questo SubDevice funziona senza SYNC0.
+? 'Set master irq-cpu to the servo thread''s CPU in ethercat.yaml (master: irq-cpu: {rt_cpus_text}; EtherCAT Setup''s Master page), then restart LinuxCNC.'
+: 'Impostare irq-cpu del MainDevice sulla CPU del thread servo in ethercat.yaml (maindevice: irq-cpu: {rt_cpus_text}; pagina MainDevice di EtherCAT Setup), poi riavviare LinuxCNC.'
+? 'Settings were being tried in drives when EtherCAT Setup ended:
+
+
+  %s
+
+
+  Write the drives'' own values back now? (A master must run.)'
+: 'Erano in prova impostazioni negli azionamenti quando EtherCAT Setup è terminato:
+
+
+  %s
+
+
+  Riscrivere ora i valori propri degli azionamenti? (Deve essere in esecuzione un MainDevice.)'
+? 'Show the slaves'' pins here as the machine''s HAL files (not the POSTGUI ones) connect them now; those lines stay where they are and apply: a connection is changed there'
+: 'Mostrare qui i pin dei SubDevice come li collegano ora i file HAL della macchina (non quelli POSTGUI); quelle righe restano dove sono e si applicano: un collegamento si cambia lì'
+'Show the values (and what the slave has now) as 0x hex. A value can be typed in either form: 255 or 0xFF': 'Mostrare i valori (e ciò che il SubDevice ha ora) in esadecimale 0x. Un valore si può digitare in entrambe le forme: 255 o 0xFF'
+Slave %d (%s): SubDevice %d (%s)
+Slave %d is not in the file: il SubDevice %d non è nel file
+Slave %d · %s: SubDevice %d · %s
+Slave %d · %s does not reach OP: SubDevice %d · %s non raggiunge OP
+Slave %d · %s is in OP: SubDevice %d · %s è in OP
+Slave %d · %s waits in PREOP: SubDevice %d · %s attende in PREOP
+Slave %d · %s · %s: SubDevice %d · %s · %s
+Slave answers; identity read.: Il SubDevice risponde; identità letta.
+Slave needs INIT: Il SubDevice richiede INIT
+Slave needs PREOP: Il SubDevice richiede PREOP
+Slave needs SAFEOP: Il SubDevice richiede SAFEOP
+Slave needs cold start: Il SubDevice richiede un avvio a freddo
+Slave pin: Pin del SubDevice
+Slave restarted locally: Il SubDevice si è riavviato localmente
+'Slave''s own EEPROM (SII): identity, PDOs, sync managers': 'EEPROM propria del SubDevice (SII): identità, PDO, Sync Manager'
+Slaves: SubDevice
+Slaves drop out for a moment (working counter incomplete): I SubDevice cadono per un momento (working counter incompleto)
+Something unexpected happens and a slave may be the cause.: Succede qualcosa di inatteso e un SubDevice può esserne la causa.
+? 'Start master
+
+  (cyclic)'
+: 'Avviare il MainDevice
+
+  (ciclico)'
+? 'Start master
+
+  (idle)'
+: 'Avviare il MainDevice
+
+  (idle)'
+Start the idle master again after the workbench: Riavviare il MainDevice (idle) dopo il Workbench
+Start the master...: Avviare il MainDevice...
+? 'Start the workbench and try each slave: an output, an input, a drive''s first move (with someone at the machine). Then start LinuxCNC.'
+: 'Avviare il Workbench e provare ogni SubDevice: un''uscita, un ingresso, il primo movimento di un azionamento (con qualcuno alla macchina). Poi avviare LinuxCNC.'
+Start the workbench, pick the slave, set outputs or move a drive in small steps.: Avviare il Workbench, scegliere il SubDevice, impostare uscite o muovere un azionamento a piccoli passi.
+? 'Start the workbench?
+
+
+  This window then runs the bus: the ecat component runs this configuration (as edited, saved or not) in halrun with a servo thread of %s, and takes the slaves to OP. LinuxCNC must not run.
+
+
+  Outputs of I/O slaves can then be set: make sure nothing wired to them can do harm. CiA 402 drives stay disabled until limits are written to one and a button is held.'
+: 'Avviare il Workbench?
+
+
+  Questa finestra gestisce allora il bus: il componente ecat esegue questa configurazione (come modificata, salvata o no) in halrun con un thread servo di %s, e porta i SubDevice in OP. LinuxCNC non deve essere in esecuzione.
+
+
+  Le uscite dei SubDevice I/O possono allora essere impostate: assicurarsi che nulla di collegato possa causare danni. Gli azionamenti CiA 402 restano disabilitati finché non vengono scritti dei limiti in uno di essi e non si tiene premuto un pulsante.'
+Starting the idle master again...: Riavvio del MainDevice (idle)...
+Starting the master...: Avvio del MainDevice...
+? 'Still to connect lists %d of LinuxCNC''s inputs and outputs that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
+: 'Ancora da collegare elenca %d ingressi e uscite di LinuxCNC che la simulazione comanda ancora o che nulla comanda: finecorsa e sensori di zero, arresto di emergenza, mandrino. Scegliere il pin del SubDevice per ciascuno che la macchina ha; gli altri restano come sono.'
+'Synchronisation card: all slaves in OP for %s, turn-around %s': 'Scheda Sincronizzazione: tutti i SubDevice in OP da %s, ritardo di risposta %s'
+Take each value from the slave as it is now: Prendere ogni valore dal SubDevice così com'è ora
+'Take the PDOs the slave has now and write none (configure-pdos: false). ': 'Prendere i PDO che il SubDevice ha ora e non scriverne nessuno (configure-pdos: false). '
+Taking slave %d's own PDO mapping...: Acquisizione della mappatura PDO propria del SubDevice %d...
+? 'The CPU for the master''s own threads. They do no work in the servo cycle: leave them not bound, off the real-time CPU. master: cpu'
+: 'La CPU per i thread propri del MainDevice. Non lavorano nel ciclo servo: lasciarli non vincolati, fuori dalla CPU in tempo reale. maindevice: cpu'
+The ESI file's predefined PDO assignments. Choosing one proposes the slave again with it (asks first).: Le assegnazioni PDO predefinite del file ESI. Sceglierne una propone di nuovo il SubDevice con essa (chiede prima).
+? 'The HAL parameter %s.%s: starts with Value (empty: the slave''s own), is written to the slave at start when it differs from the slave''s own, after the HAL files have set it; a change while LinuxCNC runs (halcmd setp) is written too, not more often than every 5 s. The window''s tests use Value.'
+: 'Il parametro HAL %s.%s: parte da Valore (vuoto: quello del SubDevice), viene scritto nel SubDevice all''avvio se differisce da quello del SubDevice, dopo che i file HAL lo hanno impostato; anche una modifica mentre LinuxCNC è in esecuzione (halcmd setp) viene scritta, non più spesso di ogni 5 s. I test della finestra usano Valore.'
+The IgH kernel master is loaded beside the userspace master: Il MainDevice kernel IgH è caricato accanto al MainDevice in spazio utente
+The IgH kernel master starts at the next boot: Il MainDevice kernel IgH si avvia al prossimo boot
+? 'The SII assigns %s, the mailbox: not standard (0xFF means not assigned). ecat 0.27.1 and later leave them out (an INFO line in the event log); an older ecat or another master that takes the SII''s assignment puts them in the process data, and the slave may refuse SAFEOP or OP'
+: 'Il SII assegna %s alla mailbox: non standard (0xFF significa non assegnato). ecat 0.27.1 e successivi li tralasciano (una riga INFO nel registro eventi); un ecat più vecchio o un altro MainDevice che adotta l''assegnazione del SII li mette nei dati di processo, e il SubDevice può rifiutare SAFEOP o OP'
+'The bus differs from %s: %s. Update the file from the bus keeps the names and pins of slaves that moved.': 'Il bus differisce da %s: %s. Aggiornare il file dal bus mantiene i nomi e i pin dei SubDevice spostati.'
+The bus matches %s, except slave %s.: Il bus corrisponde a %s, tranne il SubDevice %s.
+The bus matches %s, except slaves %s.: Il bus corrisponde a %s, tranne i SubDevice %s.
+? 'The card lost the link to the first slave: for a few seconds (a new link is negotiated) no frame comes back, the master counts them lost, every drive is shut down, and the slaves fall back to SAFEOP. This is not the computer''s timing: a cable or plug, the card''s port, or interference that reaches the cable (it has come exactly when the drives were switched on).'
+: 'La scheda ha perso il collegamento con il primo SubDevice: per alcuni secondi (si negozia un nuovo collegamento) non torna alcun frame, il MainDevice li conta persi, tutti gli azionamenti vengono spenti e i SubDevice tornano in SAFEOP. Non è la temporizzazione del computer: un cavo o connettore, la porta della scheda, o un disturbo che raggiunge il cavo (è avvenuto proprio all''accensione degli azionamenti).'
+? 'The computer reaches the slave through its own network device %s, which the master sets up while LinuxCNC or a test runs. Try it then: ping %s, or http://%s/ in a browser. Only this computer reaches the slave.'
+: 'Il computer raggiunge il SubDevice tramite il proprio dispositivo di rete %s, che il MainDevice configura mentre LinuxCNC o un test sono in esecuzione. Provarlo allora: ping %s, oppure http://%s/ in un browser. Solo questo computer raggiunge il SubDevice.'
+'The file has %d error: it goes first. The slave marked red in the list says what.': 'Il file ha %d errore: viene per primo. Il SubDevice segnato in rosso nell''elenco dice cosa.'
+'The file has %d errors: they go first. The slaves marked red in the list say what.': 'Il file ha %d errori: vengono per primi. I SubDevice segnati in rosso nell''elenco dicono cosa.'
+The file names the interface %s, which does not exist here; the master's own settings are used.: Il file nomina l'interfaccia %s, che qui non esiste; si usano le impostazioni proprie del MainDevice.
+'The idle master could not be started again by itself:': 'Il MainDevice (idle) non è riuscito a ripartire da solo:'
+'The idle master runs again: the slaves wait in PREOP': 'Il MainDevice (idle) è di nuovo in esecuzione: i SubDevice attendono in PREOP'
+'The idle master runs: %s needs the network card for itself. Stop it first (sudo ethercat-uspace stop).': 'Il MainDevice (idle) è in esecuzione: %s ha bisogno della scheda di rete solo per sé. Fermarlo prima (sudo ethercat-uspace stop).'
+? 'The idle master runs: the slaves wait in PREOP. The bus is read, slaves are examined and SDOs read and written; the workbench takes the bus over from it.'
+: 'Il MainDevice (idle) è in esecuzione: i SubDevice attendono in PREOP. Il bus viene letto, i SubDevice esaminati e gli SDO letti e scritti; il Workbench gli subentra sul bus.'
+The kernel EtherCAT master is loaded (%s) and its configuration cannot be read, so it may use %s too.: Il MainDevice EtherCAT del kernel è caricato (%s) e la sua configurazione non si può leggere, quindi può usare anche %s.
+'The kernel EtherCAT master is loaded (%s), and the network card ecat is to use is not known: it may be the same one.': 'Il MainDevice EtherCAT del kernel è caricato (%s), e la scheda di rete che ecat deve usare non è nota: potrebbe essere la stessa.'
+'The kernel EtherCAT master is loaded and uses %s (%s in %s): two masters on one card do not work.': 'Il MainDevice EtherCAT del kernel è caricato e usa %s (%s in %s): due MainDevice su una scheda non funzionano.'
+The kernel EtherCAT master starts with the computer (ethercat.service is enabled) and takes %s (%s in %s).: Il MainDevice EtherCAT del kernel si avvia con il computer (ethercat.service è abilitato) e prende %s (%s in %s).
+? 'The machine''s HAL files, ecatsetup-load.hal and ecatsetup.hal against this configuration, as LinuxCNC would read them: pins that do not exist (a slave renamed, an entry removed), pins on two nets, two writers.'
+: 'I file HAL della macchina, ecatsetup-load.hal ed ecatsetup.hal confrontati con questa configurazione, come li leggerebbe LinuxCNC: pin inesistenti (un SubDevice rinominato, una voce rimossa), pin su due net, due scrittori.'
+The master has no network interface. Give the one the bus is on, on the Master page (Network interface).: Il MainDevice non ha un'interfaccia di rete. Indicare quella del bus nella pagina MainDevice (Interfaccia di rete).
+The master is running.: Il MainDevice è in esecuzione.
+? The master said nothing about this slave in the last two runs of ecat (its messages are recorded by ecat 0.16 and later), nor while the idle master ran with this window open.
+: Il MainDevice non ha detto nulla su questo SubDevice nelle ultime due esecuzioni di ecat (i suoi messaggi sono registrati da ecat 0.16 in poi), né mentre il MainDevice (idle) era in esecuzione con questa finestra aperta.
+? 'The master sends each frame and reads its answer in the next cycle. The slaves answer in microseconds (the time on the wire), so an answer that comes later than a cycle has waited in the computer, between the network card and the master: in the card''s interrupt or in the kernel''s receive path (ksoftirqd, at normal priority, on a PREEMPT_RT kernel when the card''s interrupt has no thread of its own, as with Realtek''s r8169). The master then counts the frame as lost or skipped and the working counter is wrong for that cycle. The servo thread itself can be on time.'
+: 'Il MainDevice invia ogni frame e legge la sua risposta nel ciclo successivo. I SubDevice rispondono in microsecondi (il tempo sul cavo), quindi una risposta che arriva più tardi di un ciclo ha atteso nel computer, tra la scheda di rete e il MainDevice: nell''interrupt della scheda o nel percorso di ricezione del kernel (ksoftirqd, a priorità normale, su un kernel PREEMPT_RT quando l''interrupt della scheda non ha un thread proprio, come con il r8169 di Realtek). Il MainDevice conta allora il frame come perso o saltato e il working counter è errato per quel ciclo. Il thread servo stesso può essere puntuale.'
+The master stopped bringing the slave up: Il MainDevice ha smesso di portare su il SubDevice
+The master that runs %s. Restart it?: Il MainDevice che esegue %s. Riavviarlo?
+? 'The master''s DC sync check timed out for a slave: its clock was not within 10 us when SYNC0 started (Troubleshoot, Event log)'
+: 'La verifica di sincronizzazione DC del MainDevice è scaduta per un SubDevice: il suo clock non era entro 10 us all''avvio di SYNC0 (Troubleshoot, Registro eventi)'
+? 'The received frame then waits for another CPU. Set master: irq-cpu to {rt_cpus_text} in ethercat.yaml (the Master page); the Computer tab has the rule.'
+: 'Il frame ricevuto attende allora un''altra CPU. Impostare maindevice: irq-cpu a {rt_cpus_text} in ethercat.yaml (la pagina MainDevice); la scheda Computer ha la regola.'
+? 'The servo period stays as it is; the first DC slave''s clock is steered to the PC clock and the other slaves follow it (servo-thread-follows-ref-clock: false). No automatic SYNC0 shift: set it by hand. Measured with ECT60 drives: the slaves'' clock drifted ~20 us/s against the thread, so SYNC0 wandered through the whole period and the turn-around alternated between 2 and 3 cycles. Prefer the other choice when drives count on 2.'
+: 'Il periodo servo resta com''è; il clock del primo SubDevice DC viene regolato sul clock del PC e gli altri SubDevice lo seguono (servo-thread-follows-ref-clock: false). Nessuno spostamento SYNC0 automatico: impostarlo a mano. Misurato con azionamenti ECT60: il clock dei SubDevice derivava di ~20 us/s rispetto al thread, SYNC0 vagava per tutto il periodo e il ritardo di risposta alternava tra 2 e 3 cicli. Preferire l''altra scelta quando gli azionamenti contano su 2.'
+The servo thread follows the slaves (reference clock is the master): Il thread servo segue i SubDevice (il clock di riferimento è il MainDevice)
+? 'The slave gets its address, but the computer''s network device %s is left down: give the computer''s address to reach the slave from here.'
+: 'Il SubDevice riceve il suo indirizzo, ma il dispositivo di rete %s del computer resta disattivato: indicare l''indirizzo del computer per raggiungere il SubDevice da qui.'
+The slave keeps no diagnosis history (0x10F3).: Il SubDevice non conserva lo storico diagnostico (0x10F3).
+? 'The slave refused:
+
+  %s'
+: 'Il SubDevice ha rifiutato:
+
+  %s'
+? 'The slave refuses the next state: the AL status code says why (a PDO mapping or sync manager it does not accept, DC settings it does not match).'
+: 'Il SubDevice rifiuta lo stato successivo: il codice di stato AL dice perché (una mappatura PDO o un Sync Manager che non accetta, impostazioni DC che non gli corrispondono).'
+? 'The slave reports no AL status code: either the master gave up configuring it (such as a DC setting the slave cannot take) or the slave refused and acknowledging the error cleared its code. The master''s messages below say which.'
+: 'Il SubDevice non riporta alcun codice AL status: o il MainDevice ha rinunciato a configurarlo (ad esempio un''impostazione DC che il SubDevice non accetta) o il SubDevice ha rifiutato e il riconoscimento dell''errore ne ha cancellato il codice. I messaggi del MainDevice qui sotto dicono quale.'
+? The slave speaks Ethernet over EtherCAT. With an address here the computer reaches it (ping, its web page) while LinuxCNC or a test runs.
+: Il SubDevice parla Ethernet su EtherCAT. Con un indirizzo qui il computer lo raggiunge (ping, la sua pagina web) mentre LinuxCNC o un test è in esecuzione.
+? 'The slave waits in PREOP: normal while only the idle master runs (ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.'
+: 'Il SubDevice attende in PREOP: normale finché gira solo il MainDevice (idle) (ethercat-uspace start). LinuxCNC, o il Workbench, lo porta in OP.'
+The slave's %s pin to connect to %s: Il pin %s del SubDevice da collegare a %s
+The slave's IPv4 address with the prefix length (/24 is the mask 255.255.255.0): Indirizzo IPv4 del SubDevice con la lunghezza del prefisso (/24 è la maschera 255.255.255.0)
+The slave's address: Indirizzo del SubDevice
+? The slave's fault-reason pin and drive fault events (Event log); Watch LinuxCNC shows the CiA 402 state and status word live; its error code (0x603F) is in the diagnosis.
+: Il pin fault-reason del SubDevice e gli eventi di guasto dell'azionamento (registro eventi); Osservare LinuxCNC mostra lo stato CiA 402 e la status word dal vivo; il suo codice d'errore (0x603F) è nella diagnosi.
+The slave's own PDO mapping: La mappatura PDO propria del SubDevice
+The slave's own processor: Il processore del SubDevice
+The slaves follow the servo thread (PC clock is the master): I SubDevice seguono il thread servo (il clock del PC è il MainDevice)
+The slaves follow the servo thread (the servo period is not adjusted; %s is only measured): I SubDevice seguono il thread servo (il periodo servo non viene regolato; %s viene solo misurato)
+? 'The slaves give no bit pins yet: on the Bus tab, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
+: 'I SubDevice non forniscono ancora pin di bit: nella scheda Bus, scegliere "bit field" come tipo HAL di una voce di ingresso o uscita digitale per avere un pin per bit.'
+The slaves' pins, from the Bus tab.: I pin dei SubDevice, dalla scheda Bus.
+The start check found other slaves on the bus than ethercat.yaml describes.: La verifica all'avvio ha trovato sul bus SubDevice diversi da quelli descritti in ethercat.yaml.
+'The start of the slave''s HAL pin names: <name>.<pin>': 'L''inizio dei nomi dei pin HAL del SubDevice: <name>.<pin>'
+? 'The time on the wire is the slaves and the cables alone: the card stamps the frame when it leaves and the answer when it comes in. When it is a large part of the cycle, the answer, the computer''s own receive time and the next cycle''s start come close together: little room is left for the computer, and a short delay there makes a frame late. More slaves, longer cables, and long frames (many PDOs) lengthen it.'
+: 'Il tempo sul cavo dipende solo dai SubDevice e dai cavi: la scheda marca il frame quando parte e la risposta quando arriva. Quando è una grande parte del ciclo, la risposta, il tempo di ricezione proprio del computer e l''inizio del ciclo successivo si avvicinano: resta poco spazio per il computer, e un breve ritardo lì mette un frame in ritardo. Più SubDevice, cavi più lunghi e frame lunghi (molti PDO) lo allungano.'
+The window itself does not run as root; sudo must work without a password here, or the master is started in a terminal.: La finestra stessa non gira come root; sudo deve funzionare qui senza password, altrimenti il MainDevice viene avviato in un terminale.
+'The workbench runs: the slaves'' outputs and drives under Bus, Run.': 'Il Workbench è in esecuzione: uscite e azionamenti dei SubDevice in Bus, Run.'
+? 'The workbench runs: this window drives the bus (ecat in halrun, slaves in OP). Outputs and drives are set in each slave''s Run; LinuxCNC cannot start meanwhile.'
+: 'Il Workbench è in esecuzione: questa finestra gestisce il bus (ecat in halrun, SubDevice in OP). Uscite e azionamenti si impostano nel Run di ogni SubDevice; LinuxCNC non può avviarsi nel frattempo.'
+There is no servo period, or no slave that uses SYNC0.: Non c'è un periodo servo, o nessuno SubDevice che usa SYNC0.
+? 'This computer''s own address in the slave''s subnet. The master gives it to the slave''s network device and brings the device up. Empty: the device is left down, left to configure by hand'
+: 'Indirizzo di questo computer nella sottorete del SubDevice. Il MainDevice lo assegna al dispositivo di rete del SubDevice e lo attiva. Vuoto: il dispositivo resta disattivato, da configurare a mano'
+This slave has no vendor and product: Questo SubDevice non ha produttore né prodotto
+'This slave has no vendor and product: nothing to remember it for': 'Questo SubDevice non ha produttore né prodotto: niente per cui memorizzarlo'
+? 'This slave supports EoE (Ethernet over EtherCAT): the Network (EoE) card gives it an IP address (docs/ecatsetup.md, A device''s web page over EoE)'
+: 'Questo SubDevice supporta EoE (Ethernet over EtherCAT): la scheda Rete (EoE) gli dà un indirizzo IP (docs/ecatsetup.md, A device''s web page over EoE)'
+? Ticked rows are written before the settings whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
+: Le righe spuntate vengono scritte prima delle impostazioni ogni volta che il MainDevice configura il SubDevice. Spuntare una riga assente nel file per aggiungerla; togliere la spunta per escluderla (resta nel file, così Update non la riporta). La modalità segue quella dell'azionamento; il tempo di ciclo è il periodo servo.
+Time from the start of the servo period to SYNC0, for all DC slaves (lcec's globalShiftTime): Tempo dall'inizio del periodo servo fino a SYNC0, per tutti i SubDevice DC (globalShiftTime di lcec)
+? 'Troubleshoot: Examine all reads every slave''s port error counters (rx and lost-link errors point at the cable between two slaves).'
+: 'Troubleshoot: Esaminare tutti legge i contatori di errore delle porte di ogni SubDevice (errori rx e di perdita di collegamento indicano il cavo tra due SubDevice).'
+? 'Try each slave on the workbench first (Bus, Run) if it has never run: an output, an input, a drive''s first move with someone at the machine. Then start LinuxCNC: nothing moves until the machine is switched on in its GUI, and closing the GUI gives the bus back.'
+: 'Provare prima ogni SubDevice sul Workbench (Bus, Run) se non ha mai funzionato: un''uscita, un ingresso, il primo movimento di un azionamento con qualcuno alla macchina. Poi avviare LinuxCNC: nulla si muove finché la macchina non viene accesa nella sua GUI, e chiudere la GUI restituisce il bus.'
+? 'Try one at a time: write it in the SDO card on this page (the drive keeps it in RAM until it is switched off), then measure again; the last measurement stays grey in the plot. One that helps belongs in the slave''s Settings, which ecat writes at every start.'
+: 'Provare uno alla volta: scriverlo nella scheda SDO di questa pagina (l''azionamento lo tiene in RAM finché non viene spento), poi misurare di nuovo; l''ultima misura resta grigia nel grafico. Uno che aiuta va nelle Impostazioni del SubDevice, che ecat scrive a ogni avvio.'
+? 'Tune %s with %s?
+
+
+  The workbench stops first (the drive''s own limits are written back). Then %s starts in its own window and runs the bus, with this drive as axis %s: %g counts per mm, up to %g mm either way from where it stands, at most %g mm/s and %g mm/s². Tune there and close it; the idle master then starts again, and the workbench can measure the drive once more.
+
+
+  %s keeps what it tunes in the drive (its EEPROM), not in this configuration.'
+: 'Tarare %s con %s?
+
+
+  Il Workbench si ferma prima (i limiti propri dell''azionamento vengono riscritti). Poi %s si avvia nella sua finestra e gestisce il bus, con questo azionamento come asse %s: %g incrementi per mm, fino a %g mm da entrambi i lati della posizione attuale, al massimo %g mm/s e %g mm/s². Tarare lì e chiuderlo; poi il MainDevice (idle) si riavvia, e il Workbench può misurare di nuovo l''azionamento.
+
+
+  %s conserva ciò che tara nell''azionamento (la sua EEPROM), non in questa configurazione.'
+? 'Two masters on one card take each other''s frames. Stop it and keep it from starting: sudo systemctl stop ethercat; sudo systemctl disable ethercat. If ec_* modules stay loaded, restart the computer.'
+: 'Due MainDevice su una scheda si prendono a vicenda i frame. Fermarlo e impedirne l''avvio: sudo systemctl stop ethercat; sudo systemctl disable ethercat. Se restano caricati moduli ec_*, riavviare il computer.'
+? 'Untick for a slave that is only on the bus: ecat checks that it is the slave the file says (at start), and then leaves it alone (no configuration, no pins, it stays in PREOP). What the entry holds is kept for when this is ticked again. A slave with a network address (EoE) is used.'
+: 'Togliere la spunta per un SubDevice che è solo sul bus: ecat verifica all''avvio che sia il SubDevice indicato dal file, poi lo lascia stare (nessuna configurazione, nessun pin, resta in PREOP). Il contenuto della voce viene conservato per quando questa sarà di nuovo spuntata. Un SubDevice con un indirizzo di rete (EoE) viene usato.'
+Values for the slaves' parameters, written as setp lines in ecatsetup.hal. Leave the value empty to keep the default.: Valori per i parametri dei SubDevice, scritti come righe setp in ecatsetup.hal. Lasciare vuoto il valore per mantenere il predefinito.
+? 'Watch reads the object again about once a second, from whatever master runs (nothing is written): for what the process data does not carry, such as the drive''s physical inputs. A value that changed is marked for a moment.'
+: 'Osservare rilegge l''oggetto circa una volta al secondo, dal MainDevice in esecuzione (non si scrive nulla): per ciò che i dati di processo non trasportano, come gli ingressi fisici dell''azionamento. Un valore cambiato viene evidenziato per un momento.'
+Watch the synchronisation and the slaves' state.: Osservare la sincronizzazione e lo stato dei SubDevice.
+Watching 0x%04X:%02X of slave %d: Osservazione di 0x%04X:%02X del SubDevice %d
+'Ways to get this (choose one: the PDOs are proposed again with it, the rest of the slave''s entry stays):': 'Modi per ottenerlo (sceglierne uno: i PDO vengono riproposti con esso, il resto della voce del SubDevice rimane):'
+? 'What ecat recorded about this slave while LinuxCNC or the workbench ran: its DC clock against the reference clock (the largest difference in each %d minutes) and the error counters that grew, with when they began. From the run chosen in the event log below.'
+: 'Ciò che ecat ha registrato su questo SubDevice mentre LinuxCNC o il Workbench erano in esecuzione: il suo clock DC rispetto al clock di riferimento (la differenza maggiore ogni %d minuti) e i contatori di errori aumentati, con il loro inizio. Dall''esecuzione scelta nel registro eventi qui sotto.'
+? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages ("master: ..."). It is kept after LinuxCNC stops; the run before is kept too.'
+: 'Ciò che il componente ecat ha registrato: collegamento, stati, working counter, guasti dell''azionamento, la protezione di arresto e i messaggi del MainDevice ("maindevice: ..."). Viene conservato dopo l''arresto di LinuxCNC; anche l''esecuzione precedente.'
+? Whether the processor behind the EtherCAT chip (the PDI) runs, and how its cycle fits (0x1C32/0x1C33). The chip answers the master even when the processor has stopped, so a slave can look fine on the bus while its program hangs.
+: Se il processore dietro il chip EtherCAT (il PDI) funziona, e come si adatta il suo ciclo (0x1C32/0x1C33). Il chip risponde al MainDevice anche quando il processore si è fermato, quindi un SubDevice può sembrare a posto sul bus mentre il suo programma è bloccato.
+'Wire: NIC stamps (cables + slaves)': 'Cavo: timestamp della scheda di rete (cavi + SubDevice)'
+? With the userspace master the frame is read back in the servo thread; when the card's interrupt is handled on the CPUs that run the GUI, the mouse and the graphics, the frame's arrival can wait behind them, and a cycle is lost now and then (working counter 0) at short periods.
+: Con il MainDevice in spazio utente il frame viene riletto nel thread servo; quando l'interrupt della scheda è gestito sulle CPU che eseguono l'interfaccia grafica, il mouse e la grafica, l'arrivo del frame può attendere dietro di loro, e ogni tanto si perde un ciclo (working counter 0) con periodi brevi.
+? 'Write %s to 0x%04X:%02X of slave %d?
+
+
+  The slave keeps it until it restarts (or for good, if it stores it). To have it written at every start, add it under Settings on the Bus tab.'
+: 'Scrivere %s in 0x%04X:%02X del SubDevice %d?
+
+
+  Il SubDevice lo mantiene finché non si riavvia (o per sempre, se lo memorizza). Per scriverlo a ogni avvio, aggiungerlo in Impostazioni nella scheda Bus.'
+Writes the values as cia402.feedforward of the slave; Write (LinuxCNC tab) keeps it and sets the joint's velo-scale for it: Scrive i valori come cia402.feedforward del SubDevice; Scrivere (scheda LinuxCNC) li conserva e imposta di conseguenza il velo-scale del joint
+Writing the report (diagnosing the bus if a master runs)...: Scrittura del rapporto (diagnosi del bus se un MainDevice è in esecuzione)...
+Wrote 0x%04X:%02X = %s to slave %d: 0x%04X:%02X = %s scritto nel SubDevice %d
+a master runs already: un MainDevice è già in esecuzione
+adds the master's threads and the network card's interrupts (idle frames only): aggiunge i thread del MainDevice e gli interrupt della scheda di rete (solo frame idle)
+another pin of the slave has this name: un altro pin del SubDevice ha questo nome
+'as it is now: what a master or tool last wrote, lost at power-off unless stored in the slave': 'così com''è ora: ciò che un MainDevice o uno strumento ha scritto per ultimo, perso allo spegnimento se non salvato nel SubDevice'
+'assign-activate 0x%04X is not one of the slave''s DC modes: %s (%s)': 'assign-activate 0x%04X non è una delle modalità DC del SubDevice: %s (%s)'
+cannot read %s from slave %d: impossibile leggere %s dal SubDevice %d
+cannot read 0x%04X:%02X from slave %d: impossibile leggere 0x%04X:%02X dal SubDevice %d
+check the slave's DC settings: verificare le impostazioni DC del SubDevice
+? complete-access InitCmds need a master with ecrt_slave_config_complete_sdo_from (the master package 1.6 or later) where they start at subindex 1
+: le InitCmds in complete access richiedono un MainDevice con ecrt_slave_config_complete_sdo_from (il pacchetto del MainDevice 1.6 o successivo) quando iniziano al sottoindice 1
+cycles too short for the slave (0x1C32:0C): cicli troppo brevi per il SubDevice (0x1C32:0C)
+? 'ecat cannot set them yet; until it can, write them by hand before LinuxCNC starts: ethercat-uspace reg_write -p N -t uint16 0x0400 2498 and ethercat-uspace reg_write -p N -t uint16 0x0420 1000 (100 ms; 2000 for 200 ms). They stay until the slave is powered off'
+: 'ecat non può ancora impostarli; nel frattempo scriverli a mano prima dell''avvio di LinuxCNC: ethercat-uspace reg_write -p N -t uint16 0x0400 2498 e ethercat-uspace reg_write -p N -t uint16 0x0420 1000 (100 ms; 2000 per 200 ms). Restano finché il SubDevice non viene spento'
+ecat loaded, %d slave in the file: ecat caricato, %d SubDevice nel file
+ecat loaded, %d slaves in the file: ecat caricato, %d SubDevice nel file
+ecat's master has no %s: il MainDevice di ecat non ha %s
+'eoe.host-ip: %r is not in the slave''s subnet': 'eoe.host-ip: %r non è nella sottorete del SubDevice'
+'eoe.host-ip: %r is the slave''s own address': 'eoe.host-ip: %r è l''indirizzo del SubDevice stesso'
+'for revision 0x%08X, the slave is 0x%08X: what it gave is worth a check': 'per la revisione 0x%08X, il SubDevice è 0x%08X: ciò che ha fornito va verificato'
+frames lost (sent by the master, never came back): frame persi (inviati dal MainDevice, mai tornati)
+from the slave: dal SubDevice
+idle master: MainDevice (idle)
+? 'it is the DC reference clock (the first slave with dc:), but its EtherCAT chip has no DC system time: the bus will have no reference clock and no slave is synchronized; take dc: off it, or put a DC slave first'
+: 'è il clock di riferimento DC (il primo SubDevice con dc:), ma il suo chip EtherCAT non ha tempo di sistema DC: il bus non avrà clock di riferimento e nessuno SubDevice sarà sincronizzato; togliergli dc:, o mettere per primo un SubDevice DC'
+? 'its late datagrams (unmatched, timed out) come from a master without real-time priority: they say little about LinuxCNC''s timing; the workbench is what tells'
+: 'i suoi datagrammi in ritardo (non abbinati, scaduti) vengono da un MainDevice senza priorità tempo reale: dicono poco sulla temporizzazione di LinuxCNC; è il Workbench a dirlo'
+kernel master (%s): MainDevice del kernel (%s)
+'limit and home switches, e-stop, spindle: a slave pin for each': 'finecorsa e sensori di zero, arresto di emergenza, mandrino: un pin di SubDevice per ciascuno'
+'link DOWN: cable, or the first slave''s power': 'link INTERROTTO: cavo, o alimentazione del primo SubDevice'
+'long-term monitoring started (this master has no frame statistics: lost frames are not counted)': 'monitoraggio di lunga durata avviato (questo MainDevice non ha statistiche dei frame: i frame persi non vengono contati)'
+long-term monitoring started, with the master's frame statistics: monitoraggio di lunga durata avviato, con le statistiche dei frame del MainDevice
+master: MainDevice
+master activated, servo period %d us: MainDevice attivato, periodo servo %d us
+'master.%s: %r is not a CPU number (0 and up, or -1 to leave it)': 'maindevice.%s: %r non è un numero di CPU (da 0 in su, o -1 per lasciarlo)'
+master.dc.sync-to-ref-clock is now called servo-thread-follows-ref-clock: maindevice.dc.sync-to-ref-clock ora si chiama servo-thread-follows-ref-clock
+'master.dc.sync0-shift-ns: %r is not a number or auto': 'maindevice.dc.sync0-shift-ns: %r non è un numero né auto'
+'master.dc.sync0-shift-ns: auto needs master.dc.servo-thread-follows-ref-clock: true': 'maindevice.dc.sync0-shift-ns: auto richiede maindevice.dc.servo-thread-follows-ref-clock: true'
+? 'master.dc: with servo-thread-follows-ref-clock: false the reference clock should be synchronised every 1 to %d cycles (ref-clock-sync-cycles is %s): less often, the slaves'' clock wanders against the servo thread. Or use servo-thread-follows-ref-clock: true'
+: 'maindevice.dc: con servo-thread-follows-ref-clock: false il clock di riferimento va sincronizzato ogni 1-%d cicli (ref-clock-sync-cycles è %s): meno spesso, il clock dei SubDevice deriva rispetto al thread servo. Oppure usare servo-thread-follows-ref-clock: true'
+'master.start-check: must be true or false': 'maindevice.start-check: deve essere true o false'
+'master: added DC settings, since slaves use distributed clocks': 'MainDevice: impostazioni DC aggiunte, poiché dei SubDevice usano i clock distribuiti'
+'master: unknown transport %r': 'maindevice: trasporto sconosciuto %r'
+measured on revision %s; this slave is 0x%08X, so the result may differ: misurato sulla revisione %s; questo SubDevice è 0x%08X, quindi il risultato può differire
+'modular device: %d module detected (0xF050: %s); the process data is taken as the slave maps it now': 'dispositivo modulare: %d modulo rilevato (0xF050: %s); i dati di processo sono presi come il SubDevice li mappa ora'
+'modular device: %d modules detected (0xF050: %s); the process data is taken as the slave maps it now': 'dispositivo modulare: %d moduli rilevati (0xF050: %s); i dati di processo sono presi come il SubDevice li mappa ora'
+? 'modules configured in 0xF030 (%s) differ from those detected: the slave may refuse OP until 0xF030 matches (Help: Modular devices)'
+: 'i moduli configurati in 0xF030 (%s) differiscono da quelli rilevati: il SubDevice può rifiutare OP finché 0xF030 non corrisponde (Help: Modular devices)'
+'needs a master: start the idle master': 'richiede un MainDevice: avviare il MainDevice (idle)'
+'needs a master: start the idle master, the workbench or LinuxCNC': 'richiede un MainDevice: avviare il MainDevice (idle), il Workbench o LinuxCNC'
+'net %s: pins of slaves not on the bus removed': 'net %s: rimossi i pin di SubDevice non presenti sul bus'
+'no drive runs in CSP: joint 0 (X) is simulated, the slaves'' I/O can be tried in AXIS and with halshow': 'nessun azionamento gira in CSP: il joint 0 (X) è simulato, gli I/O dei SubDevice si possono provare in AXIS e con halshow'
+no slave at position %d in the configuration: nessuno SubDevice alla posizione %d nella configurazione
+no slave of the configuration is %s: nessuno SubDevice della configurazione è %s
+no slave of the configuration takes %s's place: nessuno SubDevice della configurazione prende il posto di %s
+no valid process data (working counter, or the slave not in OP): nessun dato di processo valido (working counter, o il SubDevice non è in OP)
+'not advised: the slave''s own: %s (%s)': 'sconsigliato: quello del SubDevice: %s (%s)'
+'not advised: the slave''s own: %s; has what %s needs (%s)': 'sconsigliato: quello del SubDevice: %s; ha ciò che serve a %s (%s)'
+'not advised: the slave''s own: %s; lacks %s (%s)': 'sconsigliato: quello del SubDevice: %s; manca %s (%s)'
+not all slaves in OP: non tutti i SubDevice in OP
+'not all slaves in OP: the working counter and the sync are not judged': 'non tutti i SubDevice in OP: working counter e sincronizzazione non sono valutati'
+? 'not available with %s: XDP gives the computer time only; the raw transport gives the wire time (master restarted without -t %s, LinuxCNC stopped)'
+: 'non disponibile con %s: XDP dà solo il tempo del computer; il trasporto raw dà il tempo sul cavo (MainDevice riavviato senza -t %s, LinuxCNC fermato)'
+often a follow-up of an earlier error; restart the master: spesso conseguenza di un errore precedente; riavviare il MainDevice
+'on the wire (the card''s clock: slaves and cables)': 'sul cavo (clock della scheda: SubDevice e cavi)'
+'open, but the ESI file does not let the master change it (PdoConfig): its entries stay as the device has them': 'aperto, ma il file ESI non lascia che il MainDevice lo modifichi (PdoConfig): le sue voci restano come le ha il dispositivo'
+? 'runs on its own PDO mapping (configure-pdos: false), but on SM%s the slave has %s where the file has %s: choose the slave''s PDOs on its Process data card, so that ecat writes them at every start (taking the slave''s own again is not advised: it can change at a power-off)'
+: 'gira con il proprio mapping PDO (configure-pdos: false), ma su SM%s il SubDevice ha %s dove il file ha %s: scegliere i PDO del SubDevice nella sua scheda Dati di processo, perché ecat li scriva a ogni avvio (riprendere quello del SubDevice è sconsigliato: può cambiare a uno spegnimento)'
+sees no slaves: non vede nessuno SubDevice
+setp of %s, an output of the slave: setp di %s, un'uscita del SubDevice
+slave %d: SubDevice %d
+slave %d %s back to %d: SubDevice %d %s riportato a %d
+'slave %d %s: its modules changed (%s, the file had %s); propose it again, since its process data depends on them': 'SubDevice %d %s: i suoi moduli sono cambiati (%s, il file aveva %s); proporlo di nuovo, poiché i suoi dati di processo ne dipendono'
+'slave %d %s: revision %s, the file had %s; check its process data': 'SubDevice %d %s: revisione %s, il file aveva %s; verificarne i dati di processo'
+slave %d (%s): SubDevice %d (%s)
+slave %d (%s) is missing: manca il SubDevice %d (%s)
+'slave %d (%s): %s': 'SubDevice %d (%s): %s'
+? 'slave %d (%s): its modules differ from the file (%s on the bus, %s in the file): propose it again, since its process data depends on them'
+: 'SubDevice %d (%s): i suoi moduli differiscono dal file (%s sul bus, %s nel file): proporlo di nuovo, poiché i suoi dati di processo ne dipendono'
+slave %d 0x%04X:%02X = %d: SubDevice %d 0x%04X:%02X = %d
+'slave %d 0x%04X:%02X: %s': 'SubDevice %d 0x%04X:%02X: %s'
+slave %d has revision 0x%08X, the file expects %s: il SubDevice %d ha la revisione 0x%08X, il file si aspetta %s
+slave %d is 0x%08X/0x%08X, the file expects %s/%s (%s): il SubDevice %d è 0x%08X/0x%08X, il file si aspetta %s/%s (%s)
+slave %d is not in the configuration: il SubDevice %d non è nella configurazione
+slave %d is not in the file: il SubDevice %d non è nel file
+'slave %d: its own PDO mapping': 'SubDevice %d: il suo mapping PDO proprio'
+'slave %d: its own PDO mapping was not read (read the bus)': 'SubDevice %d: la sua mappatura PDO non è stata letta (leggere il bus)'
+'slave %d: new, %s, proposed from its own data': 'SubDevice %d: nuovo, %s, proposto dai suoi stessi dati'
+'slave %d: proposed again': 'SubDevice %d: riproposto'
+'slave %d: proposed again: %s': 'SubDevice %d: riproposto: %s'
+slave %s: SubDevice %s
+'slave %s ': 'SubDevice %s '
+slave %s (%s): SubDevice %s (%s)
+slave %s (%s), %s: SubDevice %s (%s), %s
+'slave %s (%s): ': 'SubDevice %s (%s): '
+'slave %s (%s): %s': 'SubDevice %s (%s): %s'
+'slave %s (%s): %s back to %s': 'SubDevice %s (%s): %s riportato a %s'
+'slave %s (%s): 0x%04X:%02X back to %s': 'SubDevice %s (%s): 0x%04X:%02X riportato a %s'
+? 'slave %s (%s): assign-activate %s turns SYNC1 on, but no sync1-cycles is given: SYNC1 then has no cycle of its own and the slave may refuse SAFEOP (AL 0x0030); give sync1-cycles (SYNC1 every n SYNC0 cycles, from the DC mode in the ESI file)'
+: 'SubDevice %s (%s): assign-activate %s attiva SYNC1, ma non è indicato sync1-cycles: SYNC1 non ha allora un ciclo proprio e il SubDevice può rifiutare SAFEOP (AL 0x0030); indicare sync1-cycles (SYNC1 ogni n cicli SYNC0, dalla modalità DC del file ESI)'
+'slave %s (%s): eoe host-ip %s is %s''s address': 'SubDevice %s (%s): host-ip eoe %s è l''indirizzo di %s'
+'slave %s (%s): has an eoe: block, but its SII does not list the EoE mailbox protocol: the master cannot set its IP address': 'SubDevice %s (%s): ha un blocco eoe:, ma il suo SII non elenca il protocollo mailbox EoE: il MainDevice non può impostarne l''indirizzo IP'
+? 'slave %s (%s): its ESI file writes at start what the file does not have yet: %s; add them with "Add what the device needs" on its page'
+: 'SubDevice %s (%s): il suo file ESI scrive all''avvio ciò che il file non ha ancora: %s; aggiungerli con "Aggiungere ciò che serve al dispositivo" nella sua pagina'
+'slave %s (%s): recommended timeouts, from its ESI file: %s; add them with "Add what the device needs" on its page': 'SubDevice %s (%s): timeout raccomandati, dal suo file ESI: %s; aggiungerli con "Aggiungere ciò che serve al dispositivo" nella sua pagina'
+? 'slave %s (%s): serial channel %s has no half duplex (0x%04X:06): right for RS422; for two-wire RS485 tick it, or the terminal hears what it sends itself'
+: 'SubDevice %s (%s): il canale seriale %s non ha half duplex (0x%04X:06): corretto per RS422; per RS485 a due fili selezionarlo, altrimenti il terminale sente ciò che invia lui stesso'
+'slave %s (%s): setting %s: %s': 'SubDevice %s (%s): impostazione %s: %s'
+'slave %s at position %d: not on the bus, left out': 'SubDevice %s in posizione %d: non presente sul bus, omesso'
+'slave %s:': 'SubDevice %s:'
+'slave %s: moved from position %d to %d': 'SubDevice %s: spostato dalla posizione %d alla %d'
+slave's PDO assignment as the master read it (the SII and ESI describe none): assegnazione PDO del SubDevice come letta dal MainDevice (SII ed ESI non ne descrivono nessuna)
+slave's SII default assignment: assegnazione predefinita del SII del SubDevice
+slaves in OP: SubDevice in OP
+'slaves'' states: %s (was %s)': 'stati dei SubDevice: %s (era %s)'
+'slaves: none': 'subdevices: nessuno'
+'state change timeouts from the ESI file, longer than the master''s: %s': 'timeout di cambio di stato dal file ESI, più lunghi di quelli del MainDevice: %s'
+'stop guard: done, outputs zero, slaves in %s': 'guardia di arresto: fatto, uscite a zero, SubDevice in %s'
+'stop guard: gave up, slaves still in %s (outputs zero)': 'guardia di arresto: rinuncia, SubDevice ancora in %s (uscite a zero)'
+switch the slave's power off and on: spegnere e riaccendere l'alimentazione del SubDevice
+'take-down cleared: slaves to OP': 'arresto annullato: SubDevice in OP'
+'take-down: outputs zero, slaves to PREOP (an orderly stop)': 'arresto: uscite a zero, SubDevice in PREOP (un arresto ordinato)'
+? 'the PDOs are not written to this slave: its own mapping is used (chosen in the PDO boxes), so a change here does nothing on the slave. Choose a PDO in the PDO boxes to write the mapping again'
+: 'i PDO non vengono scritti in questo SubDevice: si usa il suo mapping (scelto nelle caselle PDO), quindi una modifica qui non ha effetto sul SubDevice. Scegliere un PDO nelle caselle PDO per scrivere di nuovo il mapping'
+the idle master (ec_master) runs; %s: il MainDevice (idle) (ec_master) è in esecuzione; %s
+the idle master (ec_master, pid %d) runs; its messages come from the system journal: il MainDevice (idle) (ec_master, pid %d) è in esecuzione; i suoi messaggi vengono dal journal di sistema
+? 'the idle master''s messages are in the system journal, which this user cannot read: add the user to the group systemd-journal (sudo usermod -aG systemd-journal $USER, then log in again)'
+: 'i messaggi del MainDevice (idle) sono nel journal di sistema, che questo utente non può leggere: aggiungere l''utente al gruppo systemd-journal (sudo usermod -aG systemd-journal $USER, poi accedere di nuovo)'
+the kernel master holds the card; ecat needs the idle master (stop ethercat.service, then Start the master): il MainDevice del kernel occupa la scheda; ecat ha bisogno del MainDevice (idle) (fermare ethercat.service, poi Avviare il MainDevice...)
+the master cannot measure it (linuxcnc-ethercat-uspace 1.8 or newer is needed): il MainDevice non può misurarlo (serve linuxcnc-ethercat-uspace 1.8 o successivo)
+? 'the master counted every frame back ({frames_lost} lost), but {unmatched} unmatched and {skipped} skipped datagrams: they came back after the next cycle had started'
+: 'il MainDevice ha contato il ritorno di ogni frame ({frames_lost} persi), ma {unmatched} datagrammi non abbinati e {skipped} saltati: sono tornati dopo l''inizio del ciclo successivo'
+the master runs cyclic: il MainDevice gira in modo ciclico
+the master with this configuration in halrun, without LinuxCNC; or start LinuxCNC with this configuration: il MainDevice con questa configurazione in halrun, senza LinuxCNC; oppure avviare LinuxCNC con questa configurazione
+the master's DC sync check timed out: la verifica di sincronizzazione DC del MainDevice è scaduta
+the master's pin: il pin del MainDevice
+the master's transport cannot measure it: il trasporto del MainDevice non può misurarlo
+'the process data does not fit the slave: check the mapping, or use configure-pdos: false': 'i dati di processo non si adattano al SubDevice: verificare il mapping, o usare configure-pdos: false'
+? 'the process data stopped coming for longer than the slave''s watchdog time (normally 100 ms): LinuxCNC stopped, or cycles were missed (see the event log). If it comes while LinuxCNC runs without missed cycles, read the slave''s watchdog registers with the master started: ethercat-uspace reg_read -p N -t uint16 0x0400 (divider, normally 2498: 100 us) and ethercat-uspace reg_read -p N -t uint16 0x0420 (intervals, normally 1000: 100 ms). A slave whose EtherCAT chip is emulated in its firmware, or that another master set up, can have other values or 0. '
+: 'i dati di processo hanno smesso di arrivare per più del tempo di watchdog del SubDevice (normalmente 100 ms): LinuxCNC si è fermato, o sono stati persi dei cicli (vedere il registro eventi). Se succede mentre LinuxCNC funziona senza cicli persi, leggere i registri watchdog del SubDevice con il MainDevice avviato: ethercat-uspace reg_read -p N -t uint16 0x0400 (divisore, normalmente 2498: 100 us) e ethercat-uspace reg_read -p N -t uint16 0x0420 (intervalli, normalmente 1000: 100 ms). Un SubDevice il cui chip EtherCAT è emulato nel firmware, o che un altro MainDevice ha configurato, può avere altri valori o 0. '
+? 'the process data watchdog (%g ms) expired %d times in %g s (0x0442): the outputs did not come in time (the master''s cycle, or frames lost)'
+: 'il watchdog dei dati di processo (%g ms) è scaduto %d volte in %g s (0x0442): le uscite non sono arrivate in tempo (il ciclo del MainDevice, o frame persi)'
+the servo thread stopped; taking the slaves to PREOP: il thread servo si è fermato; SubDevice portati in PREOP
+the slave: il SubDevice
+the slave cannot run with this dc setting: il SubDevice non può funzionare con questa impostazione dc
+? 'the slave does not accept its watchdog registers, 0x0400 (divider) and 0x0420 (intervals). ecat does not write them: they are the chip''s own or left by another master. Read them with the master started: ethercat-uspace reg_read -p N -t uint16 0x0400 and ethercat-uspace reg_read -p N -t uint16 0x0420 (normally 2498 and 1000: 100 ms). '
+: 'il SubDevice non accetta i suoi registri watchdog, 0x0400 (divisore) e 0x0420 (intervalli). ecat non li scrive: sono quelli propri del chip o lasciati da un altro MainDevice. Leggerli con il MainDevice avviato: ethercat-uspace reg_read -p N -t uint16 0x0400 e ethercat-uspace reg_read -p N -t uint16 0x0420 (normalmente 2498 e 1000: 100 ms). '
+'the slave does not accept the dc settings: assign-activate, sync0 cycle': 'il SubDevice non accetta le impostazioni dc: assign-activate, sync0 cycle'
+the slave does not support this SYNC0 cycle: il SubDevice non supporta questo ciclo SYNC0
+the slave does not support this cycle time: il SubDevice non supporta questo tempo di ciclo
+the slave has no vendor and product: il SubDevice non ha produttore né prodotto
+the slave has not been read from the bus (Read the bus): il SubDevice non è stato letto dal bus (Leggere il bus)
+the slave lists DC modes, but its EtherCAT chip has no DC clock; DC not used: il SubDevice elenca modalità DC, ma il suo chip EtherCAT non ha clock DC; DC non usato
+the slave lost power or reset itself: il SubDevice ha perso l'alimentazione o si è resettato
+'the slave needs %s but the cycle is %s: a longer cycle is needed': 'il SubDevice richiede %s ma il ciclo è %s: serve un ciclo più lungo'
+'the slave needs distributed clocks: give it dc': 'il SubDevice richiede i clock distribuiti: assegnargli dc'
+the slave reports a synchronisation error (0x%04X:20): il SubDevice segnala un errore di sincronizzazione (0x%04X:20)
+the slave's 0x1000: lo 0x1000 del SubDevice
+the slave's SII: la SII del SubDevice
+'the slave''s SII and its ESI file differ in their DC modes (SII: %s; ESI: %s); the ESI file''s are offered': 'la SII del SubDevice e il suo file ESI differiscono nelle modalità DC (SII: %s; ESI: %s); vengono proposte quelle del file ESI'
+the slave's SII and the ESI file %s: la SII del SubDevice e il file ESI %s
+'the slave''s SII does not list the EoE mailbox protocol: the master cannot set its IP address': 'il SII del SubDevice non elenca il protocollo mailbox EoE: il MainDevice non può impostarne l''indirizzo IP'
+the slave's SII is damaged: il SII del SubDevice è danneggiato
+the slave's clock does not follow; check the DC settings: il clock del SubDevice non segue; verificare le impostazioni DC
+the slave's firmware must be loaded again: il firmware del SubDevice va ricaricato
+? 'the slave''s minimum cycle time is %s (0x1C32/0x1C33:05); the servo thread runs every %s: it may refuse OP (AL 0x0035) or miss cycles'
+: 'il tempo di ciclo minimo del SubDevice è %s (0x1C32/0x1C33:05); il thread servo gira ogni %s: può rifiutare OP (AL 0x0035) o perdere cicli'
+the slave's own: quello del SubDevice
+the slave's own mapping (as the master read it; ecat writes none): il mapping proprio del SubDevice (come letto dal MainDevice; ecat non ne scrive nessuno)
+? 'the slave''s processor has stopped talking to its EtherCAT chip (PDI watchdog of %g ms expired, 0x0110): its firmware hangs, crashed or restarts. The chip still answers, so the cable is not the cause'
+: 'il processore del SubDevice ha smesso di comunicare con il suo chip EtherCAT (watchdog PDI di %g ms scaduto, 0x0110): il firmware è bloccato, si è arrestato o si sta riavviando. Il chip risponde ancora, quindi il cavo non è la causa'
+? 'the slave''s processor side of the EtherCAT chip is not running (PDI not operational, 0x0110): the EEPROM was not loaded, its PDI settings do not fit the board, or the firmware has not set it up'
+: 'il lato processore del chip EtherCAT del SubDevice non è in funzione (PDI non operativo, 0x0110): la EEPROM non è stata caricata, le sue impostazioni PDI non si adattano alla scheda, o il firmware non l''ha configurato'
+the slave's state pin: il pin di stato del SubDevice
+the slaves, what they can do, a proposal for each: i SubDevice, cosa sanno fare, una proposta per ciascuno
+to the slave: verso il SubDevice
+type from the slave: tipo dal SubDevice
+'working counter %s (was %s): process data not exchanged with every slave': 'working counter %s (era %s): dati di processo non scambiati con ogni SubDevice'
+'working counter %s (was %s): the slaves are still coming up': 'working counter %s (era %s): i SubDevice si stanno ancora avviando'
+'working counter zero (was incomplete): the slaves are still coming up': 'working counter a zero (era incompleto): i SubDevice si stanno ancora avviando'
+? 'working counter zero {wc_zero} times while running; the master: {skipped} skipped, {unmatched} unmatched, {timed_out} timed-out datagrams; drives shut down for invalid process data: {drives_shut}; frames lost (sent, never came back): {frames_lost}'
+: 'working counter zero {wc_zero} volte in funzione; il MainDevice: {skipped} datagrammi saltati, {unmatched} non abbinati, {timed_out} scaduti; azionamenti spenti per dati di processo non validi: {drives_shut}; frame persi (inviati, mai tornati): {frames_lost}'
+? '{frames_lost} frames never came back, and no slave counted an error on a port during the run; the card {nic_name} has dropped received frames since the computer started: {nic_dropped_text}'
+: '{frames_lost} frame non sono mai tornati, e nessuno SubDevice ha contato errori su una porta durante la misura; la scheda {nic_name} ha scartato frame ricevuti dall''avvio del computer: {nic_dropped_text}'

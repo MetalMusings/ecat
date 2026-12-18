@@ -26,6 +26,7 @@ if "ECATSETUP_TEST_STATE" not in os.environ:
     __import__("atexit").register(__import__("shutil").rmtree, os.environ["ECATSETUP_TEST_STATE"], True)
 
 from ecatsetup import __main__ as cli, config, halcheck, halpins, integrate  # noqa: E402
+os.environ.setdefault("ECATSETUP_TERMS", "master")    # the command line takes the terms of the setting
 from test_integrate import Folder, cfg  # noqa: E402
 
 COMPONENT = os.path.join(os.path.dirname(__file__), "..", "component")

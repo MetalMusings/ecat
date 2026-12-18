@@ -25,6 +25,7 @@ if "ECATSETUP_TEST_STATE" not in os.environ:
     __import__("atexit").register(__import__("shutil").rmtree, os.environ["ECATSETUP_TEST_STATE"], True)
 
 from ecatsetup import rtcheck  # noqa: E402
+os.environ.setdefault("ECATSETUP_TERMS", "master")    # the command line takes the terms of the setting
 
 INTERRUPTS = """\
             CPU0       CPU1       CPU2       CPU3

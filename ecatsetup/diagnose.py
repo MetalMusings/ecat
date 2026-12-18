@@ -11,7 +11,7 @@ import time
 from dataclasses import dataclass, field
 
 from . import coe, dcinfo, sii as sii_mod, tool
-from .i18n import N_, tr
+from .i18n import T_, N_, tr
 
 AL_STATES = {1: "INIT", 2: "PREOP", 3: "BOOT", 4: "SAFEOP", 8: "OP"}
 
@@ -553,7 +553,7 @@ def diagnose(positions, seconds=2.0, out=print):
     problems = 0
     reports = examine(positions, seconds)
     for r in reports:
-        out("Slave %d: %s" % (r.position, r.name))
+        out(T_("Slave %d: %s") % (r.position, r.name))
 
         # application layer state
         text, hint = al_hint(r.code, r.position)
@@ -567,14 +567,14 @@ def diagnose(positions, seconds=2.0, out=print):
         elif r.flagged and not r.error and r.state != 8:
             if r.last_code:
                 text, hint = al_hint(r.last_code, r.position)
-                out("    -> refused with 0x%04X: %s (kept by the master; the slave's own code was "
-                    "cleared when the master acknowledged the error)" % (r.last_code, text))
+                out(T_("    -> refused with 0x%04X: %s (kept by the master; the slave's own code was "
+                    "cleared when the master acknowledged the error)") % (r.last_code, text))
                 if hint:
                     out("    -> %s" % hint)
             else:
-                out("    -> no AL status code: the master gave up bringing the slave up (such as a "
+                out(T_("    -> no AL status code: the master gave up bringing the slave up (such as a "
                     "DC setting it cannot take), or the slave refused and acknowledging the error "
-                    "cleared its code; the master's messages say which")
+                    "cleared its code; the master's messages say which"))
 
         # links and error counters
         for port in r.ports:
@@ -591,11 +591,11 @@ def diagnose(positions, seconds=2.0, out=print):
                     % (" and ".join(port.grew), "/".join(str(port.delta[k]) for k in port.grew),
                        seconds))
             elif port.delta["fwd"]:
-                out("    -> forwarded errors increased: the fault is before this slave")
+                out(T_("    -> forwarded errors increased: the fault is before this slave"))
             if port.saturated:
-                out("    Note: %s at its limit (255+): it cannot show whether the fault is still "
+                out(T_("    Note: %s at its limit (255+): it cannot show whether the fault is still "
                     "there. Write to the counter's register (0x0300 for rx and phy errors, "
-                    "0x0310 for lost links) or power the slave off, then run this again"
+                    "0x0310 for lost links) or power the slave off, then run this again")
                     % " and ".join(port.saturated))
 
         # a non-standard SII
@@ -607,7 +607,7 @@ def diagnose(positions, seconds=2.0, out=print):
         n, lines = processor_findings(r.processor, r.state, seconds)
         problems += n
         if lines:
-            out("  The slave's processor (behind the PDI):")
+            out(T_("  The slave's processor (behind the PDI):"))
             for line in lines:
                 out("    " + line)
         for s in r.sync:
@@ -636,7 +636,7 @@ def diagnose(positions, seconds=2.0, out=print):
         from . import events
         path, said = events.slave_messages(r.position)
         if said:
-            out("  Messages from the master%s:" % (" (the run before)" if path.endswith(".prev")
+            out(T_("  Messages from the master%s:") % (" (the run before)" if path.endswith(".prev")
                                                    else ""))
             for t, n in said[-10:]:
                 out("    %s %s%s" % (events.stamp(t.time), t.text,
@@ -661,10 +661,10 @@ def lost_link_notes(reports):
             for b in nxt.ports:
                 if 0 < a.now["lost"] < 255 and 0 < b.now["lost"] < 255 and a.now["lost"] == b.now["lost"] \
                         and a.number != 0 and b.number == 0:
-                    notes.append("Note: the link was lost %d time%s since power-on between slave %d port %d "
+                    notes.append(T_("Note: the link was lost %d time%s since power-on between slave %d port %d "
                                  "and slave %d port %d: that cable was disconnected, loose or the slave "
                                  "behind it lost power (the counters are not cleared; a cable "
-                                 "pulled on purpose counts too)"
+                                 "pulled on purpose counts too)")
                                  % (a.now["lost"], "" if a.now["lost"] == 1 else "s", r.position, a.number,
                                     nxt.position, b.number))
     return notes

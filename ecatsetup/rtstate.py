@@ -90,6 +90,8 @@ def detect(workbench=False, free_master=None, linuxcnc=None, run=None, kernel_de
         op = _pin("ecat.all-op", run)
         s.all_op = None if op is None else op.upper() in ("TRUE", "1")
         n = _pin("ecat.slaves-responding", run)
+        if n is None:           # with ETG's terms HAL shows the new name
+            n = _pin("ecat.subdevices-responding", run)
         try:
             s.slaves = int(n) if n is not None else None
         except ValueError:

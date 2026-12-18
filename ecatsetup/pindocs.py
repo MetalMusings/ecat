@@ -14,6 +14,8 @@ When a pin is documented differently by a later LinuxCNC, edit PATTERNS.
 import re
 from dataclasses import dataclass
 
+from .i18n import T_
+
 BASE = "https://linuxcnc.org/docs/html/"
 
 # key -> (title, page path, section anchor of the pins or "")
@@ -173,5 +175,5 @@ def info(pin):
         if rx.fullmatch(pin):
             title, path, anchor = PAGES[key]
             url = BASE + path
-            return PinInfo(text, title, url, url + ("#" + anchor if anchor else ""))
+            return PinInfo(T_(text), title, url, url + ("#" + anchor if anchor else ""))
     return None

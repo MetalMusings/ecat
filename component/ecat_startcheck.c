@@ -3,6 +3,7 @@
 //
 
 #include "ecat_startcheck.h"
+#include "ecat_terms.h"
 
 #include <ctype.h>
 #include <stdarg.h>
@@ -21,7 +22,7 @@ static void say(ecat_report_t report, void *arg, int level, const char *fmt, ...
 }
 
 static const char *or_unknown(const char *s) {
-  return (s != NULL && s[0]) ? s : "a slave";
+  return (s != NULL && s[0]) ? s : ECAT_T("a slave", "a SubDevice");
 }
 
 int ecat_startcheck_compare(const ecat_expect_t *expect, int n_expect, const ecat_found_t *found, int n_found,
@@ -33,7 +34,7 @@ int ecat_startcheck_compare(const ecat_expect_t *expect, int n_expect, const eca
     if (e->position > highest) highest = e->position;
     if (e->position < 0 || e->position >= n_found) {
       say(report, arg, ECAT_CHECK_ERROR,
-          "slave %d (%s, %s) is not on the bus: the bus has %d slave%s", e->position, e->name,
+          ECAT_T("slave %d (%s, %s) is not on the bus: the bus has %d slave%s", "SubDevice %d (%s, %s) is not on the bus: the bus has %d SubDevice%s"), e->position, e->name,
           or_unknown(e->device), n_found, n_found == 1 ? "" : "s");
       errors++;
       continue;
@@ -41,19 +42,21 @@ int ecat_startcheck_compare(const ecat_expect_t *expect, int n_expect, const eca
     const ecat_found_t *f = &found[e->position];
     if (f->vid != e->vid || f->pid != e->pid) {
       say(report, arg, ECAT_CHECK_ERROR,
-          "slave %d is %s (vendor 0x%08X, product 0x%08X); the configuration expects %s there "
-          "(vendor 0x%08X, product 0x%08X) as %s",
+          ECAT_T("slave %d is %s (vendor 0x%08X, product 0x%08X); the configuration expects %s there "
+          "(vendor 0x%08X, product 0x%08X) as %s", "SubDevice %d is %s (vendor 0x%08X, product 0x%08X); the configuration expects %s there "
+          "(vendor 0x%08X, product 0x%08X) as %s"),
           e->position, or_unknown(f->name), f->vid, f->pid, or_unknown(e->device), e->vid, e->pid, e->name);
       errors++;
     } else if (e->revision != 0 && f->revision != e->revision) {
       say(report, arg, ECAT_CHECK_WARN,
-          "slave %d (%s) has revision 0x%08X, the configuration was made with 0x%08X; "
-          "check it with EtherCAT Setup if the slave behaves differently",
+          ECAT_T("slave %d (%s) has revision 0x%08X, the configuration was made with 0x%08X; "
+          "check it with EtherCAT Setup if the slave behaves differently", "SubDevice %d (%s) has revision 0x%08X, the configuration was made with 0x%08X; "
+          "check it with EtherCAT Setup if the SubDevice behaves differently"),
           e->position, e->name, f->revision, e->revision);
     }
   }
   if (n_found > highest + 1) {
-    say(report, arg, ECAT_CHECK_INFO, "the bus has %d slaves; slave %d%s is not in the configuration and stays unused",
+    say(report, arg, ECAT_CHECK_INFO, ECAT_T("the bus has %d slaves; slave %d%s is not in the configuration and stays unused", "the bus has %d SubDevices; SubDevice %d%s is not in the configuration and stays unused"),
         n_found, highest + 1, n_found > highest + 2 ? " and later" : "");
   }
   return errors;
@@ -156,9 +159,11 @@ int ecat_startcheck_own_pdos(int position, const char *name, const ecat_pdo_t *w
     pdo_list(w, sizeof(w), want, n_want, sm);
     pdo_list(h, sizeof(h), have, n_have, sm);
     say(report, arg, ECAT_CHECK_ERROR,
-        "slave %d (%s) runs on its own PDO mapping (configure-pdos: false), but on SM%d it has %s "
+        ECAT_T("slave %d (%s) runs on its own PDO mapping (configure-pdos: false), but on SM%d it has %s "
         "where the file has %s: in EtherCAT Setup, choose the slave's PDOs on its Process data card, so that ecat "
-        "writes them at every start (taking the slave's own again is not advised: it can change at a power-off)",
+        "writes them at every start (taking the slave's own again is not advised: it can change at a power-off)", "SubDevice %d (%s) runs on its own PDO mapping (configure-pdos: false), but on SM%d it has %s "
+        "where the file has %s: in EtherCAT Setup, choose the SubDevice's PDOs on its Process data card, so that ecat "
+        "writes them at every start (taking the SubDevice's own again is not advised: it can change at a power-off)"),
         position, name, sm, h, w);
     errors++;
   }

@@ -17,6 +17,7 @@
 #include "../devices/ecat_serial.h"
 #include "../ecat_config.h"
 #include "../ecat_sdoparam.h"
+#include "../ecat_terms.h"
 #include "fake.h"
 
 // ---- loading and walking the records ---------------------------------
@@ -1321,7 +1322,29 @@ static void test_ini_errors(void) {
   CHECK_EQ(SLAVE(1)->index, 1);
 }
 
-RUN_TESTS("config", test_ini_same_records, test_ini_errors, test_cia402_feedforward, test_cia402_zero_at_start, test_cia402_homing_options, test_dc_auto_shift, test_io_slaves, test_sync_managers_in_order_of_first_use, test_sync_manager_for_outputs_and_inputs,
+// ETG's terms: MAINDEVICE and SUBDEVICE lines are read as MASTER and SLAVE
+// and give the messages (and pins: lcec_main.c) ETG's terms
+#define INI_HEAD_ETG "[EMC]\nVERSION = 1.1\n\n[ETHERCAT]\nFORMAT = 1\nMAINDEVICE = interface=enp1s0 transport=xdp-native\n"
+static void test_ini_terms(void) {
+  CHECK_EQ(load_ini(INI_HEAD_ETG "SUBDEVICE = 0 a profile=generic\nSUBDEVICE = 1 b profile=generic\n"), 0);
+  CHECK_EQ(count(lcecConfTypeSlave), 2);
+  CHECK_EQ(SLAVE(1)->index, 1);
+  CHECK_EQ(ecat_terms_etg, 1);
+  CHECK_FAILS_INI(INI_HEAD_ETG "SUBDEVICE = 0 a profile=generic\nSUBDEVICE = 1 a profile=generic\n",
+                  "line 8: a SubDevice named a is on line 7 already");
+  CHECK_FAILS_INI(INI_HEAD_ETG "SUBDEVICE = 0 a profile=generic eoe={ip: 10.0.0.5/24, host-ip: 10.0.0.5}\n",
+                  "is the SubDevice's own address");
+  // one SUBDEVICE line among SLAVE lines is enough
+  CHECK_EQ(load_ini(INI_HEAD "SLAVE = 0 a profile=generic\nSUBDEVICE = 1 b profile=generic\n"), 0);
+  CHECK_EQ(ecat_terms_etg, 1);
+  // slave and master otherwise, also after ETG's terms
+  CHECK_EQ(load_ini(INI_HEAD "SLAVE = 0 a profile=generic\n"), 0);
+  CHECK_EQ(ecat_terms_etg, 0);
+  CHECK_FAILS_INI(INI_HEAD "SLAVE = 0 a profile=generic eoe={ip: 10.0.0.5/24, host-ip: 10.0.0.5}\n",
+                  "is the slave's own address");
+}
+
+RUN_TESTS("config", test_ini_same_records, test_ini_errors, test_ini_terms, test_cia402_feedforward, test_cia402_zero_at_start, test_cia402_homing_options, test_dc_auto_shift, test_io_slaves, test_sync_managers_in_order_of_first_use, test_sync_manager_for_outputs_and_inputs,
     test_hal_type_spellings, test_extend, test_raw, test_hal_types, test_entry_errors, test_split, test_split_of_an_output_with_a_pin, test_invert, test_file_errors, test_slave_errors, test_dc, test_eoe, test_settings, test_settings_param,
     test_cia402_csp, test_cia402_axes, test_cia402_csv, test_cia402_errors, test_cia402_pp, test_cia402_mode_setting, test_sync1, test_state_timeouts, test_init_cmds, test_cia402_modes, test_encoder, test_encoder_channels, test_encoder_errors,
     test_too_many_encoders, test_serial, test_serial_errors, test_unused, test_master_cpus)

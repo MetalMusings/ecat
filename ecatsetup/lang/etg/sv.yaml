@@ -1,0 +1,739 @@
+# sv with ETG's terms (SubDevice, MainDevice) where the window's text says
+# slave or master: {the English source text: its text with ETG's terms}.
+? '
+
+
+  The configuration sets objects it tunes, at every start, over what it stores: %s. Remove them from the slave''s Settings to keep its tuning.'
+: '
+
+
+  Konfigurationen sätter objekt som den trimmar, vid varje start, över det den sparar: %s. Ta bort dem från SubDevicens Settings för att behålla dess trimning.'
+? '
+
+
+  Use the slave''s own mapping anyway?'
+: '
+
+
+  Använda SubDevicens egen mappning ändå?'
+? '
+
+
+  What depends on the missing slaves:
+
+  '
+: '
+
+
+  Vad som beror på de saknade SubDevices:
+
+  '
+? '
+
+  Kept by the master: the slave''s own code was cleared when the master acknowledged the error.'
+: '
+
+  Behållen av MainDevicen: SubDevicens egen kod rensades när MainDevicen kvitterade felet.'
+' (the default: no INI file chosen, none typed on the Master page)': ' (standard: ingen INI-fil vald, ingen skriven på sidan MainDevice)'
+' Port 1 is open: this is the last slave.': ' Port 1 är öppen: det här är sista SubDevicen.'
+? ' The counts at their limit (255+: port %s) cannot show whether the fault is still there: write to the counter''s register (0x0300, 0x0310 for lost links) or power the slave off, then look again.'
+: ' Räknarna vid sin gräns (255+: port %s) kan inte visa om felet finns kvar: skriv till räknarens register (0x0300, 0x0310 för förlorade länkar) eller slå av SubDevicen, titta sedan igen.'
+'%d cycles were too short for the slave in %g s (0x%04X:0C): its work does not fit in the cycle': '%d cykler var för korta för SubDevicen på %g s (0x%04X:0C): dess arbete ryms inte i cykeln'
+? '%d cycles without new process data in %g s (0x%04X:0B SM event missed): the frame came after the slave''s cycle started (the master''s timing, the SYNC0 shift, or frames lost)'
+: '%d cykler utan ny processdata på %g s (0x%04X:0B SM-händelse missad): ramen kom efter att SubDevicens cykel börjat (MainDevicens timing, SYNC0-förskjutningen, eller förlorade ramar)'
+'%d slave needs attention': '%d SubDevice behöver åtgärd'
+'%d slave read.': '%d SubDevice läst.'
+'%d slaves in OP': '%d SubDevices i OP'
+'%d slaves need attention': '%d SubDevices behöver åtgärd'
+'%d slaves on the bus.': '%d SubDevices på bussen.'
+'%d slaves read': '%d SubDevices lästa'
+? '%d slaves read, each with a proposal. A slave''s page (Bus, choose it in the list) says what it is and whether something is left.'
+: '%d SubDevices lästa, var och en med ett förslag. En SubDevices sida (Bus, välj den i listan) visar vad den är och om något återstår.'
+'%d slaves read.': '%d SubDevices lästa.'
+'%d slaves read. Take them into a configuration.': '%d SubDevices lästa. Ta in dem i en konfiguration.'
+'%d slaves respond (was %d)': '%d SubDevices svarar (var %d)'
+'%d slaves, not all in OP': '%d SubDevices, inte alla i OP'
+'%s (%s) cannot do xdp-native: choose the transport raw or xdp-skb on the Master page.': '%s (%s) klarar inte xdp-native: välj transporten raw eller xdp-skb på sidan MainDevice.'
+'%s adds %s to the servo thread after ecat.write-all: their outputs reach the slaves a cycle later': '%s lägger till %s i servotråden efter ecat.write-all: deras utgångar når SubDevices en cykel senare'
+? '%s are on CPU %s, while CPU %s is the isolated one: a frame''s arrival waits behind the GUI and other work (master: irq-cpu: %d pins them there)'
+: '%s ligger på CPU %s, medan CPU %s är den isolerade: en rams ankomst väntar bakom GUI:t och annat arbete (maindevice: irq-cpu: %d låser dem där)'
+'%s cannot do xdp-native: choose the transport raw or xdp-skb on the Master page.': '%s klarar inte xdp-native: välj transporten raw eller xdp-skb på sidan MainDevice.'
+'%s is already an InitCmd of this slave': '%s är redan en InitCmd för denna SubDevice'
+'%s is connected to more than one lcec slave (%s): it is not replaced; choose the new pins of its lines by hand': '%s är ansluten till mer än en lcec-SubDevice (%s): den ersätts inte; välj de nya pinnarna för dess rader för hand'
+? '%s is made for this drive: the workbench stops, it runs the bus in its own window with this drive as its axis, and the idle master comes back when it is closed'
+: '%s är gjort för den här drivenheten: Workbench stoppar, det kör bussen i sitt eget fönster med den här drivenheten som sin axel, och idle-MainDevicen kommer tillbaka när det stängs'
+? '%s line %d sets %s in a POSTGUI file, read after the master has started: the drive gets the start value first and this one a moment later. Set it in a HALFILE (or with hal-value in the window) for the drive to start with it'
+: '%s rad %d sätter %s i en POSTGUI-fil, läst efter att MainDevicen har startat: drivenheten får startvärdet först och det här en stund senare. Sätt det i en HALFILE (eller med hal-value i fönstret) för att drivenheten ska starta med det'
+? '%s line %d uses %s, which the configuration does not have (the nearest pin is %s): LinuxCNC stops at that line; change it there (renaming a slave in the window offers to rename its pins in the machine''s files)'
+: '%s rad %d använder %s, som konfigurationen inte har (närmaste pinne är %s): LinuxCNC stannar vid den raden; ändra den där (att döpa om en SubDevice i fönstret erbjuder att döpa om dess pinnar i maskinens filer)'
+? '%s line %d uses %s, which the configuration does not have: LinuxCNC stops at that line; change it there (renaming a slave in the window offers to rename its pins in the machine''s files)'
+: '%s rad %d använder %s, som konfigurationen inte har: LinuxCNC stannar vid den raden; ändra den där (att döpa om en SubDevice i fönstret erbjuder att döpa om dess pinnar i maskinens filer)'
+'%s offline while the master reads the bus again (it responds)': '%s offline medan MainDevicen läser bussen igen (den svarar)'
+'%s slaves': '%s SubDevices'
+'%s: %s is not a pin of slave %s': '%s: %s är inte en pinne på SubDevice %s'
+? '%s: Diagnose shows its AL status code and what it means; when it is 0x0036 (SYNC0 cycle time), the device refused this servo period: worth remembering on the Synchronisation card (Bus, the master, Run), so that it is known for the device'
+: '%s: Diagnose visar dess AL-statuskod och vad den betyder; när den är 0x0036 (SYNC0 cycle time) vägrade enheten den här servoperioden: värt att komma ihåg på Synchronisation-kortet (Bus, MainDevicen, Run), så att det är känt för enheten'
+'%s: axis name %r is used for another slave or axis': '%s: axelnamnet %r används för en annan SubDevice eller axel'
+'%s: eoe gateway %s is not in the slave''s subnet %s': '%s: eoe-gateway %s är inte i SubDevicens subnät %s'
+? '%s: eoe host-ip is in %s, as %s''s: each slave has its own network device on the computer, and two in one subnet reach only one of the slaves. Give each slave its own subnet'
+: '%s: eoe host-ip ligger i %s, liksom %s:s: varje SubDevice har en egen nätverksenhet i datorn, och två i samma subnät når bara en av SubDevices. Ge varje SubDevice ett eget subnät'
+? '%s: eoe subnet %s is also the computer''s own on %s (%s): with host-ip the computer would have two ways into it, and its network may stop working. Use a subnet of its own for the slave'
+: '%s: eoe-subnät %s är också datorns eget på %s (%s): med host-ip skulle datorn ha två vägar in i det, och dess nätverk kan sluta fungera. Använd ett eget subnät för SubDevicen'
+'%s: none of its pins is a slave''s pin': '%s: ingen av dess pinnar är en SubDevices pinne'
+'%s: not a parameter of a slave (the master''s and a joint''s pos-scale are not set here)': '%s: inte en parameter för en SubDevice (MainDevicens och en leds pos-scale sätts inte här)'
+'%s: param %s is a pin or parameter of the slave already: give it another name': '%s: param %s är redan en pinne eller parameter för SubDevicen: ge den ett annat namn'
+'%s: setting %s: at most %d settings of a slave can have param': '%s: inställning %s: högst %d inställningar för en SubDevice kan ha param'
+'%s: setting %s: param needs a type, and a value or none (then the slave''s own), not data': '%s: inställning %s: param behöver en typ, och ett värde eller inget (då SubDevicens eget), inte data'
+'%s: setting %s: the slave did not take the value of its HAL parameter; it keeps the one before': '%s: inställning %s: SubDevicen tog inte emot värdet på sin HAL-parameter; den behåller det tidigare'
+'%s: unused: true and eoe: a slave with a network address is used (the master configures it)': '%s: unused: true och eoe: en SubDevice med nätverksadress används (MainDevicen konfigurerar den)'
+(%d older messages of the master were overwritten): (%d äldre meddelanden från MainDevicen skrevs över)
+'4/5 Bringing the bus up: waiting for the slaves to reach OP (%d s)': '4/5 Tar upp bussen: väntar på att SubDevices når OP (%d s)'
+5/5 All slaves in OP: 5/5 Alla SubDevices i OP
+; this ecat is older and does not record the master's messages: ; den här ecat är äldre och registrerar inte MainDevicens meddelanden
+A cable or connector, or a slave losing power; the master does not see the frames come back.: En kabel eller kontakt, eller en SubDevice som tappar matningen; MainDevicen ser inte ramarna komma tillbaka.
+A cable, a connector or a slave's power: En kabel, en kontakt eller en SubDevices matning
+? A drive reaches "Operation enabled" and falls back at once; the event log has working counter zero, or the master's skipped, unmatched or timed-out datagrams
+: En drivenhet når "Drift aktiverad" och faller tillbaka direkt; händelseloggen har arbetsräknare noll, eller MainDevicens överhoppade, omatchade eller tidsutlösta datagram
+? 'A drive test ended without writing these drive values back:
+
+
+  %s
+
+
+  Write them back now? (A master must run.)'
+: 'Ett drivenhetstest slutade utan att skriva tillbaka dessa drivenhetsvärden:
+
+
+  %s
+
+
+  Skriva tillbaka dem nu? (En MainDevice måste köras.)'
+? 'A frame the slaves answered was dropped by the card or the system: the card''s receive queue was full (a late interrupt, coalescing, a busy CPU), or another program takes the card. Put the card''s interrupt on the real-time CPU, turn coalescing off (ethtool -C {nic_name} rx-usecs 0), give it its own card.'
+: 'En ram som SubDevices svarade på kastades av kortet eller systemet: kortets mottagningskö var full (ett sent avbrott, sammanslagning, en upptagen CPU), eller ett annat program tar kortet. Lägg kortets avbrott på realtids-CPU:n, stäng av sammanslagningen (ethtool -C {nic_name} rx-usecs 0), ge det ett eget kort.'
+? A longer servo period (the INI's SERVO_PERIOD), or fewer slaves on this card. The round trip on the wire is the bus's own and does not change with the computer.
+: En längre servoperiod (INI-filens SERVO_PERIOD), eller färre SubDevices på detta kort. Tur och retur på kabeln är bussens egen och ändras inte med datorn.
+A slave stays in PREOP or SAFEOP: En SubDevice stannar i PREOP eller SAFEOP
+A slave stops with an error when LinuxCNC ends: En SubDevice stoppar med ett fel när LinuxCNC avslutas
+? 'A slave''s own mapping is what a master or a tool last wrote into it. Many slaves keep it only until the power goes off, and then start with another one: the configuration no longer matches, and LinuxCNC does not start (ecat stops at load). A mapping ecat writes at every start does not have that problem. Use the slave''s own only for a slave that refuses every mapping written to it, or whose maker''s tool has stored the mapping in it.'
+: 'En SubDevices egen mappning är det som en MainDevice eller ett verktyg senast skrev in i den. Många SubDevices behåller den bara tills strömmen bryts, och startar sedan med en annan: konfigurationen stämmer inte längre, och LinuxCNC startar inte (ecat stoppar vid laddning). En mappning som ecat skriver vid varje start har inte det problemet. Använd SubDevicens egen bara för en SubDevice som vägrar varje mappning som skrivs till den, eller vars tillverkares verktyg har lagrat mappningen i den.'
+'About the proposal: on the page of slave %s': 'Om förslaget: på sidan för SubDevice %s'
+'About the proposal: on the page of slaves %s': 'Om förslaget: på sidan för SubDevices %s'
+? Adds it to the slave's Settings in the configuration (written at every start); Write (or Save without a machine) keeps it. ecat does not ask the drive to store it in its EEPROM (some drives store every write themselves).
+: Lägger till den i SubDevicens Settings i konfigurationen (skrivs vid varje start); Write (eller Save utan maskin) behåller den. ecat ber inte drivenheten spara den i sin EEPROM (vissa drivenheter sparar varje skrivning själva).
+All %d slaves answer, %s, and nothing was found when they were examined.: Alla %d SubDevices svarar, %s, och inget hittades när de undersöktes.
+All %d slaves answer, %s. <i>Examine all</i> also reads their error counters (cables, connectors).: Alla %d SubDevices svarar, %s. <i>Undersök alla</i> läser också deras felräknare (kablar, kontakter).
+All slaves in OP: Alla SubDevices i OP
+Also the pins that tell the state (stat-*, drv-*, opmode-*, the slave's); a filter text finds them too: Även pinnarna som visar tillståndet (stat-*, drv-*, opmode-*, SubDevicens); en filtertext hittar dem också
+An IPv4 address, sent to the slave: En IPv4-adress, skickas till SubDevicen
+? 'AssignActivate: which sync signals the slave uses, in hex, such as 0x0300 (SYNC0). Typed here only with "DC mode with user settings"; a mode sets it.'
+: 'AssignActivate: vilka synksignaler SubDevicen använder, i hex, som 0x0300 (SYNC0). Skrivs här bara med "DC-läge med användarinställningar"; ett läge sätter det.'
+At most 31 characters, sent to the slave: Högst 31 tecken, skickas till SubDevicen
+? Beside the running HAL with ecat only. The master stamps every frame; nothing on the network card or in the kernel is switched for it, so it can run beside a machine that runs. Needs the EtherCAT master 1.8 or newer. The time on the wire needs the raw transport and a card that stamps frames (e.g. Intel igc).
+: Bara bredvid den körande HAL med ecat. MainDevicen tidsstämplar varje ram; inget på nätverkskortet eller i kärnan slås om för det, så den kan köras bredvid en maskin som kör. Kräver EtherCAT-MainDevicen 1.8 eller nyare. Tiden på kabeln kräver transporten raw och ett kort som tidsstämplar ramar (t.ex. Intel igc).
+'Bring the file up to date with the bus: slaves keep their entries, new ones get proposals, missing ones are left out': 'Uppdatera filen efter bussen: SubDevices behåller sina poster, nya får förslag, saknade utelämnas'
+? 'Bus, Diagnose, Examine: the slave''s AL status code and the steps of the state machine; Bus tab: the slave''s process data and Sync settings against its ESI file.'
+: 'Bus, Diagnose, Examine: SubDevicens AL-statuskod och stegen i tillståndsmaskinen; fliken Bus: SubDevicens processdata och Sync-inställningar mot dess ESI-fil.'
+Bus, the master: Bus, the MainDevice
+? 'Bus, the master, Run, Synchronisation: turnaround-cycles should be 2 and the send-offset spread small; sync0-shift-ns: auto places SYNC0 for it. Event log: servo thread late. The real-time computer''s settings (isolated CPUs, latency) matter most.'
+: 'Bus, MainDevicen, Run, Synchronisation: turnaround-cycles ska vara 2 och spridningen i send-offset liten; sync0-shift-ns: auto placerar SYNC0 för det. Händelselogg: servo thread late. Realtidsdatorns inställningar (isolerade CPU:er, latens) betyder mest.'
+? 'Cannot reach a master: %s
+
+  Start one with: sudo ethercat-uspace start'
+: 'Kan inte nå en MainDevice: %s
+
+  Starta en med: sudo ethercat-uspace start'
+Check the slaves' names, modes and pins.: Kontrollera SubDevices namn, lägen och pinnar.
+Choose a slave: Välj en SubDevice
+Choose a slave.: Välj en SubDevice.
+Choose from the objects the slave's dictionary (or its ESI file) lists: Välj bland objekten som SubDevicens katalog (eller dess ESI-fil) listar
+? 'Choose the machine''s INI file (Bus tab, Master, or the Joints card): the files are written in its folder. Without one, Export HAL files gives EtherCAT Setup''s HAL files as they are on their own (shown here).'
+: 'Välj maskinens INI-fil (fliken Bus, MainDevice, eller kortet Joints): filerna skrivs i dess mapp. Utan en ger Export HAL files EtherCAT Setups HAL-filer som de är för sig själva (visas här).'
+'CoE dictionary read from the slave: settings with their names and types': 'CoE-katalog läst från SubDevicen: inställningar med namn och typer'
+? 'Common LinuxCNC pins has %d that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
+: 'Vanliga LinuxCNC-pinnar har %d som simuleringen fortfarande driver eller som inget driver: gräns- och hembrytare, nödstopp, spindel. Välj SubDevice-pinnen för var och en som maskinen har; resten förblir som de är.'
+'Could not read slave %s''s state: %s': 'Kunde inte läsa SubDevice %s:s tillstånd: %s'
+'DC SYNC0 is on, but the slave describes no DC mode (%s): it may refuse OP or run without SYNC0; free run is its mode': 'DC SYNC0 är på, men SubDevicen beskriver inget DC-läge (%s): den kan vägra OP eller köra utan SYNC0; fri körning är dess läge'
+DC SYNC0 is on, but the slave's CoE 0x1C32/0x1C33:04 lists no DC mode: DC SYNC0 är på, men SubDevicens CoE 0x1C32/0x1C33:04 anger inget DC-läge
+? 'DC SYNC0 is on, but the slave''s EtherCAT chip has %s: it will not reach OP with DC (the master says "Slave seems not to support distributed clocks")'
+: 'DC SYNC0 är på, men SubDevicens EtherCAT-krets har %s: den når inte OP med DC (MainDevicen säger "SubDevice seems not to support distributed clocks")'
+'DC is off, but the slave lists only DC modes (%s): it may refuse OP without DC (AL 0x0027 "Freerun not supported")': 'DC är av, men SubDevicen anger bara DC-lägen (%s): den kan vägra OP utan DC (AL 0x0027 "Freerun stöds inte")'
+'DC: %d slave, clocks in step': 'DC: %d SubDevice, klockor i takt'
+'DC: %d slaves, clocks in step': 'DC: %d SubDevices, klockor i takt'
+'Distributed clocks, as the slave describes them: ': 'Distributed clocks, som SubDevicen beskriver dem: '
+'ESI file %s is for revision 0x%08X, the slave is 0x%08X: check what it gave': 'ESI-filen %s är för revision 0x%08X, SubDevicen är 0x%08X: kontrollera vad den gav'
+ESI file is for revision 0x%08X, the slave is 0x%08X: ESI-filen gäller revision 0x%08X, SubDevicen är 0x%08X
+'ESI: no file for this slave': 'ESI: ingen fil för den här SubDevicen'
+Each slave's state, from the component's pins. Click one to choose it (its Run shows its pins).: Varje SubDevices tillstånd, från komponentens pinnar. Klicka på en för att välja den (dess Run visar dess pinnar).
+Empty is allowed with a HAL parameter only (the slave's own value): Tomt är tillåtet bara med en HAL-parameter (SubDevicens eget värde)
+'Empty: the slave keeps its own value; the HAL parameter starts with it (read when LinuxCNC starts)': 'Tom: SubDevicen behåller sitt eget värde; HAL-parametern börjar med det (läses när LinuxCNC startar)'
+'Error counters grew since the bus started: %s (Bus, the master, Diagnose: the event log says which, and when)': 'Felräknare ökade sedan bussen startade: %s (Bus, the MainDevice, Diagnose: händelseloggen säger vilka, och när)'
+? Estimated minimum period and lost cycles, measured on the master with this configuration (cyclic) or beside the running LinuxCNC. Read-only.
+: Uppskattad minsta period och förlorade cykler, mätt på MainDevicen med den här konfigurationen (cyklisk) eller bredvid det körande LinuxCNC. Läser bara.
+? 'EtherCAT %s: object dictionary: %d subindex of %s does not exist (gaps in the numbering, which is allowed; the master asks for every subindex up to the highest)'
+: 'EtherCAT %s: objektkatalog: %d subindex av %s finns inte (luckor i numreringen, vilket är tillåtet; MainDevicen frågar efter varje subindex upp till det högsta)'
+? 'EtherCAT %s: object dictionary: %d subindexes of %s do not exist (gaps in the numbering, which is allowed; the master asks for every subindex up to the highest)'
+: 'EtherCAT %s: objektkatalog: %d subindex av %s finns inte (luckor i numreringen, vilket är tillåtet; MainDevicen frågar efter varje subindex upp till det högsta)'
+? 'EtherCAT Setup writes the EtherCAT part into a LinuxCNC configuration: the joints connected to the drives, the slaves'' pins to the machine''s, and two HAL files beside the INI file. Below: the EtherCAT part as it is so far, on its own.'
+: 'EtherCAT Setup skriver EtherCAT-delen in i en LinuxCNC-konfiguration: lederna anslutna till drivenheterna, SubDevices pinnar till maskinens, och två HAL-filer bredvid INI-filen. Nedan: EtherCAT-delen som den är hittills, för sig själv.'
+'Event log: the stop guard (did the slaves reach PREOP?).': 'Händelselogg: stoppskyddet (nådde SubDevices PREOP?).'
+? 'Event log: working counter, slave states, link; Bus, Diagnose, Examine: the port error counters (Rx errors and lost links point at the cable between the two slaves).'
+: 'Händelselogg: arbetsräknare, SubDevice-tillstånd, länk; Bus, Diagnose, Examine: portarnas felräknare (Rx-fel och tappade länkar pekar på kabeln mellan de två SubDevices).'
+'Everything written. Next: LinuxCNC, or the slaves on the workbench first.': 'Allt är skrivet. Nästa: LinuxCNC, eller SubDevices i Workbench först.'
+Examined %d slave; %d need attention: Undersökte %d SubDevice; %d behöver åtgärd
+Examined %d slaves; %d need attention: Undersökte %d SubDevices; %d behöver åtgärd
+Examining %d slave (watching the error counters for 2 s)...: Undersöker %d SubDevice (bevakar felräknarna i 2 s)...
+Examining %d slaves (watching the error counters for 2 s)...: Undersöker %d SubDevices (bevakar felräknarna i 2 s)...
+? 'Examining only reads: the slave''s state (INIT, PREOP, SAFEOP, OP) and AL status code, the error counters per port while they are watched for 2 s, whether its own processor runs (PDI watchdog and errors) and its synchronisation (0x1C32/0x1C33), the slave''s own diagnosis history, and for a CiA 402 drive its state and error code. It starts by itself when a master answers; Examine again reads again.'
+: 'Undersökningen läser bara: SubDevicens tillstånd (INIT, PREOP, SAFEOP, OP) och AL-statuskod, felräknarna per port medan de bevakas i 2 s, om dess egen processor körs (PDI-watchdog och fel) och dess synkronisering (0x1C32/0x1C33), SubDevicens egen diagnoshistorik, och för en CiA 402-drivenhet dess tillstånd och felkod. Den startar av sig själv när en MainDevice svarar; Undersök igen läser igen.'
+? 'For a device the developer does not have: one file with every slave''s identity, SII, object dictionary and values, PDOs and registers, the report, the ESI descriptions and, if tcpdump may run as root, a few seconds of frames. Takes about a minute; only reads. Run it while the workbench runs to have the frames of a bus in OP.'
+: 'För en enhet utvecklaren inte har: en fil med varje SubDevices identitet, SII, objektkatalog och värden, PDO:er och register, rapporten, ESI-beskrivningarna och, om tcpdump får köras som root, några sekunders ramar. Tar ungefär en minut; läser bara. Kör den medan Workbench körs för att få ramarna från en buss i OP.'
+? 'Free run, one of the slave''s DC modes (from its ESI file or SII, with the AssignActivate it needs), or DC mode with user settings: any AssignActivate, typed in the field. A choice the slave does not describe gets a warning, nothing is forbidden.'
+: 'Frikörning, ett av SubDevicens DC-lägen (från dess ESI-fil eller SII, med den AssignActivate det behöver), eller DC-läge med användarinställningar: valfri AssignActivate, skriven i fältet. Ett val som SubDevicen inte beskriver får en varning, inget är förbjudet.'
+Give the slave an IP address: Ge SubDevicen en IP-adress
+HAL files edited, or the bus changed (a slave added, moved or replaced).: HAL-filer ändrade, eller bussen ändrad (en SubDevice tillagd, flyttad eller utbytt).
+? 'Handle the card''s received frames in a kernel thread of their own at real-time priority (threaded NAPI, FIFO 50), for this boot. Measured on a Realtek card at 500 µs without an isolated CPU (2026-11-29): in the Workbench''s I/O test under stress-ng 10.8 bad cycles a second -> none, turn-around 2; in a bare halrun about 50 -> 0.3, turn-around 3. Also with none at all: a CPU isolated for the servo thread (the kernel findings: isolcpus, nohz_full, rcu_nocbs) with the master''s irq-cpu on it (EtherCAT Setup''s Master page); irq-cpu on a CPU that is not isolated did not help. Or a driver whose interrupt is threaded (Realtek''s own r8168, as the r8168-dkms package: its interrupt thread runs at FIFO 50, and the plasma bus at 500 µs under stress-ng had no bad cycle with it, interrupts on any CPU), or a card with an Intel chip (igb, igc). Measure beside the running HAL (LinuxCNC, or the Workbench''s I/O test): only then are the frames counted.'
+: 'Hantera kortets mottagna ramar i en egen kärntråd med realtidsprioritet (trådad NAPI, FIFO 50), för denna uppstart. Mätt på ett Realtek-kort vid 500 µs utan isolerad CPU (2026-11-29): i workbenchens I/O-test under stress-ng 10,8 dåliga cykler per sekund -> inga, vändning 2; i en ren halrun omkring 50 -> 0,3, vändning 3. Även med inga alls: en CPU isolerad för servotråden (kärnans fynd: isolcpus, nohz_full, rcu_nocbs) med MainDevicens irq-cpu på den (EtherCAT Setups sida MainDevice); irq-cpu på en CPU som inte är isolerad hjälpte inte. Eller en drivrutin vars avbrott är trådat (Realteks egen r8168, som paketet r8168-dkms: dess avbrottstråd körs med FIFO 50, och plasmabussen vid 500 µs under stress-ng hade ingen dålig cykel med den, avbrott på vilken CPU som helst), eller ett kort med Intel-krets (igb, igc). Mät bredvid den körande HAL:en (LinuxCNC, eller workbenchens I/O-test): bara då räknas ramarna.'
+? 'How ecat runs the slave. CiA 402: a drive, with the profile''s enable, fault handling and modes. Modular device: I/O terminals, with encoder and serial channels. Generic: every entry a pin. Changing it proposes the slave''s PDOs again for the profile (asks first; name and settings are kept).'
+: 'Hur ecat kör SubDevicen. CiA 402: en drivenhet, med profilens aktivering, felhantering och lägen. Modulär enhet: I/O-moduler, med pulsgivar- och seriekanaler. Generisk: varje post en pinne. Ändras den föreslås SubDevicens PDO:er på nytt för profilen (frågar först; namn och inställningar behålls).'
+? 'In those cycles the frame with the process data did not come back before the next one was sent, so no data was exchanged with the slaves. A single such cycle is held: the drives keep their last command and run on, and LinuxCNC shows a message. Two in a row shut every drive down (fault-reason 2), and it stays off until enable drops: that is why a drive reaches "Operation enabled" and falls back at once. Skipped and unmatched datagrams mean a frame came back late, not that it was broken: this is mostly timing, or a second user of the network card, and seldom the cable.'
+: 'I de cyklerna kom ramen med processdata inte tillbaka innan nästa skickades, så inga data utbyttes med SubDevices. En enstaka sådan cykel hålls: drivenheterna behåller sitt senaste kommando och fortsätter, och LinuxCNC visar ett meddelande. Två i rad stänger av varje drivenhet (fault-reason 2), och den förblir av tills enable släpps: därför når en drivenhet "Drift aktiverad" och faller tillbaka direkt. Skipped och unmatched datagram betyder att en ram kom tillbaka sent, inte att den var trasig: det är mest tidtagning, eller en annan användare av nätverkskortet, och sällan kabeln.'
+Inputs (from the slave): Ingångar (från SubDevicen)
+'Instead of the prefix length in the slave''s address: not both': 'I stället för prefixlängden i SubDevicens adress: inte båda'
+? It lost the process data while in OP. The component takes the slaves to PREOP first; this goes wrong when the servo thread stops early or LinuxCNC is killed.
+: Den förlorade processdatan medan den var i OP. Komponenten tar först SubDevices till PREOP; det går fel när servotråden stannar tidigt eller LinuxCNC dödas.
+'Keep that %s works at the servo period %s: all slaves in OP for %s?': 'Behålla att %s fungerar vid servoperioden %s: alla SubDevices i OP under %s?'
+Keep the slaves' clocks in step with the servo thread.: Håll SubDevices klockor i takt med servotråden.
+? 'Keep what this run shows about the drives'' SYNC0 cycle: after a minute or more with all slaves in OP and the turn-around at two cycles, that the servo period works; when a drive does not go to OP because it does not take the cycle (AL status 0x0030, 0x0035, 0x0036), that it refused it. Written to a local file, ~/.config/ecatsetup/measured/sync0.yaml, and shown on the slave''s page; only the periods that were tried count.'
+: 'Behåll vad den här körningen visar om drivenheternas SYNC0-cykel: efter en minut eller mer med alla SubDevices i OP och vändningen på två cykler, att servoperioden fungerar; när en drivenhet inte går till OP för att den inte tar cykeln (AL-status 0x0030, 0x0035, 0x0036), att den nekade den. Skrivs till en lokal fil, ~/.config/ecatsetup/measured/sync0.yaml, och visas på SubDevicens sida; bara perioderna som provats räknas.'
+'LinuxCNC is watched: Bus, Run shows its pins (a slave) and the synchronisation (the master).': 'LinuxCNC bevakas: Bus, Run visar dess pinnar (en SubDevice) och synkroniseringen (MainDevicen).'
+? LinuxCNC runs and owns the bus. Watch it to see and set its pins; SDOs are read and written through its master. The workbench cannot start while it runs.
+: LinuxCNC körs och äger bussen. Övervaka den för att se och sätta dess pinnar; SDO:er läses och skrivs genom dess MainDevice. Workbench kan inte starta medan den körs.
+? LinuxCNC runs and owns the bus; this window shows its pins (each slave's Run), sets the EtherCAT inputs LinuxCNC does not connect, and reads and writes SDOs. Nothing moves from here.
+: LinuxCNC körs och äger bussen; det här fönstret visar dess pinnar (varje SubDevices Run), sätter de EtherCAT-ingångar som LinuxCNC inte ansluter, och läser och skriver SDO:er. Inget rör sig härifrån.
+? 'LinuxCNC runs another configuration: none of this one''s slaves (%s) has pins in its HAL. Open the configuration LinuxCNC runs with: the file its INI file names ([ETHERCAT]CONFIG).'
+: 'LinuxCNC kör en annan konfiguration: ingen av den här konfigurationens SubDevices (%s) har pinnar i dess HAL. Öppna konfigurationen som LinuxCNC kör med: filen som dess INI-fil anger ([ETHERCAT]CONFIG).'
+LinuxCNC will not start ecat, or says the slaves do not match: LinuxCNC startar inte ecat, eller säger att SubDevices inte stämmer
+Long-term (the chosen slave): Långsiktigt (den valda SubDevicen)
+Look at the cable and connectors at the port with the errors, and the power of the slave after it.: Titta på kabeln och kontakterna vid porten med felen, och matningen till SubDevicen efter den.
+? 'Look at the network card''s findings above (its interrupt on the real-time CPU: the master''s irq-cpu; threaded NAPI; an isolated CPU), try one, and measure the round trip again the same way: the frames later than a cycle should go to none.'
+: 'Titta på nätverkskortets fynd ovan (dess avbrott på realtids-CPU:n: MainDevicens irq-cpu; trådad NAPI; en isolerad CPU), prova ett, och mät tur och retur igen på samma sätt: ramarna senare än en cykel ska bli inga.'
+? 'Make the slave''s pin the opposite of its bit (for a normally closed switch such as an E-stop). It is a property of the pin: every net it is in gets it, and the Process data page shows it in the Invert column'
+: 'Gör SubDevicens pinne till motsatsen av dess bit (för en normalt sluten givare som ett nödstopp). Det är en egenskap hos pinnen: varje net den finns i får det, och sidan Processdata visar det i kolumnen Invert'
+Manual slave operation: Manuell körning av SubDevices
+Master: MainDevice
+Master (cyclic) · %s: MainDevice (cyklisk) · %s
+Master (idle): MainDevice (idle)
+Master + NIC: MainDevice + nätverkskort
+Master's own threads: MainDevicens egna trådar
+Master, slaves in OP, servo cycle: MainDevice, SubDevices i OP, servocykel
+? 'Measured on a Realtek card (r8169) at 500 us: about 50 bad cycles a second this way. Isolate a CPU for the servo thread and set master irq-cpu to it (the Master page): none. Without an isolated CPU, threaded NAPI at real-time priority (echo 1 > /sys/class/net/{nic_name}/threaded; chrt -f -p 50 on napi/{nic_name}-...): far fewer, with a turn-around of three cycles. Or a driver or card whose interrupt is threaded (Realtek''s r8168, a card with an Intel chip).'
+: 'Mätt på ett Realtek-kort (r8169) vid 500 us: omkring 50 dåliga cykler per sekund på detta sätt. Isolera en CPU för servotråden och sätt MainDevicens irq-cpu till den (sidan MainDevice): inga. Utan isolerad CPU, trådad NAPI med realtidsprioritet (echo 1 > /sys/class/net/{nic_name}/threaded; chrt -f -p 50 på napi/{nic_name}-...): betydligt färre, med en vändning på tre cykler. Eller en drivrutin eller ett kort vars avbrott är trådat (Realteks r8168, ett kort med Intel-krets).'
+Messages from the master: Meddelanden från MainDevicen
+Messages from the slave (0x10F3): Meddelanden från SubDevicen (0x10F3)
+Name the slaves as lcec did: Namnge SubDevices som lcec gjorde
+? 'New since last looked at: %s from the master or the event log%s.
+
+  Bus, the master, Diagnose: the event log card shows them in bold.'
+: 'Nytt sedan senaste titt: %s från MainDevicen eller händelseloggen%s.
+
+  Bus, the MainDevice, Diagnose: kortet Event log visar dem i fetstil.'
+New slave bring-up: Driftsättning av en ny SubDevice
+Newest first, from the slave's diagnosis history.: Nyast först, från SubDevicens diagnoshistorik.
+'Next: the slaves on the bus, what they can do, and a proposal for each.': 'Nästa: SubDevices på bussen, vad de kan, och ett förslag för var och en.'
+No error counter of a slave grew since the bus started: Ingen SubDevices felräknare ökade sedan bussen startade
+No master: Ingen MainDevice
+No master is running, and no wired network card was found to start one on.: Ingen MainDevice kör, och inget trådbundet nätverkskort hittades att starta en på.
+? 'No master is running, and nothing names its network card (no configuration file yet, and no INTERFACE in ethercat-uspace.conf).
+
+
+  Which network card are the slaves connected to?'
+: 'Ingen MainDevice körs, och inget anger dess nätverkskort (ingen konfigurationsfil än, och ingen INTERFACE i ethercat-uspace.conf).
+
+
+  Vilket nätverkskort är SubDevices anslutna till?'
+No master is running. Start one with this command?: Ingen MainDevice körs. Starta en med det här kommandot?
+'No master running: Start the master (sudo ethercat-uspace start), then Read the bus.': 'Ingen MainDevice körs: starta MainDevicen (sudo ethercat-uspace start), läs sedan bussen.'
+No master runs, so the bus cannot be read.: Ingen MainDevice körs, så bussen kan inte läsas.
+No master runs.: Ingen MainDevice körs.
+'No master runs. Next: the idle master, then the bus.': 'Ingen MainDevice körs. Nästa: idle-MainDevicen, sedan bussen.'
+'No master runs. Start it: then the bus can be read.': 'Ingen MainDevice körs. Starta den: då kan bussen läsas.'
+'No master runs: the files can be edited; reading the bus needs the idle master (Start the master) or LinuxCNC.': 'Ingen MainDevice körs: filerna kan redigeras; att läsa bussen kräver idle-MainDevicen (Start the MainDevice) eller LinuxCNC.'
+'No object dictionary (the slave was not read and no ESI file matches): type the object': 'Ingen objektkatalog (SubDevicen lästes inte och ingen ESI-fil passar): skriv objektet'
+'No settings: the slave starts with the values it has. Most slaves need none.': 'Inga inställningar: SubDevicen startar med de värden den har. De flesta SubDevices behöver inga.'
+'No slave pin of type %s %s: make one on the Bus tab': 'Ingen SubDevice-pinne av typen %s %s: gör en på fliken Bus'
+'No slave uses distributed clocks: no SYNC0 to place': 'Ingen SubDevice använder distributed clocks: ingen SYNC0 att placera'
+'Not advised: the slave''s own (not written; read the bus to see what it has)': 'Avråds: SubDevicens egen (inte skriven; läs bussen för att se vad den har)'
+Not all slaves in OP: Inte alla SubDevices i OP
+Not all slaves reached OP in %g s; the test runs anyway: Alla SubDevices nådde inte OP på %g s; testet körs ändå
+'Not in the dictionary read from the slave: choose a type': 'Inte i katalogen läst från SubDevicen: välj en typ'
+'Not read from the bus: Read the bus to see the slave''s own data': 'Inte läst från bussen: läs bussen för att se SubDevicens egna data'
+Not running well yet (all slaves in OP, two cycles).: Kör inte bra än (alla SubDevices i OP, två cykler).
+? Nothing recorded about this slave in this run. ecat records it while LinuxCNC or the workbench runs (a run of an ecat older than this program has none).
+: Inget registrerat om den här SubDevicen i den här körningen. ecat registrerar det medan LinuxCNC eller Workbench körs (en körning med en ecat äldre än det här programmet har inget).
+? 'Objects of the slave''s dictionary (%s). Bold: manufacturer-specific (0x2000-0x5FFF). Commands, which do something when written, cannot be settings.'
+: 'Objekt i SubDevicens katalog (%s). Fetstil: tillverkarspecifika (0x2000-0x5FFF). Kommandon, som gör något när de skrivs, kan inte vara inställningar.'
+? 'Oldest first: what the master said about this slave while ecat ran (the workbench or LinuxCNC), from the event log, and while the idle master ran (reading the bus, SDOs), from the system journal.'
+: 'Äldst först: vad MainDevicen sa om den här SubDevicen medan ecat körde (Workbench eller LinuxCNC), från händelseloggen, och medan idle-MainDevicen körde (läsning av bussen, SDO:er), från systemjournalen.'
+? 'On a PREEMPT_RT kernel each interrupt gets a thread of its own, at real-time priority, unless the card''s driver asks for none (r8169, Realtek''s RTL8111/8168 cards, does). The card''s received frames are then handled in ksoftirqd, at normal priority, on the CPUs the desktop uses: now and then a frame is handled after the next cycle has begun, and the master reports it as skipped, unmatched or timed out (working counter zero). The servo thread itself can be on time: latency tests do not show it, as they send no frames.'
+: 'På en PREEMPT_RT-kärna får varje avbrott en egen tråd med realtidsprioritet, om inte kortets drivrutin ber om att slippa (r8169, Realteks RTL8111/8168-kort, gör det). Kortets mottagna ramar hanteras då i ksoftirqd, med normal prioritet, på de CPU:er som skrivbordet använder: då och då hanteras en ram efter att nästa cykel har börjat, och MainDevicen rapporterar den som skipped, unmatched eller timed out (working counter noll). Servotråden själv kan vara i tid: latenstester visar det inte, eftersom de inte skickar några ramar.'
+Only this slave and the master: Bara den här SubDevicen och MainDevicen
+Outputs (to the slave): Utgångar (till SubDevicen)
+PDI errors, the bus to the slave's processor (0x030D): PDI-fel, bussen till SubDevicens processor (0x030D)
+'PDI watchdog expired: the slave''s processor stopped answering (0x0443)': 'PDI-watchdog löpte ut: SubDevicens processor slutade svara (0x0443)'
+'PDO assignment: the slave''s own': 'PDO-tilldelning: SubDevicens egen'
+? 'Pin the network card''s interrupts to this CPU when the master starts: the servo thread''s, the one isolated for real time (isolcpus). Needs the privilege rtapi_app has. master: irq-cpu'
+: 'Lås nätverkskortets avbrott till denna CPU när MainDevicen startar: servotrådens, den som är isolerad för realtid (isolcpus). Kräver den behörighet rtapi_app har. maindevice: irq-cpu'
+Pins (the chosen slave): Pinnar (den valda SubDevicen)
+Ran command 0x%04X:%02X = %s on slave %d: Körde kommando 0x%04X:%02X = %s på SubDevice %d
+Read %d slaves: Läste %d SubDevices
+'Read and write whenever a master runs: the workbench, or the idle master.': 'Läs och skriv när en MainDevice körs: Workbench eller idle-MainDevicen.'
+'Read and write while a master runs: the idle master, the workbench or LinuxCNC''s.': 'Läs och skriv medan en MainDevice körs: idle-MainDevicen, Workbench eller LinuxCNC:s.'
+Read each setting's object from the slave, to compare: Läs varje inställnings objekt från SubDevicen, för jämförelse
+Read every slave's port error counters (cable, connectors).: Läs varje SubDevices felräknare per port (kabel, kontakter).
+'Read the bus first: the slave is read for this': 'Läs bussen först: SubDevicen läses för detta'
+'Read the bus to change the profile: the slave''s PDOs are proposed again': 'Läs bussen för att ändra profilen: SubDevicens PDO:er föreslås igen'
+Read the bus to see which DC modes the slave has.: Läs bussen för att se vilka DC-lägen SubDevicen har.
+'Read the bus: the program finds the slaves and proposes a configuration for each.': 'Läs bussen: programmet hittar SubDevices och föreslår en konfiguration för var och en.'
+'Read the bus: the slaves and what they can do.': 'Läs bussen: SubDevices och vad de kan.'
+'Read the bus: the slaves get EtherCAT Setup''s proposal, the drives the cia402 profile.': 'Läs bussen: SubDevices får EtherCAT Setups förslag, drivenheterna profilen cia402.'
+Read the settings' present values from slave %s: Läs inställningarnas aktuella värden från SubDevice %s
+? Read the slave and replace its whole entry (process data, pins, DC, settings, init-cmds) with a new proposal for the chosen profile and mode. The name and the pin names of objects still mapped are kept; asks first. To change only the PDOs, use the PDO boxes on the Process data card.
+: Läs SubDevicen och ersätt hela dess post (processdata, pinnar, DC, inställningar, init-cmds) med ett nytt förslag för vald profil och läge. Namnet och pinnamnen för objekt som fortfarande är mappade behålls; frågar först. För att bara ändra PDO:erna, använd PDO-rutorna på kortet Processdata.
+? Read the slave's state, its error counters (watched for 2 s), its messages and, for a drive, the CiA 402 state. Only reads.
+: Läs SubDevicens tillstånd, dess felräknare (bevakade i 2 s), dess meddelanden och, för en drivenhet, CiA 402-tillståndet. Läser bara.
+'Read the slaves on the bus: SII, CoE dictionary, ESI files. Nothing is written to them.': 'Läs SubDevices på bussen: SII, CoE-katalog, ESI-filer. Inget skrivs till dem.'
+Read the slaves' states and error counters, the event log and the symptom guide.: Läs SubDevices tillstånd och felräknare, händelseloggen och symptomguiden.
+Reading slave %d: Läser SubDevice %d
+Reading slave %d...: Läser SubDevice %d...
+Reads the slave and takes this PDO mapping: Läser SubDevicen och tar denna PDO-mappning
+? 'Recommended: the interrupts on CPU %d, isolated for real time (isolcpus=%s), where the servo thread runs, so that a frame''s arrival does not wait behind the GUI (lost cycles at 250 us and shorter were seen without it); the master''s own threads not bound: they do no work in the servo cycle.'
+: 'Rekommenderat: avbrotten på CPU %d, isolerad för realtid (isolcpus=%s), där servotråden körs, så att en rams ankomst inte väntar bakom GUI:t (förlorade cykler vid 250 us och kortare sågs utan det); MainDevicens egna trådar obundna: de gör inget arbete i servocykeln.'
+? Replace slave %d's process data, pins, DC and settings with a new proposal from the bus? Its name, and the pin names of objects it still maps, are kept; other changes made to it are lost (until %s, the file is not changed).
+: Ersätta SubDevice %d:s processdata, pinnar, DC och inställningar med ett nytt förslag från bussen? Dess namn, och pinnamnen för objekt den fortfarande mappar, behålls; andra ändringar som gjorts i den går förlorade (tills %s ändras inte filen).
+Restarting the master...: Startar om MainDevicen...
+? 'Round trip max %.0f µs (all loads; assumed: the master could not measure it). Need = max send time + round trip; min. period = need / 0.75.'
+: 'Tur och retur max %.0f µs (alla laster; antaget: MainDevicen kunde inte mäta den). Behov = max sändtid + tur och retur; min. period = behov / 0.75.'
+Run slave %d as %s? Its PDOs are proposed again for that profile (pins may change); its name, settings and DC stay.: Kör SubDevice %d som %s? Dess PDO:er föreslås igen för den profilen (pinnar kan ändras); dess namn, inställningar och DC stannar.
+? 'Run the command 0x%04X:%02X on slave %d, writing %s?
+
+
+  %s%s
+
+
+  It runs once, now; it is not written at start.'
+: 'Kör kommandot 0x%04X:%02X på SubDevice %d, och skriv %s?
+
+
+  %s%s
+
+
+  Det körs en gång, nu; det skrivs inte vid start.'
+? 'Runs this configuration (as edited, saved or not) without LinuxCNC and takes the slaves to OP. Then set outputs, read inputs, and move a drive: only after limits are written to it, and only while a button is held. Outputs go back to 0 when it stops.
+
+
+  Before starting: LinuxCNC stopped, and nothing wired to the outputs that can do harm.'
+: 'Kör den här konfigurationen (som den är redigerad, sparad eller inte) utan LinuxCNC och tar SubDevices till OP. Sätt sedan utgångar, läs ingångar och rör en drivenhet: bara efter att gränser skrivits till den, och bara medan en knapp hålls. Utgångar går tillbaka till 0 när den stoppar.
+
+
+  Innan start: LinuxCNC stoppad, och inget anslutet till utgångarna som kan göra skada.'
+SDO answers may take %d ms (the ESI file's ResponseTimeout; the master's own is 1000 ms): SDO-svar kan ta %d ms (ESI-filens ResponseTimeout; MainDevicens egen är 1000 ms)
+'SM events missed: a frame came after the slave''s cycle started (0x1C32:0B)': 'SM-händelser missade: en ram kom efter att SubDevicens cykel börjat (0x1C32:0B)'
+'Save report (section EtherCAT masters), or: lsmod | grep ec_ ; systemctl status ethercat': 'Save report (avsnittet EtherCAT MainDevices), eller: lsmod | grep ec_ ; systemctl status ethercat'
+? Save this slave's pins and settings as a local device file for the device (vendor and product), so the next proposal for one starts from them
+: Spara SubDevicens pinnar och inställningar som en lokal enhetsfil för enheten (tillverkare och produkt), så att nästa förslag för en sådan utgår från dem
+Servo period %s%s; this slave runs without SYNC0.: Servoperiod %s%s; den här SubDevicen körs utan SYNC0.
+? 'Set master irq-cpu to the servo thread''s CPU in ethercat.yaml (master: irq-cpu: {rt_cpus_text}; EtherCAT Setup''s Master page), then restart LinuxCNC.'
+: 'Sätt MainDevicens irq-cpu till servotrådens CPU i ethercat.yaml (maindevice: irq-cpu: {rt_cpus_text}; EtherCAT Setups sida MainDevice), starta sedan om LinuxCNC.'
+? 'Settings were being tried in drives when EtherCAT Setup ended:
+
+
+  %s
+
+
+  Write the drives'' own values back now? (A master must run.)'
+: 'Inställningar provades i drivenheter när EtherCAT Setup avslutades:
+
+
+  %s
+
+
+  Skriva tillbaka drivenheternas egna värden nu? (En MainDevice måste köras.)'
+? 'Show the slaves'' pins here as the machine''s HAL files (not the POSTGUI ones) connect them now; those lines stay where they are and apply: a connection is changed there'
+: 'Visa SubDevices pinnar här så som maskinens HAL-filer (inte POSTGUI-filerna) ansluter dem nu; de raderna stannar där de är och gäller: en anslutning ändras där'
+'Show the values (and what the slave has now) as 0x hex. A value can be typed in either form: 255 or 0xFF': 'Visa värdena (och vad SubDevicen har nu) som 0x-hex. Ett värde kan skrivas på båda sätten: 255 eller 0xFF'
+Slave %d (%s): SubDevice %d (%s)
+Slave %d is not in the file: SubDevice %d finns inte i filen
+Slave %d · %s: SubDevice %d · %s
+Slave %d · %s does not reach OP: SubDevice %d · %s når inte OP
+Slave %d · %s is in OP: SubDevice %d · %s är i OP
+Slave %d · %s waits in PREOP: SubDevice %d · %s väntar i PREOP
+Slave %d · %s · %s: SubDevice %d · %s · %s
+Slave answers; identity read.: SubDevicen svarar; identiteten läst.
+Slave needs INIT: SubDevicen behöver INIT
+Slave needs PREOP: SubDevicen behöver PREOP
+Slave needs SAFEOP: SubDevicen behöver SAFEOP
+Slave needs cold start: SubDevicen behöver kallstart
+Slave pin: SubDevice-pinne
+Slave restarted locally: SubDevicen startade om lokalt
+'Slave''s own EEPROM (SII): identity, PDOs, sync managers': 'SubDevicens egen EEPROM (SII): identitet, PDO:er, sync managers'
+Slaves: SubDevices
+Slaves drop out for a moment (working counter incomplete): SubDevices faller bort ett ögonblick (arbetsräknaren ofullständig)
+Something unexpected happens and a slave may be the cause.: Något oväntat händer och en SubDevice kan vara orsaken.
+? 'Start master
+
+  (cyclic)'
+: 'Starta MainDevice
+
+  (cyklisk)'
+? 'Start master
+
+  (idle)'
+: 'Starta MainDevice
+
+  (idle)'
+Start the idle master again after the workbench: Starta idle-MainDevicen igen efter Workbench
+Start the master...: Starta MainDevicen...
+? 'Start the workbench and try each slave: an output, an input, a drive''s first move (with someone at the machine). Then start LinuxCNC.'
+: 'Starta Workbench och prova varje SubDevice: en utgång, en ingång, en drivenhets första rörelse (med någon vid maskinen). Starta sedan LinuxCNC.'
+Start the workbench, pick the slave, set outputs or move a drive in small steps.: Starta Workbench, välj SubDevicen, sätt utgångar eller flytta en drivenhet i små steg.
+? 'Start the workbench?
+
+
+  This window then runs the bus: the ecat component runs this configuration (as edited, saved or not) in halrun with a servo thread of %s, and takes the slaves to OP. LinuxCNC must not run.
+
+
+  Outputs of I/O slaves can then be set: make sure nothing wired to them can do harm. CiA 402 drives stay disabled until limits are written to one and a button is held.'
+: 'Starta Workbench?
+
+
+  Det här fönstret kör då bussen: ecat-komponenten kör den här konfigurationen (som den är redigerad, sparad eller inte) i halrun med en servotråd på %s, och tar SubDevices till OP. LinuxCNC får inte köras.
+
+
+  Utgångar på I/O-SubDevices kan då sättas: se till att inget anslutet till dem kan göra skada. CiA 402-drivenheter förblir avaktiverade tills gränser skrivits till en och en knapp hålls.'
+Starting the idle master again...: Startar idle-MainDevicen igen...
+Starting the master...: Startar MainDevicen...
+? 'Still to connect lists %d of LinuxCNC''s inputs and outputs that the simulation still drives or that nothing drives: limit and home switches, e-stop, spindle. Choose the slave pin for each the machine has; the rest stay as they are.'
+: 'Kvar att ansluta listar %d av LinuxCNC:s in- och utgångar som simuleringen fortfarande driver eller som inget driver: gräns- och referensbrytare, nödstopp, spindel. Välj SubDevice-pinnen för varje som maskinen har; resten blir som de är.'
+'Synchronisation card: all slaves in OP for %s, turn-around %s': 'Kortet Synchronisation: alla SubDevices i OP under %s, vändning %s'
+Take each value from the slave as it is now: Ta varje värde från SubDevicen som det är nu
+'Take the PDOs the slave has now and write none (configure-pdos: false). ': 'Ta de PDO:er SubDevicen har nu och skriv inga (configure-pdos: false). '
+Taking slave %d's own PDO mapping...: Tar SubDevice %d:s egen PDO-mappning...
+? 'The CPU for the master''s own threads. They do no work in the servo cycle: leave them not bound, off the real-time CPU. master: cpu'
+: 'CPU:n för MainDevicens egna trådar. De gör inget arbete i servocykeln: lämna dem obundna, utanför realtids-CPU:n. maindevice: cpu'
+The ESI file's predefined PDO assignments. Choosing one proposes the slave again with it (asks first).: ESI-filens fördefinierade PDO-tilldelningar. Väljs en föreslås SubDevicen på nytt med den (frågar först).
+? 'The HAL parameter %s.%s: starts with Value (empty: the slave''s own), is written to the slave at start when it differs from the slave''s own, after the HAL files have set it; a change while LinuxCNC runs (halcmd setp) is written too, not more often than every 5 s. The window''s tests use Value.'
+: 'HAL-parametern %s.%s: börjar med Value (tom: SubDevicens eget), skrivs till SubDevicen vid start när den skiljer sig från SubDevicens eget, efter att HAL-filerna har satt den; en ändring medan LinuxCNC körs (halcmd setp) skrivs också, inte oftare än var 5:e s. Fönstrets tester använder Value.'
+The IgH kernel master is loaded beside the userspace master: IgH:s kärnmaster är laddad bredvid userspace-MainDevicen
+? 'The SII assigns %s, the mailbox: not standard (0xFF means not assigned). ecat 0.27.1 and later leave them out (an INFO line in the event log); an older ecat or another master that takes the SII''s assignment puts them in the process data, and the slave may refuse SAFEOP or OP'
+: 'SII:n tilldelar %s, brevlådan: inte standard (0xFF betyder inte tilldelad). ecat 0.27.1 och senare utelämnar dem (en INFO-rad i händelseloggen); en äldre ecat eller en annan MainDevice som följer SII:ns tilldelning lägger dem i processdatan, och SubDevicen kan vägra SAFEOP eller OP'
+'The bus differs from %s: %s. Update the file from the bus keeps the names and pins of slaves that moved.': 'Bussen skiljer sig från %s: %s. Uppdatera filen från bussen behåller namn och pinnar för SubDevices som flyttats.'
+The bus matches %s, except slave %s.: Bussen stämmer med %s, utom SubDevice %s.
+The bus matches %s, except slaves %s.: Bussen stämmer med %s, utom SubDevices %s.
+? 'The card lost the link to the first slave: for a few seconds (a new link is negotiated) no frame comes back, the master counts them lost, every drive is shut down, and the slaves fall back to SAFEOP. This is not the computer''s timing: a cable or plug, the card''s port, or interference that reaches the cable (it has come exactly when the drives were switched on).'
+: 'Kortet tappade länken till den första SubDevicen: under några sekunder (en ny länk förhandlas) kommer ingen ram tillbaka, MainDevicen räknar dem som förlorade, varje drivenhet stängs av, och SubDevices faller tillbaka till SAFEOP. Detta är inte datorns tidtagning: en kabel eller kontakt, kortets port, eller störningar som når kabeln (det har kommit precis när drivenheterna slogs på).'
+? 'The computer reaches the slave through its own network device %s, which the master sets up while LinuxCNC or a test runs. Try it then: ping %s, or http://%s/ in a browser. Only this computer reaches the slave.'
+: 'Datorn når SubDevicen genom sin egen nätverksenhet %s, som MainDevicen sätter upp medan LinuxCNC eller ett test körs. Prova då: ping %s, eller http://%s/ i en webbläsare. Bara den här datorn når SubDevicen.'
+'The file has %d error: it goes first. The slave marked red in the list says what.': 'Filen har %d fel: det går först. SubDevicen markerad röd i listan visar vad.'
+'The file has %d errors: they go first. The slaves marked red in the list say what.': 'Filen har %d fel: de går först. SubDevices markerade röda i listan visar vad.'
+The file names the interface %s, which does not exist here; the master's own settings are used.: Filen nämner gränssnittet %s, som inte finns här; MainDevicens egna inställningar används.
+'The idle master could not be started again by itself:': 'Idle-MainDevicen kunde inte startas igen av sig själv:'
+'The idle master runs again: the slaves wait in PREOP': 'Idle-MainDevicen körs igen: SubDevices väntar i PREOP'
+'The idle master runs: %s needs the network card for itself. Stop it first (sudo ethercat-uspace stop).': 'Idle-MainDevicen kör: %s behöver nätverkskortet för sig själv. Stoppa den först (sudo ethercat-uspace stop).'
+? 'The idle master runs: the slaves wait in PREOP. The bus is read, slaves are examined and SDOs read and written; the workbench takes the bus over from it.'
+: 'Idle-MainDevicen körs: SubDevices väntar i PREOP. Bussen läses, SubDevices undersöks och SDO:er läses och skrivs; Workbench tar över bussen från den.'
+'The kernel EtherCAT master is loaded and uses %s (%s in %s): two masters on one card do not work.': 'Kärnans EtherCAT-master är laddad och använder %s (%s i %s): två MainDevices på ett kort fungerar inte.'
+? 'The machine''s HAL files, ecatsetup-load.hal and ecatsetup.hal against this configuration, as LinuxCNC would read them: pins that do not exist (a slave renamed, an entry removed), pins on two nets, two writers.'
+: 'Maskinens HAL-filer, ecatsetup-load.hal och ecatsetup.hal mot den här konfigurationen, som LinuxCNC skulle läsa dem: pinnar som inte finns (en SubDevice omdöpt, en post borttagen), pinnar på två nät, två skrivare.'
+The master has no network interface. Give the one the bus is on, on the Master page (Network interface).: MainDevicen har inget nätverksgränssnitt. Ange det som bussen sitter på, på sidan MainDevice (Nätverksgränssnitt).
+The master is running.: MainDevicen körs.
+? The master said nothing about this slave in the last two runs of ecat (its messages are recorded by ecat 0.16 and later), nor while the idle master ran with this window open.
+: MainDevicen sa inget om den här SubDevicen under ecats två senaste körningar (dess meddelanden registreras av ecat 0.16 och senare), inte heller medan idle-MainDevicen körde med det här fönstret öppet.
+? 'The master sends each frame and reads its answer in the next cycle. The slaves answer in microseconds (the time on the wire), so an answer that comes later than a cycle has waited in the computer, between the network card and the master: in the card''s interrupt or in the kernel''s receive path (ksoftirqd, at normal priority, on a PREEMPT_RT kernel when the card''s interrupt has no thread of its own, as with Realtek''s r8169). The master then counts the frame as lost or skipped and the working counter is wrong for that cycle. The servo thread itself can be on time.'
+: 'MainDevicen skickar varje ram och läser dess svar i nästa cykel. SubDevices svarar på mikrosekunder (tiden på kabeln), så ett svar som kommer senare än en cykel har väntat i datorn, mellan nätverkskortet och MainDevicen: i kortets avbrott eller i kärnans mottagningsväg (ksoftirqd, med normal prioritet, på en PREEMPT_RT-kärna när kortets avbrott inte har någon egen tråd, som med Realteks r8169). MainDevicen räknar då ramen som förlorad eller skipped och working counter är fel för den cykeln. Servotråden själv kan vara i tid.'
+The master stopped bringing the slave up: MainDevicen slutade ta upp SubDevicen
+The master that runs %s. Restart it?: MainDevicen som körs %s. Starta om den?
+? 'The master''s DC sync check timed out for a slave: its clock was not within 10 us when SYNC0 started (Troubleshoot, Event log)'
+: 'MainDevicens DC-synkkontroll fick timeout för en SubDevice: dess klocka var inte inom 10 us när SYNC0 startade (Troubleshoot, Händelselogg)'
+? 'The received frame then waits for another CPU. Set master: irq-cpu to {rt_cpus_text} in ethercat.yaml (the Master page); the Computer tab has the rule.'
+: 'Den mottagna ramen väntar då på en annan CPU. Sätt maindevice: irq-cpu till {rt_cpus_text} i ethercat.yaml (sidan MainDevice); fliken Computer har regeln.'
+? 'The servo period stays as it is; the first DC slave''s clock is steered to the PC clock and the other slaves follow it (servo-thread-follows-ref-clock: false). No automatic SYNC0 shift: set it by hand. Measured with ECT60 drives: the slaves'' clock drifted ~20 us/s against the thread, so SYNC0 wandered through the whole period and the turn-around alternated between 2 and 3 cycles. Prefer the other choice when drives count on 2.'
+: 'Servoperioden förblir som den är; den första DC-SubDevicens klocka styrs mot PC-klockan och de andra SubDevices följer den (servo-thread-follows-ref-clock: false). Ingen automatisk SYNC0-förskjutning: ställ in den för hand. Mätt med ECT60-drivenheter: SubDevices klocka drev ~20 us/s mot tråden, så SYNC0 vandrade genom hela perioden och vändningen växlade mellan 2 och 3 cykler. Välj det andra alternativet när drivenheter räknar med 2.'
+The servo thread follows the slaves (reference clock is the master): Servotråden följer SubDevices (referensklockan är MainDevice)
+? 'The slave gets its address, but the computer''s network device %s is left down: give the computer''s address to reach the slave from here.'
+: 'SubDevicen får sin adress, men datorns nätverksenhet %s lämnas nere: ange datorns adress för att nå SubDevicen härifrån.'
+The slave keeps no diagnosis history (0x10F3).: SubDevicen har ingen diagnoshistorik (0x10F3).
+? 'The slave refused:
+
+  %s'
+: 'SubDevicen vägrade:
+
+  %s'
+? 'The slave refuses the next state: the AL status code says why (a PDO mapping or sync manager it does not accept, DC settings it does not match).'
+: 'SubDevicen vägrar nästa tillstånd: AL-statuskoden säger varför (en PDO-mappning eller Sync Manager den inte accepterar, DC-inställningar den inte matchar).'
+? 'The slave reports no AL status code: either the master gave up configuring it (such as a DC setting the slave cannot take) or the slave refused and acknowledging the error cleared its code. The master''s messages below say which.'
+: 'SubDevicen rapporterar ingen AL-statuskod: antingen gav MainDevicen upp att konfigurera den (som en DC-inställning SubDevicen inte klarar) eller så nekade SubDevicen och kvitteringen av felet rensade dess kod. MainDevicens meddelanden nedan säger vilket.'
+? The slave speaks Ethernet over EtherCAT. With an address here the computer reaches it (ping, its web page) while LinuxCNC or a test runs.
+: SubDevicen talar Ethernet över EtherCAT. Med en adress här når datorn den (ping, dess webbsida) medan LinuxCNC eller ett test körs.
+? 'The slave waits in PREOP: normal while only the idle master runs (ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.'
+: 'SubDevicen väntar i PREOP: normalt när bara idle-MainDevicen körs (ethercat-uspace start). LinuxCNC, eller Workbench, tar den till OP.'
+The slave's %s pin to connect to %s: SubDevicens %s-pinne att ansluta till %s
+The slave's IPv4 address with the prefix length (/24 is the mask 255.255.255.0): SubDevicens IPv4-adress med prefixlängd (/24 är masken 255.255.255.0)
+The slave's address: SubDevicens adress
+? The slave's fault-reason pin and drive fault events (Event log); Watch LinuxCNC shows the CiA 402 state and status word live; its error code (0x603F) is in the diagnosis.
+: SubDevicens fault-reason-pinne och drive fault-händelser (Händelselogg); Bevaka LinuxCNC visar CiA 402-tillståndet och statusordet live; dess felkod (0x603F) finns i diagnosen.
+The slave's own PDO mapping: SubDevicens egen PDO-mappning
+The slave's own processor: SubDevicens egen processor
+The slaves follow the servo thread (PC clock is the master): SubDevices följer servotråden (PC-klockan är MainDevice)
+The slaves follow the servo thread (the servo period is not adjusted; %s is only measured): SubDevices följer servotråden (servoperioden justeras inte; %s mäts bara)
+? 'The slaves give no bit pins yet: on the Bus tab, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
+: 'SubDevices ger inga bitpinnar än: på fliken Bus, välj "bit field" som HAL-typ för en digital in- eller utgångspost för att få en pinne per bit.'
+The slaves' pins, from the Bus tab.: SubDevices pinnar, från fliken Bus.
+The start check found other slaves on the bus than ethercat.yaml describes.: Startkontrollen hittade andra SubDevices på bussen än ethercat.yaml beskriver.
+'The start of the slave''s HAL pin names: <name>.<pin>': 'Början på SubDevicens HAL-pinnamn: <name>.<pin>'
+? 'The time on the wire is the slaves and the cables alone: the card stamps the frame when it leaves and the answer when it comes in. When it is a large part of the cycle, the answer, the computer''s own receive time and the next cycle''s start come close together: little room is left for the computer, and a short delay there makes a frame late. More slaves, longer cables, and long frames (many PDOs) lengthen it.'
+: 'Tiden på kabeln är enbart SubDevices och kablarna: kortet tidsstämplar ramen när den lämnar och svaret när det kommer in. När den är en stor del av cykeln hamnar svaret, datorns egen mottagningstid och nästa cykels start nära varandra: lite utrymme blir kvar för datorn, och en kort fördröjning där gör en ram sen. Fler SubDevices, längre kablar och långa ramar (många PDO:er) förlänger den.'
+The window itself does not run as root; sudo must work without a password here, or the master is started in a terminal.: Fönstret självt kör inte som root; sudo måste fungera utan lösenord här, annars startas MainDevicen i en terminal.
+'The workbench runs: the slaves'' outputs and drives under Bus, Run.': 'Workbench körs: SubDevices utgångar och drivenheter under Bus, Run.'
+? 'The workbench runs: this window drives the bus (ecat in halrun, slaves in OP). Outputs and drives are set in each slave''s Run; LinuxCNC cannot start meanwhile.'
+: 'Workbench körs: det här fönstret driver bussen (ecat i halrun, SubDevices i OP). Utgångar och drivenheter ställs i varje SubDevices Run; LinuxCNC kan inte starta under tiden.'
+There is no servo period, or no slave that uses SYNC0.: Det finns ingen servoperiod, eller ingen SubDevice som använder SYNC0.
+? 'This computer''s own address in the slave''s subnet. The master gives it to the slave''s network device and brings the device up. Empty: the device is left down, left to configure by hand'
+: 'Datorns egen adress i SubDevicens subnät. MainDevicen ger den till SubDevicens nätverksenhet och tar upp enheten. Tom: enheten lämnas nere, att konfigurera för hand'
+This slave has no vendor and product: Den här SubDevicen har ingen tillverkare och produkt
+'This slave has no vendor and product: nothing to remember it for': 'Den här SubDevicen har ingen tillverkare och produkt: inget att komma ihåg det för'
+? 'This slave supports EoE (Ethernet over EtherCAT): the Network (EoE) card gives it an IP address (docs/ecatsetup.md, A device''s web page over EoE)'
+: 'Den här SubDevicen stöder EoE (Ethernet over EtherCAT): kortet Nätverk (EoE) ger den en IP-adress (docs/ecatsetup.md, A device''s web page over EoE)'
+? Ticked rows are written before the settings whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
+: Markerade rader skrivs före inställningarna varje gång MainDevicen konfigurerar SubDevicen. Markera en rad som inte finns i filen för att lägga till den; avmarkera en för att utelämna den (den stannar i filen, så att Update inte tar tillbaka den). Läget följer drivenhetens läge; cykeltiden är servoperioden.
+Time from the start of the servo period to SYNC0, for all DC slaves (lcec's globalShiftTime): Tid från servoperiodens början till SYNC0, för alla DC-SubDevices (lcecs globalShiftTime)
+? 'Troubleshoot: Examine all reads every slave''s port error counters (rx and lost-link errors point at the cable between two slaves).'
+: 'Troubleshoot: Undersök alla läser alla SubDevices felräknare per port (rx- och länkförlustfel pekar på kabeln mellan två SubDevices).'
+? 'Try each slave on the workbench first (Bus, Run) if it has never run: an output, an input, a drive''s first move with someone at the machine. Then start LinuxCNC: nothing moves until the machine is switched on in its GUI, and closing the GUI gives the bus back.'
+: 'Prova varje SubDevice i Workbench först (Bus, Run) om den aldrig har körts: en utgång, en ingång, en drivenhets första rörelse med någon vid maskinen. Starta sedan LinuxCNC: inget rör sig förrän maskinen slås på i dess GUI, och när GUI:t stängs lämnas bussen tillbaka.'
+? 'Try one at a time: write it in the SDO card on this page (the drive keeps it in RAM until it is switched off), then measure again; the last measurement stays grey in the plot. One that helps belongs in the slave''s Settings, which ecat writes at every start.'
+: 'Prova en i taget: skriv den i SDO-kortet på den här sidan (drivenheten behåller den i RAM tills den stängs av), mät sedan igen; den senaste mätningen ligger kvar grå i grafen. En som hjälper hör hemma i SubDevicens Settings, som ecat skriver vid varje start.'
+? 'Tune %s with %s?
+
+
+  The workbench stops first (the drive''s own limits are written back). Then %s starts in its own window and runs the bus, with this drive as axis %s: %g counts per mm, up to %g mm either way from where it stands, at most %g mm/s and %g mm/s². Tune there and close it; the idle master then starts again, and the workbench can measure the drive once more.
+
+
+  %s keeps what it tunes in the drive (its EEPROM), not in this configuration.'
+: 'Trimma %s med %s?
+
+
+  Workbench stoppar först (drivenhetens egna gränser skrivs tillbaka). Sedan startar %s i sitt eget fönster och kör bussen, med den här drivenheten som axel %s: %g pulser per mm, upp till %g mm åt båda håll från där den står, högst %g mm/s och %g mm/s². Trimma där och stäng det; idle-MainDevicen startar då igen, och Workbench kan mäta drivenheten en gång till.
+
+
+  %s behåller det den trimmar i drivenheten (dess EEPROM), inte i den här konfigurationen.'
+? 'Two masters on one card take each other''s frames. Stop it and keep it from starting: sudo systemctl stop ethercat; sudo systemctl disable ethercat. If ec_* modules stay loaded, restart the computer.'
+: 'Två MainDevice på ett kort tar varandras ramar. Stoppa den och hindra den från att starta: sudo systemctl stop ethercat; sudo systemctl disable ethercat. Om ec_*-moduler förblir laddade, starta om datorn.'
+? 'Untick for a slave that is only on the bus: ecat checks that it is the slave the file says (at start), and then leaves it alone (no configuration, no pins, it stays in PREOP). What the entry holds is kept for when this is ticked again. A slave with a network address (EoE) is used.'
+: 'Avmarkera för en SubDevice som bara sitter på bussen: ecat kontrollerar att det är den SubDevice filen säger (vid start) och lämnar den sedan ifred (ingen konfiguration, inga pinnar, den stannar i PREOP). Det posten innehåller behålls till när detta markeras igen. En SubDevice med nätverksadress (EoE) används.'
+Values for the slaves' parameters, written as setp lines in ecatsetup.hal. Leave the value empty to keep the default.: Värden för SubDevices parametrar, skrivna som setp-rader i ecatsetup.hal. Lämna värdet tomt för att behålla standardvärdet.
+? 'Watch reads the object again about once a second, from whatever master runs (nothing is written): for what the process data does not carry, such as the drive''s physical inputs. A value that changed is marked for a moment.'
+: 'Watch läser objektet igen ungefär en gång i sekunden, från vilken MainDevice som körs (inget skrivs): för det processdata inte bär, som drivenhetens fysiska ingångar. Ett värde som ändrats markeras en stund.'
+Watch the synchronisation and the slaves' state.: Bevaka synkroniseringen och SubDevices tillstånd.
+Watching 0x%04X:%02X of slave %d: Bevakar 0x%04X:%02X på SubDevice %d
+'Ways to get this (choose one: the PDOs are proposed again with it, the rest of the slave''s entry stays):': 'Sätt att få detta (välj ett: PDO:erna föreslås igen med det, resten av SubDevicens post stannar):'
+? 'What ecat recorded about this slave while LinuxCNC or the workbench ran: its DC clock against the reference clock (the largest difference in each %d minutes) and the error counters that grew, with when they began. From the run chosen in the event log below.'
+: 'Vad ecat registrerade om den här SubDevicen medan LinuxCNC eller Workbench körde: dess DC-klocka mot referensklockan (största skillnaden under varje %d minuter) och felräknarna som ökade, med när de började. Från körningen vald i händelseloggen nedan.'
+? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages ("master: ..."). It is kept after LinuxCNC stops; the run before is kept too.'
+: 'Vad ecat-komponenten registrerade: länk, tillstånd, working counter, fel i drivenheter, stoppskyddet, och MainDevicens egna meddelanden ("maindevice: ..."). Den behålls efter att LinuxCNC stoppar; körningen innan behålls också.'
+? Whether the processor behind the EtherCAT chip (the PDI) runs, and how its cycle fits (0x1C32/0x1C33). The chip answers the master even when the processor has stopped, so a slave can look fine on the bus while its program hangs.
+: Om processorn bakom EtherCAT-kretsen (PDI) körs, och hur dess cykel passar (0x1C32/0x1C33). Kretsen svarar MainDevicen även när processorn har stannat, så en SubDevice kan se bra ut på bussen medan dess program hänger sig.
+'Wire: NIC stamps (cables + slaves)': 'Kabel: NIC-stämplar (kablar + SubDevices)'
+? With the userspace master the frame is read back in the servo thread; when the card's interrupt is handled on the CPUs that run the GUI, the mouse and the graphics, the frame's arrival can wait behind them, and a cycle is lost now and then (working counter 0) at short periods.
+: Med userspace-MainDevicen läses ramen tillbaka i servotråden; när kortets avbrott hanteras på de CPU:er som kör GUI:t, musen och grafiken kan ramens ankomst få vänta bakom dem, och en cykel förloras då och då (working counter 0) vid korta perioder.
+? 'Write %s to 0x%04X:%02X of slave %d?
+
+
+  The slave keeps it until it restarts (or for good, if it stores it). To have it written at every start, add it under Settings on the Bus tab.'
+: 'Skriv %s till 0x%04X:%02X på SubDevice %d?
+
+
+  SubDevicen behåller det tills den startar om (eller för gott, om den sparar det). För att få det skrivet vid varje start, lägg till det under Settings på fliken Bus.'
+Writes the values as cia402.feedforward of the slave; Write (LinuxCNC tab) keeps it and sets the joint's velo-scale for it: Skriver värdena som SubDevicens cia402.feedforward; Write (fliken LinuxCNC) behåller det och sätter ledens velo-scale för det
+Writing the report (diagnosing the bus if a master runs)...: Skriver rapporten (diagnostiserar bussen om en MainDevice körs)...
+Wrote 0x%04X:%02X = %s to slave %d: Skrev 0x%04X:%02X = %s till SubDevice %d
+a master runs already: en MainDevice körs redan
+adds the master's threads and the network card's interrupts (idle frames only): lägger till MainDevicens trådar och nätverkskortets avbrott (bara tomgångsramar)
+another pin of the slave has this name: en annan pinne på SubDevicen har det här namnet
+'as it is now: what a master or tool last wrote, lost at power-off unless stored in the slave': 'som den är nu: det en MainDevice eller ett verktyg senast skrev, förloras vid strömavbrott om det inte lagras i SubDevicen'
+'assign-activate 0x%04X is not one of the slave''s DC modes: %s (%s)': 'assign-activate 0x%04X är inte ett av SubDevicens DC-lägen: %s (%s)'
+cannot read %s from slave %d: kan inte läsa %s från SubDevice %d
+cannot read 0x%04X:%02X from slave %d: kan inte läsa 0x%04X:%02X från SubDevice %d
+check the slave's DC settings: kontrollera SubDevicens DC-inställningar
+? complete-access InitCmds need a master with ecrt_slave_config_complete_sdo_from (the master package 1.6 or later) where they start at subindex 1
+: InitCmds med complete access kräver en MainDevice med ecrt_slave_config_complete_sdo_from (MainDevicens paket 1.6 eller senare) när de börjar på subindex 1
+cycles too short for the slave (0x1C32:0C): cykler för korta för SubDevicen (0x1C32:0C)
+? 'ecat cannot set them yet; until it can, write them by hand before LinuxCNC starts: ethercat-uspace reg_write -p N -t uint16 0x0400 2498 and ethercat-uspace reg_write -p N -t uint16 0x0420 1000 (100 ms; 2000 for 200 ms). They stay until the slave is powered off'
+: 'ecat kan inte sätta dem än; tills dess, skriv dem för hand innan LinuxCNC startar: ethercat-uspace reg_write -p N -t uint16 0x0400 2498 och ethercat-uspace reg_write -p N -t uint16 0x0420 1000 (100 ms; 2000 för 200 ms). De ligger kvar tills SubDevicen görs strömlös'
+ecat loaded, %d slave in the file: ecat laddad, %d SubDevice i filen
+ecat loaded, %d slaves in the file: ecat laddad, %d SubDevices i filen
+ecat's master has no %s: ecats MainDevice har ingen %s
+'eoe.host-ip: %r is not in the slave''s subnet': 'eoe.host-ip: %r är inte i SubDevicens subnät'
+'eoe.host-ip: %r is the slave''s own address': 'eoe.host-ip: %r är SubDevicens egen adress'
+'for revision 0x%08X, the slave is 0x%08X: what it gave is worth a check': 'för revision 0x%08X, SubDevicen är 0x%08X: det den gav är värt en kontroll'
+frames lost (sent by the master, never came back): förlorade ramar (skickade av MainDevicen, kom aldrig tillbaka)
+from the slave: från SubDevicen
+? 'it is the DC reference clock (the first slave with dc:), but its EtherCAT chip has no DC system time: the bus will have no reference clock and no slave is synchronized; take dc: off it, or put a DC slave first'
+: 'den är DC-referensklocka (den första SubDevicen med dc:), men dess EtherCAT-krets har ingen DC-systemtid: bussen får ingen referensklocka och ingen SubDevice synkroniseras; ta bort dc: från den, eller sätt en DC-SubDevice först'
+? 'its late datagrams (unmatched, timed out) come from a master without real-time priority: they say little about LinuxCNC''s timing; the workbench is what tells'
+: 'dess sena datagram (omatchade, timeout) kommer från en MainDevice utan realtidsprioritet: de säger lite om LinuxCNC:s timing; Workbench är det som visar'
+'limit and home switches, e-stop, spindle: a slave pin for each': 'gräns- och referensbrytare, nödstopp, spindel: en SubDevice-pinne för varje'
+'link DOWN: cable, or the first slave''s power': 'länk NERE: kabeln, eller den första SubDevicens matning'
+'long-term monitoring started (this master has no frame statistics: lost frames are not counted)': 'långtidsövervakning startad (den här MainDevicen har ingen ramstatistik: förlorade ramar räknas inte)'
+long-term monitoring started, with the master's frame statistics: långtidsövervakning startad, med MainDevicens ramstatistik
+master: MainDevice
+master activated, servo period %d us: MainDevicen aktiverad, servoperiod %d us
+'master.%s: %r is not a CPU number (0 and up, or -1 to leave it)': 'maindevice.%s: %r är inte ett CPU-nummer (0 och uppåt, eller -1 för att lämna den)'
+master.dc.sync-to-ref-clock is now called servo-thread-follows-ref-clock: maindevice.dc.sync-to-ref-clock heter nu servo-thread-follows-ref-clock
+'master.dc.sync0-shift-ns: %r is not a number or auto': 'maindevice.dc.sync0-shift-ns: %r är inte ett tal eller auto'
+'master.dc.sync0-shift-ns: auto needs master.dc.servo-thread-follows-ref-clock: true': 'maindevice.dc.sync0-shift-ns: auto behöver maindevice.dc.servo-thread-follows-ref-clock: true'
+? 'master.dc: with servo-thread-follows-ref-clock: false the reference clock should be synchronised every 1 to %d cycles (ref-clock-sync-cycles is %s): less often, the slaves'' clock wanders against the servo thread. Or use servo-thread-follows-ref-clock: true'
+: 'maindevice.dc: med servo-thread-follows-ref-clock: false bör referensklockan synkroniseras var 1:a till %d:e cykel (ref-clock-sync-cycles är %s): mer sällan vandrar SubDevices klocka mot servotråden. Eller använd servo-thread-follows-ref-clock: true'
+'master.start-check: must be true or false': 'maindevice.start-check: måste vara true eller false'
+'master: added DC settings, since slaves use distributed clocks': 'MainDevice: DC-inställningar tillagda, eftersom SubDevices använder distribuerade klockor'
+'master: unknown transport %r': 'maindevice: okänd transport %r'
+measured on revision %s; this slave is 0x%08X, so the result may differ: uppmätt på revision %s; den här SubDevicen är 0x%08X, så resultatet kan skilja sig
+'modular device: %d module detected (0xF050: %s); the process data is taken as the slave maps it now': 'modulär enhet: %d modul hittad (0xF050: %s); processdata tas som SubDevicen mappar den nu'
+'modular device: %d modules detected (0xF050: %s); the process data is taken as the slave maps it now': 'modulär enhet: %d moduler hittade (0xF050: %s); processdata tas som SubDevicen mappar den nu'
+? 'modules configured in 0xF030 (%s) differ from those detected: the slave may refuse OP until 0xF030 matches (Help: Modular devices)'
+: 'modulerna konfigurerade i 0xF030 (%s) skiljer sig från de hittade: SubDevicen kan vägra OP tills 0xF030 stämmer (Help: Modular devices)'
+'needs a master: start the idle master': 'behöver en MainDevice: starta idle-MainDevicen'
+'needs a master: start the idle master, the workbench or LinuxCNC': 'behöver en MainDevice: starta idle-MainDevicen, Workbench eller LinuxCNC'
+'net %s: pins of slaves not on the bus removed': 'nätet %s: pinnar för SubDevices som inte finns på bussen borttagna'
+'no drive runs in CSP: joint 0 (X) is simulated, the slaves'' I/O can be tried in AXIS and with halshow': 'ingen drivenhet körs i CSP: led 0 (X) är simulerad, SubDevices I/O kan provas i AXIS och med halshow'
+no slave at position %d in the configuration: ingen SubDevice på position %d i konfigurationen
+no slave of the configuration is %s: ingen SubDevice i konfigurationen är %s
+no slave of the configuration takes %s's place: ingen SubDevice i konfigurationen tar %s:s plats
+no valid process data (working counter, or the slave not in OP): ingen giltig processdata (arbetsräknaren, eller SubDevicen inte i OP)
+'not advised: the slave''s own: %s (%s)': 'avråds: SubDevicens egen: %s (%s)'
+'not advised: the slave''s own: %s; has what %s needs (%s)': 'avråds: SubDevicens egen: %s; har det som %s behöver (%s)'
+'not advised: the slave''s own: %s; lacks %s (%s)': 'avråds: SubDevicens egen: %s; saknar %s (%s)'
+not all slaves in OP: inte alla SubDevices i OP
+'not all slaves in OP: the working counter and the sync are not judged': 'inte alla SubDevices i OP: working counter och synk bedöms inte'
+? 'not available with %s: XDP gives the computer time only; the raw transport gives the wire time (master restarted without -t %s, LinuxCNC stopped)'
+: 'inte tillgängligt med %s: XDP ger bara datorns tid; raw-transporten ger tiden på tråden (MainDevicen omstartad utan -t %s, LinuxCNC stoppad)'
+often a follow-up of an earlier error; restart the master: ofta en följd av ett tidigare fel; starta om MainDevicen
+'on the wire (the card''s clock: slaves and cables)': 'på tråden (kortets klocka: SubDevices och kablar)'
+'open, but the ESI file does not let the master change it (PdoConfig): its entries stay as the device has them': 'öppen, men ESI-filen låter inte MainDevicen ändra den (PdoConfig): dess poster förblir som enheten har dem'
+? 'runs on its own PDO mapping (configure-pdos: false), but on SM%s the slave has %s where the file has %s: choose the slave''s PDOs on its Process data card, so that ecat writes them at every start (taking the slave''s own again is not advised: it can change at a power-off)'
+: 'körs med sin egen PDO-mappning (configure-pdos: false), men på SM%s har SubDevicen %s där filen har %s: välj SubDevicens PDO:er på dess kort Processdata, så att ecat skriver dem vid varje start (att ta SubDevicens egen igen avråds: den kan ändras vid strömavbrott)'
+sees no slaves: ser inga SubDevices
+setp of %s, an output of the slave: setp av %s, en utgång från SubDevicen
+slave %d: SubDevice %d
+slave %d %s back to %d: SubDevice %d %s tillbaka till %d
+'slave %d %s: its modules changed (%s, the file had %s); propose it again, since its process data depends on them': 'SubDevice %d %s: dess moduler har ändrats (%s, filen hade %s); föreslå den igen, eftersom dess processdata beror på dem'
+'slave %d %s: revision %s, the file had %s; check its process data': 'SubDevice %d %s: revision %s, filen hade %s; kontrollera dess processdata'
+slave %d (%s): SubDevice %d (%s)
+slave %d (%s) is missing: SubDevice %d (%s) saknas
+'slave %d (%s): %s': 'SubDevice %d (%s): %s'
+? 'slave %d (%s): its modules differ from the file (%s on the bus, %s in the file): propose it again, since its process data depends on them'
+: 'SubDevice %d (%s): dess moduler skiljer sig från filen (%s på bussen, %s i filen): föreslå den igen, eftersom dess processdata beror på dem'
+slave %d 0x%04X:%02X = %d: SubDevice %d 0x%04X:%02X = %d
+'slave %d 0x%04X:%02X: %s': 'SubDevice %d 0x%04X:%02X: %s'
+slave %d has revision 0x%08X, the file expects %s: SubDevice %d har revision 0x%08X, filen väntar sig %s
+slave %d is 0x%08X/0x%08X, the file expects %s/%s (%s): SubDevice %d är 0x%08X/0x%08X, filen väntar sig %s/%s (%s)
+slave %d is not in the configuration: SubDevice %d finns inte i konfigurationen
+slave %d is not in the file: SubDevice %d finns inte i filen
+'slave %d: its own PDO mapping': 'SubDevice %d: dess egen PDO-mappning'
+'slave %d: its own PDO mapping was not read (read the bus)': 'SubDevice %d: dess egen PDO-mappning lästes inte (läs bussen)'
+'slave %d: new, %s, proposed from its own data': 'SubDevice %d: ny, %s, föreslagen från sina egna data'
+'slave %d: proposed again': 'SubDevice %d: föreslagen på nytt'
+'slave %d: proposed again: %s': 'SubDevice %d: föreslagen på nytt: %s'
+slave %s: SubDevice %s
+'slave %s ': 'SubDevice %s '
+slave %s (%s): SubDevice %s (%s)
+slave %s (%s), %s: SubDevice %s (%s), %s
+'slave %s (%s): ': 'SubDevice %s (%s): '
+'slave %s (%s): %s': 'SubDevice %s (%s): %s'
+'slave %s (%s): %s back to %s': 'SubDevice %s (%s): %s tillbaka till %s'
+'slave %s (%s): 0x%04X:%02X back to %s': 'SubDevice %s (%s): 0x%04X:%02X tillbaka till %s'
+? 'slave %s (%s): assign-activate %s turns SYNC1 on, but no sync1-cycles is given: SYNC1 then has no cycle of its own and the slave may refuse SAFEOP (AL 0x0030); give sync1-cycles (SYNC1 every n SYNC0 cycles, from the DC mode in the ESI file)'
+: 'SubDevice %s (%s): assign-activate %s slår på SYNC1, men inget sync1-cycles är angivet: SYNC1 har då ingen egen cykel och SubDevicen kan vägra SAFEOP (AL 0x0030); ange sync1-cycles (SYNC1 var n:e SYNC0-cykel, från DC-moden i ESI-filen)'
+'slave %s (%s): eoe host-ip %s is %s''s address': 'SubDevice %s (%s): eoe host-ip %s är %s:s adress'
+'slave %s (%s): has an eoe: block, but its SII does not list the EoE mailbox protocol: the master cannot set its IP address': 'SubDevice %s (%s): har ett eoe:-block, men dess SII listar inte EoE-mailboxprotokollet: MainDevicen kan inte sätta dess IP-adress'
+? 'slave %s (%s): its ESI file writes at start what the file does not have yet: %s; add them with "Add what the device needs" on its page'
+: 'SubDevice %s (%s): dess ESI-fil skriver vid start det som filen inte har än: %s; lägg till dem med "Lägg till det enheten behöver" på dess sida'
+'slave %s (%s): recommended timeouts, from its ESI file: %s; add them with "Add what the device needs" on its page': 'SubDevice %s (%s): rekommenderade timeouter, från dess ESI-fil: %s; lägg till dem med "Lägg till det enheten behöver" på dess sida'
+? 'slave %s (%s): serial channel %s has no half duplex (0x%04X:06): right for RS422; for two-wire RS485 tick it, or the terminal hears what it sends itself'
+: 'SubDevice %s (%s): seriekanal %s har inte halv duplex (0x%04X:06): rätt för RS422; för tvåtrådig RS485, markera den, annars hör terminalen det den själv skickar'
+'slave %s (%s): setting %s: %s': 'SubDevice %s (%s): inställning %s: %s'
+'slave %s at position %d: not on the bus, left out': 'SubDevice %s på position %d: inte på bussen, utelämnad'
+'slave %s:': 'SubDevice %s:'
+'slave %s: moved from position %d to %d': 'SubDevice %s: flyttad från position %d till %d'
+slave's PDO assignment as the master read it (the SII and ESI describe none): SubDevicens PDO-tilldelning som MainDevicen läste den (SII och ESI beskriver ingen)
+slave's SII default assignment: SubDevicens SII-standardtilldelning
+slaves in OP: SubDevices i OP
+'slaves'' states: %s (was %s)': 'SubDevices tillstånd: %s (var %s)'
+'slaves: none': 'subdevices: inga'
+'state change timeouts from the ESI file, longer than the master''s: %s': 'tidsgränser för tillståndsbyten från ESI-filen, längre än MainDevicens: %s'
+'stop guard: done, outputs zero, slaves in %s': 'stoppvakt: klar, utgångar noll, SubDevices i %s'
+'stop guard: gave up, slaves still in %s (outputs zero)': 'stoppvakt: gav upp, SubDevices fortfarande i %s (utgångar noll)'
+switch the slave's power off and on: slå av och på SubDevicens matning
+'take-down cleared: slaves to OP': 'nedtagning upphävd: SubDevices till OP'
+'take-down: outputs zero, slaves to PREOP (an orderly stop)': 'nedtagning: utgångar noll, SubDevices till PREOP (ett ordnat stopp)'
+? 'the PDOs are not written to this slave: its own mapping is used (chosen in the PDO boxes), so a change here does nothing on the slave. Choose a PDO in the PDO boxes to write the mapping again'
+: 'PDO:erna skrivs inte till den här SubDevicen: dess egen mappning används (vald i PDO-rutorna), så en ändring här gör inget på SubDevicen. Välj en PDO i PDO-rutorna för att skriva mappningen igen'
+the idle master (ec_master) runs; %s: idle-MainDevicen (ec_master) körs; %s
+the idle master (ec_master, pid %d) runs; its messages come from the system journal: idle-MainDevicen (ec_master, pid %d) körs; dess meddelanden kommer från systemjournalen
+? 'the idle master''s messages are in the system journal, which this user cannot read: add the user to the group systemd-journal (sudo usermod -aG systemd-journal $USER, then log in again)'
+: 'idle-MainDevicens meddelanden finns i systemjournalen, som den här användaren inte kan läsa: lägg till användaren i gruppen systemd-journal (sudo usermod -aG systemd-journal $USER, logga sedan in igen)'
+the kernel master holds the card; ecat needs the idle master (stop ethercat.service, then Start the master): kärnmastern håller kortet; ecat kräver idle-MainDevicen (stoppa ethercat.service, sedan Starta MainDevicen)
+the master cannot measure it (linuxcnc-ethercat-uspace 1.8 or newer is needed): MainDevicen kan inte mäta det (linuxcnc-ethercat-uspace 1.8 eller nyare behövs)
+? 'the master counted every frame back ({frames_lost} lost), but {unmatched} unmatched and {skipped} skipped datagrams: they came back after the next cycle had started'
+: 'MainDevicen räknade varje ram tillbaka ({frames_lost} förlorade), men {unmatched} unmatched och {skipped} skipped datagram: de kom tillbaka efter att nästa cykel hade börjat'
+the master runs cyclic: MainDevicen körs cykliskt
+the master with this configuration in halrun, without LinuxCNC; or start LinuxCNC with this configuration: MainDevicen med den här konfigurationen i halrun, utan LinuxCNC; eller starta LinuxCNC med den här konfigurationen
+the master's DC sync check timed out: MainDevicens DC-synkkontroll fick timeout
+the master's pin: MainDevicens pinne
+the master's transport cannot measure it: MainDevicens transport kan inte mäta det
+'the process data does not fit the slave: check the mapping, or use configure-pdos: false': 'processdata passar inte SubDevicen: kontrollera mappningen, eller använd configure-pdos: false'
+? 'the process data stopped coming for longer than the slave''s watchdog time (normally 100 ms): LinuxCNC stopped, or cycles were missed (see the event log). If it comes while LinuxCNC runs without missed cycles, read the slave''s watchdog registers with the master started: ethercat-uspace reg_read -p N -t uint16 0x0400 (divider, normally 2498: 100 us) and ethercat-uspace reg_read -p N -t uint16 0x0420 (intervals, normally 1000: 100 ms). A slave whose EtherCAT chip is emulated in its firmware, or that another master set up, can have other values or 0. '
+: 'processdatan slutade komma längre än SubDevicens watchdog-tid (normalt 100 ms): LinuxCNC stannade, eller cykler missades (se händelseloggen). Om det händer medan LinuxCNC kör utan missade cykler, läs SubDevicens watchdog-register med MainDevicen startad: ethercat-uspace reg_read -p N -t uint16 0x0400 (delare, normalt 2498: 100 us) och ethercat-uspace reg_read -p N -t uint16 0x0420 (intervall, normalt 1000: 100 ms). En SubDevice vars EtherCAT-krets emuleras i dess firmware, eller som en annan MainDevice ställt in, kan ha andra värden eller 0. '
+? 'the process data watchdog (%g ms) expired %d times in %g s (0x0442): the outputs did not come in time (the master''s cycle, or frames lost)'
+: 'processdata-watchdogen (%g ms) löpte ut %d gånger på %g s (0x0442): utgångarna kom inte i tid (MainDevicens cykel, eller förlorade ramar)'
+the servo thread stopped; taking the slaves to PREOP: servotråden stannade; SubDevices tas till PREOP
+the slave: SubDevicen
+the slave cannot run with this dc setting: SubDevicen kan inte köra med den här dc-inställningen
+? 'the slave does not accept its watchdog registers, 0x0400 (divider) and 0x0420 (intervals). ecat does not write them: they are the chip''s own or left by another master. Read them with the master started: ethercat-uspace reg_read -p N -t uint16 0x0400 and ethercat-uspace reg_read -p N -t uint16 0x0420 (normally 2498 and 1000: 100 ms). '
+: 'SubDevicen godtar inte sina watchdog-register, 0x0400 (delare) och 0x0420 (intervall). ecat skriver dem inte: de är kretsens egna eller lämnade av en annan MainDevice. Läs dem med MainDevicen startad: ethercat-uspace reg_read -p N -t uint16 0x0400 och ethercat-uspace reg_read -p N -t uint16 0x0420 (normalt 2498 och 1000: 100 ms). '
+'the slave does not accept the dc settings: assign-activate, sync0 cycle': 'SubDevicen accepterar inte dc-inställningarna: assign-activate, sync0 cycle'
+the slave does not support this SYNC0 cycle: SubDevicen stöder inte den här SYNC0-cykeln
+the slave does not support this cycle time: SubDevicen stöder inte den här cykeltiden
+the slave has no vendor and product: SubDevicen har ingen tillverkare och produkt
+the slave has not been read from the bus (Read the bus): SubDevicen har inte lästs från bussen (Läs bussen)
+the slave lists DC modes, but its EtherCAT chip has no DC clock; DC not used: SubDevicen listar DC-lägen, men dess EtherCAT-krets har ingen DC-klocka; DC används inte
+the slave lost power or reset itself: SubDevicen tappade matningen eller återställde sig själv
+'the slave needs %s but the cycle is %s: a longer cycle is needed': 'SubDevicen behöver %s men cykeln är %s: en längre cykel behövs'
+'the slave needs distributed clocks: give it dc': 'SubDevicen behöver distribuerade klockor: ge den dc'
+the slave reports a synchronisation error (0x%04X:20): SubDevicen rapporterar ett synkroniseringsfel (0x%04X:20)
+the slave's 0x1000: SubDevicens 0x1000
+the slave's SII: SubDevicens SII
+'the slave''s SII and its ESI file differ in their DC modes (SII: %s; ESI: %s); the ESI file''s are offered': 'SubDevicens SII och dess ESI-fil skiljer sig i DC-moderna (SII: %s; ESI: %s); ESI-filens erbjuds'
+the slave's SII and the ESI file %s: SubDevicens SII och ESI-filen %s
+'the slave''s SII does not list the EoE mailbox protocol: the master cannot set its IP address': 'SubDevicens SII listar inte EoE-mailboxprotokollet: MainDevicen kan inte sätta dess IP-adress'
+the slave's SII is damaged: SubDevicens SII är skadad
+the slave's clock does not follow; check the DC settings: SubDevicens klocka följer inte; kontrollera DC-inställningarna
+the slave's firmware must be loaded again: SubDevicens firmware måste laddas igen
+? 'the slave''s minimum cycle time is %s (0x1C32/0x1C33:05); the servo thread runs every %s: it may refuse OP (AL 0x0035) or miss cycles'
+: 'SubDevicens minsta cykeltid är %s (0x1C32/0x1C33:05); servotråden körs var %s: den kan vägra OP (AL 0x0035) eller missa cykler'
+the slave's own: SubDevicens egen
+the slave's own mapping (as the master read it; ecat writes none): SubDevicens egen mappning (som MainDevicen läste den; ecat skriver ingen)
+? 'the slave''s processor has stopped talking to its EtherCAT chip (PDI watchdog of %g ms expired, 0x0110): its firmware hangs, crashed or restarts. The chip still answers, so the cable is not the cause'
+: 'SubDevicens processor har slutat prata med sin EtherCAT-krets (PDI-watchdog på %g ms löpte ut, 0x0110): dess firmware hänger sig, kraschade eller startar om. Kretsen svarar fortfarande, så kabeln är inte orsaken'
+? 'the slave''s processor side of the EtherCAT chip is not running (PDI not operational, 0x0110): the EEPROM was not loaded, its PDI settings do not fit the board, or the firmware has not set it up'
+: 'processorsidan av SubDevicens EtherCAT-krets kör inte (PDI inte i drift, 0x0110): EEPROM:et laddades inte, dess PDI-inställningar passar inte kortet, eller firmwaren har inte ställt in den'
+the slave's state pin: SubDevicens tillståndspinne
+the slaves, what they can do, a proposal for each: SubDevices, vad de kan, ett förslag för var och en
+to the slave: till SubDevicen
+type from the slave: typ från SubDevicen
+'working counter %s (was %s): process data not exchanged with every slave': 'arbetsräknare %s (var %s): processdata utväxlas inte med varje SubDevice'
+'working counter %s (was %s): the slaves are still coming up': 'arbetsräknare %s (var %s): SubDevices håller fortfarande på att starta'
+'working counter zero (was incomplete): the slaves are still coming up': 'arbetsräknare noll (var ofullständig): SubDevices håller fortfarande på att starta'
+? 'working counter zero {wc_zero} times while running; the master: {skipped} skipped, {unmatched} unmatched, {timed_out} timed-out datagrams; drives shut down for invalid process data: {drives_shut}; frames lost (sent, never came back): {frames_lost}'
+: 'working counter noll {wc_zero} gånger under drift; MainDevicen: {skipped} skipped, {unmatched} unmatched, {timed_out} timed-out datagram; drivenheter avstängda för ogiltiga processdata: {drives_shut}; ramar förlorade (skickade, kom aldrig tillbaka): {frames_lost}'
+? '{frames_lost} frames never came back, and no slave counted an error on a port during the run; the card {nic_name} has dropped received frames since the computer started: {nic_dropped_text}'
+: '{frames_lost} ramar kom aldrig tillbaka, och ingen SubDevice räknade något fel på en port under körningen; kortet {nic_name} har kastat mottagna ramar sedan datorn startade: {nic_dropped_text}'

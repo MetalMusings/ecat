@@ -46,7 +46,7 @@ from PyQt5.QtWidgets import (QLayout,
     QTableWidgetItem, QToolButton, QVBoxLayout, QWidget, QCompleter, QShortcut, QButtonGroup, QRadioButton)
 
 from . import i18n
-from .i18n import N_, casual_keeps, ntr, tr
+from .i18n import T_, N_, casual_keeps, ntr, tr
 from . import (busowner, config, dcinfo, externaltune, helpdocs, diagnose, drivetest, esi, events, explain, fromlcec, guidance, halcheck, halpins, iniconfig, pdoedit, pdoreq,
                homing,
                integrate, lcnc_env, lcncstart, livehal, masterlog, masterstart, measured,
@@ -62,7 +62,7 @@ RED, AMBER, GREEN, GREY = QColor("#b42318"), QColor("#9a5b00"), QColor("#1a7f37"
 DC_FREE, DC_OWN = "free", "own"
 CLOCK_FIELD = {"64": N_("DC, 64 bit"), "32": N_("DC, 32 bit"), "delay": N_("delay measurement only (no SYNC0)"),
                "none": N_("no DC")}
-_SLAVE_REF = re.compile(r"^slave (\d+)\b")
+_SLAVE_REF = re.compile(r"^(?:slave|SubDevice) (\d+)\b")
 MASTER_ITEM = -1
 
 # The window's colours by role; STYLE_TEMPLATE names them. The header bar is
@@ -1229,6 +1229,16 @@ class Header(QFrame):
             group.addAction(a)
             menu.addAction(a)
             self.language_actions[key] = a
+        # the terms: slave and master, or ETG's SubDevice and MainDevice
+        menu.addSeparator()
+        terms = QActionGroup(self.language)
+        self.terms_actions = {}
+        for key, text in i18n.TERMS:
+            a = QAction(text, self.language, checkable=True)
+            a.triggered.connect(lambda _=False, k=key: win.set_terms(k))
+            terms.addAction(a)
+            menu.addAction(a)
+            self.terms_actions[key] = a
         self.language.setMenu(menu)
         self.show_language(i18n.current())
         lay.addWidget(self.language)
@@ -1250,6 +1260,8 @@ class Header(QFrame):
         self.language.setText(short + " ▾")
         for key, a in self.language_actions.items():
             a.setChecked(key == lang)
+        for key, a in getattr(self, "terms_actions", {}).items():
+            a.setChecked(key == i18n.terms())
 
 
 # -- the Bus page
@@ -4742,7 +4754,7 @@ def live_states(cfg, every):
             continue
 
         def v(pin):
-            return every.get("%s.%s" % (n, pin))
+            return every.get(halpins.named("%s.%s" % (n, pin)))
         if v("slave-online") is None:
             continue
         if v("slave-online") != "TRUE":
@@ -5118,7 +5130,7 @@ class LivePage(QWidget):
             if not n or sl.get("unused"):
                 continue
             def v(pin):
-                return every.get("%s.%s" % (n, pin))
+                return every.get(halpins.named("%s.%s" % (n, pin)))
             if v("slave-online") is None:
                 continue
             if v("slave-state-op") == "TRUE":
@@ -5203,7 +5215,7 @@ class LivePage(QWidget):
         line = ""
         if s.get("profile") == "cia402":
             def v(n):
-                p = pins.get(prefix + n)
+                p = pins.get(halpins.named(prefix + n))
                 return p.value if p else None
             try:
                 st = int(v("cia-state") or "-1")
@@ -8297,7 +8309,7 @@ class TestPage(QWidget):
         axis = self._axis_prefix()
 
         def v(name):
-            p = (pins.get(axis + name) if axis else None) or pins.get(prefix + name)
+            p = (pins.get(axis + name) if axis else None) or pins.get(halpins.named(prefix + name))
             return p.value if p else None
         op = v("slave-state-op") == "TRUE"
         set_pill(self.state, "OP" if op else tr("not OP") if v("slave-online") == "TRUE" else
@@ -8428,7 +8440,7 @@ class TestPage(QWidget):
             prefix = s["name"] + "."
 
             def v(n, prefix=prefix):
-                return every.get(prefix + n)
+                return every.get(halpins.named(prefix + n))
             if v("cia-state") is None:
                 continue
             try:
@@ -8645,7 +8657,7 @@ def config_pins(cfg):
                     rows.append((s["position"], what, pin, t, ways[d]))
         if name and s.get("unused") is not True:
             for pin, t, d in halpins.SLAVE:
-                rows.append((s["position"], tr("the slave"), "%s.%s" % (name, pin), t, ways[d]))
+                rows.append((s["position"], tr("the slave"), halpins.named("%s.%s" % (name, pin)), t, ways[d]))
         for ch in s.get("encoders") or []:
             prefix = "%s.%s." % (name, ch.get("name"))
             pins = sorted((p, t, d) for p, (t, d) in halpins.pins(cfg).items()
@@ -8672,7 +8684,7 @@ def status_pin(pin):
     last = pin.rsplit(".", 1)[-1]
     if last == "drv-fault":
         return False
-    return (last in STATUS_PINS or last.startswith(("stat-", "drv-", "opmode-", "slave-"))
+    return (last in STATUS_PINS or last.startswith(("stat-", "drv-", "opmode-", "slave-", "subdevice-"))
             or last in ("dc-diff-ns", "dc-diff-max-ns", "error-count")) and last != "opmode-cmd"
 
 
@@ -11968,6 +11980,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self, session):
         use_point()
+        i18n.use_terms()
         i18n.use()
         super().__init__()
         self.session = session
@@ -12016,6 +12029,7 @@ class MainWindow(QMainWindow):
         self.expert = expert_setting()
         self.help_from = None   # the page F1 or a ? came from, for Back
         self.pending_language = None    # chosen while the bus was in use: taken at its end
+        self.pending_terms = None       # the same for the terms (i18n.TERMS)
         # The master's messages: the idle master's from the system journal
         # (masterlog.py), and a mark on the Bus tab (Diagnose) for errors and
         # warnings that came while another tab was shown.
@@ -12267,6 +12281,32 @@ class MainWindow(QMainWindow):
             return
         self.take_language()
 
+    def set_terms(self, choice, save=True):
+        """slave/master or SubDevice/MainDevice (i18n.TERMS), kept in settings.yaml:
+        the window is made again at once, as for a language change (and waits as
+        it does). The configuration's pin names follow; the files are written
+        with them at the next Write."""
+        if choice not in dict(i18n.TERMS):
+            return
+        if save:
+            try:
+                data = settings.load()
+                data["terms"] = choice
+                settings.save(data)
+            except OSError as e:
+                self.status(tr("Could not save the terms: %s") % e)
+        if choice == i18n.terms() and self.pending_terms is None:
+            self.header.show_language(i18n.current())
+            return
+        self.pending_terms = choice
+        if self.pending_language is None:
+            self.pending_language = i18n.current()
+        why = self.language_waits_for()
+        if why:
+            self.status(tr("The terms change when %s ends.") % why)
+            return
+        self.take_language()
+
     def language_waits_for(self):
         """What a language change waits for (the window's own text), or None."""
         if self.test is not None:
@@ -12287,6 +12327,11 @@ class MainWindow(QMainWindow):
         lang, self.pending_language = self.pending_language, None
         if lang is None:
             return
+        choice, self.pending_terms = self.pending_terms, None
+        if choice is not None and choice != i18n.terms():
+            i18n.use_terms(choice)
+            if self.session.cfg is not None:
+                config.renamed_pins(self.session.cfg)
         i18n.use(lang)
         names = ("start_page", "bus_page", "test_page", "live_page", "trouble_page",
                  "hal_page", "timing_page", "help_page")
@@ -12333,7 +12378,8 @@ class MainWindow(QMainWindow):
         self.header.show_language(lang)
         self.refresh(keep_page=True)
         self.show_current()
-        self.status(tr("Language: %s") % i18n.NAMES[lang])
+        self.status(tr("Language: %s") % i18n.NAMES[lang] + (
+            " · " + dict(i18n.TERMS)[choice] if choice is not None else ""))
 
     def set_theme(self, theme, save=True):
         """Light or dark mode, at once, and kept in settings.yaml."""
@@ -12961,14 +13007,14 @@ class MainWindow(QMainWindow):
         text = ", ".join("0x%04X" % i for i in indexes)
         self.run(tr("Reading slave %d...") % pos,
                  lambda progress: self.session.assign_pdos(pos, indexes),
-                 lambda notes: (self.changed(), self.check(extra=["slave %d: PDOs: %s" % (pos, text)])))
+                 lambda notes: (self.changed(), self.check(extra=[T_("slave %d: PDOs: %s") % (pos, text)])))
 
     def apply_way(self, pos, way, pdo_set=None):
         """The user chose a way to get the PDOs: the slave is read and only its PDOs replaced."""
         self.run(tr("Reading slave %d...") % pos,
                  lambda progress: self.session.apply_pdos(pos, way=None if pdo_set else way,
                                                           pdo_set=pdo_set),
-                 lambda notes: (self.changed(), self.check(extra=["slave %d: PDOs: %s" % (pos, way)])))
+                 lambda notes: (self.changed(), self.check(extra=[T_("slave %d: PDOs: %s") % (pos, way)])))
 
     def change_profile(self, pos, profile):
         if QMessageBox.question(
@@ -12978,8 +13024,8 @@ class MainWindow(QMainWindow):
             return False
         self.run(tr("Reading slave %d...") % pos,
                  lambda progress: self.session.change_profile(pos, profile),
-                 lambda notes: (self.changed(), self.check(extra=["slave %d: profile %s" % (pos, PROFILE_TEXT[profile])]
-                                                           + ["slave %d: %s" % (pos, n) for n in notes])))
+                 lambda notes: (self.changed(), self.check(extra=[T_("slave %d: profile %s") % (pos, PROFILE_TEXT[profile])]
+                                                           + [T_("slave %d: %s") % (pos, n) for n in notes])))
         return True
 
     def add_esi(self):
@@ -13464,17 +13510,18 @@ class MainWindow(QMainWindow):
                 self.bus_page.list.fill()
 
         def get(n):
-            return m["ecat.0." + n].value if "ecat.0." + n in m else "?"
+            n = halpins.named("ecat.0." + n)
+            return m[n].value if n in m else "?"
         try:
             responding = int(get("slaves-responding"), 0)
         except ValueError:
             responding = "?"
         all_op = get("all-op") == "TRUE"
-        set_pill(self.header.status, "● %s · %s · %s, %s slaves%s" % (
+        set_pill(self.header.status, "● %s · %s · %s, %s%s" % (
             tr("Watching LinuxCNC") if run.watching else tr("Workbench"),
             tr("nothing moves") if run.watching else
             tr("drive can move") if any(dt.prepared for dt in self.drive_tests.values()) else "I/O",
-            tr("all OP") if all_op else tr("NOT all OP"), responding,
+            tr("all OP") if all_op else tr("NOT all OP"), tr("%s slaves") % responding,
             "" if get("link-up") == "TRUE" else tr(", link DOWN")),
             ("blue" if all_op else "red") if run.watching else "amber" if all_op else "red")
         if self.tabs.currentWidget() is self.test_page:

@@ -2017,7 +2017,6 @@ The LinuxCNC the tests (halrun) and the HAL files' library come from; set `linux
 'Click: the guide, one step at a time.': 'Clic: la guida, un passo alla volta.'
 the watching: il monitoraggio
 the workbench: il Workbench
-'Language: %s': 'Lingua: %s'
 not in file: non nel file
 not on bus: non sul bus
 '%d slaves on the bus.': '%d slave sul bus.'
@@ -2471,6 +2470,8 @@ not read: non letto
 'LinuxCNC: %s: ecat does not load in it': 'LinuxCNC: %s: ecat non si carica in esso'
 'Step %d of %d: %s': 'Passo %d di %d: %s'
 The language changes when %s ends.: La lingua cambia quando %s termina.
+The terms change when %s ends.: I termini cambiano al termine di %s.
+'Language: %s': 'Lingua: %s'
 '%d problem': '%d problema'
 '%d problems': '%d problemi'
 '%s now in the running HAL%s': '%s ora nell''HAL in esecuzione%s'
@@ -2783,7 +2784,6 @@ No findings.: Nessun risultato.
 
 
   Segnalarlo agli sviluppatori, con Salvare il rapporto.'
-'drives without a joint: %s': 'azionamenti senza joint: %s'
 with this configuration.: con questa configurazione.
 No configuration open.: Nessuna configurazione aperta.
 'Written: ready to start.': 'Scritto: pronto per l''avvio.'
@@ -2848,6 +2848,7 @@ Writing the drive's own limits back to %s: Riscrittura dei limiti propri dell'az
 nothing moves: niente si muove
 all OP: tutti in OP
 NOT all OP: NON tutti in OP
+'%s slaves': '%s slave'
 ', link DOWN': ', link GIÙ'
 ? 'Cannot read %s:
 
@@ -3010,6 +3011,7 @@ No new pin chosen yet: Nessun nuovo pin ancora scelto
 from the bus, not written yet: dal bus, non ancora scritto
 'Could not save the view: %s': 'Impossibile salvare la vista: %s'
 'Could not save the language: %s': 'Impossibile salvare la lingua: %s'
+'Could not save the terms: %s': 'Impossibile salvare i termini: %s'
 'Could not save the mode: %s': 'Impossibile salvare la modalità: %s'
 ; Write keeps it for the next start: ; Scrivere lo conserva per il prossimo avvio
 encoder channel: canale encoder
@@ -3093,6 +3095,7 @@ handshake pin (both ways): pin di handshake (in entrambe le direzioni)
 from the machine: dalla macchina
 to the machine: verso la macchina
 that both sides drive (such as an encoder channel's index-enable): che entrambi i lati pilotano (come l'index-enable di un canale encoder)
+'drives without a joint: %s': 'azionamenti senza joint: %s'
 'slave %d: proposed again: %s': 'slave %d: riproposto: %s'
 'slave %d: proposed again': 'slave %d: riproposto'
 'slave %d: its own PDO mapping': 'slave %d: il suo mapping PDO proprio'

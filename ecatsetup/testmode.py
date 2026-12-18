@@ -40,7 +40,7 @@ import subprocess
 import tempfile
 import time
 
-from . import config, kernelmaster, lcnc_env, netif
+from . import config, halpins, kernelmaster, lcnc_env, netif
 from .i18n import tr
 
 HALRUN = os.environ.get("ECAT_HALRUN") or lcnc_env.program("halrun")
@@ -286,7 +286,9 @@ def parse_pins(text):
                 except ValueError:
                     pass
             sig = f[6] if len(f) >= 7 and f[5] in ("<==", "==>", "<=>") else None
-            pins[f[4]] = Pin(f[4], type_, f[2], value, sig)
+            # a renamed pin as the terms in use name it, whichever name HAL shows
+            name = halpins.named(f[4])
+            pins[name] = Pin(name, type_, f[2], value, sig)
     return pins
 
 
@@ -519,7 +521,7 @@ class TestRun:
         self.lock = None
 
     # what ecat says when it gives up, which says nothing on its own
-    NOISE = ("requesting master", "failure, clearing config", "exiting", "returning -")
+    NOISE = ("requesting master", "requesting MainDevice", "failure, clearing config", "exiting", "returning -")
 
     def ecat_errors(self):
         """The component's own messages in the log (the start check's among

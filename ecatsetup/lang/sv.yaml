@@ -2018,7 +2018,6 @@ The LinuxCNC the tests (halrun) and the HAL files' library come from; set `linux
 'Click: the guide, one step at a time.': 'Klick: guiden, ett steg i taget.'
 the watching: bevakningen
 the workbench: Workbench
-'Language: %s': 'Språk: %s'
 not in file: inte i filen
 not on bus: inte på bussen
 '%d slaves on the bus.': '%d slavar på bussen.'
@@ -2472,6 +2471,8 @@ not read: inte läst
 'LinuxCNC: %s: ecat does not load in it': 'LinuxCNC: %s: ecat laddas inte i den'
 'Step %d of %d: %s': 'Steg %d av %d: %s'
 The language changes when %s ends.: Språket byts när %s slutar.
+The terms change when %s ends.: Termerna byts när %s är slut.
+'Language: %s': 'Språk: %s'
 '%d problem': '%d problem'
 '%d problems': '%d problem'
 '%s now in the running HAL%s': '%s nu i den körande HAL%s'
@@ -2784,7 +2785,6 @@ No findings.: Inga fynd.
 
 
   Meddela utvecklarna, med Save report.'
-'drives without a joint: %s': 'drivenheter utan led: %s'
 with this configuration.: med den här konfigurationen.
 No configuration open.: Ingen konfiguration öppen.
 'Written: ready to start.': 'Skrivet: klart att starta.'
@@ -2849,6 +2849,7 @@ Writing the drive's own limits back to %s: Skriver tillbaka drivenhetens egna gr
 nothing moves: inget rör sig
 all OP: alla OP
 NOT all OP: INTE alla OP
+'%s slaves': '%s slavar'
 ', link DOWN': ', länk NERE'
 ? 'Cannot read %s:
 
@@ -3011,6 +3012,7 @@ No new pin chosen yet: Ingen ny pinne vald än
 from the bus, not written yet: från bussen, inte skriven än
 'Could not save the view: %s': 'Kunde inte spara vyn: %s'
 'Could not save the language: %s': 'Kunde inte spara språket: %s'
+'Could not save the terms: %s': 'Kunde inte spara termerna: %s'
 'Could not save the mode: %s': 'Kunde inte spara läget: %s'
 ; Write keeps it for the next start: ; Write behåller det till nästa start
 encoder channel: pulsgivarkanal
@@ -3094,6 +3096,7 @@ handshake pin (both ways): handskakningspinne (båda hållen)
 from the machine: från maskinen
 to the machine: till maskinen
 that both sides drive (such as an encoder channel's index-enable): som båda sidor driver (som en pulsgivarkanals index-enable)
+'drives without a joint: %s': 'drivenheter utan led: %s'
 'slave %d: proposed again: %s': 'slav %d: föreslagen på nytt: %s'
 'slave %d: proposed again': 'slav %d: föreslagen på nytt'
 'slave %d: its own PDO mapping': 'slav %d: dess egen PDO-mappning'

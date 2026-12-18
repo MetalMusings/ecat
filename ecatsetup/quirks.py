@@ -18,6 +18,7 @@ import re
 import yaml
 
 from . import config
+from .i18n import T_
 
 SHIPPED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "devices")
 # what a device file holds (decided 2026-11-28): a device's notes as text, and the pins,
@@ -265,7 +266,7 @@ def from_slave(slave):
     next proposal for the same device starts from them."""
     ident = identity(slave)
     if not ident:
-        raise QuirkError("the slave has no vendor and product")
+        raise QuirkError(T_("the slave has no vendor and product"))
     out = {"name": str(slave.get("device") or slave.get("name") or "device"),
            "match": {"vendor": "0x%08X" % ident[0], "product": "0x%08X" % ident[1]}}
     pins = {}
@@ -315,8 +316,8 @@ def save(slave, path=None):
         data = devicedata.merge(old, data)
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w") as f:
-        f.write("# Device file for %s, saved by EtherCAT Setup from a configured slave.\n"
-                "# See docs/ecatsetup.md. Edit freely.\n" % data["name"])
+        f.write(T_("# Device file for %s, saved by EtherCAT Setup from a configured slave.\n"
+                "# See docs/ecatsetup.md. Edit freely.\n") % data["name"])
         yaml.safe_dump(data, f, sort_keys=False, default_flow_style=False, allow_unicode=True)
     load(reload=True)
     return path

@@ -32,6 +32,7 @@ import time
 import xml.etree.ElementTree as ET
 
 from . import coe as coe_mod, esi, netif, report, session, sii as sii_mod, tool
+from .i18n import T_
 
 FORMAT = 1
 STATES = {"PREOP": 0, "SAFEOP": 1, "OP": 2}
@@ -139,7 +140,7 @@ def pcap(interface, seconds, runner=subprocess.run):
     """EtherCAT frames on the interface for some seconds, as pcap bytes,
     or (None, why not)."""
     if not interface:
-        return None, "the master's network card was not found"
+        return None, T_("the master's network card was not found")
     if not shutil.which("tcpdump"):
         return None, "tcpdump is not installed (apt install tcpdump)"
     cmd = ["timeout", "%g" % seconds, "tcpdump", "-i", interface, "-U", "-c", "50000",
@@ -157,8 +158,8 @@ def pcap(interface, seconds, runner=subprocess.run):
             return None, "tcpdump needs root: run the capture with sudo, or allow sudo"
         return None, "tcpdump gave nothing (%s)" % (err[-1] if err else "exit %d" % p.returncode)
     if len(p.stdout) <= 24:     # the pcap header alone
-        return None, ("no EtherCAT frames seen on %s (a master using XDP hides them "
-                      "from tcpdump)" % interface)
+        return None, (T_("no EtherCAT frames seen on %s (a master using XDP hides them "
+                      "from tcpdump)") % interface)
     return p.stdout, None
 
 
@@ -173,7 +174,7 @@ def record(path, esi_paths=(), cfg_path=None, ini_path=None, seconds=2.0, pcap_s
     try:
         positions = tool.slave_positions()
         if not positions:
-            raise CaptureError("the master sees no slaves")
+            raise CaptureError(T_("the master sees no slaves"))
         for args in (("master",), ("version",), ("slaves",), ("graph",), ("config",),
                      ("domains",)):
             try:
@@ -183,7 +184,7 @@ def record(path, esi_paths=(), cfg_path=None, ini_path=None, seconds=2.0, pcap_s
         devices = esi.load_dirs(esi_paths) if esi_paths else []
         used = []
         for pos in positions:
-            progress("Slave %d: identity, SII, dictionary" % pos)
+            progress(T_("Slave %d: identity, SII, dictionary") % pos)
             info = tool.slave_info(pos)
             entry = {"position": pos, "vendor_id": info.get("vendor_id"),
                      "product_code": info.get("product_code"), "revision": info.get("revision"),
@@ -204,7 +205,7 @@ def record(path, esi_paths=(), cfg_path=None, ini_path=None, seconds=2.0, pcap_s
             try:
                 _info, coe, _p = session.read_slave(pos, devices, "csp")
             except tool.ToolError as e:
-                notes.append("slave %d: proposal could not be read: %s" % (pos, e))
+                notes.append(T_("slave %d: proposal could not be read: %s") % (pos, e))
                 coe = coe_mod.Dictionary()
             dev, _exact = esi.find(devices, info.get("vendor_id"), info.get("product_code"),
                                    info.get("revision"))
@@ -213,7 +214,7 @@ def record(path, esi_paths=(), cfg_path=None, ini_path=None, seconds=2.0, pcap_s
                 entry["esi"] = dev.type_name or dev.name
             if values and coe:
                 todo = readable_entries(coe, info.get("state"))
-                progress("Slave %d: %d object values" % (pos, len(todo)))
+                progress(T_("Slave %d: %d object values") % (pos, len(todo)))
                 failed = 0
                 for e in todo:
                     try:
@@ -237,9 +238,9 @@ def record(path, esi_paths=(), cfg_path=None, ini_path=None, seconds=2.0, pcap_s
         if why:
             notes.append("no frames: " + why)
     if not devices:
-        notes.append("no ESI files given (--esi): the capture has the slaves' own data only")
+        notes.append(T_("no ESI files given (--esi): the capture has the slaves' own data only"))
     elif len(used) < len(positions):
-        notes.append("no ESI description found for %d slave(s)" % (len(positions) - len(used)))
+        notes.append(T_("no ESI description found for %d slave(s)") % (len(positions) - len(used)))
 
     files = {"capture.json": json.dumps(manifest, indent=1).encode(),
              "tool.json": json.dumps(rec.calls).encode(),
@@ -347,7 +348,7 @@ def describe(path):
     for s in m.get("slaves", []):
         ids = "0x%08X:0x%08X rev 0x%08X" % tuple(x or 0 for x in (
             s.get("vendor_id"), s.get("product_code"), s.get("revision")))
-        line = "  slave %d: %s %s %s" % (s["position"], s.get("name") or "?", ids, s.get("state"))
+        line = T_("  slave %d: %s %s %s") % (s["position"], s.get("name") or "?", ids, s.get("state"))
         if "values" in s:
             line += ", %d values" % s["values"]
             if s.get("values_refused"):

@@ -20,6 +20,7 @@ import test_integrate  # noqa: E402  (the environment: quirks, state, series)
 from test_integrate import cfg  # noqa: E402
 
 from ecatsetup import __main__ as cli, config, halcheck, integrate  # noqa: E402
+os.environ.setdefault("ECATSETUP_TERMS", "master")    # the command line takes the terms of the setting
 
 try:
     from PyQt5.QtWidgets import QApplication, QFileDialog, QMessageBox

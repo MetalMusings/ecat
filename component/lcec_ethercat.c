@@ -21,6 +21,7 @@
 /// @brief Ethercat library code
 
 #include "lcec.h"
+#include "ecat_terms.h"
 
 static int lcec_param_newfv(hal_type_t type, hal_pdir_t dir, void *data_addr, const char *fmt, va_list ap);
 static int lcec_param_newfv_list(void *base, const lcec_paramdesc_t *list, va_list ap);
@@ -87,7 +88,7 @@ void lcec_syncs_add_sync(lcec_syncs_t *syncs, ec_direction_t dir, ec_watchdog_mo
 
   if (syncs->sync_count > LCEC_MAX_SYNC_COUNT) {
     rtapi_print_msg(RTAPI_MSG_ERR,
-        LCEC_MSG_PFX "lcec_syncs_add_sync: WARNING: sync full for slave %s.%s, not adding more.  Expect failure.\n",
+        ECAT_T(LCEC_MSG_PFX "lcec_syncs_add_sync: WARNING: sync full for slave %s.%s, not adding more.  Expect failure.\n", LCEC_MSG_PFX "lcec_syncs_add_sync: WARNING: sync full for SubDevice %s.%s, not adding more.  Expect failure.\n"),
         syncs->slave->master->name, syncs->slave->name);
   } else {
     (syncs->sync_count)++;
@@ -108,13 +109,15 @@ void lcec_syncs_add_pdo_info(lcec_syncs_t *syncs, uint16_t index) {
 
   if (syncs->pdo_info_count > LCEC_MAX_PDO_INFO_COUNT) {
     rtapi_print_msg(RTAPI_MSG_ERR,
-        LCEC_MSG_PFX "lcec_syncs_add_pdo_info: WARNING: pdo_info full for slave %s.%s, not adding more.  Expect failure.\n",
+        ECAT_T(LCEC_MSG_PFX "lcec_syncs_add_pdo_info: WARNING: pdo_info full for slave %s.%s, not adding more.  Expect failure.\n", LCEC_MSG_PFX "lcec_syncs_add_pdo_info: WARNING: pdo_info full for SubDevice %s.%s, not adding more.  Expect failure.\n"),
         syncs->slave->master->name, syncs->slave->name);
   } else if (syncs->autoflow && (syncs->pdo_info_count > syncs->pdo_limit)) {
     rtapi_print_msg(RTAPI_MSG_ERR,
-        LCEC_MSG_PFX
+        ECAT_T(LCEC_MSG_PFX
         "lcec_syncs_add_pdo_info: WARNING: pdo_info full for slave %s.%s has reached the configured limit of %d, not adding more.  Expect "
-        "failure.\n",
+        "failure.\n", LCEC_MSG_PFX
+        "lcec_syncs_add_pdo_info: WARNING: pdo_info full for SubDevice %s.%s has reached the configured limit of %d, not adding more.  Expect "
+        "failure.\n"),
         syncs->slave->master->name, syncs->slave->name, syncs->pdo_limit);
   } else {
     (syncs->pdo_info_count)++;
@@ -145,7 +148,7 @@ void lcec_syncs_add_pdo_entry(lcec_syncs_t *syncs, uint16_t index, uint8_t subin
 
   if (syncs->pdo_entry_count > LCEC_MAX_PDO_ENTRY_COUNT) {
     rtapi_print_msg(RTAPI_MSG_ERR,
-        LCEC_MSG_PFX "lcec_syncs_add_pdo_entry: WARNING: pdo_entries full for slave %s.%s, not adding more.  Expect failure.\n",
+        ECAT_T(LCEC_MSG_PFX "lcec_syncs_add_pdo_entry: WARNING: pdo_entries full for slave %s.%s, not adding more.  Expect failure.\n", LCEC_MSG_PFX "lcec_syncs_add_pdo_entry: WARNING: pdo_entries full for SubDevice %s.%s, not adding more.  Expect failure.\n"),
         syncs->slave->master->name, syncs->slave->name);
   } else {
     (syncs->pdo_entry_count)++;
@@ -160,13 +163,13 @@ int lcec_read_sdo(lcec_slave_t *slave, uint16_t index, uint8_t subindex, uint8_t
   uint32_t abort_code;
 
   if ((err = ecrt_master_sdo_upload(master->master, slave->index, index, subindex, target, size, &result_size, &abort_code))) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "slave %s.%s: Failed to execute SDO upload (0x%04x:0x%02x, error %d, abort_code %08x)\n",
+    rtapi_print_msg(RTAPI_MSG_ERR, ECAT_T(LCEC_MSG_PFX "slave %s.%s: Failed to execute SDO upload (0x%04x:0x%02x, error %d, abort_code %08x)\n", LCEC_MSG_PFX "SubDevice %s.%s: Failed to execute SDO upload (0x%04x:0x%02x, error %d, abort_code %08x)\n"),
         master->name, slave->name, index, subindex, err, abort_code);
     return -1;
   }
 
   if (result_size != size) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "slave %s.%s: Invalid result size on SDO upload (0x%04x:0x%02x, req: %u, res: %u)\n",
+    rtapi_print_msg(RTAPI_MSG_ERR, ECAT_T(LCEC_MSG_PFX "slave %s.%s: Invalid result size on SDO upload (0x%04x:0x%02x, req: %u, res: %u)\n", LCEC_MSG_PFX "SubDevice %s.%s: Invalid result size on SDO upload (0x%04x:0x%02x, req: %u, res: %u)\n"),
         master->name, slave->name, index, subindex, (unsigned int)size, (unsigned int)result_size);
     return -1;
   }
@@ -356,13 +359,13 @@ int lcec_write_sdo(lcec_slave_t *slave, uint16_t index, uint8_t subindex, uint8_
 
   if ((err = ecrt_master_sdo_download(master->master, slave->index, index, subindex, value, size, &abort_code))) {
     rtapi_print_msg(RTAPI_MSG_ERR,
-        LCEC_MSG_PFX "slave %s.%s: Failed to execute SDO download (0x%04x:0x%02x, size %d, byte0=%d, error %d, abort_code %08x)\n",
+        ECAT_T(LCEC_MSG_PFX "slave %s.%s: Failed to execute SDO download (0x%04x:0x%02x, size %d, byte0=%d, error %d, abort_code %08x)\n", LCEC_MSG_PFX "SubDevice %s.%s: Failed to execute SDO download (0x%04x:0x%02x, size %d, byte0=%d, error %d, abort_code %08x)\n"),
         master->name, slave->name, index, subindex, (int)size, (int)value[0], err, abort_code);
     return -1;
   }
 
   if (ecrt_slave_config_sdo(slave->config, index, subindex, value, size) != 0) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "slave %s.%s: Failed to configure slave SDO (0x%04x:0x%02x)\n", master->name, slave->name,
+    rtapi_print_msg(RTAPI_MSG_ERR, ECAT_T(LCEC_MSG_PFX "slave %s.%s: Failed to configure slave SDO (0x%04x:0x%02x)\n", LCEC_MSG_PFX "SubDevice %s.%s: Failed to configure SubDevice SDO (0x%04x:0x%02x)\n"), master->name, slave->name,
         index, subindex);
     return -1;
   }
@@ -431,7 +434,7 @@ int lcec_write_sdo32(lcec_slave_t *slave, uint16_t index, uint8_t subindex, uint
 int lcec_write_sdo8_modparam(lcec_slave_t *slave, uint16_t index, uint8_t subindex, uint8_t value, const char *mpname) {
   if (lcec_write_sdo8(slave, index, subindex, value) < 0) {
     rtapi_print_msg(RTAPI_MSG_ERR,
-        LCEC_MSG_PFX "slave %s.%s: Failed to set SDO for <modParam name=\"%s\": sdo write of %04x:%02x = %d rejected by slave\n",
+        ECAT_T(LCEC_MSG_PFX "slave %s.%s: Failed to set SDO for <modParam name=\"%s\": sdo write of %04x:%02x = %d rejected by slave\n", LCEC_MSG_PFX "SubDevice %s.%s: Failed to set SDO for <modParam name=\"%s\": sdo write of %04x:%02x = %d rejected by SubDevice\n"),
         slave->master->name, slave->name, mpname, index, subindex, value);
     return -1;
   }
@@ -451,7 +454,7 @@ int lcec_write_sdo8_modparam(lcec_slave_t *slave, uint16_t index, uint8_t subind
 int lcec_write_sdo16_modparam(lcec_slave_t *slave, uint16_t index, uint8_t subindex, uint16_t value, const char *mpname) {
   if (lcec_write_sdo16(slave, index, subindex, value) < 0) {
     rtapi_print_msg(RTAPI_MSG_ERR,
-        LCEC_MSG_PFX "slave %s.%s: Failed to set SDO for <modParam name=\"%s\": sdo write of %04x:%02x = %d rejected by slave\n",
+        ECAT_T(LCEC_MSG_PFX "slave %s.%s: Failed to set SDO for <modParam name=\"%s\": sdo write of %04x:%02x = %d rejected by slave\n", LCEC_MSG_PFX "SubDevice %s.%s: Failed to set SDO for <modParam name=\"%s\": sdo write of %04x:%02x = %d rejected by SubDevice\n"),
         slave->master->name, slave->name, mpname, index, subindex, value);
     return -1;
   }
@@ -471,7 +474,7 @@ int lcec_write_sdo16_modparam(lcec_slave_t *slave, uint16_t index, uint8_t subin
 int lcec_write_sdo32_modparam(lcec_slave_t *slave, uint16_t index, uint8_t subindex, uint32_t value, const char *mpname) {
   if (lcec_write_sdo32(slave, index, subindex, value) < 0) {
     rtapi_print_msg(RTAPI_MSG_ERR,
-        LCEC_MSG_PFX "slave %s.%s: Failed to set SDO for <modParam name=\"%s\": sdo write of %04x:%02x = %d rejected by slave\n",
+        ECAT_T(LCEC_MSG_PFX "slave %s.%s: Failed to set SDO for <modParam name=\"%s\": sdo write of %04x:%02x = %d rejected by slave\n", LCEC_MSG_PFX "SubDevice %s.%s: Failed to set SDO for <modParam name=\"%s\": sdo write of %04x:%02x = %d rejected by SubDevice\n"),
         slave->master->name, slave->name, mpname, index, subindex, value);
     return -1;
   }
@@ -490,13 +493,13 @@ int lcec_read_idn(lcec_slave_t *slave, uint8_t drive_no, uint16_t idn, uint8_t *
 
   if ((err = ecrt_master_read_idn(master->master, slave->index, drive_no, idn, target, size, &result_size, &error_code))) {
     rtapi_print_msg(RTAPI_MSG_ERR,
-        LCEC_MSG_PFX "slave %s.%s: Failed to execute IDN read (drive %u idn %c-%u-%u, error %d, error_code %08x)\n", master->name,
+        ECAT_T(LCEC_MSG_PFX "slave %s.%s: Failed to execute IDN read (drive %u idn %c-%u-%u, error %d, error_code %08x)\n", LCEC_MSG_PFX "SubDevice %s.%s: Failed to execute IDN read (drive %u idn %c-%u-%u, error %d, error_code %08x)\n"), master->name,
         slave->name, drive_no, (idn & 0x8000) ? 'P' : 'S', (idn >> 12) & 0x0007, idn & 0x0fff, err, error_code);
     return -1;
   }
 
   if (result_size != size) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "slave %s.%s: Invalid result size on IDN read (drive %u idn %c-%d-%d, req: %u, res: %u)\n",
+    rtapi_print_msg(RTAPI_MSG_ERR, ECAT_T(LCEC_MSG_PFX "slave %s.%s: Invalid result size on IDN read (drive %u idn %c-%d-%d, req: %u, res: %u)\n", LCEC_MSG_PFX "SubDevice %s.%s: Invalid result size on IDN read (drive %u idn %c-%d-%d, req: %u, res: %u)\n"),
         master->name, slave->name, drive_no, (idn & 0x8000) ? 'P' : 'S', (idn >> 12) & 0x0007, idn & 0x0fff, (unsigned int)size,
         (unsigned int)result_size);
     return -1;
@@ -633,7 +636,7 @@ int lcec_pdo_init(lcec_slave_t *slave, uint16_t idx, uint16_t sidx, unsigned int
     // We specifically want to log this, because most users don't
     // bother checking the return value, and this is an init bug.
     rtapi_print_msg(RTAPI_MSG_ERR,
-        LCEC_MSG_PFX "lcec_pdo_init() failed for slave %s:%s; lcec_pdo_entry_reg_t is full, with %d of %d entries used\n",
+        ECAT_T(LCEC_MSG_PFX "lcec_pdo_init() failed for slave %s:%s; lcec_pdo_entry_reg_t is full, with %d of %d entries used\n", LCEC_MSG_PFX "lcec_pdo_init() failed for SubDevice %s:%s; lcec_pdo_entry_reg_t is full, with %d of %d entries used\n"),
         slave->master->name, slave->name, slave->regs->current, slave->regs->max);
     return -1;
   }
