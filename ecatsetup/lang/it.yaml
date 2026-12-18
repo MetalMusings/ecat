@@ -1312,8 +1312,8 @@ Newest first.: Prima i più recenti.
 Master messages: Messaggi del master
 Long-term (the chosen slave): Lungo termine (lo slave scelto)
 Event log: Registro eventi
-? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages ("master: ..."). It is kept after LinuxCNC stops; the run before is kept too.'
-: 'Ciò che il componente ecat ha registrato: collegamento, stati, working counter, guasti dell''azionamento, la protezione di arresto e i messaggi del master ("master: ..."). Viene conservato dopo l''arresto di LinuxCNC; anche l''esecuzione precedente.'
+? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages. It is kept after LinuxCNC stops; the run before is kept too.'
+: 'Ciò che il componente ecat ha registrato: collegamento, stati, working counter, guasti dell''azionamento, la protezione di arresto e i messaggi del master. Viene conservato dopo l''arresto di LinuxCNC; anche l''esecuzione precedente.'
 This run (or the last): Questa esecuzione (o l'ultima)
 The run before: L'esecuzione precedente
 Only this slave and the master: Solo questo slave e il master

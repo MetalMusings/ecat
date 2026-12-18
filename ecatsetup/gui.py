@@ -5477,7 +5477,7 @@ class TroubleshootPage(QWidget):
         # the flight recorder: events of the bus while LinuxCNC ran
         self.events = Card(N_("Event log"), tr("What the ecat component recorded: link, states, "
                                         "working counter, drive faults, the stop guard, and the "
-                                        "master's own messages (\"master: ...\"). It is kept "
+                                        "master's own messages. It is kept "
                                         "after LinuxCNC stops; the run before is kept too."))
         er = QHBoxLayout()
         self.events_run = QuietCombo()

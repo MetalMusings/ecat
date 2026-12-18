@@ -1312,7 +1312,7 @@ Newest first.: Newest first.
 Master messages: Messages from the master
 Long-term (the chosen slave): Over a longer time (the chosen device)
 Event log: Event log
-? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages ("master: ..."). It is kept after LinuxCNC stops; the run before is kept too.'
+? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages. It is kept after LinuxCNC stops; the run before is kept too.'
 : 'What ecat noted while running: the cable connection, device states, missing answers, drive faults, safety stops, and the master''s own messages. It is kept after LinuxCNC stops, and so is the run before.'
 This run (or the last): This run (or the last)
 The run before: The run before

@@ -1313,8 +1313,8 @@ Newest first.: Nyaste först.
 Master messages: Masterns meddelanden
 Long-term (the chosen slave): Långsiktigt (den valda slaven)
 Event log: Händelselogg
-? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages ("master: ..."). It is kept after LinuxCNC stops; the run before is kept too.'
-: 'Vad ecat-komponenten registrerade: länk, tillstånd, working counter, fel i drivenheter, stoppskyddet, och masterns egna meddelanden ("master: ..."). Den behålls efter att LinuxCNC stoppar; körningen innan behålls också.'
+? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages. It is kept after LinuxCNC stops; the run before is kept too.'
+: 'Vad ecat-komponenten registrerade: länk, tillstånd, working counter, fel i drivenheter, stoppskyddet, och masterns egna meddelanden. Den behålls efter att LinuxCNC stoppar; körningen innan behålls också.'
 This run (or the last): Den här körningen (eller den senaste)
 The run before: Körningen innan
 Only this slave and the master: Bara den här slaven och mastern
