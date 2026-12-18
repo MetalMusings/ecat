@@ -644,9 +644,9 @@ gives what the event log means on this computer (as *What this means* does
 in the event log); *Looks fine.* when every slave answers and none was
 examined yet (*Examine all* reads their error counters too); *Working.* when they were
 and nothing was found; *Not known yet.* before the bus is read. Then the
-guide *When something
-goes wrong in a running machine*, the **Event log**, the **Symptoms**,
-*Examine all*, *Save report...* and *Save capture...*. With a slave chosen
+**Event log**, the **Symptoms**, and last the guide *When something goes
+wrong in a running machine*; *Examine all*, *Save report...* and *Save
+capture...* are at the top. With a slave chosen
 it is examined by itself the first time (only reads, about 2 s, when a
 master answers); *Examine again* reads again. A slave in PREOP while only
 the idle master runs is where it should be: the title says it *waits in

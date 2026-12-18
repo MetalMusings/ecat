@@ -5401,8 +5401,7 @@ class TroubleshootPage(QWidget):
         flow_row.addWidget(self.watch_button)
         flow_row.addStretch(1)
         flow.lay.addLayout(flow_row)
-        lay.addWidget(flow)
-        self.flow = flow
+        self.flow = flow        # placed last on the page (below)
         self.scope = "slave"
 
         self.waiting = Card(N_("Not examined yet"))
@@ -5537,6 +5536,7 @@ class TroubleshootPage(QWidget):
         self.guide_text.setText(symptoms.html())
         lay.addWidget(guide)
         self.guide = guide
+        lay.addWidget(self.flow)    # what to do when something goes wrong: at the bottom
         lay.addStretch(1)
         self.events_timer = QTimer(self)
         self.events_timer.setInterval(2000)
