@@ -41,7 +41,7 @@ permissions:
   contents: read
 
 env:
-  MASTER_RELEASE: ${{ inputs.master_release || 'uspace-v1.11' }}
+  MASTER_RELEASE: ${{ inputs.master_release || 'uspace-v1.11-subdevice1' }}
   LINUXCNC_COMMIT: 412091e3c2301515101227ea001925eeca0578f1  # 2.10.0~pre2-673, 2026-12-02
 
 jobs:
