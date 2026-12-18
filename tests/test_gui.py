@@ -2972,7 +2972,8 @@ class TestWindow(WindowBase):
         d = tempfile.mkdtemp()
         path = os.path.join(d, "ev")
         write_log(path, [(0, events.START, -1, 1, 0), (1, events.MON_DC, 0, 30, 600),
-                         (2, events.MON_DC, 0, 45, 600), (3, events.MON_ONSET, 0, 7 << 8, 2)])
+                         (2, events.MON_DC, 0, 45, 600), (3, events.MON_ONSET, 0, 7 << 8, 2),
+                         (4, events.MON_DC_OVER, 0, 5000, 1000), (5, events.MON_DC_OVER, 0, 3000, 1000)])
         with mock.patch.object(events, "PATH", path):
             w = self.window()
             w.select_slave(0)
@@ -2980,6 +2981,8 @@ class TestWindow(WindowBase):
             page.show_events()
             rows = self.longterm_rows(page)
             self.assertEqual(rows["DC clock: largest difference to the reference clock"][0], "45 ns")
+            self.assertRegex(rows["DC clock: largest difference to the reference clock"][1],
+                             r"^over 1 \u00b5s at .+, last at .+ \(2 times\)$")
             pdi = [k for k in rows if "PDI watchdog expired" in k]
             self.assertEqual(len(pdi), 1)
             self.assertEqual(rows[pdi[0]][0], "+2")
@@ -3029,7 +3032,11 @@ class TestWindow(WindowBase):
             page.show_events()
             rows = self.longterm_rows(page)
             self.assertEqual(rows["port 0 rx errors (invalid frames received)"][0], "+3")
-            self.assertRegex(rows["port 0 rx errors (invalid frames received)"][1], r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$")
+            self.assertRegex(rows["port 0 rx errors (invalid frames received)"][1],
+                             r"^grew at \d{4}-\d\d-\d\d \d\d:\d\d:\d\d$")
+            self.assertEqual(rows["port 0 link lost"][1], "")
+            self.assertEqual(page.times([(0, 1), (60, 2), (120, 3)], "grew at %s", "grew at %s, last at %s (%d times)"),
+                             "grew at %s, last at %s (3 times)" % (events.stamp(0, ms=False), events.stamp(120, ms=False)))
             self.assertEqual(rows["port 0 link lost"], ("0", ""))
             self.assertEqual(rows["DC clock: largest difference to the reference clock"][0], "80 ns")
             self.assertEqual(rows["Master: cycles with the working counter not complete"][0], "+4")

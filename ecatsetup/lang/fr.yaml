@@ -1770,7 +1770,7 @@ Lost link: Liaison perdue
 Recorded while LinuxCNC or the workbench runs, updated every %d minutes.: Enregistré pendant que LinuxCNC ou le banc d'essai tourne, mis à jour toutes les %d minutes.
 Counter: Compteur
 Total: Total
-Began to grow: A commencé à augmenter
+Additional info: Informations complémentaires
 WHAT THIS MEANS: CE QUE CELA SIGNIFIE
 ecat %s since %s, %s%s%s: ecat %s depuis %s, %s%s%s
 ; %d new since last looked at, in bold: ; %d nouveaux depuis la dernière consultation, en gras
@@ -2196,6 +2196,8 @@ data %s: données %s
   Renommer aussi les pins là-bas ? Chaque fichier est d''abord conservé en .bak ; les commentaires restent tels quels.'
 Enabled: Activé
 'DC clock: largest difference to the reference clock': 'Horloge DC : plus grand écart avec l''horloge de référence'
+grew at %s: a augmenté à %s
+grew at %s, last at %s (%d times): a augmenté à %s, dernière fois à %s (%d fois)
 ? Nothing recorded about this slave in this run. ecat records it while LinuxCNC or the workbench runs (a run of an ecat older than this program has none).
 : Rien d'enregistré sur cet esclave dans cette exécution. ecat l'enregistre pendant que LinuxCNC ou le Workbench tourne (une exécution d'un ecat plus ancien que ce programme n'a rien).
 'This run does not list what it monitors (an ecat older than this program): only the counters that grew.': 'Cette exécution ne liste pas ce qu''elle surveille (un ecat plus ancien que ce programme) : seulement les compteurs qui ont augmenté.'
@@ -2656,6 +2658,8 @@ Double-click to name the bit pins: Double-cliquer pour nommer les pins de bits
   %s'
 ; this ecat is older and does not record the master's messages: ; cet ecat est plus ancien et n'enregistre pas les messages du maître
 ' bold': ' gras'
+over 1 µs at %s: plus de 1 µs à %s
+over 1 µs at %s, last at %s (%d times): plus de 1 µs à %s, dernière fois à %s (%d fois)
 Monitored since %s; the first totals after %d minutes, or at the stop.: Surveillé depuis %s ; les premiers totaux après %d minutes, ou à l'arrêt.
 Totals over %d min.: Totaux sur %d min.
 'The explanation could not be made: %s': 'L''explication n''a pas pu être produite : %s'

@@ -1774,7 +1774,7 @@ Lost link: Link verloren
 Recorded while LinuxCNC or the workbench runs, updated every %d minutes.: Aufgezeichnet, während LinuxCNC oder die Werkbank läuft, alle %d Minuten aktualisiert.
 Counter: Zähler
 Total: Summe
-Began to grow: Begann zu steigen
+Additional info: Weitere Angaben
 WHAT THIS MEANS: WAS DAS BEDEUTET
 ecat %s since %s, %s%s%s: ecat %s seit %s, %s%s%s
 ; %d new since last looked at, in bold: ; %d neu seit dem letzten Blick, fett
@@ -2200,6 +2200,8 @@ data %s: Daten %s
   Die Pins dort auch umbenennen? Jede Datei bleibt zuerst als .bak; Kommentare bleiben, wie sie sind.'
 Enabled: Freigegeben
 'DC clock: largest difference to the reference clock': 'DC-Uhr: größte Abweichung zur Referenzuhr'
+grew at %s: gestiegen um %s
+grew at %s, last at %s (%d times): gestiegen um %s, zuletzt um %s (%d-mal)
 ? Nothing recorded about this slave in this run. ecat records it while LinuxCNC or the workbench runs (a run of an ecat older than this program has none).
 : In diesem Lauf nichts über diesen Slave aufgezeichnet. ecat zeichnet es auf, während LinuxCNC oder die Workbench läuft (ein Lauf mit einem älteren ecat hat nichts).
 'This run does not list what it monitors (an ecat older than this program): only the counters that grew.': 'Dieser Lauf listet nicht auf, was er überwacht (ein ecat älter als dieses Programm): nur die Zähler, die gestiegen sind.'
@@ -2660,6 +2662,8 @@ Double-click to name the bit pins: Doppelklicken, um die Bit-Pins zu benennen
   %s'
 ; this ecat is older and does not record the master's messages: ; dieses ecat ist älter und zeichnet die Meldungen des Masters nicht auf
 ' bold': ' fett'
+over 1 µs at %s: über 1 µs um %s
+over 1 µs at %s, last at %s (%d times): über 1 µs um %s, zuletzt um %s (%d-mal)
 Monitored since %s; the first totals after %d minutes, or at the stop.: Überwacht seit %s; die ersten Summen nach %d Minuten oder beim Stopp.
 Totals over %d min.: Summen über %d min.
 'The explanation could not be made: %s': 'Die Erklärung konnte nicht erstellt werden: %s'

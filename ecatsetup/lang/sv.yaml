@@ -1771,7 +1771,7 @@ Lost link: Förlorad länk
 Recorded while LinuxCNC or the workbench runs, updated every %d minutes.: Registreras medan LinuxCNC eller Workbench körs, uppdateras var %d:e minut.
 Counter: Räknare
 Total: Summa
-Began to grow: Började öka
+Additional info: Ytterligare info
 WHAT THIS MEANS: VAD DETTA BETYDER
 ecat %s since %s, %s%s%s: ecat %s sedan %s, %s%s%s
 ; %d new since last looked at, in bold: ; %d nya sedan senaste titt, i fetstil
@@ -2197,6 +2197,8 @@ data %s: data %s
   Döp om pinnarna där också? Varje fil behålls som .bak först; kommentarer lämnas som de är.'
 Enabled: Aktiverad
 'DC clock: largest difference to the reference clock': 'DC-klocka: största skillnad mot referensklockan'
+grew at %s: ökade %s
+grew at %s, last at %s (%d times): ökade %s, senast %s (%d gånger)
 ? Nothing recorded about this slave in this run. ecat records it while LinuxCNC or the workbench runs (a run of an ecat older than this program has none).
 : Inget registrerat om den här slaven i den här körningen. ecat registrerar det medan LinuxCNC eller Workbench körs (en körning med en ecat äldre än det här programmet har inget).
 'This run does not list what it monitors (an ecat older than this program): only the counters that grew.': 'Den här körningen listar inte vad den övervakar (en ecat äldre än det här programmet): bara räknarna som ökade.'
@@ -2657,6 +2659,8 @@ Double-click to name the bit pins: Dubbelklicka för att namnge bitpinnarna
   %s'
 ; this ecat is older and does not record the master's messages: ; den här ecat är äldre och registrerar inte masterns meddelanden
 ' bold': ' fetstil'
+over 1 µs at %s: över 1 µs %s
+over 1 µs at %s, last at %s (%d times): över 1 µs %s, senast %s (%d gånger)
 Monitored since %s; the first totals after %d minutes, or at the stop.: Övervakas sedan %s; de första summorna efter %d minuter, eller vid stopp.
 Totals over %d min.: Summor över %d min.
 'The explanation could not be made: %s': 'Förklaringen kunde inte göras: %s'

@@ -1770,7 +1770,7 @@ Lost link: Lost link
 Recorded while LinuxCNC or the workbench runs, updated every %d minutes.: Kept while LinuxCNC or the workbench runs, and brought up to date every %d minutes.
 Counter: Counter
 Total: Total
-Began to grow: Started going up
+Additional info: More
 WHAT THIS MEANS: WHAT THIS MEANS
 ecat %s since %s, %s%s%s: ecat %s since %s, %s%s%s
 ; %d new since last looked at, in bold: ; %d new since you last looked, in bold
@@ -2196,6 +2196,8 @@ data %s: data %s
   Rename the signals there too? Each file is kept as .bak first; comments are left as they are.'
 Enabled: 'On'
 'DC clock: largest difference to the reference clock': 'DC clock: furthest off the reference clock'
+grew at %s: went up at %s
+grew at %s, last at %s (%d times): went up at %s, last at %s (%d times)
 ? Nothing recorded about this slave in this run. ecat records it while LinuxCNC or the workbench runs (a run of an ecat older than this program has none).
 : Nothing noted about this device in this run. ecat notes it while LinuxCNC or the Workbench runs (an older ecat notes nothing).
 'This run does not list what it monitors (an ecat older than this program): only the counters that grew.': This run doesn't say what it keeps an eye on (its ecat is older than this program), so only the counters that went up are shown.
@@ -2656,6 +2658,8 @@ Double-click to name the bit pins: Double-click to name the bit signals
   %s'
 ; this ecat is older and does not record the master's messages: ; this ecat is older and does not note the master's messages
 ' bold': ' bold'
+over 1 µs at %s: more than 1 µs off at %s
+over 1 µs at %s, last at %s (%d times): more than 1 µs off at %s, last at %s (%d times)
 Monitored since %s; the first totals after %d minutes, or at the stop.: Watched since %s; the first numbers come after %d minutes, or when it stops.
 Totals over %d min.: Totals for %d minutes.
 'The explanation could not be made: %s': 'The explanation could not be made: %s'

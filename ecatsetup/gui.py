@@ -5466,7 +5466,7 @@ class TroubleshootPage(QWidget):
                              tr("Recorded while LinuxCNC or the workbench runs, updated every %d minutes.")
                              % (events.MON_PERIOD_S // 60))
         self.longterm_dc = self.longterm.add(label("", "hint", wrap=True))
-        self.longterm_table = table([tr("Counter"), tr("Total"), tr("Began to grow")], 0)
+        self.longterm_table = table([tr("Counter"), tr("Total"), tr("Additional info")], 0)
         self.longterm.add(self.longterm_table)
         self.longterm_curve = Sparkline()
         self.longterm.add(self.longterm_curve)
@@ -5623,6 +5623,16 @@ class TroubleshootPage(QWidget):
         except RuntimeError:
             pass    # the window closed meanwhile
 
+    @staticmethod
+    def times(when, once, more):
+        """The Additional info of a Long-term counters row: when [(time, ...)], once "... %s",
+        more "... %s ... %s (%d times)" for the first, the last and how many; "" for none."""
+        if not when:
+            return ""
+        if len(when) == 1:
+            return once % events.stamp(when[0][0], ms=False)
+        return more % (events.stamp(when[0][0], ms=False), events.stamp(when[-1][0], ms=False), len(when))
+
     def show_longterm(self, log):
         """The Long-term counters card: what the run monitors about the chosen slave and the
         master (events.history), a dash until a period ended, then the total."""
@@ -5634,14 +5644,14 @@ class TroubleshootPage(QWidget):
             worst = max((v for _, v in h.dc), default=None)
             rows.append((tr("DC clock: largest difference to the reference clock"),
                          "\u2014" if worst is None else "%d ns" % worst,
-                         events.stamp(h.dc_over[-1][0], ms=False) if h.dc_over else "", bool(h.dc_over)))
+                         # events.MON_DC_LIMIT_NS
+                         self.times(h.dc_over, tr("over 1 \u00b5s at %s"),
+                                    tr("over 1 \u00b5s at %s, last at %s (%d times)")),
+                         bool(h.dc_over)))
             bad = bool(h.dc_over) or (worst or 0) > events.MON_DC_LIMIT_NS
         for who, hh in ((None, h), (tr("Master"), m)):
             for c in hh.counters if hh is not None else []:
-                if c.onsets:
-                    began = events.stamp(c.onsets[-1][0], ms=False) + (" (%d\u00d7)" % len(c.onsets) if len(c.onsets) > 1 else "")
-                else:
-                    began = ""
+                began = self.times(c.onsets, tr("grew at %s"), tr("grew at %s, last at %s (%d times)"))
                 rows.append(("%s: %s" % (who, c.what) if who else c.what,
                              "\u2014" if c.total is None else ("+%d" % c.total if c.total else "0"), began,
                              bool(c.total)))

@@ -1770,7 +1770,7 @@ Lost link: Link perso
 Recorded while LinuxCNC or the workbench runs, updated every %d minutes.: Registrato mentre LinuxCNC o il banco di prova è in funzione, aggiornato ogni %d minuti.
 Counter: Contatore
 Total: Totale
-Began to grow: Ha iniziato ad aumentare
+Additional info: Informazioni aggiuntive
 WHAT THIS MEANS: COSA SIGNIFICA
 ecat %s since %s, %s%s%s: ecat %s da %s, %s%s%s
 ; %d new since last looked at, in bold: ; %d nuovi dall'ultima consultazione, in grassetto
@@ -2196,6 +2196,8 @@ data %s: dati %s
   Rinominare anche lì i pin? Ogni file viene prima conservato come .bak; i commenti restano come sono.'
 Enabled: Abilitato
 'DC clock: largest difference to the reference clock': 'Orologio DC: differenza massima rispetto all''orologio di riferimento'
+grew at %s: aumentato alle %s
+grew at %s, last at %s (%d times): aumentato alle %s, l'ultima alle %s (%d volte)
 ? Nothing recorded about this slave in this run. ecat records it while LinuxCNC or the workbench runs (a run of an ecat older than this program has none).
 : Nulla registrato su questo slave in questa esecuzione. ecat lo registra mentre LinuxCNC o il Workbench sono in esecuzione (un'esecuzione di un ecat più vecchio di questo programma non ha nulla).
 'This run does not list what it monitors (an ecat older than this program): only the counters that grew.': 'Questa esecuzione non elenca ciò che monitora (un ecat più vecchio di questo programma): solo i contatori aumentati.'
@@ -2656,6 +2658,8 @@ Double-click to name the bit pins: Doppio clic per dare nome ai pin dei bit
   %s'
 ; this ecat is older and does not record the master's messages: ; questo ecat è più vecchio e non registra i messaggi del master
 ' bold': ' grassetto'
+over 1 µs at %s: oltre 1 µs alle %s
+over 1 µs at %s, last at %s (%d times): oltre 1 µs alle %s, l'ultima alle %s (%d volte)
 Monitored since %s; the first totals after %d minutes, or at the stop.: Monitorato dalle %s; i primi totali dopo %d minuti, o all'arresto.
 Totals over %d min.: Totali su %d min.
 'The explanation could not be made: %s': 'Non è stato possibile produrre la spiegazione: %s'

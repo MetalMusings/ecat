@@ -675,7 +675,9 @@ the DC clock's largest difference to the reference clock, each error counter
 of the ports in use and of the chip, the watchdogs and `0x1C32:0B`/`:0C`, the
 cycles whose working counter was not complete, and the frames lost. Each row
 shows a dash until the first 10 minutes have passed (or the run stopped),
-then its total (0, or the growth in red) and when it began to grow. Under
+then its total (0, or the growth in red); *Additional info* says when it grew
+(each time it began to grow after a quiet minute: the first, the last and how
+many times), and for the DC clock when it was over 1 us. Under
 the table, the DC clock's largest difference in each 10 minutes as a curve
 (the dashed line is 1 us). It needs no *Examine*: the component records it
 while LinuxCNC or the workbench runs ([long-term

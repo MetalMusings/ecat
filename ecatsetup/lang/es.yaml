@@ -1770,7 +1770,7 @@ Lost link: Enlace perdido
 Recorded while LinuxCNC or the workbench runs, updated every %d minutes.: Se registra mientras LinuxCNC o el banco de pruebas funciona; se actualiza cada %d minutos.
 Counter: Contador
 Total: Total
-Began to grow: Empezó a aumentar
+Additional info: Información adicional
 WHAT THIS MEANS: QUÉ SIGNIFICA
 ecat %s since %s, %s%s%s: ecat %s desde %s, %s%s%s
 ; %d new since last looked at, in bold: ; %d nuevos desde la última consulta, en negrita
@@ -2196,6 +2196,8 @@ data %s: datos %s
   ¿Renombrar también allí los pines? Cada archivo se conserva primero como .bak; los comentarios quedan como están.'
 Enabled: Habilitado
 'DC clock: largest difference to the reference clock': 'Reloj DC: mayor diferencia con el reloj de referencia'
+grew at %s: aumentó a las %s
+grew at %s, last at %s (%d times): aumentó a las %s, la última a las %s (%d veces)
 ? Nothing recorded about this slave in this run. ecat records it while LinuxCNC or the workbench runs (a run of an ecat older than this program has none).
 : Nada registrado sobre este esclavo en esta ejecución. ecat lo registra mientras LinuxCNC o el Workbench están en marcha (una ejecución de un ecat más antiguo que este programa no tiene nada).
 'This run does not list what it monitors (an ecat older than this program): only the counters that grew.': 'Esta ejecución no indica lo que supervisa (un ecat más antiguo que este programa): solo los contadores que aumentaron.'
@@ -2656,6 +2658,8 @@ Double-click to name the bit pins: Doble clic para nombrar los pines de bits
   %s'
 ; this ecat is older and does not record the master's messages: ; este ecat es más antiguo y no registra los mensajes del maestro
 ' bold': ' negrita'
+over 1 µs at %s: más de 1 µs a las %s
+over 1 µs at %s, last at %s (%d times): más de 1 µs a las %s, la última a las %s (%d veces)
 Monitored since %s; the first totals after %d minutes, or at the stop.: Supervisado desde %s; los primeros totales tras %d minutos, o al detenerse.
 Totals over %d min.: Totales en %d min.
 'The explanation could not be made: %s': 'No se pudo generar la explicación: %s'
