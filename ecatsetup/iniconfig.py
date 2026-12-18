@@ -49,6 +49,10 @@ KINDS = {
     "OLD_PIN": ["old", "new"],
     "LINUXCNC": [],
 }
+# Lines renamed to ETG's terms: written with the new names, the old ones still
+# read (component/ecat_iniconfig.c renamed_kinds: keep in step)
+ALIASES = {"MAINDEVICE": "MASTER", "SUBDEVICE": "SLAVE"}
+NEW_NAMES = {v: k for k, v in ALIASES.items()}
 REQUIRED = {"FORMAT": 1, "SLAVE": 2, "PDO": 3, "ENTRY": 3, "SETTING": 1, "INIT_CMD": 1,
             "ENCODER": 1, "SERIAL": 1, "JOINT": 2, "NET": 1, "PARAM": 2, "OLD_PIN": 1}
 # a slave's lists with lines of their own: KIND -> key
@@ -107,7 +111,7 @@ def section_lines(text):
 
 def has_config(text):
     """Whether the INI text's [ETHERCAT] holds the configuration itself."""
-    return any(k in KINDS for _, k, _ in section_lines(text))
+    return any(ALIASES.get(k, k) in KINDS for _, k, _ in section_lines(text))
 
 
 def tokens(value, n=0):
@@ -220,9 +224,10 @@ def to_yaml(lines):
     for n, key, value in lines:
         if key in OTHER_KEYS:
             continue
+        key = ALIASES.get(key, key)
         if key not in KINDS:
             raise IniConfigError("line %d: %s is not a key of [%s] (%s)" % (
-                n, key, SECTION, ", ".join(KINDS)))
+                n, key, SECTION, ", ".join(NEW_NAMES.get(k, k) for k in KINDS)))
         pos, kv, extra = _split(key, n, value)
         if key == "FORMAT":
             if fmt is not None:
@@ -314,7 +319,7 @@ def parse(text, name="the INI file"):
     """The configuration in the INI text's [ETHERCAT] section, or None when
     the section holds none. Raises IniConfigError."""
     lines = section_lines(text)
-    if not any(k in KINDS for _, k, _ in lines):
+    if not any(ALIASES.get(k, k) in KINDS for _, k, _ in lines):
         return None
     y, where = to_yaml(lines)
     try:
@@ -385,12 +390,12 @@ def lines(cfg):
            "# Written by EtherCAT Setup; a line changed by hand applies.",
            "FORMAT = %s" % cfg.get("ecat", FORMAT)]
     if cfg.get("master"):
-        out += _line("MASTER", [], list(cfg["master"].items()))
+        out += _line("MAINDEVICE", [], list(cfg["master"].items()))
     for s in cfg.get("slaves") or []:
         name = s.get("name")
         out.append("")
-        out.append("# slave %s%s" % (s.get("position"), (": " + s["device"]) if s.get("device") else ""))
-        out += _line("SLAVE", [s.get("position"), name],
+        out.append("# SubDevice %s%s" % (s.get("position"), (": " + s["device"]) if s.get("device") else ""))
+        out += _line("SUBDEVICE", [s.get("position"), name],
                      [(k, v) for k, v in s.items()
                       if k not in ("position", "name", "process-data") and
                       not (k in SLAVE_LISTS.values() and isinstance(v, list))])
@@ -439,7 +444,7 @@ def lines(cfg):
 
 def _config_line(key):
     # CONFIG named ethercat.yaml: the configuration is here now
-    return key in KINDS or key in OTHER_KEYS
+    return ALIASES.get(key, key) in KINDS or key in OTHER_KEYS
 
 
 def section_text(text, cfg):

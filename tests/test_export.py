@@ -107,7 +107,7 @@ class TestExport(Dir):
                          sorted([integrate.LOAD_FILE, integrate.MAIN_FILE, integrate.INI_SNIPPET]))
         integrate.apply(p)
         ini = self.read(integrate.INI_SNIPPET)
-        for line in ("[ETHERCAT]\n", "\nSLAVE = ", "HALFILE = ecatsetup-load.hal",
+        for line in ("[ETHERCAT]\n", "\nSUBDEVICE = ", "HALFILE = ecatsetup-load.hal",
                      "HALFILE = ecatsetup.hal", "[JOINT_1]\nSCALE = 200", "#   [JOINT_0]COMMAND_FILTER"):
             self.assertIn(line, ini)
         self.assertNotIn("CONFIG =", ini)

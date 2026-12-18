@@ -1489,13 +1489,14 @@ class MasterView(QWidget):
         self.irq_cpu = CpuBox(tr("Not pinned"))
         self.irq_cpu.setToolTip(tr("Pin the network card's interrupts to this CPU when the "
                                    "MainDevice starts: the servo thread's, the one isolated for real "
-                                   "time (isolcpus). Needs the privilege rtapi_app has. master: "
+                                   "time (isolcpus). Needs the privilege rtapi_app has. maindevice: "
                                    "irq-cpu"))
         self.irq_cpu.valueChanged.connect(self.edited)
         form.addRow(tr("Network card's interrupts"), self.irq_cpu)
         self.cpu = CpuBox(tr("Not bound (recommended)"))
         self.cpu.setToolTip(tr("The CPU for the MainDevice's own threads. They do no work in the "
-                               "servo cycle: leave them not bound, off the real-time CPU. master: cpu"))
+                               "servo cycle: leave them not bound, off the real-time CPU. "
+                               "maindevice: cpu"))
         self.cpu.valueChanged.connect(self.edited)
         form.addRow(tr("MainDevice's own threads"), self.cpu)
         # the text and the button on rows of their own: side by side the text
@@ -4757,14 +4758,14 @@ def live_states(cfg, every):
 
         def v(pin):
             return every.get("%s.%s" % (n, pin))
-        if v("slave-online") is None:
+        if v("subdevice-online") is None:
             continue
-        if v("slave-online") != "TRUE":
+        if v("subdevice-online") != "TRUE":
             out[sl.get("position")] = ("offline", "red")
             continue
-        if v("slave-state-op") != "TRUE":
+        if v("subdevice-state-op") != "TRUE":
             out[sl.get("position")] = (next((x.upper() for x in ("safeop", "preop", "init")
-                                             if v("slave-state-" + x) == "TRUE"), "?"), "amber")
+                                             if v("subdevice-state-" + x) == "TRUE"), "?"), "amber")
             continue
         text, kind = tr("OP"), "green"
         if sl.get("profile") == "cia402":
@@ -5133,15 +5134,15 @@ class LivePage(QWidget):
                 continue
             def v(pin):
                 return every.get("%s.%s" % (n, pin))
-            if v("slave-online") is None:
+            if v("subdevice-online") is None:
                 continue
-            if v("slave-state-op") == "TRUE":
+            if v("subdevice-state-op") == "TRUE":
                 state, colour = tr("OP"), GREEN
-            elif v("slave-online") != "TRUE":
+            elif v("subdevice-online") != "TRUE":
                 state, colour = "offline", RED
             else:
                 state = next((x.upper() for x in ("safeop", "preop", "init")
-                              if v("slave-state-" + x) == "TRUE"), "?")
+                              if v("subdevice-state-" + x) == "TRUE"), "?")
                 colour = AMBER
             drive = ""
             if sl.get("profile") == "cia402":
@@ -5505,9 +5506,9 @@ class TroubleshootPage(QWidget):
         # the flight recorder: events of the bus while LinuxCNC ran
         self.events = Card(N_("Event log"), tr("What the ecat component recorded: link, states, "
                                                "working counter, drive faults, the stop guard, and "
-                                               "the MainDevice's own messages (\"master: ...\"). It "
-                                               "is kept after LinuxCNC stops; the run before is kept "
-                                               "too."))
+                                               "the MainDevice's own messages (\"maindevice: ...\"). "
+                                               "It is kept after LinuxCNC stops; the run before is "
+                                               "kept too."))
         er = QHBoxLayout()
         self.events_run = QuietCombo()
         self.events_run.addItem(tr("This run (or the last)"), events.PATH)
@@ -7604,8 +7605,9 @@ def irq_row(interface, proc="/proc", sys="/sys"):
     if isolated and cpus <= isolated:
         return True, tr("%s are on CPU %s, isolated for real time (the servo thread's)") % (name, _cpu_text(cpus))
     if isolated:
-        return False, (tr("%s are on CPU %s, while CPU %s is the isolated one: a frame's arrival waits behind "
-                       "the GUI and other work (master: irq-cpu: %d pins them there)")
+        return False, (tr("%s are on CPU %s, while CPU %s is the isolated one: a frame's arrival "
+                          "waits behind the GUI and other work (maindevice: irq-cpu: %d pins them "
+                          "there)")
                        % (name, _cpu_text(cpus), _cpu_text(isolated), min(isolated)))
     return None, tr("%s are on CPU %s; no CPU is isolated for real time (isolcpus=)") % (name, _cpu_text(cpus))
 
@@ -8328,8 +8330,8 @@ class TestPage(QWidget):
         def v(name):
             p = (pins.get(axis + name) if axis else None) or pins.get(prefix + name)
             return p.value if p else None
-        op = v("slave-state-op") == "TRUE"
-        set_pill(self.state, "OP" if op else tr("not OP") if v("slave-online") == "TRUE" else
+        op = v("subdevice-state-op") == "TRUE"
+        set_pill(self.state, "OP" if op else tr("not OP") if v("subdevice-online") == "TRUE" else
                  "offline", "green" if op else "red")
         if not self.drive.isHidden():
             try:
@@ -8464,7 +8466,7 @@ class TestPage(QWidget):
                 st = int(v("cia-state"))
             except ValueError:
                 st = -1
-            self.saw_for_bringup(run, s["position"], v("slave-state-op") == "TRUE", st, v,
+            self.saw_for_bringup(run, s["position"], v("subdevice-state-op") == "TRUE", st, v,
                                  self.win.drive_tests.get(s["name"]))
 
     # SDOs
@@ -8674,7 +8676,8 @@ def config_pins(cfg):
                     rows.append((s["position"], what, pin, t, ways[d]))
         if name and s.get("unused") is not True:
             for pin, t, d in halpins.SLAVE:
-                rows.append((s["position"], tr("the SubDevice"), "%s.%s" % (name, pin), t, ways[d]))
+                rows.append((s["position"], tr("the SubDevice"),
+                             "%s.%s" % (name, halpins.RENAMED.get(pin, pin)), t, ways[d]))
         for ch in s.get("encoders") or []:
             prefix = "%s.%s." % (name, ch.get("name"))
             pins = sorted((p, t, d) for p, (t, d) in halpins.pins(cfg).items()
@@ -8701,7 +8704,7 @@ def status_pin(pin):
     last = pin.rsplit(".", 1)[-1]
     if last == "drv-fault":
         return False
-    return (last in STATUS_PINS or last.startswith(("stat-", "drv-", "opmode-", "slave-"))
+    return (last in STATUS_PINS or last.startswith(("stat-", "drv-", "opmode-", "slave-", "subdevice-"))
             or last in ("dc-diff-ns", "dc-diff-max-ns", "error-count")) and last != "opmode-cmd"
 
 
@@ -13505,15 +13508,15 @@ class MainWindow(QMainWindow):
         def get(n):
             return m["ecat.0." + n].value if "ecat.0." + n in m else "?"
         try:
-            responding = int(get("slaves-responding"), 0)
+            responding = int(get("subdevices-responding"), 0)
         except ValueError:
             responding = "?"
         all_op = get("all-op") == "TRUE"
-        set_pill(self.header.status, "● %s · %s · %s, %s slaves%s" % (
+        set_pill(self.header.status, "● %s · %s · %s, %s%s" % (
             tr("Watching LinuxCNC") if run.watching else tr("Workbench"),
             tr("nothing moves") if run.watching else
             tr("drive can move") if any(dt.prepared for dt in self.drive_tests.values()) else "I/O",
-            tr("all OP") if all_op else tr("NOT all OP"), responding,
+            tr("all OP") if all_op else tr("NOT all OP"), tr("%s SubDevices") % responding,
             "" if get("link-up") == "TRUE" else tr(", link DOWN")),
             ("blue" if all_op else "red") if run.watching else "amber" if all_op else "red")
         if self.tabs.currentWidget() is self.test_page:

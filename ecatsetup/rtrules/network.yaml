@@ -16,7 +16,7 @@
     kind: advice
     text: >
       Set MainDevice irq-cpu to the servo thread's CPU in ethercat.yaml
-      (master: irq-cpu: {rt_cpus_text}; EtherCAT Setup's MainDevice page), then
+      (maindevice: irq-cpu: {rt_cpus_text}; EtherCAT Setup's MainDevice page), then
       restart LinuxCNC.
     risk: Low.
     cost: None.

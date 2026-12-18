@@ -124,14 +124,35 @@ def _mapped(slave):
     return out
 
 
-def pins(cfg, settings=True):
+# Pins renamed to ETG's terms: the component makes them under the old name
+# (the C tables above) and gives them the new one as a HAL alias
+# (component/ecat_pinalias.c): HAL shows the new name and finds either.
+RENAMED = {"slave-online": "subdevice-online", "slave-oper": "subdevice-oper",
+           "slave-state-init": "subdevice-state-init", "slave-state-preop": "subdevice-state-preop",
+           "slave-state-safeop": "subdevice-state-safeop", "slave-state-op": "subdevice-state-op",
+           "slave-dc-sync-failed": "subdevice-dc-sync-failed",
+           "slaves-responding": "subdevices-responding"}
+
+
+def renamed(name):
+    """A pin's name with the new name of a renamed pin ("x.slave-online" ->
+    "x.subdevice-online"); any other name as it is."""
+    head, dot, last = name.rpartition(".")
+    new = RENAMED.get(last)
+    return head + dot + new if new and (dot or not head) else name
+
+
+def pins(cfg, settings=True, old_names=False):
     """{name: (HAL type, direction)} of every pin and parameter; settings=False leaves out
-    the parameters of settings (param:)."""
+    the parameters of settings (param:); old_names=True adds the old names of renamed pins,
+    which HAL still finds (the HAL check, a machine's own lines)."""
     out = {}
 
     def add(prefix, table):
         for name, t, d in table:
-            out["%s.%s" % (prefix, name)] = (t, d)
+            out["%s.%s" % (prefix, RENAMED.get(name, name))] = (t, d)
+            if old_names and name in RENAMED:
+                out["%s.%s" % (prefix, name)] = (t, d)
     add("ecat", MASTER_GLOBAL)
     add("ecat.0", MASTER_GLOBAL + MASTER)
     for s in (cfg or {}).get("slaves") or []:

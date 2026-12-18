@@ -72,7 +72,7 @@
       ruled-out: "kernel_master == False"
       evidence: "{kernel_master_text}"
       check: >
-        Save report (section EtherCAT masters), or: lsmod | grep ec_ ; systemctl
+        Save report (section EtherCAT MainDevices), or: lsmod | grep ec_ ; systemctl
         status ethercat
       fix: >
         Two MainDevices on one card take each other's frames. Stop it and keep it from
@@ -182,7 +182,7 @@
       evidence: "{nic_name}'s interrupt is not on CPU {rt_cpus_text}"
       check: "While LinuxCNC runs: /proc/interrupts, the card's line, and the Computer tab"
       fix: >
-        The received frame then waits for another CPU. Set master: irq-cpu to
+        The received frame then waits for another CPU. Set maindevice: irq-cpu to
         {rt_cpus_text} in ethercat.yaml (the MainDevice page); the Computer tab has the rule.
       look: timing
       tests:

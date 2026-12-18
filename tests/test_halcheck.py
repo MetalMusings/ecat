@@ -25,7 +25,7 @@ if "ECATSETUP_TEST_STATE" not in os.environ:
         __import__("tempfile").tempdir = __import__("tempfile").mkdtemp(prefix="ecatsetup-test-state-")
     __import__("atexit").register(__import__("shutil").rmtree, os.environ["ECATSETUP_TEST_STATE"], True)
 
-from ecatsetup import __main__ as cli, config, halcheck, halpins, integrate  # noqa: E402
+from ecatsetup import testmode, __main__ as cli, config, halcheck, halpins, integrate  # noqa: E402
 from test_integrate import Folder, cfg  # noqa: E402
 
 COMPONENT = os.path.join(os.path.dirname(__file__), "..", "component")
@@ -45,6 +45,15 @@ def c_tables(path):
 
 
 class TestPinList(unittest.TestCase):
+    def test_a_loaded_configuration_gets_the_new_names(self):
+        c = {"linuxcnc": {"nets": [{"signal": "s", "pins": ["io.slave-oper", "x.pos-fb"]}],
+                          "params": [{"pin": "ecat.slaves-responding", "value": 1}],
+                          "old-pins": [{"old": "lcec.0.io.slave-oper", "new": "io.slave-oper"}]}}
+        config.renamed_pins(c)
+        self.assertEqual(c["linuxcnc"]["nets"][0]["pins"], ["io.subdevice-oper", "x.pos-fb"])
+        self.assertEqual(c["linuxcnc"]["params"][0]["pin"], "ecat.subdevices-responding")
+        self.assertEqual(c["linuxcnc"]["old-pins"][0], {"old": "lcec.0.io.slave-oper", "new": "io.subdevice-oper"})
+
     def test_mirrors_the_c_tables(self):
         m = c_tables("lcec_main.c")
         self.assertEqual(halpins.MASTER_GLOBAL, m["master_global_pins"])
@@ -126,6 +135,23 @@ class TestCheck(Folder):
     def test_clean(self):
         # the fixture's files: x and io pins that exist
         self.assertEqual(self.check(), [])
+
+    def test_the_old_names_of_renamed_pins(self):
+        # x.slave-online is the old name of x.subdevice-online: HAL finds either
+        self.write("machine.hal", "net a x.slave-online => motion.digital-in-00\n"
+                                  "net b x.subdevice-oper => motion.digital-in-01\n"
+                                  "net c ecat.slaves-responding => motion.analog-in-00\n")
+        self.assertEqual(self.check(), [])
+        have = halpins.pins(cfg())
+        self.assertIn("x.subdevice-online", have)
+        self.assertNotIn("x.slave-online", have)
+        self.assertIn("x.slave-online", halpins.pins(cfg(), old_names=True))
+        self.assertEqual(halpins.renamed("x.slave-state-op"), "x.subdevice-state-op")
+        self.assertEqual(halpins.renamed("ecat.0.slaves-responding"), "ecat.0.subdevices-responding")
+        self.assertEqual(halpins.renamed("x.pos-fb"), "x.pos-fb")
+        # an older component's halcmd output reads with the new names
+        pins = testmode.parse_pins("ecat bit OUT TRUE x.slave-online\n")
+        self.assertEqual(list(pins), ["x.subdevice-online"])
 
     def test_findings(self):
         self.write("machine.hal", "net a io.out1 <= motion.digital-out-00\n"

@@ -65,6 +65,7 @@ static void lcec_guard_event(struct lcec_master *master, int state, unsigned al_
 #pragma weak ecrt_lib_set_irq_thread_priority
 #endif
 #include "lcec.h"
+#include "ecat_pinalias.h"
 #include "ecat_sdoparam.h"
 #include "rtapi_app.h"
 //#include <linuxcnc/rtapi_mutex.h>
@@ -2642,6 +2643,9 @@ lcec_master_data_t *lcec_init_master_hal(const char *pfx, int global) {
   if (lcec_pin_newf_list(hal_data, master_global_pins, pfx) != 0) {
     return NULL;
   }
+  if (ecat_pinalias_apply(ecat_master_pin_aliases, pfx) != 0) {
+    return NULL;
+  }
   if (!global) {
     if (lcec_pin_newf_list(hal_data, master_pins, pfx) != 0) {
       return NULL;
@@ -2667,6 +2671,9 @@ lcec_slave_state_t *lcec_init_slave_state_hal(char *master_name, char *slave_nam
 
   // export pins
   if (lcec_pin_newf_list(hal_data, slave_pins, slave_name) != 0) {
+    return NULL;
+  }
+  if (ecat_pinalias_apply(ecat_slave_pin_aliases, slave_name) != 0) {
     return NULL;
   }
 

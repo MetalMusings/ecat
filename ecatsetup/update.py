@@ -162,7 +162,7 @@ def merge(old, fresh):
 
     if "dc" in fresh["master"] and "dc" not in cfg["master"]:
         cfg["master"]["dc"] = copy.deepcopy(fresh["master"]["dc"])
-        notes.append(tr("master: added DC settings, since SubDevices use distributed clocks"))
+        notes.append(tr("maindevice: added DC settings, since SubDevices use distributed clocks"))
 
     old_slaves = sorted(old.get("slaves") or [], key=lambda s: s["position"])
     bus = sorted(fresh["slaves"], key=lambda s: s["position"])

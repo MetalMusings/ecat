@@ -40,7 +40,7 @@ import subprocess
 import tempfile
 import time
 
-from . import config, kernelmaster, lcnc_env, netif
+from . import config, halpins, kernelmaster, lcnc_env, netif
 from .i18n import tr
 
 HALRUN = os.environ.get("ECAT_HALRUN") or lcnc_env.program("halrun")
@@ -286,7 +286,9 @@ def parse_pins(text):
                 except ValueError:
                     pass
             sig = f[6] if len(f) >= 7 and f[5] in ("<==", "==>", "<=>") else None
-            pins[f[4]] = Pin(f[4], type_, f[2], value, sig)
+            # an older component shows a renamed pin by its old name
+            name = halpins.renamed(f[4])
+            pins[name] = Pin(name, type_, f[2], value, sig)
     return pins
 
 

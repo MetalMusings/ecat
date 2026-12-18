@@ -84,7 +84,7 @@ class TestMake(Dir):
         # ecat's files first and last, the machine's in between
         # the bus is the INI file's [ETHERCAT] (branch ini-config), no file of its own
         self.assertIn("\n[ETHERCAT]\n", text)
-        self.assertIn("\nSLAVE = 10 d0 ", text)
+        self.assertIn("\nSUBDEVICE = 10 d0 ", text)
         self.assertNotIn("\nCONFIG =", text)
         self.assertIn("loadrt ecat config=$(INI_FILE_NAME)", self.read(integrate.LOAD_FILE))
         hal = [l for l in text.splitlines() if l.startswith("HALFILE")]
@@ -192,7 +192,7 @@ class TestCommandLine(Dir):
         self.assertIn("X: d0, scale guessed", out)
         self.assertIn("e-stop is only in the program", out)
         # the bus in the INI file (branch ini-config)
-        self.assertIn("SLAVE = 10 d0", self.read("ecat-try.ini"))
+        self.assertIn("SUBDEVICE = 10 d0", self.read("ecat-try.ini"))
         self.assertFalse(os.path.exists(os.path.join(self.dir, "bus.yaml")))
         code, out = self.run_cli("--try-config", src, self.dir, "--yes")
         self.assertEqual(code, 1)

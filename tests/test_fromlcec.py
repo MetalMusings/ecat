@@ -250,7 +250,7 @@ class TestRows(Folder):
         self.assertEqual(got["lcec.0.IO.raw"].suggestion, "io1.value")
         # the master's and the slave's state pins
         self.assertEqual(got["lcec.0.all-op"].suggestion, "ecat.0.all-op")
-        self.assertEqual(got["lcec.0.IO.slave-online"].suggestion, "io1.slave-online")
+        self.assertEqual(got["lcec.0.IO.slave-online"].suggestion, "io1.subdevice-online")
         self.assertFalse(any(r.decided for p, r in got.items() if p.startswith("lcec.0.IO")))
 
     def test_the_glue_is_decided_by_the_profile(self):
@@ -443,7 +443,7 @@ class TestPlan(Folder):
         self.assertIn(integrate.COMMENT + "net home-x <= lcec.0.IO.in-1\n"
                       "net home-x <= IO.din-0" + integrate.ADDED + "\n", hal)
         for line in ("net estop-ext IO.din-1 => iocontrol.0.emc-enable-in", "setp IO.out-level 2.5",
-                     "net io-ok ecat.0.all-op", "net io-online IO.slave-online",
+                     "net io-ok ecat.0.all-op", "net io-online IO.subdevice-online",
                      "net x-drv-act-pos X.drv-actual-position => ddt.0.in",
                      # a pin taken out: the others stay on the signal
                      "net raw => sampler.0.pin.0"):

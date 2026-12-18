@@ -772,16 +772,16 @@ class TestNets(Folder):
         self.write("machine.hal", machine + "net estop-ext hm2_7i96.0.gpio.010.in => "
                    "iocontrol.0.emc-enable-in\n")
         c = cfg()
-        integrate.set_net(c, "io.slave-oper", ["iocontrol.0.emc-enable-in"])
+        integrate.set_net(c, "io.subdevice-oper", ["iocontrol.0.emc-enable-in"])
         p = integrate.plan(self.ini, c)
         # (the library file's loop-back is the simulation's: it goes)
         self.assertEqual(p.errors, [])
         self.assertEqual([x for x in p.commented if x[0] == "machine.hal" and x[1] > 14], [])
-        self.assertTrue(any(n.startswith("io.slave-oper: not connected here: net estop-ext "
+        self.assertTrue(any(n.startswith("io.subdevice-oper: not connected here: net estop-ext "
                                          "(machine.hal line 15) is written by "
                                          "hm2_7i96.0.gpio.010.in") for n in p.notes), p.notes)
         main = next(ch.new for ch in p.changes if ch.name == integrate.MAIN_FILE)
-        self.assertNotIn("io.slave-oper", main)
+        self.assertNotIn("io.subdevice-oper", main)
         # the simulation's loop instead (no arrows): it stands in for the
         # E-stop chain, and the real input takes its place
         self.write("machine.hal", machine + "net estop-loop iocontrol.0.user-enable-out "
@@ -791,7 +791,7 @@ class TestNets(Folder):
         self.assertIn(("machine.hal", 15, "net estop-loop iocontrol.0.user-enable-out "
                        "iocontrol.0.emc-enable-in"), p.commented)
         main = next(ch.new for ch in p.changes if ch.name == integrate.MAIN_FILE)
-        self.assertIn("net estop-loop io.slave-oper => iocontrol.0.emc-enable-in\n", main)
+        self.assertIn("net estop-loop io.subdevice-oper => iocontrol.0.emc-enable-in\n", main)
 
     def test_a_line_that_a_change_breaks_is_said(self):
         # the slave renamed in the configuration but not in the user's files:

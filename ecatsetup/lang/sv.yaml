@@ -118,8 +118,8 @@ LinuxCNC does not run: LinuxCNC körs inte
 the workbench has the bus: Workbench har bussen
 not now: inte nu
 init-cmds must be a list: init-cmds måste vara en lista
-? 'master.dc: with servo-thread-follows-ref-clock: false the reference clock should be synchronised every 1 to %d cycles (ref-clock-sync-cycles is %s): less often, the SubDevices'' clock wanders against the servo thread. Or use servo-thread-follows-ref-clock: true'
-: 'master.dc: med servo-thread-follows-ref-clock: false bör referensklockan synkroniseras var 1:a till %d:e cykel (ref-clock-sync-cycles är %s): mer sällan vandrar SubDevices klocka mot servotråden. Eller använd servo-thread-follows-ref-clock: true'
+? 'maindevice.dc: with servo-thread-follows-ref-clock: false the reference clock should be synchronised every 1 to %d cycles (ref-clock-sync-cycles is %s): less often, the SubDevices'' clock wanders against the servo thread. Or use servo-thread-follows-ref-clock: true'
+: 'maindevice.dc: med servo-thread-follows-ref-clock: false bör referensklockan synkroniseras var 1:a till %d:e cykel (ref-clock-sync-cycles är %s): mer sällan vandrar SubDevices klocka mot servotråden. Eller använd servo-thread-follows-ref-clock: true'
 cia402.feedforward needs velocity, torque and/or torque-max: cia402.feedforward behöver velocity, torque och/eller torque-max
 'cia402.feedforward: unknown key %r (velocity, torque, torque-max)': 'cia402.feedforward: okänd nyckel %r (velocity, torque, torque-max)'
 'cia402.feedforward works in CSP only: csp must be the mode or one of the modes': 'cia402.feedforward fungerar bara i CSP: csp måste vara moden eller en av moderna'
@@ -129,8 +129,8 @@ cia402.feedforward needs velocity, torque and/or torque-max: cia402.feedforward 
 'eoe.mac: write the MAC address in quotes ("02:00:00:00:10:21")': 'eoe.mac: skriv MAC-adressen inom citattecken ("02:00:00:00:10:21")'
 SubDevice %s (%s): SubDevice %s (%s)
 the file is not a YAML mapping: filen är inte en YAML-mappning
-'master.start-check: must be true or false': 'master.start-check: måste vara true eller false'
-master.dc.sync-to-ref-clock is now called servo-thread-follows-ref-clock: master.dc.sync-to-ref-clock heter nu servo-thread-follows-ref-clock
+'maindevice.start-check: must be true or false': 'maindevice.start-check: måste vara true eller false'
+maindevice.dc.sync-to-ref-clock is now called servo-thread-follows-ref-clock: maindevice.dc.sync-to-ref-clock heter nu servo-thread-follows-ref-clock
 SubDevice %s: SubDevice %s
 'pin %s: %d characters, LinuxCNC %d.%d takes at most %d in a HAL name: give it a shorter name': 'pinne %s: %d tecken, LinuxCNC %d.%d tar högst %d i ett HAL-namn: ge den ett kortare namn'
 'linuxcnc: must be a mapping': 'linuxcnc: måste vara en mappning'
@@ -147,9 +147,9 @@ SubDevice %s: SubDevice %s
 ? "not written, the configuration has errors:\n  "
 : "inte skriven, konfigurationen har fel:\n  "
 'ecat: format version %r, expected %d': 'ecat: formatversion %r, väntade %d'
-'master: unknown transport %r': 'master: okänd transport %r'
-'master.dc.sync0-shift-ns: auto needs master.dc.servo-thread-follows-ref-clock: true': 'master.dc.sync0-shift-ns: auto behöver master.dc.servo-thread-follows-ref-clock: true'
-'slaves: none': 'slaves: inga'
+'maindevice: unknown transport %r': 'master: okänd transport %r'
+'maindevice.dc.sync0-shift-ns: auto needs maindevice.dc.servo-thread-follows-ref-clock: true': 'maindevice.dc.sync0-shift-ns: auto behöver maindevice.dc.servo-thread-follows-ref-clock: true'
+'subdevices: none': 'slaves: inga'
 'linuxcnc.nets: each net must be a mapping': 'linuxcnc.nets: varje net måste vara en mappning'
 'linuxcnc.params: each entry must be a mapping with pin and value': 'linuxcnc.params: varje post måste vara en mappning med pin och value'
 '%s: setting %s: param %r is not a HAL name (letters, digits, _ - and .)': '%s: inställning %s: param %r är inte ett HAL-namn (bokstäver, siffror, _ - och .)'
@@ -172,8 +172,8 @@ not set: inte satt
 'eoe.host-ip: needs the subnet: give ip with a prefix length (such as 192.168.10.21/24) or mask': 'eoe.host-ip: behöver subnätet: ange ip med prefixlängd (som 192.168.10.21/24) eller mask'
 '%s: eoe ip %s is also %s''s': '%s: eoe-ip %s är också %s:s'
 '%s: eoe gateway %s is not in the SubDevice''s subnet %s': '%s: eoe-gateway %s är inte i SubDevicens subnät %s'
-'master.%s: %r is not a CPU number (0 and up, or -1 to leave it)': 'master.%s: %r är inte ett CPU-nummer (0 och uppåt, eller -1 för att lämna den)'
-'master.dc.sync0-shift-ns: %r is not a number or auto': 'master.dc.sync0-shift-ns: %r är inte ett tal eller auto'
+'maindevice.%s: %r is not a CPU number (0 and up, or -1 to leave it)': 'maindevice.%s: %r är inte ett CPU-nummer (0 och uppåt, eller -1 för att lämna den)'
+'maindevice.dc.sync0-shift-ns: %r is not a number or auto': 'maindevice.dc.sync0-shift-ns: %r är inte ett tal eller auto'
 '%s: position must be a number': '%s: position måste vara ett tal'
 '%s: name %r must be letters, digits, ''-'', ''_'' and ''.''': '%s: namnet %r måste vara bokstäver, siffror, ''-'', ''_'' och ''.'''
 '%s: unknown profile %r': '%s: okänd profil %r'
@@ -335,8 +335,8 @@ none: ingen
 'DC is off, but the SubDevice lists only DC modes (%s): it may refuse OP without DC (AL 0x0027 "Freerun not supported")': 'DC är av, men SubDevicen anger bara DC-lägen (%s): den kan vägra OP utan DC (AL 0x0027 "Freerun stöds inte")'
 free run: fri körning
 SM synchronous: SM-synkron
-? 'DC SYNC0 is on, but the SubDevice''s EtherCAT chip has %s: it will not reach OP with DC (the MainDevice says "Slave seems not to support distributed clocks")'
-: 'DC SYNC0 är på, men SubDevicens EtherCAT-krets har %s: den når inte OP med DC (MainDevicen säger "Slave seems not to support distributed clocks")'
+? 'DC SYNC0 is on, but the SubDevice''s EtherCAT chip has %s: it will not reach OP with DC (the MainDevice says "SubDevice seems not to support distributed clocks")'
+: 'DC SYNC0 är på, men SubDevicens EtherCAT-krets har %s: den når inte OP med DC (MainDevicen säger "SubDevice seems not to support distributed clocks")'
 no DC clock, only delay measurement: ingen DC-klocka, bara fördröjningsmätning
 'DC SYNC0 is on, but the SubDevice describes no DC mode (%s): it may refuse OP or run without SYNC0; free run is its mode': 'DC SYNC0 är på, men SubDevicen beskriver inget DC-läge (%s): den kan vägra OP eller köra utan SYNC0; fri körning är dess läge'
 'assign-activate 0x%04X is not one of the SubDevice''s DC modes: %s (%s)': 'assign-activate 0x%04X är inte ett av SubDevicens DC-lägen: %s (%s)'
@@ -1100,12 +1100,12 @@ The servo thread's period for the workbench and the checks, without an INI file.
 INI file...: INI-fil...
 Servo period: Servoperiod
 Not pinned: Inte låst
-? 'Pin the network card''s interrupts to this CPU when the MainDevice starts: the servo thread''s, the one isolated for real time (isolcpus). Needs the privilege rtapi_app has. master: irq-cpu'
-: 'Lås nätverkskortets avbrott till denna CPU när MainDevicen startar: servotrådens, den som är isolerad för realtid (isolcpus). Kräver den behörighet rtapi_app har. master: irq-cpu'
+? 'Pin the network card''s interrupts to this CPU when the MainDevice starts: the servo thread''s, the one isolated for real time (isolcpus). Needs the privilege rtapi_app has. maindevice: irq-cpu'
+: 'Lås nätverkskortets avbrott till denna CPU när MainDevicen startar: servotrådens, den som är isolerad för realtid (isolcpus). Kräver den behörighet rtapi_app har. maindevice: irq-cpu'
 Network card's interrupts: Nätverkskortets avbrott
 Not bound (recommended): Inte bunden (rekommenderas)
-? 'The CPU for the MainDevice''s own threads. They do no work in the servo cycle: leave them not bound, off the real-time CPU. master: cpu'
-: 'CPU:n för MainDevicens egna trådar. De gör inget arbete i servocykeln: lämna dem obundna, utanför realtids-CPU:n. master: cpu'
+? 'The CPU for the MainDevice''s own threads. They do no work in the servo cycle: leave them not bound, off the real-time CPU. maindevice: cpu'
+: 'CPU:n för MainDevicens egna trådar. De gör inget arbete i servocykeln: lämna dem obundna, utanför realtids-CPU:n. maindevice: cpu'
 MainDevice's own threads: MainDevicens egna trådar
 Use the recommendation: Använd rekommendationen
 Distributed clocks: Distributed clocks
@@ -1314,8 +1314,8 @@ Messages from the MainDevice: Meddelanden från MainDevicen
 : 'Äldst först: vad MainDevicen sa om den här SubDevicen medan ecat körde (Workbench eller LinuxCNC), från händelseloggen, och medan idle-MainDevicen körde (läsning av bussen, SDO:er), från systemjournalen.'
 Long-term (the chosen SubDevice): Långsiktigt (den valda SubDevicen)
 Event log: Händelselogg
-? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the MainDevice''s own messages ("master: ..."). It is kept after LinuxCNC stops; the run before is kept too.'
-: 'Vad ecat-komponenten registrerade: länk, tillstånd, working counter, fel i drivenheter, stoppskyddet, och MainDevicens egna meddelanden ("master: ..."). Den behålls efter att LinuxCNC stoppar; körningen innan behålls också.'
+? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the MainDevice''s own messages ("maindevice: ..."). It is kept after LinuxCNC stops; the run before is kept too.'
+: 'Vad ecat-komponenten registrerade: länk, tillstånd, working counter, fel i drivenheter, stoppskyddet, och MainDevicens egna meddelanden ("maindevice: ..."). Den behålls efter att LinuxCNC stoppar; körningen innan behålls också.'
 This run (or the last): Den här körningen (eller den senaste)
 The run before: Körningen innan
 Only this SubDevice and the MainDevice: Bara den här SubDevicen och MainDevicen
@@ -1835,8 +1835,8 @@ the workbench stopped: Workbench stoppade
 Done%s: Klart%s
 'Samples: %s (ecatsetup --response FILE shows this again)': 'Mätvärden: %s (ecatsetup --response FILE visar detta igen)'
 '%s are on CPU %s, isolated for real time (the servo thread''s)': '%s ligger på CPU %s, isolerad för realtid (servotrådens)'
-? '%s are on CPU %s, while CPU %s is the isolated one: a frame''s arrival waits behind the GUI and other work (master: irq-cpu: %d pins them there)'
-: '%s ligger på CPU %s, medan CPU %s är den isolerade: en rams ankomst väntar bakom GUI:t och annat arbete (master: irq-cpu: %d låser dem där)'
+? '%s are on CPU %s, while CPU %s is the isolated one: a frame''s arrival waits behind the GUI and other work (maindevice: irq-cpu: %d pins them there)'
+: '%s ligger på CPU %s, medan CPU %s är den isolerade: en rams ankomst väntar bakom GUI:t och annat arbete (maindevice: irq-cpu: %d låser dem där)'
 '%s %+d ns': '%s %+d ns'
 All SubDevices in OP: Alla SubDevices i OP
 Not all SubDevices in OP: Inte alla SubDevices i OP
@@ -2851,6 +2851,7 @@ Writing the drive's own limits back to %s: Skriver tillbaka drivenhetens egna gr
 nothing moves: inget rör sig
 all OP: alla OP
 NOT all OP: INTE alla OP
+'%s SubDevices': '%s SubDevices'
 ', link DOWN': ', länk NERE'
 ? 'Cannot read %s:
 
@@ -4147,7 +4148,7 @@ factory %d: fabrik %d
 give a whole number for %s: ange ett heltal för %s
 cannot read %s from SubDevice %d: kan inte läsa %s från SubDevice %d
 'the drive refused %s = %d: %s': 'drivenheten vägrade %s = %d: %s'
-'master: added DC settings, since SubDevices use distributed clocks': 'MainDevice: DC-inställningar tillagda, eftersom SubDevices använder distribuerade klockor'
+'maindevice: added DC settings, since SubDevices use distributed clocks': 'MainDevice: DC-inställningar tillagda, eftersom SubDevices använder distribuerade klockor'
 unknown device: okänd enhet
 '%d moved': '%d flyttade'
 '%d new': '%d nya'
@@ -4416,8 +4417,8 @@ EtherCAT network card IRQs not on the real-time CPU: EtherCAT-nätverkskortets I
 IRQ {item.irq} ({item.name}) on CPU {item.affinity_text}; servo thread on CPU {rt_cpus_text}: IRQ {item.irq} ({item.name}) på CPU {item.affinity_text}; servotråden på CPU {rt_cpus_text}
 ? With the userspace MainDevice the frame is read back in the servo thread; when the card's interrupt is handled on the CPUs that run the GUI, the mouse and the graphics, the frame's arrival can wait behind them, and a cycle is lost now and then (working counter 0) at short periods.
 : Med userspace-MainDevicen läses ramen tillbaka i servotråden; när kortets avbrott hanteras på de CPU:er som kör GUI:t, musen och grafiken kan ramens ankomst få vänta bakom dem, och en cykel förloras då och då (working counter 0) vid korta perioder.
-? 'Set MainDevice irq-cpu to the servo thread''s CPU in ethercat.yaml (master: irq-cpu: {rt_cpus_text}; EtherCAT Setup''s MainDevice page), then restart LinuxCNC.'
-: 'Sätt MainDevicens irq-cpu till servotrådens CPU i ethercat.yaml (master: irq-cpu: {rt_cpus_text}; EtherCAT Setups sida MainDevice), starta sedan om LinuxCNC.'
+? 'Set MainDevice irq-cpu to the servo thread''s CPU in ethercat.yaml (maindevice: irq-cpu: {rt_cpus_text}; EtherCAT Setup''s MainDevice page), then restart LinuxCNC.'
+: 'Sätt MainDevicens irq-cpu till servotrådens CPU i ethercat.yaml (maindevice: irq-cpu: {rt_cpus_text}; EtherCAT Setups sida MainDevice), starta sedan om LinuxCNC.'
 No lost cycles from the frame's interrupt waiting.: Inga förlorade cykler av att ramens avbrott väntar.
 The event log (working counter zero) and the late maximum, in use (attach), at the machine's period.: Händelseloggen (working counter noll) och största förseningen, i drift (attach), med maskinens period.
 '{item.name}: receive handling at normal priority ({item.driver})': '{item.name}: mottagning med normal prioritet ({item.driver})'
@@ -4530,7 +4531,7 @@ ip -s link show {nic_name}; ethtool -S {nic_name} (rx_missed, rx_no_buffer, rx_d
 : 'En ram som SubDevices svarade på kastades av kortet eller systemet: kortets mottagningskö var full (ett sent avbrott, sammanslagning, en upptagen CPU), eller ett annat program tar kortet. Lägg kortets avbrott på realtids-CPU:n, stäng av sammanslagningen (ethtool -C {nic_name} rx-usecs 0), ge det ett eget kort.'
 The IgH kernel MainDevice is loaded beside the userspace MainDevice: IgH:s kärnmaster är laddad bredvid userspace-MainDevicen
 '{kernel_master_text}': '{kernel_master_text}'
-'Save report (section EtherCAT masters), or: lsmod | grep ec_ ; systemctl status ethercat': 'Save report (avsnittet EtherCAT masters), eller: lsmod | grep ec_ ; systemctl status ethercat'
+'Save report (section EtherCAT MainDevices), or: lsmod | grep ec_ ; systemctl status ethercat': 'Save report (avsnittet EtherCAT MainDevices), eller: lsmod | grep ec_ ; systemctl status ethercat'
 ? 'Two MainDevices on one card take each other''s frames. Stop it and keep it from starting: sudo systemctl stop ethercat; sudo systemctl disable ethercat. If ec_* modules stay loaded, restart the computer.'
 : 'Två MainDevice på ett kort tar varandras ramar. Stoppa den och hindra den från att starta: sudo systemctl stop ethercat; sudo systemctl disable ethercat. Om ec_*-moduler förblir laddade, starta om datorn.'
 The IgH kernel MainDevice starts at the next boot: IgH:s kärnmaster startar vid nästa uppstart
@@ -4565,8 +4566,8 @@ The EtherCAT card also carries the LAN: EtherCAT-kortet bär också LAN:et
 The EtherCAT card's interrupt is not on the real-time CPU: EtherCAT-kortets avbrott är inte på realtids-CPU:n
 '{nic_name}''s interrupt is not on CPU {rt_cpus_text}': '{nic_name}s avbrott är inte på CPU {rt_cpus_text}'
 'While LinuxCNC runs: /proc/interrupts, the card''s line, and the Computer tab': 'Medan LinuxCNC körs: /proc/interrupts, kortets rad, och fliken Computer'
-? 'The received frame then waits for another CPU. Set master: irq-cpu to {rt_cpus_text} in ethercat.yaml (the MainDevice page); the Computer tab has the rule.'
-: 'Den mottagna ramen väntar då på en annan CPU. Sätt master: irq-cpu till {rt_cpus_text} i ethercat.yaml (sidan MainDevice); fliken Computer har regeln.'
+? 'The received frame then waits for another CPU. Set maindevice: irq-cpu to {rt_cpus_text} in ethercat.yaml (the MainDevice page); the Computer tab has the rule.'
+: 'Den mottagna ramen väntar då på en annan CPU. Sätt maindevice: irq-cpu till {rt_cpus_text} i ethercat.yaml (sidan MainDevice); fliken Computer har regeln.'
 The EtherCAT card's received frames are handled at normal priority: EtherCAT-kortets mottagna ramar hanteras med normal prioritet
 ? '{nic_name}''s interrupt has no thread of its own ({nic.driver}) and NAPI is not threaded: its frames are received in ksoftirqd, at normal priority, behind the desktop'
 : '{nic_name}s avbrott har ingen egen tråd ({nic.driver}) och NAPI är inte trådad: dess ramar tas emot i ksoftirqd, med normal prioritet, bakom skrivbordet'

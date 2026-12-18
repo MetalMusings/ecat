@@ -491,8 +491,15 @@ static void emit_item(ctx_t *c, int indent, items_t *it) {
   }
 }
 
+// Lines renamed to ETG's terms: MAINDEVICE and SUBDEVICE are written, the old
+// MASTER and SLAVE still read (ecatsetup/iniconfig.py ALIASES: keep in step).
+static const char *const renamed_kinds[][2] = {{"MAINDEVICE", "MASTER"}, {"SUBDEVICE", "SLAVE"}};
+
 static const kind_t *find_kind(const char *key) {
   int i;
+  for (i = 0; i < (int)(sizeof(renamed_kinds) / sizeof(renamed_kinds[0])); i++) {
+    if (!strcmp(renamed_kinds[i][0], key)) key = renamed_kinds[i][1];
+  }
   for (i = 0; i < N_KINDS; i++) {
     if (!strcmp(kinds[i].kind, key)) return &kinds[i];
   }

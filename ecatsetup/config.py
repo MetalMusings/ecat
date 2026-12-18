@@ -557,8 +557,8 @@ def _master_dc_warnings(cfg):
     n = mdc.get("ref-clock-sync-cycles")
     if isinstance(n, int) and not isinstance(n, bool) and 1 <= n <= REF_SYNC_MAX:
         return []
-    return [tr("master.dc: with servo-thread-follows-ref-clock: false the reference clock should be "
-               "synchronised every 1 to %d cycles (ref-clock-sync-cycles is %s): less often, the "
+    return [tr("maindevice.dc: with servo-thread-follows-ref-clock: false the reference clock should "
+               "be synchronised every 1 to %d cycles (ref-clock-sync-cycles is %s): less often, the "
                "SubDevices' clock wanders against the servo thread. Or use "
                "servo-thread-follows-ref-clock: true") % (REF_SYNC_MAX, tr("not set") if n is None else n)]
 
@@ -843,9 +843,29 @@ def load(path, wiring=True):
         if wiring:
             from . import halwiring
             halwiring.read(path, cfg)
-        return cfg
+        return renamed_pins(cfg)
     with open(path) as f:
-        return canonical_hal_types(yaml.safe_load(f))
+        return renamed_pins(canonical_hal_types(yaml.safe_load(f)))
+
+
+def renamed_pins(cfg):
+    """cfg with the new names of renamed pins (halpins.RENAMED) in its nets,
+    parameters and old pins: a file written before ETG's terms names
+    x.slave-online, the window shows x.subdevice-online."""
+    from . import halpins
+    lc = (cfg or {}).get("linuxcnc") if isinstance(cfg, dict) else None
+    if not isinstance(lc, dict):
+        return cfg
+    for net in lc.get("nets") or []:
+        if isinstance(net, dict) and isinstance(net.get("pins"), list):
+            net["pins"] = [halpins.renamed(p) if isinstance(p, str) else p for p in net["pins"]]
+    for p in lc.get("params") or []:
+        if isinstance(p, dict) and isinstance(p.get("pin"), str):
+            p["pin"] = halpins.renamed(p["pin"])
+    for o in lc.get("old-pins") or []:
+        if isinstance(o, dict) and isinstance(o.get("new"), str):
+            o["new"] = halpins.renamed(o["new"])
+    return cfg
 
 
 def axes(slave):
@@ -882,26 +902,27 @@ def check(cfg, series=None):
         err(tr("ecat: format version %r, expected %d") % (cfg.get("ecat"), FORMAT_VERSION))
     master = cfg.get("master") or {}
     if master.get("transport", "raw") not in TRANSPORTS:
-        err(tr("master: unknown transport %r") % master.get("transport"))
+        err(tr("maindevice: unknown transport %r") % master.get("transport"))
     if not isinstance(master.get("start-check", True), bool):
-        err(tr("master.start-check: must be true or false"))
+        err(tr("maindevice.start-check: must be true or false"))
     for key in ("irq-cpu", "cpu"):
         v = master.get(key, -1)
         if isinstance(v, bool) or not isinstance(v, int) or not -1 <= v <= 1023:
-            err(tr("master.%s: %r is not a CPU number (0 and up, or -1 to leave it)") % (key, v))
+            err(tr("maindevice.%s: %r is not a CPU number (0 and up, or -1 to leave it)") % (key, v))
     mdc = master.get("dc") or {}
     if "sync-to-ref-clock" in mdc:
-        err(tr("master.dc.sync-to-ref-clock is now called servo-thread-follows-ref-clock"))
+        err(tr("maindevice.dc.sync-to-ref-clock is now called servo-thread-follows-ref-clock"))
     shift = mdc.get("sync0-shift-ns")
     if shift == "auto":
         # the component moves the servo thread against SYNC0
         if mdc.get("servo-thread-follows-ref-clock") is not True:
-            err(tr("master.dc.sync0-shift-ns: auto needs master.dc.servo-thread-follows-ref-clock: true"))
+            err(tr("maindevice.dc.sync0-shift-ns: auto needs "
+                   "maindevice.dc.servo-thread-follows-ref-clock: true"))
     elif shift is not None and (not isinstance(shift, int) or isinstance(shift, bool)):
-        err(tr("master.dc.sync0-shift-ns: %r is not a number or auto") % shift)
+        err(tr("maindevice.dc.sync0-shift-ns: %r is not a number or auto") % shift)
     slaves = cfg.get("slaves")
     if not isinstance(slaves, list) or not slaves:
-        return errors + [tr("slaves: none")]
+        return errors + [tr("subdevices: none")]
 
     positions, names, pins, axis_names, ports = set(), set(), set(), set(), set()
     for i, s in enumerate(slaves):
@@ -1344,7 +1365,7 @@ def check_name_lengths(cfg, series):
     component refuses to load ("length N too long for name")."""
     from . import halpins
     try:
-        names = halpins.pins(cfg)
+        names = halpins.pins(cfg, old_names=True)
     except Exception:                   # a broken file: its own errors say why
         return []
     limit = hal_name_len(series)

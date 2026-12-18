@@ -1376,16 +1376,16 @@ class TestWindow(WindowBase):
         s0["profile"], s0["name"] = "cia402", "x"
         s0["cia402"] = {"mode": "csp"}
         s1["name"] = "io"
-        every = {"x.slave-online": "TRUE", "x.slave-state-op": "TRUE", "x.cia-state": "4",
-                 "io.slave-online": "TRUE", "io.slave-state-op": "FALSE",
-                 "io.slave-state-preop": "TRUE"}
+        every = {"x.subdevice-online": "TRUE", "x.subdevice-state-op": "TRUE", "x.cia-state": "4",
+                 "io.subdevice-online": "TRUE", "io.subdevice-state-op": "FALSE",
+                 "io.subdevice-state-preop": "TRUE"}
         live = w.live_page
         live.update_overview(every)
         t = live.overview_table
         self.assertFalse(live.overview.isHidden())
         self.assertEqual([[t.item(r, c).text() for c in range(4)] for r in range(t.rowCount())],
                          [["0", "x", "OP", "Operation enabled"], ["1", "io", "PREOP", ""]])
-        every["io.slave-online"] = "FALSE"
+        every["io.subdevice-online"] = "FALSE"
         every["x.cia-state"] = "7"
         live.update_overview(every)
         self.assertEqual((t.item(0, 3).text(), t.item(1, 2).text()), ("Fault", "offline"))
@@ -1399,8 +1399,8 @@ class TestWindow(WindowBase):
         w = self.window()
         s0, s1 = w.session.slave(0), w.session.slave(1)
         s0["name"], s1["name"] = "x", "io"
-        every = {"x.slave-online": "TRUE", "x.slave-state-op": "TRUE",
-                 "io.slave-online": "TRUE", "io.slave-state-op": "TRUE"}
+        every = {"x.subdevice-online": "TRUE", "x.subdevice-state-op": "TRUE",
+                 "io.subdevice-online": "TRUE", "io.subdevice-state-op": "TRUE"}
         P = gui.testmode.Pin
         pins = {"io.in-1": P("io.in-1", "bool", "OUT", "TRUE")}
         run = mock.Mock(running=True, watching=True)
@@ -4910,7 +4910,7 @@ class TestBringup(WindowBase):
         s["profile"], s["cia402"] = "cia402", {"mode": "csp"}
         w.select_slave(0)
         tp = w.test_page
-        values = {"slave-state-op": "TRUE", "cia-state": "4", "error-code": "0",
+        values = {"subdevice-state-op": "TRUE", "cia-state": "4", "error-code": "0",
                   "drv-actual-position": "1234", "enable": "TRUE"}
         run = mock.Mock(log_path="/tmp/run-1", watching=False)
         tp.saw_for_bringup(run, 0, True, 4, values.get)
@@ -4923,7 +4923,7 @@ class TestBringup(WindowBase):
         # every drive, from all pins, not only the one shown
         name = s["name"]
         tp.saw_every_drive(mock.Mock(log_path="/tmp/run-2", watching=False),
-                           {name + ".cia-state": "7", name + ".slave-state-op": "TRUE",
+                           {name + ".cia-state": "7", name + ".subdevice-state-op": "TRUE",
                             name + ".error-code": "0x8611", name + ".drv-actual-position": "99"})
         self.assertEqual(w.bringup_seen[0].fault, 0x8611)
         self.assertEqual(w.bringup_seen[0].runs[-1][:2], [99, 99])

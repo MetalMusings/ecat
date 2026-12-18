@@ -264,7 +264,7 @@ def problems(s, d, period_ns=None, ref_clock=False):
             pass        # 0x0000: free run, the same as no DC
         elif d.can_sync is False:
             out.append(("warning", tr("DC SYNC0 is on, but the SubDevice's EtherCAT chip has %s: it "
-                                      "will not reach OP with DC (the MainDevice says \"Slave "
+                                      "will not reach OP with DC (the MainDevice says \"SubDevice "
                                       "seems not to support distributed clocks\")") % (tr("no DC") if d.clock == "none" else
                                                    tr("no DC clock, only delay measurement"))))
         elif not d.dc_modes() and d.coe_dc() is not True:

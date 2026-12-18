@@ -795,8 +795,8 @@ class TestEsi(unittest.TestCase):
         self.assertEqual(errs(**{"irq-cpu": 3, "cpu": 1}), [])
         self.assertEqual(errs(**{"irq-cpu": -1}), [])
         for bad in (-2, 5000, "3", True, 1.5):
-            self.assertTrue(any("master.irq-cpu" in e for e in errs(**{"irq-cpu": bad})), bad)
-        self.assertTrue(any("master.cpu" in e for e in errs(cpu=-3)))
+            self.assertTrue(any("maindevice.irq-cpu" in e for e in errs(**{"irq-cpu": bad})), bad)
+        self.assertTrue(any("maindevice.cpu" in e for e in errs(cpu=-3)))
 
     def test_unused_slave(self):
         # as ecat_config.c (component/tests/test_config.c test_unused)
@@ -1124,7 +1124,7 @@ class TestConfig(unittest.TestCase):
     def test_check_master_shift(self):
         cfg = self.easercat_config()
         cfg["master"]["dc"] = {"sync0-shift-ns": "auto"}
-        self.assertTrue(any("auto needs master.dc.servo-thread-follows-ref-clock" in e for e in config.check(cfg)))
+        self.assertTrue(any("auto needs maindevice.dc.servo-thread-follows-ref-clock" in e for e in config.check(cfg)))
         cfg["master"]["dc"] = {"servo-thread-follows-ref-clock": True, "sync0-shift-ns": "often"}
         self.assertTrue(any("'often' is not a number or auto" in e for e in config.check(cfg)))
         cfg["master"]["dc"] = {"servo-thread-follows-ref-clock": False, "sync0-shift-ns": 300000}
@@ -1237,7 +1237,7 @@ class TestConfig(unittest.TestCase):
         e["hal-type"] = "real"
         self.assertFalse(any("LINT" in x or "hal-type" in x for x in config.check(cfg)))
         cfg["master"]["start-check"] = "yes"
-        self.assertIn("master.start-check: must be true or false", config.check(cfg))
+        self.assertIn("maindevice.start-check: must be true or false", config.check(cfg))
 
 
 class TestImport(unittest.TestCase):

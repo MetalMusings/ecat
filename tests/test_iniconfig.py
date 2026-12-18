@@ -111,7 +111,7 @@ class RoundTrip(unittest.TestCase):
 
     def test_one_line_per_kind(self):
         text = "\n".join(iniconfig.lines(fixtures()["ecat-try-3.yaml"]))
-        self.assertIn("SLAVE = 0 drive-0 ", text)
+        self.assertIn("SUBDEVICE = 0 drive-0 ", text)
         self.assertIn("PDO = drive-0 out 0x1600 sm=2", text)
         self.assertIn("ENTRY = drive-0 0x1600 0x6040:00 16 UINT use=profile", text)
         self.assertIn("ENTRY = drive-0 0x1A00 0x60FD:00 32 UDINT pin=digital-inputs hal-type=uint", text)
@@ -221,6 +221,19 @@ class SameAsTheComponent(unittest.TestCase):
             with self.subTest(name):
                 text = ini_of(cfg)
                 self.assertEqual(self.c_yaml(text), self.py_yaml(text))
+
+    def test_the_old_names_of_the_lines(self):
+        # MASTER and SLAVE (before ETG's terms) read as MAINDEVICE and SUBDEVICE,
+        # here and in the component
+        for name, cfg in fixtures().items():
+            with self.subTest(name):
+                new = ini_of(cfg)
+                self.assertIn("\nSUBDEVICE = ", new)
+                old = new.replace("\nSUBDEVICE = ", "\nSLAVE = ").replace("\nMAINDEVICE = ", "\nMASTER = ")
+                self.assertNotIn("SUBDEVICE", old)
+                self.assertEqual(self.py_yaml(old), self.py_yaml(new))
+                self.assertEqual(self.c_yaml(old), self.c_yaml(new))
+                self.assertTrue(iniconfig.has_config(old))
 
     def test_hand_written_and_errors(self):
         texts = ["[ETHERCAT]\nMASTER = interface=enp1s0\n\nSLAVE = 3 io \\\n  profile=generic\n"
@@ -386,7 +399,7 @@ class IntoLinuxCNC(unittest.TestCase):
         self.assertEqual(code, 0, out)
         text = self.read("ecat-try.ini")
         self.assertNotIn("\nCONFIG =", text)
-        self.assertIn("\nSLAVE = 10 d0 ", text)
+        self.assertIn("\nSUBDEVICE = 10 d0 ", text)
         self.assertIn("loadrt ecat config=$(INI_FILE_NAME)\n", self.read(integrate.LOAD_FILE))
         # what the INI file names is the INI file now; the scales stay in [JOINT_n]
         self.assertEqual(integrate.ini_config(self.ini), os.path.abspath(self.ini))
@@ -419,7 +432,7 @@ class IntoLinuxCNC(unittest.TestCase):
         before = self.read("ecat-try.ini")
         s.save(self.ini)
         text = self.read("ecat-try.ini")
-        self.assertIn("\nSLAVE = 1 renamed ", text)
+        self.assertIn("\nSUBDEVICE = 1 renamed ", text)
         self.assertIn("SCALE = 250.0", text)
         def section(t, name):
             return t.split("[%s]" % name)[1].split("\n[")[0]
@@ -430,7 +443,7 @@ class IntoLinuxCNC(unittest.TestCase):
         self.assertFalse(s.dirty)
         # a hand edit applies: read again, it is the configuration
         with open(self.ini, "w") as f:
-            f.write(text.replace("SLAVE = 1 renamed ", "SLAVE = 1 by-hand ").replace("= renamed ", "= by-hand "))
+            f.write(text.replace("SUBDEVICE = 1 renamed ", "SUBDEVICE = 1 by-hand ").replace("= renamed ", "= by-hand "))
         s.reload()
         self.assertEqual(s.cfg["slaves"][0]["name"], "by-hand")
 
@@ -442,7 +455,7 @@ class IntoLinuxCNC(unittest.TestCase):
         integrate.set_joint(s.cfg, 0, "d0", 321.0)
         s.save(self.ini)
         text = self.read("ecat-try.ini")
-        self.assertIn("\nSLAVE = 10 d0 ", text)
+        self.assertIn("\nSUBDEVICE = 10 d0 ", text)
         self.assertNotIn("321", text.split("[ETHERCAT]")[1].split("\n[")[0])
         self.assertIn("[JOINT_0]", text)
         self.assertIn("\nSCALE = 321.0\n", text.split("[JOINT_0]")[1].split("\n[")[0])
@@ -779,7 +792,7 @@ class TheBusAlone(unittest.TestCase):
             cli.main(["--import", xml, "--write", self.path])
         self.assertEqual(e.exception.code, 0, out.getvalue())
         self.assertEqual(iniconfig.sections(self.text()), ["ETHERCAT"])
-        self.assertIn("SLAVE = ", self.text())
+        self.assertIn("SUBDEVICE = ", self.text())
         self.assertEqual(config.check(config.load(self.path)), [])
 
 

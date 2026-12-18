@@ -9,6 +9,7 @@
 
 #include "fake.h"
 
+#include <errno.h>
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
@@ -277,6 +278,16 @@ int lcec_read_sdo(lcec_slave_t *slave, uint16_t index, uint8_t subindex, uint8_t
 
 int lcec_read_sdo8(lcec_slave_t *slave, uint16_t index, uint8_t subindex, uint8_t *result) {
   return lcec_read_sdo(slave, index, subindex, result, 1);
+}
+
+// HAL's alias: the pin is found by its name and by the alias.
+int hal_pin_alias(const char *pin_name, const char *alias) {
+  void *addr = fake_find(pin_name);
+  if (addr == NULL || n_names == MAX_PINS) return -EINVAL;
+  if (fake_find(alias) != NULL) return -EINVAL;
+  snprintf(names[n_names].name, sizeof(names[n_names].name), "%s", alias);
+  names[n_names++].addr = addr;
+  return 0;
 }
 
 int lcec_pin_newf_list(void *base, const lcec_pindesc_t *list, ...) {

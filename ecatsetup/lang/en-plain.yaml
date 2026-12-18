@@ -117,7 +117,7 @@ LinuxCNC does not run: LinuxCNC does not run
 the workbench has the bus: the Workbench has the bus
 not now: not now
 init-cmds must be a list: init-cmds must be a list
-? 'master.dc: with servo-thread-follows-ref-clock: false the reference clock should be synchronised every 1 to %d cycles (ref-clock-sync-cycles is %s): less often, the SubDevices'' clock wanders against the servo thread. Or use servo-thread-follows-ref-clock: true'
+? 'maindevice.dc: with servo-thread-follows-ref-clock: false the reference clock should be synchronised every 1 to %d cycles (ref-clock-sync-cycles is %s): less often, the SubDevices'' clock wanders against the servo thread. Or use servo-thread-follows-ref-clock: true'
 : 'master.dc: with servo-thread-follows-ref-clock: false the devices'' shared clock should be brought in line every 1 to %d cycles (ref-clock-sync-cycles is %s): less often, the devices'' clock drifts away from LinuxCNC''s servo thread. Or use servo-thread-follows-ref-clock: true'
 cia402.feedforward needs velocity, torque and/or torque-max: cia402.feedforward needs velocity, torque and/or torque-max
 'cia402.feedforward: unknown key %r (velocity, torque, torque-max)': 'cia402.feedforward: unknown key %r (velocity, torque, torque-max)'
@@ -128,8 +128,8 @@ cia402.feedforward needs velocity, torque and/or torque-max: cia402.feedforward 
 'eoe.mac: write the MAC address in quotes ("02:00:00:00:10:21")': 'eoe.mac: write the MAC address in quotes ("02:00:00:00:10:21")'
 SubDevice %s (%s): device %s (%s)
 the file is not a YAML mapping: the file is not a YAML mapping
-'master.start-check: must be true or false': 'master.start-check: must be true or false'
-master.dc.sync-to-ref-clock is now called servo-thread-follows-ref-clock: master.dc.sync-to-ref-clock is now called servo-thread-follows-ref-clock
+'maindevice.start-check: must be true or false': 'master.start-check: must be true or false'
+maindevice.dc.sync-to-ref-clock is now called servo-thread-follows-ref-clock: master.dc.sync-to-ref-clock is now called servo-thread-follows-ref-clock
 SubDevice %s: device %s
 'pin %s: %d characters, LinuxCNC %d.%d takes at most %d in a HAL name: give it a shorter name': 'signal %s: %d characters, LinuxCNC %d.%d takes at most %d in a name in its wiring (HAL): give it a shorter name'
 'linuxcnc: must be a mapping': 'linuxcnc: must be a mapping'
@@ -146,9 +146,9 @@ SubDevice %s: device %s
 ? "not written, the configuration has errors:\n  "
 : "not written, the settings have errors:\n  "
 'ecat: format version %r, expected %d': 'ecat: format version %r, expected %d'
-'master: unknown transport %r': 'master: unknown transport %r'
-'master.dc.sync0-shift-ns: auto needs master.dc.servo-thread-follows-ref-clock: true': 'master.dc.sync0-shift-ns: auto needs master.dc.servo-thread-follows-ref-clock: true'
-'slaves: none': 'slaves: none'
+'maindevice: unknown transport %r': 'master: unknown transport %r'
+'maindevice.dc.sync0-shift-ns: auto needs maindevice.dc.servo-thread-follows-ref-clock: true': 'master.dc.sync0-shift-ns: auto needs master.dc.servo-thread-follows-ref-clock: true'
+'subdevices: none': 'slaves: none'
 'linuxcnc.nets: each net must be a mapping': 'linuxcnc.nets: each net must be a mapping'
 'linuxcnc.params: each entry must be a mapping with pin and value': 'linuxcnc.params: each entry must be a mapping with pin and value'
 '%s: setting %s: param %r is not a HAL name (letters, digits, _ - and .)': '%s: setting %s: param %r is not a valid name for LinuxCNC''s wiring (HAL) (letters, digits, _ - and .)'
@@ -171,8 +171,8 @@ not set: not set
 'eoe.host-ip: needs the subnet: give ip with a prefix length (such as 192.168.10.21/24) or mask': 'eoe.host-ip: needs the subnet: give ip with a prefix length (such as 192.168.10.21/24) or mask'
 '%s: eoe ip %s is also %s''s': '%s: eoe ip %s is also %s''s'
 '%s: eoe gateway %s is not in the SubDevice''s subnet %s': '%s: eoe gateway %s is not in the device''s subnet %s'
-'master.%s: %r is not a CPU number (0 and up, or -1 to leave it)': 'master.%s: %r is not a CPU number (0 and up, or -1 to leave it)'
-'master.dc.sync0-shift-ns: %r is not a number or auto': 'master.dc.sync0-shift-ns: %r is not a number or auto'
+'maindevice.%s: %r is not a CPU number (0 and up, or -1 to leave it)': 'master.%s: %r is not a CPU number (0 and up, or -1 to leave it)'
+'maindevice.dc.sync0-shift-ns: %r is not a number or auto': 'master.dc.sync0-shift-ns: %r is not a number or auto'
 '%s: position must be a number': '%s: position must be a number'
 '%s: name %r must be letters, digits, ''-'', ''_'' and ''.''': '%s: name %r must be letters, digits, ''-'', ''_'' and ''.'''
 '%s: unknown profile %r': '%s: unknown profile %r'
@@ -334,7 +334,7 @@ none: none
 'DC is off, but the SubDevice lists only DC modes (%s): it may refuse OP without DC (AL 0x0027 "Freerun not supported")': 'The shared clock (DC) is off, but the device lists only modes that use it (%s): it may refuse to start running (OP) without it (device error code AL 0x0027 "Free run not supported")'
 free run: free run (own timing)
 SM synchronous: in step with each data exchange (SM)
-? 'DC SYNC0 is on, but the SubDevice''s EtherCAT chip has %s: it will not reach OP with DC (the MainDevice says "Slave seems not to support distributed clocks")'
+? 'DC SYNC0 is on, but the SubDevice''s EtherCAT chip has %s: it will not reach OP with DC (the MainDevice says "SubDevice seems not to support distributed clocks")'
 : 'The shared clock (DC SYNC0) is on, but the device''s EtherCAT chip has %s: it will not start running (OP) with it (the master says "Slave seems not to support distributed clocks")'
 no DC clock, only delay measurement: no shared clock, only delay measurement
 'DC SYNC0 is on, but the SubDevice describes no DC mode (%s): it may refuse OP or run without SYNC0; free run is its mode': 'The shared clock (DC SYNC0) is on, but the device describes no mode that uses it (%s): it may refuse to start running (OP) or run without it; free run is its mode'
@@ -1099,11 +1099,11 @@ The servo thread's period for the workbench and the checks, without an INI file.
 INI file...: INI file...
 Servo period: Control cycle time
 Not pinned: Not fixed
-? 'Pin the network card''s interrupts to this CPU when the MainDevice starts: the servo thread''s, the one isolated for real time (isolcpus). Needs the privilege rtapi_app has. master: irq-cpu'
+? 'Pin the network card''s interrupts to this CPU when the MainDevice starts: the servo thread''s, the one isolated for real time (isolcpus). Needs the privilege rtapi_app has. maindevice: irq-cpu'
 : 'Handle the network card''s signals on this processor core when the master starts: the core kept free for machine control. Needs the same rights LinuxCNC''s real-time part has. master: irq-cpu'
 Network card's interrupts: Network card's signals
 Not bound (recommended): Not fixed (recommended)
-? 'The CPU for the MainDevice''s own threads. They do no work in the servo cycle: leave them not bound, off the real-time CPU. master: cpu'
+? 'The CPU for the MainDevice''s own threads. They do no work in the servo cycle: leave them not bound, off the real-time CPU. maindevice: cpu'
 : 'The processor core for the master''s own background tasks. They do no work in the control cycle, so leave them free, away from the machine-control core. master: cpu'
 MainDevice's own threads: Master's background tasks
 Use the recommendation: Use the recommendation
@@ -1313,7 +1313,7 @@ Messages from the MainDevice: Messages from the master
 : 'Oldest first: what the master said about this device while ecat ran (Workbench or LinuxCNC), and while the master ran on its own (reading the devices), from the system log.'
 Long-term (the chosen SubDevice): Over a longer time (the chosen device)
 Event log: Event log
-? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the MainDevice''s own messages ("master: ..."). It is kept after LinuxCNC stops; the run before is kept too.'
+? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the MainDevice''s own messages ("maindevice: ..."). It is kept after LinuxCNC stops; the run before is kept too.'
 : 'What ecat noted while running: the cable connection, device states, missing answers, drive faults, safety stops, and the master''s own messages. It is kept after LinuxCNC stops, and so is the run before.'
 This run (or the last): This run (or the last)
 The run before: The run before
@@ -1834,7 +1834,7 @@ the workbench stopped: the Workbench stopped
 Done%s: Done%s
 'Samples: %s (ecatsetup --response FILE shows this again)': 'Samples: %s (ecatsetup --response FILE shows this again)'
 '%s are on CPU %s, isolated for real time (the servo thread''s)': '%s are handled on core %s, the one kept for machine control'
-? '%s are on CPU %s, while CPU %s is the isolated one: a frame''s arrival waits behind the GUI and other work (master: irq-cpu: %d pins them there)'
+? '%s are on CPU %s, while CPU %s is the isolated one: a frame''s arrival waits behind the GUI and other work (maindevice: irq-cpu: %d pins them there)'
 : '%s are handled on core %s, but core %s is the one kept for machine control: arriving data waits behind the screen and other work (master: irq-cpu: %d moves them there)'
 '%s %+d ns': '%s %+d ns'
 All SubDevices in OP: All devices running
@@ -2850,6 +2850,7 @@ Writing the drive's own limits back to %s: Putting the drive's own limits back i
 nothing moves: nothing moves
 all OP: all running
 NOT all OP: NOT all running
+'%s SubDevices': '%s devices'
 ', link DOWN': ', cable DISCONNECTED'
 ? 'Cannot read %s:
 
@@ -4146,7 +4147,7 @@ factory %d: factory %d
 give a whole number for %s: give a whole number for %s
 cannot read %s from SubDevice %d: cannot read %s from device %d
 'the drive refused %s = %d: %s': 'the motor drive refused %s = %d: %s'
-'master: added DC settings, since SubDevices use distributed clocks': 'master: shared clock settings added, since devices use the shared clock'
+'maindevice: added DC settings, since SubDevices use distributed clocks': 'master: shared clock settings added, since devices use the shared clock'
 unknown device: unknown device
 '%d moved': '%d moved'
 '%d new': '%d new'
@@ -4415,7 +4416,7 @@ EtherCAT network card IRQs not on the real-time CPU: The EtherCAT network card's
 IRQ {item.irq} ({item.name}) on CPU {item.affinity_text}; servo thread on CPU {rt_cpus_text}: IRQ {item.irq} ({item.name}) on core {item.affinity_text}; machine control on core {rt_cpus_text}
 ? With the userspace MainDevice the frame is read back in the servo thread; when the card's interrupt is handled on the CPUs that run the GUI, the mouse and the graphics, the frame's arrival can wait behind them, and a cycle is lost now and then (working counter 0) at short periods.
 : The master reads the devices' answer during the control cycle; when the card's signal is handled on the cores that run the screen, the mouse and the graphics, the answer can wait behind them, and now and then a cycle is lost (no device answered) at short cycle times.
-? 'Set MainDevice irq-cpu to the servo thread''s CPU in ethercat.yaml (master: irq-cpu: {rt_cpus_text}; EtherCAT Setup''s MainDevice page), then restart LinuxCNC.'
+? 'Set MainDevice irq-cpu to the servo thread''s CPU in ethercat.yaml (maindevice: irq-cpu: {rt_cpus_text}; EtherCAT Setup''s MainDevice page), then restart LinuxCNC.'
 : 'Set the master''s irq-cpu to the machine control core in ethercat.yaml (master: irq-cpu: {rt_cpus_text}; EtherCAT Setup''s Master page), then restart LinuxCNC.'
 No lost cycles from the frame's interrupt waiting.: No lost cycles because the answer had to wait.
 The event log (working counter zero) and the late maximum, in use (attach), at the machine's period.: The event log (no device answered) and the worst delay, while in use (attach), at the machine's cycle time.
@@ -4529,7 +4530,7 @@ ip -s link show {nic_name}; ethtool -S {nic_name} (rx_missed, rx_no_buffer, rx_d
 : 'An answer from the devices was thrown away by the card or the system: the card''s incoming queue was full (a late signal, the card waiting before it signals, a busy core), or another program uses the card. Put the card''s signal on the machine control core, switch the waiting off (ethtool -C {nic_name} rx-usecs 0), give EtherCAT a card of its own.'
 The IgH kernel MainDevice is loaded beside the userspace MainDevice: The IgH kernel master is loaded beside the master ecat uses
 '{kernel_master_text}': '{kernel_master_text}'
-'Save report (section EtherCAT masters), or: lsmod | grep ec_ ; systemctl status ethercat': 'Save report (section EtherCAT masters), or: lsmod | grep ec_ ; systemctl status ethercat'
+'Save report (section EtherCAT MainDevices), or: lsmod | grep ec_ ; systemctl status ethercat': 'Save report (section EtherCAT masters), or: lsmod | grep ec_ ; systemctl status ethercat'
 ? 'Two MainDevices on one card take each other''s frames. Stop it and keep it from starting: sudo systemctl stop ethercat; sudo systemctl disable ethercat. If ec_* modules stay loaded, restart the computer.'
 : 'Two masters on one card take each other''s data. Stop it and keep it from starting: sudo systemctl stop ethercat; sudo systemctl disable ethercat. If ec_* modules stay loaded, restart the computer.'
 The IgH kernel MainDevice starts at the next boot: The IgH kernel master starts at the next restart
@@ -4564,7 +4565,7 @@ The EtherCAT card also carries the LAN: The EtherCAT card also carries the offic
 The EtherCAT card's interrupt is not on the real-time CPU: The EtherCAT card's signal is not on the machine control core
 '{nic_name}''s interrupt is not on CPU {rt_cpus_text}': '{nic_name}''s signal is not on core {rt_cpus_text}'
 'While LinuxCNC runs: /proc/interrupts, the card''s line, and the Computer tab': 'While LinuxCNC is running: /proc/interrupts, the card''s line, and the Computer tab'
-? 'The received frame then waits for another CPU. Set master: irq-cpu to {rt_cpus_text} in ethercat.yaml (the MainDevice page); the Computer tab has the rule.'
+? 'The received frame then waits for another CPU. Set maindevice: irq-cpu to {rt_cpus_text} in ethercat.yaml (the MainDevice page); the Computer tab has the rule.'
 : 'The incoming answer then waits for another core. Set master: irq-cpu to {rt_cpus_text} in ethercat.yaml (the Master page); the Computer tab has the details.'
 The EtherCAT card's received frames are handled at normal priority: The EtherCAT card's incoming data is handled at normal priority
 ? '{nic_name}''s interrupt has no thread of its own ({nic.driver}) and NAPI is not threaded: its frames are received in ksoftirqd, at normal priority, behind the desktop'

@@ -2549,7 +2549,7 @@ def broken_lines(p, ini_path, ini_e, cfg, hal_files, hits, text_of):
     there: the plan says so before anything is written. Lines this plan
     comments out do not count."""
     from . import halcheck, halpins
-    have = halpins.pins(cfg)
+    have = halpins.pins(cfg, old_names=True)
     prefixes = set(own_prefixes(cfg)) | {"ecat."}
     renamed = {}             # old prefix -> new, by the slave's position on the bus
     old_path = ini_config(ini_path)
