@@ -5634,12 +5634,12 @@ class TroubleshootPage(QWidget):
             worst = max((v for _, v in h.dc), default=None)
             rows.append((tr("DC clock: largest difference to the reference clock"),
                          "\u2014" if worst is None else "%d ns" % worst,
-                         events.stamp(h.dc_over[-1][0]) if h.dc_over else "", bool(h.dc_over)))
+                         events.stamp(h.dc_over[-1][0], ms=False) if h.dc_over else "", bool(h.dc_over)))
             bad = bool(h.dc_over) or (worst or 0) > events.MON_DC_LIMIT_NS
         for who, hh in ((None, h), (tr("Master"), m)):
             for c in hh.counters if hh is not None else []:
                 if c.onsets:
-                    began = events.stamp(c.onsets[-1][0]) + (" (%d\u00d7)" % len(c.onsets) if len(c.onsets) > 1 else "")
+                    began = events.stamp(c.onsets[-1][0], ms=False) + (" (%d\u00d7)" % len(c.onsets) if len(c.onsets) > 1 else "")
                 else:
                     began = ""
                 rows.append(("%s: %s" % (who, c.what) if who else c.what,
@@ -5665,7 +5665,7 @@ class TroubleshootPage(QWidget):
                        "only the counters that grew."))
         elif not h.measured_s:
             note = tr("Monitored since %s; the first totals after %d minutes, or at the stop.") % (
-                events.stamp(log.start), events.MON_PERIOD_S // 60)
+                events.stamp(log.start, ms=False), events.MON_PERIOD_S // 60)
         else:
             note = tr("Totals over %d min.") % round(h.measured_s / 60)
         self.longterm_dc.setText(note)
@@ -7924,7 +7924,7 @@ class TestPage(QWidget):
         lay = page_layout(content)
         outer.addWidget(scroll(content))
 
-        self.banner = Card(tone="amber")
+        self.banner = Card()
         self.banner_text = self.banner.add(label(wrap=True))
         lay.addWidget(self.banner)
 
@@ -13532,7 +13532,7 @@ class MainWindow(QMainWindow):
             tr("drive can move") if any(dt.prepared for dt in self.drive_tests.values()) else "I/O",
             tr("all OP") if all_op else tr("NOT all OP"), tr("%s slaves") % responding,
             "" if get("link-up") == "TRUE" else tr(", link DOWN")),
-            ("blue" if all_op else "red") if run.watching else "amber" if all_op else "red")
+            ("blue" if all_op else "red") if run.watching else "green" if all_op else "red")
         if self.tabs.currentWidget() is self.test_page:
             self.test_page.update_values()
         elif self.tabs.currentWidget() is self.live_page:

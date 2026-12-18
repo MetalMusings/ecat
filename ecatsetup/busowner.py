@@ -24,7 +24,7 @@ STATES = (NONE, MASTER, WORKBENCH, WATCHING, LINUXCNC)
 LABELS = {
     NONE: (N_("No master"), "grey"),
     MASTER: (N_("Master (idle)"), "green"),
-    WORKBENCH: (N_("Workbench"), "amber"),
+    WORKBENCH: (N_("Workbench"), "green"),
     WATCHING: (N_("Watching LinuxCNC"), "blue"),
     LINUXCNC: (N_("LinuxCNC runs"), "blue"),
 }

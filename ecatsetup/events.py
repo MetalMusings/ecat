@@ -603,8 +603,10 @@ def annotate(evs, names=None):
     return out
 
 
-def stamp(t):
-    return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t)) + ".%03d" % (int(t * 1000) % 1000)
+def stamp(t, ms=True):
+    """A time for the log (milliseconds); ms=False: whole seconds (the Long-term counters card)."""
+    whole = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t))
+    return whole + ".%03d" % (int(t * 1000) % 1000) if ms else whole
 
 
 def report(log, names=None, out=print, last=None):

@@ -3016,6 +3016,7 @@ class TestWindow(WindowBase):
             self.assertNotIn("port 1 link lost", rows)
             self.assertIn("Master: frames lost (sent by the master, never came back)", rows)
             self.assertIn("first totals after 10 minutes", page.longterm_dc.text())
+            self.assertRegex(page.longterm_dc.text(), r"since \S+ \d\d:\d\d:\d\d;")
             self.assertFalse(page.longterm.property("tone"))
             # not in the event log's lines
             t = page.events_table
@@ -3028,7 +3029,7 @@ class TestWindow(WindowBase):
             page.show_events()
             rows = self.longterm_rows(page)
             self.assertEqual(rows["port 0 rx errors (invalid frames received)"][0], "+3")
-            self.assertTrue(rows["port 0 rx errors (invalid frames received)"][1])
+            self.assertRegex(rows["port 0 rx errors (invalid frames received)"][1], r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$")
             self.assertEqual(rows["port 0 link lost"], ("0", ""))
             self.assertEqual(rows["DC clock: largest difference to the reference clock"][0], "80 ns")
             self.assertEqual(rows["Master: cycles with the working counter not complete"][0], "+4")
