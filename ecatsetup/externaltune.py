@@ -168,8 +168,8 @@ class Handover:
             raise testmode.TestError(tr("A HAL session (LinuxCNC or the workbench) runs: it holds the "
                                         "network card. Stop it first."))
         if self.master_running():
-            raise testmode.TestError(tr("The idle master runs: %s needs the network card for itself. "
-                                        "Stop it first (sudo ethercat-uspace stop).") % self.tuner.name)
+            raise testmode.TestError(tr("The idle MainDevice runs: %s needs the network card for "
+                                        "itself. Stop it first (sudo ethercat-uspace stop).") % self.tuner.name)
         self.proc = self.popen([self.program, "serve", "--host", HOST, "--port", str(PORT)],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                start_new_session=True)

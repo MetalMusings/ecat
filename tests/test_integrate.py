@@ -804,7 +804,7 @@ class TestNets(Folder):
         p = integrate.plan(self.ini, c)
         self.assertIn("machine.hal line 8 uses x.pos-cmd, which the configuration does not have "
                       "(the nearest pin is gantry.pos-cmd): LinuxCNC stops at that line; change it "
-                      "there (renaming a slave in the window offers to rename its pins in the "
+                      "there (renaming a SubDevice in the window offers to rename its pins in the "
                       "machine's files)", p.warnings)
         self.assertTrue(any("line 12 uses x.pos-scale" in w for w in p.warnings), p.warnings)
         # as it is, nothing to say
@@ -831,9 +831,9 @@ class TestNets(Folder):
             "linuxcnc.nets: a b: net must be a HAL name (no blanks or #, at most 47 characters)",
             "linuxcnc.nets: a b: pins must be a list of at least two pin names"])
         lc["nets"] = [{"signal": "a", "pins": ["io.out-2", "motion.digital-in-00"]}]
-        self.assertEqual(config.check(c), ["linuxcnc.nets: a: io.out-2 is not a pin of slave io"])
+        self.assertEqual(config.check(c), ["linuxcnc.nets: a: io.out-2 is not a pin of SubDevice io"])
         lc["nets"] = [{"signal": "a", "pins": ["motion.digital-out-00", "halui.machine.on"]}]
-        self.assertEqual(config.check(c), ["linuxcnc.nets: a: none of its pins is a slave's pin"])
+        self.assertEqual(config.check(c), ["linuxcnc.nets: a: none of its pins is a SubDevice's pin"])
         lc["nets"] = [{"signal": "a", "pins": ["io.out-1", "motion.analog-out-00"]}]
         self.assertEqual(config.check(c), ["linuxcnc.nets: a: pins of different HAL types "
                                            "(bool, real)"])
@@ -1649,7 +1649,7 @@ class TestSettingParams(Folder):
         self.assertEqual(halpins.pins(self.cfg(param=True))["x.sdo-2009-00"], ("uint", "rw"))
         self.assertEqual(halpins.pins(self.cfg(type="REAL", value=1.5))["x.command-filter"], ("real", "rw"))
         for kw, text in (({"param": "a b"}, "is not a HAL name"),
-                         ({"param": "pos-scale"}, "is a pin or parameter of the slave already"),
+                         ({"param": "pos-scale"}, "is a pin or parameter of the SubDevice already"),
                          ({"value": None, "data": "01 02"}, "param needs a type"),
                          ({"object": "0x607A:00"}, "is in the process data"),
                          ({"param": None}, "hal-value needs param"),
@@ -1709,7 +1709,7 @@ class TestSettingParams(Folder):
         self.write("postgui.hal", POSTGUI + "setp x.command-filter 100\n")
         p = integrate.plan(self.ini, self.cfg())
         self.assertIn("postgui.hal line 2 sets x.command-filter in a POSTGUI file, read after the "
-                      "master has started: the drive gets the start value first and this one a "
+                      "MainDevice has started: the drive gets the start value first and this one a "
                       "moment later. Set it in a HALFILE (or with hal-value in the window) for the "
                       "drive to start with it", p.notes)
         self.assertEqual(p.warnings, [])

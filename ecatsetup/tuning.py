@@ -221,7 +221,7 @@ def try_value(slave, c, value, read, write):
     if entry is None:
         original = read(c.index, c.subindex, c.data_type)
         if original is None:
-            raise TrialError(tr("cannot read %s from slave %d") % (c.obj, pos))
+            raise TrialError(tr("cannot read %s from SubDevice %d") % (c.obj, pos))
         entry = {"position": pos, "slave": slave.get("name"), "index": c.index,
                  "subindex": c.subindex, "dtype": c.data_type, "original": int(original),
                  "value": None, "name": c.name}
@@ -277,7 +277,7 @@ def undo_all(write_for):
     (done, failed) as readable strings; failed entries stay in the file."""
     done, failed = [], []
     for e in list(pending()):
-        text = tr("slave %d %s back to %d") % (e["position"], config.obj(e["index"], e["subindex"]),
+        text = tr("SubDevice %d %s back to %d") % (e["position"], config.obj(e["index"], e["subindex"]),
                                           e["original"])
         try:
             undo(e, write_for(e["position"]))

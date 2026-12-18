@@ -1372,9 +1372,9 @@ def roundtrip_start():
 def roundtrip_why(err):
     """English: it is saved with the run (roundtrip_text() translates it)."""
     if "transport cannot" in err:
-        return N_("the master's transport cannot measure it")
+        return N_("the MainDevice's transport cannot measure it")
     if "nknown command" in err or "version 1.8" in err or "No such command" in err:
-        return N_("the master cannot measure it (linuxcnc-ethercat-uspace 1.8 or newer is needed)")
+        return N_("the MainDevice cannot measure it (linuxcnc-ethercat-uspace 1.8 or newer is needed)")
     return err.split(": ", 1)[-1] if ": " in err else err
 
 
@@ -1407,8 +1407,8 @@ def wire_missing(rt, short=False):
             return tr("not available: the network card does not stamp frames")
         return tr("not available with this card and transport")
     if t.startswith("xdp"):
-        return (tr("not available with %s: XDP gives the computer time only; the raw transport "
-                "gives the wire time (master restarted without -t %s, LinuxCNC stopped)") % (t, t))
+        return (tr("not available with %s: XDP gives the computer time only; the raw transport gives "
+                   "the wire time (MainDevice restarted without -t %s, LinuxCNC stopped)") % (t, t))
     if t == "raw":
         return tr("not available: the network card does not stamp frames (Intel igc does)")
     return tr("not available with this card and transport (the raw transport and a card that "
@@ -1440,7 +1440,7 @@ def roundtrip_text(rt):
             % (sent, number_text(rt["period_us"]))) if rt.get("period_us") else
            tr("Frames' round trip (send to answer back), %d frames sent:") % sent]
     for k, name in (("computer", tr("to the computer (bus and receive path)")),
-                    ("wire", tr("on the wire (the card's clock: slaves and cables)"))):
+                    ("wire", tr("on the wire (the card's clock: SubDevices and cables)"))):
         st = sm.get(k)
         if st is None:
             out.append("  %s: %s" % (name, wire_missing(rt) if k == "wire" else tr("not available")))

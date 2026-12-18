@@ -122,8 +122,8 @@ def plan(cfg=None, sys_net=SYS_NET, kernel_device=KERNEL_MASTER_DEVICE, interfac
         if transport in config.TRANSPORTS:
             extra += ["-t", transport]
     elif nic:
-        notes.append(tr("The file names the interface %s, which does not exist here; "
-                        "the master's own settings are used.") % nic)
+        notes.append(tr("The file names the interface %s, which does not exist here; the "
+                        "MainDevice's own settings are used.") % nic)
     if extra:
         start += ["--"] + extra
     commands = [start]
@@ -172,7 +172,7 @@ def stale_reason(status, cfg=None, sys_net=SYS_NET):
     if status.get("link") is False:
         return tr("has no link on its network card")
     if status.get("slaves") == 0:
-        return tr("sees no slaves")
+        return tr("sees no SubDevices")
     return ""
 
 
@@ -210,7 +210,7 @@ def run(p, noninteractive=True, runner=subprocess.run):
                 return False, (tr("sudo needs a password here. Run this in a terminal:\n%s")
                                % text(Plan([command], [])))
             return False, "%s: %s" % (" ".join(command[-3:]), err or tr("failed (%d)") % proc.returncode)
-    return True, tr("The master is running.")
+    return True, tr("The MainDevice is running.")
 
 
 def confirm_terminal(p, input_fn=input, out=print):

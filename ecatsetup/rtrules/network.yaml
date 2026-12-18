@@ -8,22 +8,22 @@
   keys: ["irq:{item.irq}"]
   gain: high
   cause: >
-    With the userspace master the frame is read back in the servo thread; when
+    With the userspace MainDevice the frame is read back in the servo thread; when
     the card's interrupt is handled on the CPUs that run the GUI, the mouse and
     the graphics, the frame's arrival can wait behind them, and a cycle is lost
     now and then (working counter 0) at short periods.
   action:
     kind: advice
     text: >
-      Set master irq-cpu to the servo thread's CPU in ethercat.yaml
-      (master: irq-cpu: {rt_cpus_text}; EtherCAT Setup's Master page), then
+      Set MainDevice irq-cpu to the servo thread's CPU in ethercat.yaml
+      (master: irq-cpu: {rt_cpus_text}; EtherCAT Setup's MainDevice page), then
       restart LinuxCNC.
     risk: Low.
     cost: None.
   effect: No lost cycles from the frame's interrupt waiting.
   check: The event log (working counter zero) and the late maximum, in use (attach), at the machine's period.
   source:
-    - text: ecat's documentation, master irq-cpu
+    - text: ecat's documentation, MainDevice irq-cpu
       url: https://github.com/MetalMusings/ecat/blob/main/docs/ecatsetup.md#servo-period-and-performance
   seen-here: >
     here 2026-11-16: lost cycles at 250 and 200 µs until irq-cpu was set; 2026-11-29 on
@@ -53,7 +53,7 @@
     priority, unless the card's driver asks for none (r8169, Realtek's RTL8111/8168
     cards, does). The card's received frames are then handled in ksoftirqd, at
     normal priority, on the CPUs the desktop uses: now and then a frame is handled
-    after the next cycle has begun, and the master reports it as skipped, unmatched or
+    after the next cycle has begun, and the MainDevice reports it as skipped, unmatched or
     timed out (working counter zero). The servo thread itself can be on time: latency
     tests do not show it, as they send no frames.
   action:
@@ -64,8 +64,8 @@
       500 µs without an isolated CPU (2026-11-29): in the Workbench's I/O test under
       stress-ng 10.8 bad cycles a second -> none, turn-around 2; in a bare halrun about 50
       -> 0.3, turn-around 3. Also with none at all: a CPU isolated for the servo
-      thread (the kernel findings: isolcpus, nohz_full, rcu_nocbs) with the master's
-      irq-cpu on it (EtherCAT Setup's Master page); irq-cpu on a CPU that is not isolated
+      thread (the kernel findings: isolcpus, nohz_full, rcu_nocbs) with the MainDevice's
+      irq-cpu on it (EtherCAT Setup's MainDevice page); irq-cpu on a CPU that is not isolated
       did not help. Or a driver whose interrupt is threaded (Realtek's own r8168, as the
       r8168-dkms package: its interrupt thread runs at FIFO 50, and the plasma bus at
       500 µs under stress-ng had no bad cycle with it, interrupts on any CPU), or a card with an Intel chip (igb, igc).
@@ -78,7 +78,7 @@
       boot: true
       note: >
         The card must be up when the commands run (the thread exists only then): after the
-        master or LinuxCNC has started, not early at boot.
+        MainDevice or LinuxCNC has started, not early at boot.
     risk: Low; the card's received packets are handled by another thread.
     cost: None.
   effect: Far fewer cycles with a late frame (working counter wrong).
@@ -354,18 +354,18 @@
   keys: ["rtt:computer"]
   gain: high
   cause: >
-    The master sends each frame and reads its answer in the next cycle. The slaves
+    The MainDevice sends each frame and reads its answer in the next cycle. The SubDevices
     answer in microseconds (the time on the wire), so an answer that comes later than a
-    cycle has waited in the computer, between the network card and the master: in the
+    cycle has waited in the computer, between the network card and the MainDevice: in the
     card's interrupt or in the kernel's receive path (ksoftirqd, at normal priority, on a
     PREEMPT_RT kernel when the card's interrupt has no thread of its own, as with
-    Realtek's r8169). The master then counts the frame as lost or skipped and the
+    Realtek's r8169). The MainDevice then counts the frame as lost or skipped and the
     working counter is wrong for that cycle. The servo thread itself can be on time.
   action:
     kind: advice
     text: >
       Look at the network card's findings above (its interrupt on the real-time CPU:
-      the master's irq-cpu; threaded NAPI; an isolated CPU), try one, and measure the
+      the MainDevice's irq-cpu; threaded NAPI; an isolated CPU), try one, and measure the
       round trip again the same way: the frames later than a cycle should go to none.
     risk: None (this finding changes nothing).
     cost: None.
@@ -411,22 +411,22 @@
   keys: ["rtt:wire"]
   gain: medium
   cause: >
-    The time on the wire is the slaves and the cables alone: the card stamps the frame
+    The time on the wire is the SubDevices and the cables alone: the card stamps the frame
     when it leaves and the answer when it comes in. When it is a large part of the
     cycle, the answer, the computer's own receive time and the next cycle's start come
     close together: little room is left for the computer, and a short delay there makes
-    a frame late. More slaves, longer cables, and long frames (many PDOs) lengthen it.
+    a frame late. More SubDevices, longer cables, and long frames (many PDOs) lengthen it.
   action:
     kind: advice
     text: >
-      A longer servo period (the INI's SERVO_PERIOD), or fewer slaves on this card. The
+      A longer servo period (the INI's SERVO_PERIOD), or fewer SubDevices on this card. The
       round trip on the wire is the bus's own and does not change with the computer.
     risk: None (this finding changes nothing).
     cost: A longer period means a slower control loop.
   effect: Room in each cycle for the computer's part of the round trip.
   check: The round trip measured again at the new period.
   seen-here: >
-    not seen: the plasma bus here (five slaves, igc, raw) took 7 µs on the wire
+    not seen: the plasma bus here (five SubDevices, igc, raw) took 7 µs on the wire
     (2026-11-30), far from any usable cycle; the rule follows from the cycle's arithmetic
   source:
     - text: ecat's documentation, the frames' round trip
@@ -454,9 +454,9 @@
   keys: ["link:io"]
   gain: high
   cause: >
-    The card lost the link to the first slave: for a few seconds (a new
-    link is negotiated) no frame comes back, the master counts them lost, every
-    drive is shut down, and the slaves fall back to SAFEOP. This is not the
+    The card lost the link to the first SubDevice: for a few seconds (a new
+    link is negotiated) no frame comes back, the MainDevice counts them lost, every
+    drive is shut down, and the SubDevices fall back to SAFEOP. This is not the
     computer's timing: a cable or plug, the card's port, or interference that
     reaches the cable (it has come exactly when the drives were switched on).
   action:

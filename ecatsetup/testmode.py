@@ -315,15 +315,15 @@ def interface_problem(cfg):
     master = cfg.get("master") or {}
     iface = master.get("interface")
     if not iface:
-        return tr("The master has no network interface. Give the one the bus is on, on the "
-                  "Master page (Network interface).")
+        return tr("The MainDevice has no network interface. Give the one the bus is on, on the "
+                  "MainDevice page (Network interface).")
     if iface not in netif.interfaces():
         return tr("The network interface %s does not exist on this computer.") % iface
     if master.get("transport", "raw") == "xdp-native" and netif.xdp_native(iface) is False:
         drv = netif.driver(iface)
-        return (tr("%s (%s) cannot do xdp-native: choose the transport raw or xdp-skb on the Master "
-                   "page.") % (iface, drv) if drv else
-                tr("%s cannot do xdp-native: choose the transport raw or xdp-skb on the Master "
+        return (tr("%s (%s) cannot do xdp-native: choose the transport raw or xdp-skb on the "
+                   "MainDevice page.") % (iface, drv) if drv else
+                tr("%s cannot do xdp-native: choose the transport raw or xdp-skb on the MainDevice "
                    "page.") % iface)
     return None
 
@@ -394,7 +394,7 @@ class TestRun:
             waited = int(time.monotonic() - begin)
             if waited > told:
                 told = waited
-                progress(tr("4/5 Bringing the bus up: waiting for the slaves to reach OP (%d s)") % waited)
+                progress(tr("4/5 Bringing the bus up: waiting for the SubDevices to reach OP (%d s)") % waited)
             if self.proc.poll() is not None:
                 self._closed()
                 raise TestError(tr("halrun stopped:") + "\n" + self.log_tail())
@@ -412,10 +412,10 @@ class TestRun:
                 raise TestError(tr("ecat could not be started:") + "\n" + ("\n".join(why) if why else tail))
             pins = self._try_pins("ecat.0.")
             if pins.get("ecat.0.all-op") and pins["ecat.0.all-op"].value == "TRUE":
-                progress(tr("5/5 All slaves in OP"))
+                progress(tr("5/5 All SubDevices in OP"))
                 return
             time.sleep(0.25)
-        progress(tr("Not all slaves reached OP in %g s; the test runs anyway") % timeout)
+        progress(tr("Not all SubDevices reached OP in %g s; the test runs anyway") % timeout)
 
     def _hal_file_failed(self, hal_path):
         """True when halrun has reported an error in the test's HAL file,
@@ -616,7 +616,7 @@ class WatchRun(TestRun):
         self.missing = [n for n in names if n not in prefixes]
         if names and len(self.missing) == len(names):
             raise TestError(
-                tr("LinuxCNC runs another configuration: none of this one's slaves (%s) has pins "
+                tr("LinuxCNC runs another configuration: none of this one's SubDevices (%s) has pins "
                    "in its HAL. Open the configuration LinuxCNC runs with: the file its INI file "
                    "names ([ETHERCAT]CONFIG).") % ", ".join(names))
         progress(tr("Watching LinuxCNC"))

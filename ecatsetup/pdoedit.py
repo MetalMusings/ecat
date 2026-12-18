@@ -18,9 +18,9 @@ class EditError(ValueError):
 
 def _writable(slave):
     if slave.get("configure-pdos", True) is False:
-        raise EditError(tr("the PDOs are not written to this slave: its own mapping is used (chosen in "
-                        "the PDO boxes), so a change here does nothing on the slave. Choose a PDO in "
-                        "the PDO boxes to write the mapping again"))
+        raise EditError(tr("the PDOs are not written to this SubDevice: its own mapping is used "
+                           "(chosen in the PDO boxes), so a change here does nothing on the "
+                           "SubDevice. Choose a PDO in the PDO boxes to write the mapping again"))
 
 
 def _pdos(slave, direction):

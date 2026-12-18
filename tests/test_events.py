@@ -93,12 +93,12 @@ class TestRead(unittest.TestCase):
         cases = [
             (E(0, 0, events.LINK, -1, 0, 1), "error", "link DOWN"),
             (E(0, 0, events.WC, -1, 1, 2), "error", "working counter incomplete (was complete)"),
-            (E(0, 0, events.SLAVE_AL, 3, 0x14, 0x08), "warn", "slave 3 (io): SAFEOP + ERROR (was OP)"),
-            (E(0, 0, events.DRIVE_FAULT, 2, 0x7500, 0x218), "error", "slave 2 (x): drive fault 0x7500"),
+            (E(0, 0, events.SLAVE_AL, 3, 0x14, 0x08), "warn", "SubDevice 3 (io): SAFEOP + ERROR (was OP)"),
+            (E(0, 0, events.DRIVE_FAULT, 2, 0x7500, 0x218), "error", "SubDevice 2 (x): drive fault 0x7500"),
             (E(0, 0, events.DRIVE_BLOCK, 2, 5, 0), "error", "fault-reason 5, watchdog"),
             (E(0, 0, events.GUARD, -1, 1, 0), "warn", "the servo thread stopped"),
-            (E(0, 0, events.GUARD, -1, 2, 0x02), "info", "done, outputs zero, slaves in PREOP"),
-            (E(0, 0, events.GUARD, -1, 2, 0x06), "error", "gave up, slaves still in PREOP+SAFEOP"),
+            (E(0, 0, events.GUARD, -1, 2, 0x02), "info", "done, outputs zero, SubDevices in PREOP"),
+            (E(0, 0, events.GUARD, -1, 2, 0x06), "error", "gave up, SubDevices still in PREOP+SAFEOP"),
             (E(0, 0, events.WC, -1, 1, 0), "info", "working counter incomplete (was zero)"),
             (E(0, 0, events.LATE, -1, 1800, 3), "warn", "1800 us since its last write, 3 more"),
             (E(0, 0, events.SHIFT, -1, 300000, 2), "info", "SYNC0 shift 300 us, turn-around 2"),
@@ -118,8 +118,8 @@ class TestRead(unittest.TestCase):
                E(4, 0, events.SLAVE_ONLINE, 2, 0, 0), E(5, 0, events.SLAVE_ONLINE, 3, 0, 0)]
         t = events.annotate(evs, {1: "x"})
         self.assertEqual([t[i][0] for i in range(2, 6)], ["info", "info", "error", "error"])
-        self.assertIn("slave 1 (x) offline while the master reads the bus again", t[3][1])
-        self.assertEqual(t[4][1], "slave 2 OFFLINE")
+        self.assertIn("SubDevice 1 (x) offline while the MainDevice reads the bus again", t[3][1])
+        self.assertEqual(t[4][1], "SubDevice 2 OFFLINE")
         # no slave answers (link lost): every one is gone
         evs = [E(0, 0, events.LINK, -1, 0, 1), E(1, 0, events.RESPONDING, -1, 0, 4),
                E(2, 0, events.SLAVE_ONLINE, 0, 0, 0)]
@@ -147,7 +147,7 @@ class TestRead(unittest.TestCase):
         out = []
         events.report(events.read(self.path), out=out.append)
         self.assertIn("ecat stopped", out[0])
-        self.assertTrue(out[2].endswith("ERROR link DOWN: cable, or the first slave's power"))
+        self.assertTrue(out[2].endswith("ERROR link DOWN: cable, or the first SubDevice's power"))
 
 
 DC_WARN = "EtherCAT WARNING 0-2: Slave seems not to support distributed clocks!"
@@ -216,10 +216,10 @@ class TestStop(unittest.TestCase):
         T = events.Text
         err = T(0, 30.5, 3, "EtherCAT ERROR 0-2: Failed to receive AL state datagram")
         self.assertEqual(events.text_shown(err, 1, began),
-                         ("info", "master: EtherCAT ERROR 0-2: Failed to receive AL state datagram (at the stop)"))
+                         ("info", "MainDevice: EtherCAT ERROR 0-2: Failed to receive AL state datagram (at the stop)"))
         self.assertEqual(events.text_shown(T(1, 5.0, 3, "EtherCAT ERROR 0-2: x"), 1, began)[0], "error")
         # the idle master's are its own, also after the stop
-        free = T(2, 31.0, 3, "EtherCAT ERROR 0-2: y", source="idle master")
+        free = T(2, 31.0, 3, "EtherCAT ERROR 0-2: y", source="idle MainDevice")
         self.assertEqual(events.text_shown(free, 1, began)[0], "error")
         log = events.Log("/x", 0.0, 1000000, 1, "", len(evs), evs, [err], 1)
         (t, n), = events.slave_texts(log, 2)
@@ -258,14 +258,14 @@ class TestMasterMessages(unittest.TestCase):
         self.assertEqual([t.index for t in log.texts], [2, 3, 4, 5])
         out = []
         events.report(log, out=out.append)
-        self.assertIn("(2 older messages of the master were overwritten)", out)
+        self.assertIn("(2 older messages of the MainDevice were overwritten)", out)
 
     def test_repeats_are_folded(self):
         T = events.Text
         f = events.folded([T(0, 0, 3, DC_ERR), T(1, 0, 3, DC_ERR), T(2, 0, 4, DC_WARN),
                            T(3, 0, 3, DC_ERR)])
         self.assertEqual([n for _, n in f], [2, 1, 1])
-        self.assertEqual(events.text_line(*f[0]), "master: %s (2 times)" % DC_ERR)
+        self.assertEqual(events.text_line(*f[0]), "MainDevice: %s (2 times)" % DC_ERR)
 
     def test_gaps_in_subindexes_are_one_info_line(self):
         """The master asks for every subindex up to the highest: an object with
@@ -303,10 +303,10 @@ class TestMasterMessages(unittest.TestCase):
         E = lambda b: events.Event(1, 0, events.PARAM_WRITE, 0, 0x2000 << 8 | 0x00, b)
         names = {0: "X-drive"}
         self.assertEqual(events.text(E(events.PARAM_WRITTEN), names),
-                         ("info", "slave 0 (X-drive): setting 0x2000:00 written from its HAL parameter "
+                         ("info", "SubDevice 0 (X-drive): setting 0x2000:00 written from its HAL parameter "
                                   "(changed while running)"))
         self.assertEqual(events.text(E(events.PARAM_REFUSED), names),
-                         ("error", "slave 0 (X-drive): setting 0x2000:00: the slave did not take the "
+                         ("error", "SubDevice 0 (X-drive): setting 0x2000:00: the SubDevice did not take the "
                                    "value of its HAL parameter; it keeps the one before"))
         self.assertEqual(events.text(E(events.PARAM_MISFIT), names)[0], "error")
         # the values of b as in ecat_events.h
@@ -318,12 +318,12 @@ class TestMasterMessages(unittest.TestCase):
 
     def test_text_line_names_the_source(self):
         T = events.Text
-        self.assertEqual(events.text_line(T(0, 0, 4, "EtherCAT 0-1: x")), "master: EtherCAT 0-1: x")
-        self.assertEqual(events.text_line(T(0, 0, 4, "EtherCAT 0-1: x", "idle master"), 2),
-                         "idle master: EtherCAT 0-1: x (2 times)")
+        self.assertEqual(events.text_line(T(0, 0, 4, "EtherCAT 0-1: x")), "MainDevice: EtherCAT 0-1: x")
+        self.assertEqual(events.text_line(T(0, 0, 4, "EtherCAT 0-1: x", "idle MainDevice"), 2),
+                         "idle MainDevice: EtherCAT 0-1: x (2 times)")
 
     def test_long_term_monitoring(self):
-        """The monitoring's events: their text, and the history per slave
+        """The monitoring's events: their text, and the history per SubDevice
         (sums include their onsets; an onset after the last sum counts)."""
         PHY1, PDIWD = (2 << 8) | 1, 7 << 8
         write_log(self.path, [(0, events.START, -1, 4, 0),
@@ -336,9 +336,9 @@ class TestMasterMessages(unittest.TestCase):
                               (7, events.MON_WC, -1, 2, 5)])
         log = events.read(self.path)
         texts = [events.text(e) for e in log.events]
-        self.assertEqual(texts[1], ("warn", "slave 2: port 1 phy errors (the physical layer) began to grow (+3)"))
-        self.assertEqual(texts[3][1], "slave 2: port 1 phy errors (the physical layer): +7 in 10 min")
-        self.assertEqual(texts[4], ("info", "slave 2: DC clock at most 40 ns off the reference clock in "
+        self.assertEqual(texts[1], ("warn", "SubDevice 2: port 1 phy errors (the physical layer) began to grow (+3)"))
+        self.assertEqual(texts[3][1], "SubDevice 2: port 1 phy errors (the physical layer): +7 in 10 min")
+        self.assertEqual(texts[4], ("info", "SubDevice 2: DC clock at most 40 ns off the reference clock in "
                                             "10 min (600 samples)"))
         self.assertEqual(texts[5][0], "warn")
         self.assertEqual(texts[6][0], "error")      # the processor stopped answering
@@ -347,11 +347,11 @@ class TestMasterMessages(unittest.TestCase):
         self.assertEqual([v for _, v in h.dc], [40, 5000])
         self.assertEqual([v for _, v in h.dc_over], [5000])
         self.assertEqual(h.counters, {"port 1 phy errors (the physical layer)": 7,
-                                      "PDI watchdog expired: the slave's processor stopped answering (0x0443)": 1})
+                                      "PDI watchdog expired: the SubDevice's processor stopped answering (0x0443)": 1})
         self.assertEqual([(w[:6], n) for _, w, n in h.onsets], [("port 1", 3), ("PDI wa", 1)])
         self.assertNotIn(-1, events.history(log))
         lost = events.Event(9, 0, events.MON_ONSET, -1, 10 << 8, 4)
-        self.assertEqual(events.text(lost), ("warn", "master: frames lost (sent by the master, never came "
+        self.assertEqual(events.text(lost), ("warn", "MainDevice: frames lost (sent by the MainDevice, never came "
                                                      "back) began to grow (+4)"))
 
     def test_version_1_has_none(self):
@@ -365,7 +365,7 @@ class TestMasterMessages(unittest.TestCase):
         out = []
         events.report(events.read(self.path), out=out.append)
         self.assertIn("ecat loaded", out[1])
-        self.assertTrue(out[2].endswith("WARN  master: " + DC_WARN), out[2])
+        self.assertTrue(out[2].endswith("WARN  MainDevice: " + DC_WARN), out[2])
 
     def test_slave_messages_from_the_latest_run_that_has_some(self):
         write_log(self.path + ".prev", [(0, events.START, -1, 4, 0)], texts=[(0, 4, DC_WARN)])
@@ -393,14 +393,14 @@ class TestReport(unittest.TestCase):
                                               (1, events.DRIVE_FAULT, 0, 0x7500, 0x218)])
 
             def no_master():
-                raise tool.ToolError("no master")
+                raise tool.ToolError("no MainDevice")
             computer = rtcheck.Inventory()
             computer.add("cmdline", "Kernel command line", "BOOT_IMAGE=/boot/vmlinuz root=UUID=85eb-24a ro "
                          "isolcpus=3", "/proc/cmdline")
             facts = {"device": False, "modules": ["ec_master"], "enabled": "enabled", "active": "active",
                      "free": [], "rtapi": False, "linuxcnc": [], "kernel_master": True,
-                     "kernel_in_way": "The kernel EtherCAT master is loaded and uses enp1s0 "
-                                      "(MASTER0_DEVICE=enp1s0 in /etc/ethercat.conf): two masters "
+                     "kernel_in_way": "The kernel EtherCAT MainDevice is loaded and uses enp1s0 "
+                                      "(MASTER0_DEVICE=enp1s0 in /etc/ethercat.conf): two MainDevices "
                                       "on one card do not work.", "kernel_at_boot": None}
             with mock.patch.object(events, "PATH", os.path.join(d, "ev")), \
                     mock.patch.object(tool, "slave_positions", no_master), \
@@ -422,8 +422,8 @@ class TestReport(unittest.TestCase):
         self.assertLess(lost.index("## Versions"), lost.index("## What the event log means"))
         self.assertLess(lost.index("## What the event log means"), lost.index("## Configuration"))
         self.assertIn("Frames were lost or came back too late\n  Seen: working counter zero 1 times", lost)
-        self.assertIn("[x]  The IgH kernel master is loaded beside the userspace master: The kernel EtherCAT "
-                      "master is loaded and uses enp1s0", lost)
+        self.assertIn("[x]  The IgH kernel MainDevice is loaded beside the userspace MainDevice: The kernel EtherCAT "
+                      "MainDevice is loaded and uses enp1s0", lost)
         # the configuration found from the INI file, checked
         self.assertIn("## Configuration %s" % os.path.join(d, "ethercat.yaml"), text)
         self.assertIn("Check: no errors", text)
@@ -431,9 +431,9 @@ class TestReport(unittest.TestCase):
         self.assertIn("[EMCMOT]SERVO_PERIOD = 1000000", text)
         self.assertIn("[JOINT_0]SCALE = 100", text)
         self.assertNotIn("TWOPASS", text)
-        self.assertIn("No master could be reached (no master)", text)
+        self.assertIn("No master could be reached (no MainDevice)", text)
         # the event log, with the slaves' names
-        self.assertIn("slave 0 (x): drive fault 0x7500", text)
+        self.assertIn("SubDevice 0 (x): drive fault 0x7500", text)
         self.assertIn("## Event log, the run before", text)
         # the masters and the computer, without the disk's UUID
         self.assertIn("## EtherCAT masters\n\n- IgH kernel master: not loaded; modules ec_master", text)
@@ -492,7 +492,7 @@ class TestReport(unittest.TestCase):
         self.assertEqual(lines[1], "Free userspace master: pid 12: /opt/x/ec_master -i enp1s0 -t raw")
         self.assertEqual(lines[2], "LinuxCNC: running (milltask); rtapi_app (HAL, with ecat's master "
                                    "when loaded): running")
-        self.assertTrue(lines[3].startswith("WARNING: The kernel EtherCAT master is loaded and uses enp1s0"))
+        self.assertTrue(lines[3].startswith("WARNING: The kernel EtherCAT MainDevice is loaded and uses enp1s0"))
         self.assertIn("sudo systemctl disable ethercat", lines[3])
 
     def test_masters_userspace_only(self):
@@ -535,7 +535,7 @@ class TestReport(unittest.TestCase):
                 proc=d, kernel_device=os.path.join(d, "EtherCAT0"), run=lambda *a: answers[a[1]],
                 interface="enp1s0", kernel_confs=(conf,)))
         self.assertIn("ethercat.service enabled, inactive", lines[0])
-        self.assertTrue(lines[-1].startswith("Note: The kernel EtherCAT master starts with the computer"))
+        self.assertTrue(lines[-1].startswith("Note: The kernel EtherCAT MainDevice starts with the computer"))
 
     def test_build_info(self):
         from ecatsetup import report
@@ -577,14 +577,14 @@ class TestCard(unittest.TestCase):
                 page.show_events()
                 t = page.events_table
                 self.assertEqual(t.rowCount(), 3)
-                self.assertEqual(t.item(0, 2).text(), "link DOWN: cable, or the first slave's power")
+                self.assertEqual(t.item(0, 2).text(), "link DOWN: cable, or the first SubDevice's power")
                 self.assertEqual(t.item(1, 1).text(), "ERROR")
                 self.assertIn("ecat ran since", page.events_info.text())
                 # the master's messages among the events, newest first
                 write_log(path, [(0, events.START, -1, 4, 0)], texts=[(0, 4, DC_WARN), (1, 3, DC_ERR)])
                 page.show_events()
                 self.assertEqual(t.rowCount(), 3)
-                self.assertEqual(t.item(0, 2).text(), "master: " + DC_ERR)
+                self.assertEqual(t.item(0, 2).text(), "MainDevice: " + DC_ERR)
                 self.assertEqual(t.item(0, 1).text(), "ERROR")
                 self.assertEqual(t.item(1, 1).text(), "WARN")
                 # only this slave and the master: messages of other slaves left out

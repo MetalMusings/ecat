@@ -26,9 +26,10 @@ from .i18n import N_, tr
 
 NONE, NIC, CYCLE = "no-master", "master-nic", "op-cycle"
 LEVELS = (NONE, NIC, CYCLE)
-TITLES = {NONE: N_("No master"), NIC: N_("Master + NIC"), CYCLE: N_("Master, slaves in OP, servo cycle")}
+TITLES = {NONE: N_("No MainDevice"), NIC: N_("MainDevice + NIC"), CYCLE: N_("MainDevice, SubDevices in OP, servo "
+                                                                    "cycle")}
 WHAT = {NONE: N_("the computer alone"),
-        NIC: N_("adds the master's threads and the network card's interrupts (idle frames only)"),
+        NIC: N_("adds the MainDevice's threads and the network card's interrupts (idle frames only)"),
         CYCLE: N_("adds ecat's work in the servo thread and a frame every cycle")}
 KERNEL_MASTER_DEVICE = "/dev/EtherCAT0"
 
@@ -102,15 +103,15 @@ def held_text(s):
     if s.level == CYCLE:
         who = tr("the workbench") if s.workbench else (s.linuxcnc or tr("a HAL (halrun)"))
         if s.slaves is not None:
-            ops = (tr("%d slaves in OP") % s.slaves) if s.all_op else (tr("%d slaves, not all in OP") % s.slaves)
+            ops = (tr("%d SubDevices in OP") % s.slaves) if s.all_op else (tr("%d SubDevices, not all in OP") % s.slaves)
         else:
-            ops = tr("slaves in OP") if s.all_op else tr("not all slaves in OP")
+            ops = tr("SubDevices in OP") if s.all_op else tr("not all SubDevices in OP")
         return tr("ecat in %s, %s") % (who, ops)
     parts = []
     if s.free_master:
-        parts.append(tr("idle master"))
+        parts.append(tr("idle MainDevice"))
     if s.kernel_master:
-        parts.append(tr("kernel master (%s)") % KERNEL_MASTER_DEVICE)
+        parts.append(tr("kernel MainDevice (%s)") % KERNEL_MASTER_DEVICE)
     if s.hal:
         parts.append(tr("beside %s, no ecat: with its load") % (s.linuxcnc or tr("a HAL (halrun)")))
     return ", ".join(parts) if parts else tr("nothing runs")
@@ -135,32 +136,32 @@ def cells(s, can_workbench=None):
     the master and the workbench are started from here; LinuxCNC never."""
     one = Cell("always", tr("Always"), tip=tr(WHAT[NONE]))
     if s.level == CYCLE:
-        two = Cell("ok", tr("OK"), tip=tr("the master runs cyclic"))
+        two = Cell("ok", tr("OK"), tip=tr("the MainDevice runs cyclic"))
     elif s.free_master:
-        two = Cell("ok", tr("Master (idle)"), tip=held_text(s))
+        two = Cell("ok", tr("MainDevice (idle)"), tip=held_text(s))
     elif s.kernel_master:
-        two = Cell("warn", tr("Kernel master"), tip=tr(
-            "the kernel master holds the card; ecat needs the idle master (stop ethercat.service, then "
-            "Start the master)"))
+        two = Cell("warn", tr("Kernel MainDevice"), tip=tr(
+            "the kernel MainDevice holds the card; ecat needs the idle MainDevice (stop "
+            "ethercat.service, then Start the MainDevice)"))
     else:
-        two = Cell("button", tr("Start master\n(idle)"), "start-master", tr(WHAT[NIC]),
+        two = Cell("button", tr("Start MainDevice\n(idle)"), "start-master", tr(WHAT[NIC]),
                    enabled=not s.linuxcnc)
         if s.linuxcnc:
             two.tip = tr("not while LinuxCNC runs")
     if s.level == CYCLE:
-        three = Cell("ok", tr("Master (cyclic) · %s") % (
+        three = Cell("ok", tr("MainDevice (cyclic) · %s") % (
             tr("configuration") if s.workbench else "LinuxCNC" if s.linuxcnc else "halrun"), tip=held_text(s))
         if s.all_op is False:
             three.kind = "warn"
-            three.tip = tr("not all slaves in OP: the working counter and the sync are not judged")
+            three.tip = tr("not all SubDevices in OP: the working counter and the sync are not judged")
     elif s.hal:
         three = Cell("warn", tr("%s without ecat") % (s.linuxcnc or "halrun"),
                      tip=tr("%s runs without ecat: close it, then Start the workbench") % (
                          s.linuxcnc or tr("a HAL (halrun)")))
     else:
-        three = Cell("button", tr("Start master\n(cyclic)"), "start-workbench",
-                     tr("the master with this configuration in halrun, without LinuxCNC; or start LinuxCNC "
-                        "with this configuration"),
+        three = Cell("button", tr("Start MainDevice\n(cyclic)"), "start-workbench",
+                     tr("the MainDevice with this configuration in halrun, without LinuxCNC; or "
+                        "start LinuxCNC with this configuration"),
                      enabled=can_workbench is None)
         if can_workbench is not None:
             three.tip = "%s (%s)" % (tr("start LinuxCNC with this configuration"), can_workbench)

@@ -98,8 +98,9 @@ def from_esi(esi_dev, dictionary=None, profile=None, axes=1):
         seen.add((row["object"], row.get("complete", False)))
         out.cmds.append(row)
     if any("complete" in r for r in out.cmds):
-        out.notes.append(tr("complete-access InitCmds need a master with ecrt_slave_config_complete_sdo_from "
-                         "(the master package 1.6 or later) where they start at subindex 1"))
+        out.notes.append(tr("complete-access InitCmds need a MainDevice with "
+                            "ecrt_slave_config_complete_sdo_from (the MainDevice package 1.6 or "
+                            "later) where they start at subindex 1"))
     return out
 
 

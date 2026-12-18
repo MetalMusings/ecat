@@ -20,9 +20,8 @@ AL_STATES = {1: "INIT", 2: "PREOP", 3: "BOOT", 4: "SAFEOP", 8: "OP"}
 # does), so a value written by hand stays until the slave is powered off.
 WATCHDOG_BY_HAND = (
     N_("ecat cannot set them yet; until it can, write them by hand before LinuxCNC starts: "
-    "ethercat-uspace reg_write -p N -t uint16 0x0400 2498 and "
-    "ethercat-uspace reg_write -p N -t uint16 0x0420 1000 (100 ms; 2000 for 200 ms). "
-    "They stay until the slave is powered off"))
+       "ethercat-uspace reg_write -p N -t uint16 0x0400 2498 and ethercat-uspace reg_write -p N -t "
+       "uint16 0x0420 1000 (100 ms; 2000 for 200 ms). They stay until the SubDevice is powered off"))
 
 # AL status codes (ETG.1000.6), with what usually lies behind them. "-p N" in a
 # hint is a command for the slave: al_hint() puts its position in.
@@ -31,59 +30,59 @@ AL_CODES = {
     0x0001: (N_("Unspecified error"), ""),
     0x0002: (N_("No memory"), ""),
     0x0011: (N_("Invalid requested state change"),
-             N_("often a follow-up of an earlier error; restart the master")),
+             N_("often a follow-up of an earlier error; restart the MainDevice")),
     0x0012: (N_("Unknown requested state"), ""),
     0x0013: (N_("Bootstrap not supported"), ""),
-    0x0014: (N_("No valid firmware"), N_("the slave's firmware must be loaded again")),
+    0x0014: (N_("No valid firmware"), N_("the SubDevice's firmware must be loaded again")),
     0x0015: (N_("Invalid mailbox configuration (BOOT)"), ""),
     0x0016: (N_("Invalid mailbox configuration"), N_("the SII's mailbox settings are wrong")),
     0x0017: (N_("Invalid sync manager configuration"),
-             N_("the process data does not fit the slave: check the mapping, or use "
-             "configure-pdos: false")),
+             N_("the process data does not fit the SubDevice: check the mapping, or use "
+                "configure-pdos: false")),
     0x0018: (N_("No valid inputs available"), ""),
     0x0019: (N_("No valid outputs"), ""),
-    0x001A: (N_("Synchronization error"), N_("check the slave's DC settings")),
+    0x001A: (N_("Synchronization error"), N_("check the SubDevice's DC settings")),
     0x001B: (N_("Sync manager watchdog"),
-             N_("the process data stopped coming for longer than the slave's watchdog time "
-             "(normally 100 ms): LinuxCNC stopped, or cycles were missed (see the event log). "
-             "If it comes while LinuxCNC runs without missed cycles, read the slave's watchdog "
-             "registers with the master started: ethercat-uspace reg_read -p N -t uint16 "
-             "0x0400 (divider, normally 2498: 100 us) and ethercat-uspace reg_read -p N -t uint16 "
-             "0x0420 (intervals, normally 1000: 100 ms). A slave whose "
-             "EtherCAT chip is emulated in its firmware, or that another master set up, can "
-             "have other values or 0. ") + WATCHDOG_BY_HAND),
+             N_("the process data stopped coming for longer than the SubDevice's watchdog time "
+                "(normally 100 ms): LinuxCNC stopped, or cycles were missed (see the event log). If "
+                "it comes while LinuxCNC runs without missed cycles, read the SubDevice's watchdog "
+                "registers with the MainDevice started: ethercat-uspace reg_read -p N -t uint16 "
+                "0x0400 (divider, normally 2498: 100 us) and ethercat-uspace reg_read -p N -t uint16 "
+                "0x0420 (intervals, normally 1000: 100 ms). A SubDevice whose EtherCAT chip is "
+                "emulated in its firmware, or that another MainDevice set up, can have other values "
+                "or 0. ") + WATCHDOG_BY_HAND),
     0x001C: (N_("Invalid sync manager types"), ""),
     0x001D: (N_("Invalid output configuration"), N_("the output mapping is not accepted")),
     0x001E: (N_("Invalid input configuration"), N_("the input mapping is not accepted")),
     0x001F: (N_("Invalid watchdog configuration"),
-             N_("the slave does not accept its watchdog registers, 0x0400 (divider) and 0x0420 "
-             "(intervals). ecat does not write them: they are the chip's own or left by another "
-             "master. Read them with the master started: ethercat-uspace reg_read -p N -t uint16 "
-             "0x0400 and ethercat-uspace reg_read -p N -t uint16 0x0420 (normally 2498 and 1000: "
-             "100 ms). ")
+             N_("the SubDevice does not accept its watchdog registers, 0x0400 (divider) and 0x0420 "
+                "(intervals). ecat does not write them: they are the chip's own or left by another "
+                "MainDevice. Read them with the MainDevice started: ethercat-uspace reg_read -p N -t "
+                "uint16 0x0400 and ethercat-uspace reg_read -p N -t uint16 0x0420 (normally 2498 and "
+                "1000: 100 ms). ")
              + WATCHDOG_BY_HAND),
-    0x0020: (N_("Slave needs cold start"), N_("switch the slave's power off and on")),
-    0x0021: (N_("Slave needs INIT"), ""),
-    0x0022: (N_("Slave needs PREOP"), ""),
-    0x0023: (N_("Slave needs SAFEOP"), ""),
+    0x0020: (N_("SubDevice needs cold start"), N_("switch the SubDevice's power off and on")),
+    0x0021: (N_("SubDevice needs INIT"), ""),
+    0x0022: (N_("SubDevice needs PREOP"), ""),
+    0x0023: (N_("SubDevice needs SAFEOP"), ""),
     0x0024: (N_("Invalid input mapping"), N_("the input mapping is not accepted")),
     0x0025: (N_("Invalid output mapping"), N_("the output mapping is not accepted")),
     0x0026: (N_("Inconsistent settings"), N_("a setting (SDO) does not fit the others")),
-    0x0027: (N_("Freerun not supported"), N_("the slave needs distributed clocks: give it dc")),
-    0x0028: (N_("Synchronization not supported"), N_("the slave cannot run with this dc setting")),
+    0x0027: (N_("Freerun not supported"), N_("the SubDevice needs distributed clocks: give it dc")),
+    0x0028: (N_("Synchronization not supported"), N_("the SubDevice cannot run with this dc setting")),
     0x0029: (N_("Freerun needs 3 buffer mode"), ""),
     0x002A: (N_("Background watchdog"), ""),
     0x002B: (N_("No valid inputs and outputs"), ""),
     0x002C: (N_("Fatal sync error"), N_("SYNC0 stopped or came at the wrong time; check DC")),
     0x002D: (N_("No sync error"), N_("SYNC0 does not come: check dc assign-activate")),
     0x0030: (N_("Invalid DC SYNC configuration"),
-             N_("the slave does not accept the dc settings: assign-activate, sync0 cycle")),
+             N_("the SubDevice does not accept the dc settings: assign-activate, sync0 cycle")),
     0x0031: (N_("Invalid DC latch configuration"), ""),
-    0x0032: (N_("PLL error"), N_("the slave's clock does not follow; check the DC settings")),
+    0x0032: (N_("PLL error"), N_("the SubDevice's clock does not follow; check the DC settings")),
     0x0033: (N_("DC sync IO error"), ""),
     0x0034: (N_("DC sync timeout error"), ""),
-    0x0035: (N_("DC invalid sync cycle time"), N_("the slave does not support this cycle time")),
-    0x0036: (N_("DC sync0 cycle time"), N_("the slave does not support this SYNC0 cycle")),
+    0x0035: (N_("DC invalid sync cycle time"), N_("the SubDevice does not support this cycle time")),
+    0x0036: (N_("DC sync0 cycle time"), N_("the SubDevice does not support this SYNC0 cycle")),
     0x0037: (N_("DC sync1 cycle time"), ""),
     0x0041: (N_("Mailbox AoE"), ""),
     0x0042: (N_("Mailbox EoE"), ""),
@@ -92,8 +91,8 @@ AL_CODES = {
     0x0045: (N_("Mailbox SoE"), ""),
     0x004F: (N_("Mailbox VoE"), ""),
     0x0050: (N_("EEPROM no access"), ""),
-    0x0051: (N_("EEPROM error"), N_("the slave's SII is damaged")),
-    0x0060: (N_("Slave restarted locally"), N_("the slave lost power or reset itself")),
+    0x0051: (N_("EEPROM error"), N_("the SubDevice's SII is damaged")),
+    0x0060: (N_("SubDevice restarted locally"), N_("the SubDevice lost power or reset itself")),
 }
 
 
@@ -414,14 +413,15 @@ def processor_findings(p, state, seconds):
     lines, problems = [], 0
     if p.operational is False:
         problems += 1
-        lines.append("-> " + tr("the slave's processor side of the EtherCAT chip is not running (PDI not "
-                                "operational, 0x0110): the EEPROM was not loaded, its PDI settings do not "
-                                "fit the board, or the firmware has not set it up"))
+        lines.append("-> " + tr("the SubDevice's processor side of the EtherCAT chip is not running "
+                                "(PDI not operational, 0x0110): the EEPROM was not loaded, its PDI "
+                                "settings do not fit the board, or the firmware has not set it up"))
     elif p.pdi_ms and p.watchdog_ok is False:
         problems += 1
-        lines.append("-> " + tr("the slave's processor has stopped talking to its EtherCAT chip (PDI watchdog "
-                                "of %g ms expired, 0x0110): its firmware hangs, crashed or restarts. The "
-                                "chip still answers, so the cable is not the cause") % p.pdi_ms)
+        lines.append("-> " + tr("the SubDevice's processor has stopped talking to its EtherCAT chip "
+                                "(PDI watchdog of %g ms expired, 0x0110): its firmware hangs, "
+                                "crashed or restarts. The chip still answers, so the cable is not "
+                                "the cause") % p.pdi_ms)
     if p.pdi_expired_delta:
         problems += 1
         lines.append("-> " + tr("the PDI watchdog expired %d times in %g s (0x0443): the processor stops "
@@ -442,8 +442,9 @@ def processor_findings(p, state, seconds):
                      % (p.processing_errors_delta, seconds))
     if state == 8 and p.pd_ms and p.pd_expired_delta:
         problems += 1
-        lines.append("-> " + tr("the process data watchdog (%g ms) expired %d times in %g s (0x0442): the "
-                                "outputs did not come in time (the master's cycle, or frames lost)")
+        lines.append("-> " + tr("the process data watchdog (%g ms) expired %d times in %g s "
+                                "(0x0442): the outputs did not come in time (the MainDevice's cycle, "
+                                "or frames lost)")
                      % (p.pd_ms, p.pd_expired_delta, seconds))
     return problems, lines
 
@@ -476,20 +477,20 @@ def sync_findings(s, state, seconds):
     lines.append(tr("Sync (0x%04X, %s): %s") % (s.index, tr(SYNC_OBJECTS[s.index]), ", ".join(parts) or "-"))
     if s.missed_delta:
         problems += 1
-        lines.append("-> " + tr("%d cycles without new process data in %g s (0x%04X:0B SM event missed): "
-                                "the frame came after the slave's cycle started (the master's timing, "
-                                "the SYNC0 shift, or frames lost)") % (s.missed_delta, seconds, s.index))
+        lines.append("-> " + tr("%d cycles without new process data in %g s (0x%04X:0B SM event "
+                                "missed): the frame came after the SubDevice's cycle started (the "
+                                "MainDevice's timing, the SYNC0 shift, or frames lost)") % (s.missed_delta, seconds, s.index))
     if s.too_small_delta:
         problems += 1
-        lines.append("-> " + tr("%d cycles were too short for the slave in %g s (0x%04X:0C): its work "
-                                "does not fit in the cycle") % (s.too_small_delta, seconds, s.index))
+        lines.append("-> " + tr("%d cycles were too short for the SubDevice in %g s (0x%04X:0C): its "
+                                "work does not fit in the cycle") % (s.too_small_delta, seconds, s.index))
     if v.get("calc_copy_ns") and v.get("cycle_ns") and v["calc_copy_ns"] > v["cycle_ns"]:
         problems += 1
-        lines.append("-> " + tr("the slave needs %s but the cycle is %s: a longer cycle is needed")
+        lines.append("-> " + tr("the SubDevice needs %s but the cycle is %s: a longer cycle is needed")
                      % (_dur(v["calc_copy_ns"]), _dur(v["cycle_ns"])))
     if state == 8 and v.get("sync_error"):
         problems += 1
-        lines.append("-> " + tr("the slave reports a synchronisation error (0x%04X:20)") % s.index)
+        lines.append("-> " + tr("the SubDevice reports a synchronisation error (0x%04X:20)") % s.index)
     return problems, lines
 
 
@@ -544,8 +545,8 @@ def mailbox_note(r):
         parts.append((tr("PDO %s to SM%d") if len(on) == 1 else tr("PDOs %s to SM%d")) % (", ".join(on), sm))
     return (tr("The SII assigns %s, the mailbox: not standard (0xFF means not assigned). ecat 0.27.1 "
                "and later leave them out (an INFO line in the event log); an older ecat or another "
-               "master that takes the SII's assignment puts them in the process data, and the slave "
-               "may refuse SAFEOP or OP") % "; ".join(parts))
+               "MainDevice that takes the SII's assignment puts them in the process data, and the "
+               "SubDevice may refuse SAFEOP or OP") % "; ".join(parts))
 
 
 def diagnose(positions, seconds=2.0, out=print):

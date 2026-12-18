@@ -200,7 +200,7 @@ def check(ini_path, cfg):
                                                         "to set a connected pin") % (pin, on[0])))
             if u.signal is None and info and info[1] == "out":
                 out.append(Finding("error", u.file, u.line,
-                                   tr("setp of %s, an output of the slave") % pin))
+                                   tr("setp of %s, an output of the SubDevice") % pin))
 
     for sig, ps in sorted(sigs.items()):
         ps = list(dict.fromkeys(ps))

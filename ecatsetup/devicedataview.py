@@ -152,7 +152,7 @@ def remember(win, parent, position, path, value, what, note=None, ask=True, kind
     Returns the file or None."""
     d = device(win, position)
     if d is None:
-        win.status(tr("This slave has no vendor and product: nothing to remember it for"))
+        win.status(tr("This SubDevice has no vendor and product: nothing to remember it for"))
         return None
     _, ident, name, rev = d
     shown = None if note is not None and not isinstance(value, dict) else devicedata.text(value)
@@ -434,8 +434,8 @@ class DeviceDataDialog(QDialog):
         # page, the user 2026-12-17): the next proposal for one starts from them
         self.quirk_button = QPushButton(tr("Save as device file..."))
         self.quirk_button.setToolTip(
-            tr("Save this slave's pins and settings as a local device file for the device "
-            "(vendor and product), so the next proposal for one starts from them"))
+            tr("Save this SubDevice's pins and settings as a local device file for the device "
+               "(vendor and product), so the next proposal for one starts from them"))
         self.quirk_button.clicked.connect(self.save_quirk)
         row.addWidget(self.quirk_button)
         self.whole_button = QPushButton(tr("Show the whole shared file"))

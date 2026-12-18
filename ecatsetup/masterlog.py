@@ -26,7 +26,7 @@ from .i18n import N_, tr
 
 PROCESS = "ec_master"
 JOURNAL_GROUPS = ("systemd-journal", "adm", "wheel")
-SOURCE = N_("idle master")
+SOURCE = N_("idle MainDevice")
 KEEP = 2000     # messages kept per window session
 
 
@@ -96,9 +96,9 @@ def journal_access(euid=None, groups=None, sudo_works=None):
         return [], None
     if (_sudo_works() if sudo_works is None else sudo_works()):
         return ["sudo", "-n"], None
-    return None, (tr("the idle master's messages are in the system journal, which this user "
-                  "cannot read: add the user to the group systemd-journal "
-                  "(sudo usermod -aG systemd-journal $USER, then log in again)"))
+    return None, (tr("the idle MainDevice's messages are in the system journal, which this user "
+                     "cannot read: add the user to the group systemd-journal (sudo usermod -aG "
+                     "systemd-journal $USER, then log in again)"))
 
 
 def journal_command(pid, prefix=()):
@@ -213,9 +213,9 @@ class MasterLog:
         if self.pid is None:
             return ""
         if self.follower is None:
-            return tr("the idle master (ec_master) runs; %s") % self.note if self.note else ""
-        return tr("the idle master (ec_master, pid %d) runs; its messages come from the system " \
-               "journal") % self.pid
+            return tr("the idle MainDevice (ec_master) runs; %s") % self.note if self.note else ""
+        return tr("the idle MainDevice (ec_master, pid %d) runs; its messages come from the system "
+                  "journal") % self.pid
 
     def close(self):
         self._stop()

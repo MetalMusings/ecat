@@ -57,7 +57,7 @@ class StaleTest(unittest.TestCase):
 
     def test_no_link_no_slaves_or_another_card(self):
         self.assertIn("no link", self.reason(MASTER_TEXT.replace("Link: UP", "Link: DOWN")))
-        self.assertIn("no slaves", self.reason(MASTER_TEXT.replace("Slaves: 6", "Slaves: 0")))
+        self.assertIn("no SubDevices", self.reason(MASTER_TEXT.replace("Slaves: 6", "Slaves: 0")))
         why = self.reason(nic="enp2s0")
         self.assertIn("another network card", why)
         self.assertIn("enp2s0", why)

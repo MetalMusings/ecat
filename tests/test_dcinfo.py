@@ -160,7 +160,7 @@ class TestProblems(unittest.TestCase):
     def test_no_dc_mode(self):
         [(level, text)] = self.found(slave("0x0300", "EL1008"), el1008())
         self.assertEqual(level, "warning")
-        self.assertIn("the slave describes no DC mode (ESI file Beckhoff EL1xxx.xml)", text)
+        self.assertIn("the SubDevice describes no DC mode (ESI file Beckhoff EL1xxx.xml)", text)
         # CoE says it can: no warning from the missing modes
         d = el1008()
         d.sync = [dcinfo.SyncParams(0x1C32, 0x0007)]
@@ -168,7 +168,7 @@ class TestProblems(unittest.TestCase):
 
     def test_assign_activate_not_among_the_modes(self):
         [(level, text)] = self.found(slave("0x0300", "EL5101"), el5101())
-        self.assertIn("assign-activate 0x0300 is not one of the slave's DC modes: DC (DC-Synchron) "
+        self.assertIn("assign-activate 0x0300 is not one of the SubDevice's DC modes: DC (DC-Synchron) "
                       "0x0320", text)
         self.assertEqual(self.found(slave("0x320", "EL5101"), el5101()), [])
 
@@ -238,7 +238,7 @@ class TestReferenceClock(unittest.TestCase):
     def test_a_reference_clock_without_system_time(self):
         found = dcinfo.problems(slave("0x0300"), el2008(), ref_clock=True)
         self.assertEqual(len(found), 2)
-        self.assertIn("it is the DC reference clock (the first slave with dc:), but its EtherCAT chip has "
+        self.assertIn("it is the DC reference clock (the first SubDevice with dc:), but its EtherCAT chip has "
                       "no DC system time", found[0][1])
         self.assertEqual(len(dcinfo.problems(slave("0x0300"), el2008())), 1)
         self.assertEqual(dcinfo.problems(slave("0x0320", "EL5101"), el5101(), ref_clock=True), [])
@@ -267,8 +267,8 @@ class TestSession(unittest.TestCase):
         ses.bus = {2: session.BusSlave(info, None, p)}
         # the only slave with dc: it is the reference clock as well
         [(level, ref), (level2, text)] = ses.dc_problems()
-        self.assertTrue(ref.startswith("slave 2 (slave-2): it is the DC reference clock"), ref)
-        self.assertTrue(text.startswith("slave 2 (slave-2): DC SYNC0 is on"), text)
+        self.assertTrue(ref.startswith("SubDevice 2 (slave-2): it is the DC reference clock"), ref)
+        self.assertTrue(text.startswith("SubDevice 2 (slave-2): DC SYNC0 is on"), text)
         # another kind of slave there: what it can do says nothing about the file's
         info["product_code"] = 0x03F03052
         self.assertEqual(ses.dc_problems(), [])
@@ -420,7 +420,7 @@ class TestSyncRow(unittest.TestCase):
         self.assertEqual(ses.slave(2)["dc"]["assign-activate"], "0x0300")
         w.check()
         warned = [w.messages.item(i).text() for i in range(w.messages.count())]
-        self.assertTrue(any(t.startswith("Warning: slave 2 (slave-2): DC SYNC0 is on") for t in warned),
+        self.assertTrue(any(t.startswith("Warning: SubDevice 2 (slave-2): DC SYNC0 is on") for t in warned),
                         warned)
         self.assertNotIn(2, w.messages_by_slave)               # not an error of the slave
 

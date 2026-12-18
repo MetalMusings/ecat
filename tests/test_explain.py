@@ -190,8 +190,8 @@ class TestJudged(unittest.TestCase):
     def test_judged(self):
         masters = {"device": False, "modules": ["ec_master", "ec_r8169"], "enabled": "enabled",
                    "active": "active", "free": [], "rtapi": False, "linuxcnc": [], "kernel_master": True,
-                   "kernel_in_way": "The kernel EtherCAT master is loaded and uses enp1s0 (MASTER0_DEVICE="
-                                    "enp1s0 in /etc/ethercat.conf): two masters on one card do not work.",
+                   "kernel_in_way": "The kernel EtherCAT MainDevice is loaded and uses enp1s0 (MASTER0_DEVICE="
+                                    "enp1s0 in /etc/ethercat.conf): two MainDevices on one card do not work.",
                    "kernel_at_boot": None}
         port = diagnose.Port(1, True, {"rx": 0, "phy": 0, "fwd": 0, "lost": 0},
                              {"rx": 0, "phy": 0, "fwd": 0, "lost": 0})
@@ -214,12 +214,12 @@ class TestJudged(unittest.TestCase):
         order = [c["state"] for c in f.causes]
         self.assertEqual(order, sorted(order, key=["likely", "possible", "not checked", "ruled out"].index))
         text = "\n".join(explain.text_lines([f]))
-        self.assertIn("[x]  The IgH kernel master is loaded beside the userspace master: The kernel", text)
-        self.assertIn("What to do: Two masters on one card", text)
-        self.assertIn("[ok] A cable, a connector or a slave's power", text)
+        self.assertIn("[x]  The IgH kernel MainDevice is loaded beside the userspace MainDevice: The kernel", text)
+        self.assertIn("What to do: Two MainDevices on one card", text)
+        self.assertIn("[ok] A cable, a connector or a SubDevice's power", text)
         self.assertIn("How to check: The Computer tab", text)
         html = explain.html([f])
-        self.assertIn("The IgH kernel master is loaded", html)
+        self.assertIn("The IgH kernel MainDevice is loaded", html)
         self.assertNotIn("<script", html)
 
     def test_the_kernel_master_is_named_only_when_it_is_there(self):
@@ -231,10 +231,10 @@ class TestJudged(unittest.TestCase):
         ids = [c["id"] for c in f.causes]
         self.assertNotIn("kernel-master", ids)
         self.assertNotIn("kernel-master-at-boot", ids)
-        self.assertNotIn("kernel master", "\n".join(explain.text_lines([f])))
+        self.assertNotIn("kernel MainDevice", "\n".join(explain.text_lines([f])))
         f = explain.findings(explain.context(log(evs)))[0]          # masters not read
         self.assertNotIn("kernel-master", [c["id"] for c in f.causes])
-        at_boot = dict(none, enabled="enabled", kernel_at_boot="The kernel EtherCAT master starts with "
+        at_boot = dict(none, enabled="enabled", kernel_at_boot="The kernel EtherCAT MainDevice starts with "
                        "the computer (ethercat.service is enabled) and takes enp1s0.")
         f = explain.findings(explain.context(log(evs), masters=at_boot))[0]
         self.assertIn("kernel-master-at-boot", [c["id"] for c in f.causes])

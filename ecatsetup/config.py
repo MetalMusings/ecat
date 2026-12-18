@@ -244,8 +244,8 @@ def setting_param_errors(slave, where, other_modes, n_axes):
             out.append(tr("%s: setting %s: param %r is too long") % (where, o, name))
             continue
         if "data" in st or st.get("type") not in DATA_TYPES:
-            out.append(tr("%s: setting %s: param needs a type, and a value or none (then the slave's own), "
-                       "not data") % (where, o))
+            out.append(tr("%s: setting %s: param needs a type, and a value or none (then the "
+                          "SubDevice's own), not data") % (where, o))
             continue
         try:
             obj_ = parse_obj(o)
@@ -271,7 +271,7 @@ def setting_param_errors(slave, where, other_modes, n_axes):
             continue
         n += 1
         if n > SETTING_PARAM_MAX:
-            out.append(tr("%s: setting %s: at most %d settings of a slave can have param")
+            out.append(tr("%s: setting %s: at most %d settings of a SubDevice can have param")
                        % (where, o, SETTING_PARAM_MAX))
             continue
         objects.add(obj_)
@@ -542,9 +542,10 @@ def dc_warnings(cfg):
     for s in (cfg or {}).get("slaves") or []:
         dc = s.get("dc") if isinstance(s, dict) else None
         if isinstance(dc, dict) and (_assign_value(dc.get("assign-activate")) or 0) & 0x0400 and not dc.get("sync1-cycles"):
-            out.append(tr("slave %s (%s): assign-activate %s turns SYNC1 on, but no sync1-cycles is given: SYNC1 "
-                       "then has no cycle of its own and the slave may refuse SAFEOP (AL 0x0030); give sync1-cycles "
-                       "(SYNC1 every n SYNC0 cycles, from the DC mode in the ESI file)")
+            out.append(tr("SubDevice %s (%s): assign-activate %s turns SYNC1 on, but no sync1-cycles "
+                          "is given: SYNC1 then has no cycle of its own and the SubDevice may refuse "
+                          "SAFEOP (AL 0x0030); give sync1-cycles (SYNC1 every n SYNC0 cycles, from "
+                          "the DC mode in the ESI file)")
                        % (s.get("position"), s.get("name"), dc.get("assign-activate")))
     return out + _master_dc_warnings(cfg)
 
@@ -558,7 +559,7 @@ def _master_dc_warnings(cfg):
         return []
     return [tr("master.dc: with servo-thread-follows-ref-clock: false the reference clock should be "
                "synchronised every 1 to %d cycles (ref-clock-sync-cycles is %s): less often, the "
-               "slaves' clock wanders against the servo thread. Or use "
+               "SubDevices' clock wanders against the servo thread. Or use "
                "servo-thread-follows-ref-clock: true") % (REF_SYNC_MAX, tr("not set") if n is None else n)]
 
 
@@ -647,9 +648,9 @@ def eoe_errors(eoe):
             elif net.network.prefixlen in (0, 32):
                 out.append(tr("eoe.host-ip: the subnet has room for one address only"))
             elif host == net.ip:
-                out.append(tr("eoe.host-ip: %r is the slave's own address") % (eoe["host-ip"],))
+                out.append(tr("eoe.host-ip: %r is the SubDevice's own address") % (eoe["host-ip"],))
             elif host not in net.network:
-                out.append(tr("eoe.host-ip: %r is not in the slave's subnet") % (eoe["host-ip"],))
+                out.append(tr("eoe.host-ip: %r is not in the SubDevice's subnet") % (eoe["host-ip"],))
     return out
 
 
@@ -717,7 +718,7 @@ def eoe_warnings(cfg, networks=()):
         eoe = s.get("eoe")
         if not isinstance(eoe, dict) or eoe_errors(eoe):
             continue
-        who = tr("slave %s (%s)") % (s.get("position"), s.get("name"))
+        who = tr("SubDevice %s (%s)") % (s.get("position"), s.get("name"))
         net = eoe_network(eoe)
         if net is None:
             continue
@@ -725,25 +726,25 @@ def eoe_warnings(cfg, networks=()):
             out.append(tr("%s: eoe ip %s is also %s's") % (who, net.ip, seen[net.ip]))
         seen[net.ip] = who
         if "gateway" in eoe and ipaddress.IPv4Address(str(eoe["gateway"])) not in net.network and net.network.prefixlen < 32:
-            out.append(tr("%s: eoe gateway %s is not in the slave's subnet %s") % (who, eoe["gateway"], net.network))
+            out.append(tr("%s: eoe gateway %s is not in the SubDevice's subnet %s") % (who, eoe["gateway"], net.network))
         if "host-ip" in eoe:
             for other, other_net in hosts:
                 if net.network.overlaps(other_net):
-                    out.append(tr("%s: eoe host-ip is in %s, as %s's: each slave has its own network device on the "
-                               "computer, and two in one subnet reach only one of the slaves. Give each slave "
-                               "its own subnet") % (who, net.network, other))
+                    out.append(tr("%s: eoe host-ip is in %s, as %s's: each SubDevice has its own "
+                                  "network device on the computer, and two in one subnet reach only "
+                                  "one of the SubDevices. Give each SubDevice its own subnet") % (who, net.network, other))
             hosts.append((who, net.network))
             for device, own in networks:
                 if net.network.overlaps(own):
-                    out.append(tr("%s: eoe subnet %s is also the computer's own on %s (%s): with host-ip the "
-                               "computer would have two ways into it, and its network may stop working. "
-                               "Use a subnet of its own for the slave") % (who, net.network, device, own))
+                    out.append(tr("%s: eoe subnet %s is also the computer's own on %s (%s): with "
+                                  "host-ip the computer would have two ways into it, and its network "
+                                  "may stop working. Use a subnet of its own for the SubDevice") % (who, net.network, device, own))
     for s in (cfg or {}).get("slaves") or []:
         eoe = s.get("eoe")
         if isinstance(eoe, dict) and not eoe_errors(eoe) and "host-ip" in eoe:
             host = ipaddress.IPv4Address(str(eoe["host-ip"]))
-            if host in seen and seen[host] != tr("slave %s (%s)") % (s.get("position"), s.get("name")):
-                out.append(tr("slave %s (%s): eoe host-ip %s is %s's address") % (s.get("position"), s.get("name"), host, seen[host]))
+            if host in seen and seen[host] != tr("SubDevice %s (%s)") % (s.get("position"), s.get("name")):
+                out.append(tr("SubDevice %s (%s): eoe host-ip %s is %s's address") % (s.get("position"), s.get("name"), host, seen[host]))
     return out
 
 
@@ -776,9 +777,9 @@ def serial_notes(cfg):
             except ValueError:
                 continue
             if (index, 0x06) not in set_objects:
-                out.append(tr("slave %s (%s): serial channel %s has no half duplex (0x%04X:06): right "
-                           "for RS422; for two-wire RS485 tick it, or the terminal hears what it "
-                           "sends itself") % (s.get("position"), s.get("name"), ch.get("name"), index))
+                out.append(tr("SubDevice %s (%s): serial channel %s has no half duplex (0x%04X:06): "
+                              "right for RS422; for two-wire RS485 tick it, or the terminal hears "
+                              "what it sends itself") % (s.get("position"), s.get("name"), ch.get("name"), index))
     return out
 
 
@@ -904,7 +905,7 @@ def check(cfg, series=None):
 
     positions, names, pins, axis_names, ports = set(), set(), set(), set(), set()
     for i, s in enumerate(slaves):
-        where = tr("slave %s") % s.get("position", "#%d" % i)
+        where = tr("SubDevice %s") % s.get("position", "#%d" % i)
         pos, name = s.get("position"), s.get("name")
         if not isinstance(pos, int) or pos < 0:
             err(tr("%s: position must be a number") % where)
@@ -932,7 +933,8 @@ def check(cfg, series=None):
             err(tr("%s: unused must be true or false") % where)
         if s.get("unused") is True:
             if s.get("eoe") is not None:
-                err(tr("%s: unused: true and eoe: a slave with a network address is used (the master configures it)")
+                err(tr("%s: unused: true and eoe: a SubDevice with a network address is used (the "
+                       "MainDevice configures it)")
                     % where)
             continue
         if profile == "cia402" and (s.get("cia402") or {}).get("mode") not in CIA402_MODES:
@@ -966,7 +968,7 @@ def check(cfg, series=None):
                     if not isinstance(a, str) or not _NAME.match(a):
                         err(tr("%s: axis name %r must be letters, digits, '-', '_' and '.'") % (where, a))
                     elif a in names or a in axis_names:
-                        err(tr("%s: axis name %r is used for another slave or axis") % (where, a))
+                        err(tr("%s: axis name %r is used for another SubDevice or axis") % (where, a))
                     axis_names.add(a)
 
         mods = s.get("modules")
@@ -1364,7 +1366,8 @@ def check_setting_param_names(cfg):
             continue
         for n in sorted(halpins.setting_params(s)):
             if n in others:
-                out.append(tr("%s: param %s is a pin or parameter of the slave already: give it another name")
+                out.append(tr("%s: param %s is a pin or parameter of the SubDevice already: give it "
+                              "another name")
                            % (s.get("name"), n))
     return out
 
@@ -1464,14 +1467,14 @@ def check_nets(cfg):
                 mine = True
                 if x not in own and slave.get("profile") in (None, "generic") and \
                         not slave.get("encoders"):
-                    errors.append(tr("%s: %s is not a pin of slave %s") % (where, x, slave["name"]))
+                    errors.append(tr("%s: %s is not a pin of SubDevice %s") % (where, x, slave["name"]))
             info = own.get(x) or integrate.known_pin(x)
             if info:
                 types.add(info[0])
                 if info[1] == "out":
                     writers.append(x)
         if not mine:
-            errors.append(tr("%s: none of its pins is a slave's pin") % where)
+            errors.append(tr("%s: none of its pins is a SubDevice's pin") % where)
         if len(types) > 1:
             errors.append(tr("%s: pins of different HAL types (%s)") % (where, ", ".join(sorted(types))))
         if len(writers) > 1:
@@ -1497,8 +1500,8 @@ def check_params(cfg):
         pin, v = e.get("pin"), e.get("value")
         where = "linuxcnc.params: %s" % (pin,)
         if pin not in known:
-            errors.append(tr("%s: not a parameter of a slave (the master's and a joint's "
-                          "pos-scale are not set here)") % where)
+            errors.append(tr("%s: not a parameter of a SubDevice (the MainDevice's and a joint's "
+                             "pos-scale are not set here)") % where)
             continue
         if pin in seen:
             errors.append(tr("%s: listed twice") % where)

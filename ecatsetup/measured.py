@@ -161,7 +161,8 @@ def problems(slave, period_ns):
         out.append(("warning" if v[0] == "bad" else "note", tr("this device was measured: %s") % v[1]))
     other = other_revisions(slave, res)
     if other:
-        out.append(("note", tr("measured on revision %s; this slave is 0x%08X, so the result may differ")
+        out.append(("note", tr("measured on revision %s; this SubDevice is 0x%08X, so the result may "
+                               "differ")
                     % (", ".join("0x%08X" % r for r in other), revision(slave))))
     return out
 
@@ -184,7 +185,7 @@ def record(slave, period_ns, result, al_status=None, note="", today=None):
     period replaces its result); returns the path."""
     key = quirks.identity(slave)
     if not key:
-        raise ValueError(tr("the slave has no vendor and product"))
+        raise ValueError(tr("the SubDevice has no vendor and product"))
     if result not in ("ok", "refused"):
         raise ValueError("result is ok or refused")
     path = user_file()

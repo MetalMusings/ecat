@@ -159,13 +159,15 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
     p = proposal
     # the ESI file: PDO sets, DC modes, names
     if p is None:
-        out.append(Row("esi", TRY, tr("ESI file"), tr("the slave has not been read from the bus (Read the bus)")))
+        out.append(Row("esi", TRY, tr("ESI file"), tr("the SubDevice has not been read from the bus "
+                                                      "(Read the bus)")))
     elif not getattr(p, "esi_path", None):
         out.append(Row("esi", MISSING, tr("ESI file"),
                        tr("none: the PDO choice and DC modes come from one (Choose ESI files...)"), "source"))
     elif not getattr(p, "esi_exact", True):
         out.append(Row("esi", MISSING, tr("ESI file"),
-                       tr("for revision 0x%08X, the slave is 0x%08X: what it gave is worth a check")
+                       tr("for revision 0x%08X, the SubDevice is 0x%08X: what it gave is worth a "
+                          "check")
                        % (p.esi_revision or 0, p.revision or 0), "source"))
     else:
         out.append(Row("esi", OK, tr("ESI file"), os.path.basename(p.esi_path)))
@@ -262,9 +264,9 @@ def rows(slave, proposal=None, problems=(), seen=None, period_us=None, dictionar
         out.append(Row("op", OK, tr("Reaches OP"), tr("seen at %s") % s.op, "workbench"))
     elif s.not_op:
         out.append(Row("op", BAD, tr("Reaches OP"), (
-            tr("%s: Diagnose shows its AL status code and what it means; when it is 0x0036 (SYNC0 cycle "
-               "time), the device refused this servo period: worth remembering on the Synchronisation "
-               "card (Bus, the master, Run), so that it is known for the device")
+            tr("%s: Diagnose shows its AL status code and what it means; when it is 0x0036 (SYNC0 "
+               "cycle time), the device refused this servo period: worth remembering on the "
+               "Synchronisation card (Bus, the MainDevice, Run), so that it is known for the device")
             if dc.get("assign-activate") else
             tr("%s: Diagnose shows its AL status code and what it means")) % s.not_op, "diagnose"))
     else:

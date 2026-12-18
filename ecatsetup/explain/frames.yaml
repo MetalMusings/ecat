@@ -7,13 +7,13 @@
   title: Frames were lost or came back too late
   when: "log and (wc_zero > 0 or lost > 0 or frames_lost > 0)"
   evidence: >
-    working counter zero {wc_zero} times while running; the master: {skipped} skipped,
+    working counter zero {wc_zero} times while running; the MainDevice: {skipped} skipped,
     {unmatched} unmatched, {timed_out} timed-out datagrams; drives shut down for
     invalid process data: {drives_shut}; frames lost (sent, never came back):
     {frames_lost}
   meaning: >
     In those cycles the frame with the process data did not come back before the
-    next one was sent, so no data was exchanged with the slaves. A single such
+    next one was sent, so no data was exchanged with the SubDevices. A single such
     cycle is held: the drives keep their last command and run on, and LinuxCNC
     shows a message. Two in a row shut every drive down (fault-reason 2), and it
     stays off until enable drops: that is why a drive reaches "Operation
@@ -26,7 +26,7 @@
       likely: "frame_stats and frames_lost == 0 and (lost > 0 or wc_zero > 0)"
       ruled-out: "frame_stats and frames_lost > 0 and lost == 0"
       evidence: >
-        the master counted every frame back ({frames_lost} lost), but {unmatched}
+        the MainDevice counted every frame back ({frames_lost} lost), but {unmatched}
         unmatched and {skipped} skipped datagrams: they came back after the next
         cycle had started
       check: >
@@ -47,14 +47,14 @@
       possible: "frame_stats and frames_lost > 0 and not port_errors_run"
       ruled-out: "frame_stats and (frames_lost == 0 or port_errors_run)"
       evidence: >
-        {frames_lost} frames never came back, and no slave counted an error on a port
+        {frames_lost} frames never came back, and no SubDevice counted an error on a port
         during the run; the card {nic_name} has dropped received frames since the
         computer started: {nic_dropped_text}
       check: >
         ip -s link show {nic_name}; ethtool -S {nic_name} (rx_missed, rx_no_buffer,
         rx_dropped); the Computer tab
       fix: >
-        A frame the slaves answered was dropped by the card or the system: the card's
+        A frame the SubDevices answered was dropped by the card or the system: the card's
         receive queue was full (a late interrupt, coalescing, a busy CPU), or another
         program takes the card. Put the card's interrupt on the real-time CPU, turn
         coalescing off (ethtool -C {nic_name} rx-usecs 0), give it its own card.
@@ -66,7 +66,7 @@
         not checked: {frame_stats: false, frames_lost: 0}
 
     - id: kernel-master
-      title: The IgH kernel master is loaded beside the userspace master
+      title: The IgH kernel MainDevice is loaded beside the userspace MainDevice
       silent: true
       likely: "kernel_master"
       ruled-out: "kernel_master == False"
@@ -75,7 +75,7 @@
         Save report (section EtherCAT masters), or: lsmod | grep ec_ ; systemctl
         status ethercat
       fix: >
-        Two masters on one card take each other's frames. Stop it and keep it from
+        Two MainDevices on one card take each other's frames. Stop it and keep it from
         starting: sudo systemctl stop ethercat; sudo systemctl disable ethercat. If
         ec_* modules stay loaded, restart the computer.
       tests:
@@ -84,7 +84,7 @@
         not checked: {}
 
     - id: kernel-master-at-boot
-      title: The IgH kernel master starts at the next boot
+      title: The IgH kernel MainDevice starts at the next boot
       silent: true
       possible: "kernel_at_boot"
       ruled-out: "masters_read and not kernel_at_boot"
@@ -183,7 +183,7 @@
       check: "While LinuxCNC runs: /proc/interrupts, the card's line, and the Computer tab"
       fix: >
         The received frame then waits for another CPU. Set master: irq-cpu to
-        {rt_cpus_text} in ethercat.yaml (the Master page); the Computer tab has the rule.
+        {rt_cpus_text} in ethercat.yaml (the MainDevice page); the Computer tab has the rule.
       look: timing
       tests:
         possible: {nic: {name: enp2s0}, nic_name: enp2s0, hal_running: true, nic_irq_on_rt: false,
@@ -205,7 +205,7 @@
         gives the IRQ, and ps -eo comm | grep irq/<that IRQ> shows no thread for it
       fix: >
         Measured on a Realtek card (r8169) at 500 us: about 50 bad cycles a second this
-        way. Isolate a CPU for the servo thread and set master irq-cpu to it (the Master
+        way. Isolate a CPU for the servo thread and set MainDevice irq-cpu to it (the MainDevice
         page): none. Without an isolated CPU, threaded NAPI at real-time priority (echo 1 >
         /sys/class/net/{nic_name}/threaded; chrt -f -p 50 on napi/{nic_name}-...): far
         fewer, with a turn-around of three cycles. Or a driver or card whose interrupt is
@@ -221,16 +221,16 @@
         not checked: {nic: null}
 
     - id: cable
-      title: A cable, a connector or a slave's power
+      title: A cable, a connector or a SubDevice's power
       likely: "port_errors_run or port_errors or link_down > 0 or offline > 0"
       ruled-out: "((ports_read and not port_errors) or (frame_stats and frames_lost == 0)) and not port_errors_run and link_down == 0 and offline == 0"
       evidence: "{cable_text}"
       check: >
-        Troubleshoot: Examine all reads every slave's port error counters (rx and
-        lost-link errors point at the cable between two slaves).
+        Troubleshoot: Examine all reads every SubDevice's port error counters (rx and
+        lost-link errors point at the cable between two SubDevices).
       fix: >
         Look at the cable and connectors at the port with the errors, and the power
-        of the slave after it.
+        of the SubDevice after it.
       look: examine
       tests:
         likely: {port_errors: [{slave: 2, port: 1, counts: {rx: 4}}], link_down: 0, offline: 0}

@@ -234,13 +234,13 @@ def add_modules(p, detected, configured):
         return
     p.modules = list(detected)
     ids = ", ".join("0x%08X" % m for m in detected) or "none"
-    p.notes.append(ntr("modular device: %d module detected (0xF050: %s); the process data is "
-                       "taken as the slave maps it now",
-                       "modular device: %d modules detected (0xF050: %s); the process data is "
-                       "taken as the slave maps it now", len(detected)) % (len(detected), ids))
+    p.notes.append(ntr("modular device: %d module detected (0xF050: %s); the process data is taken "
+                       "as the SubDevice maps it now",
+                       "modular device: %d modules detected (0xF050: %s); the process data is taken "
+                       "as the SubDevice maps it now", len(detected)) % (len(detected), ids))
     if configured is not None and configured and configured != detected:
-        p.notes.append(tr("modules configured in 0xF030 (%s) differ from those detected: the slave "
-                       "may refuse OP until 0xF030 matches (Help: Modular devices)")
+        p.notes.append(tr("modules configured in 0xF030 (%s) differ from those detected: the "
+                          "SubDevice may refuse OP until 0xF030 matches (Help: Modular devices)")
                        % (", ".join("0x%08X" % m for m in configured)))
 
 
@@ -388,7 +388,7 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
         p.esi_path = esi_dev.path
         p.esi_revision, p.esi_exact = esi_dev.revision, bool(esi_exact)
         if not esi_exact:
-            p.notes.append(tr("ESI file is for revision 0x%08X, the slave is 0x%08X")
+            p.notes.append(tr("ESI file is for revision 0x%08X, the SubDevice is 0x%08X")
                            % (esi_dev.revision, sii.revision))
 
     # Process data: a predefined assignment from the ESI file (the one asked
@@ -415,10 +415,10 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
     elif esi_dev and any(d.sm is not None for d in esi_dev.pdos):
         source, candidates = tr("ESI default assignment"), esi_dev.pdos
     elif sii.pdos or not read_pdos:
-        source, candidates = tr("slave's SII default assignment"), sii.pdos
+        source, candidates = tr("SubDevice's SII default assignment"), sii.pdos
     else:
-        source, candidates = (tr("slave's PDO assignment as the master read it (the SII and ESI "
-                              "describe none)")), list(read_pdos)
+        source, candidates = (tr("SubDevice's PDO assignment as the MainDevice read it (the SII and "
+                                 "ESI describe none)")), list(read_pdos)
     p.pdo_source = source
     chosen = [c for c in candidates if c.sm is not None]
     layout = None
@@ -443,7 +443,7 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
     if own is not None:
         chosen = list(own)
         p.pdo_way = "own"
-        p.pdo_source = tr("the slave's own mapping (as the master read it; ecat writes none)")
+        p.pdo_source = tr("the SubDevice's own mapping (as the MainDevice read it; ecat writes none)")
         p.notes.append(tr("PDO mapping: %s: %s") % (p.pdo_source, ", ".join("0x%04X" % c.index for c in chosen)))
     elif assignment is not None and esi_dev:
         wants = {"profile": "cia402", "cia402": {"mode": mode, "modes": list(extra_modes)}} \
@@ -667,12 +667,13 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
         from . import config as config_mod
         p.state_timeouts = config_mod.longer_timeouts(esi_dev.state_timeouts)
         if p.state_timeouts:
-            p.notes.append(tr("state change timeouts from the ESI file, longer than the master's: %s")
+            p.notes.append(tr("state change timeouts from the ESI file, longer than the "
+                              "MainDevice's: %s")
                            % ", ".join("%s %d ms" % kv for kv in sorted(p.state_timeouts.items())))
     if esi_dev is not None and (getattr(esi_dev, "sdo_timeout", None) or 0) > 1000:
         p.sdo_timeout = esi_dev.sdo_timeout
-        p.notes.append(tr("SDO answers may take %d ms (the ESI file's ResponseTimeout; the master's own is "
-                       "1000 ms)") % p.sdo_timeout)
+        p.notes.append(tr("SDO answers may take %d ms (the ESI file's ResponseTimeout; the "
+                          "MainDevice's own is 1000 ms)") % p.sdo_timeout)
 
     # Settings the device needs written at start: its ESI file's InitCmds, and for a
     # drive whose 0x6060 is not in the process data, the mode (unless it has only one)
@@ -717,8 +718,9 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
     # else the SII's, else an ESI file's of another revision (dcinfo.py).
     p.has_eoe = sii.has_eoe
     if sii.has_eoe:
-        p.notes.append(tr("This slave supports EoE (Ethernet over EtherCAT): the Network (EoE) card gives it an "
-                       "IP address (docs/ecatsetup.md, A device's web page over EoE)"))
+        p.notes.append(tr("This SubDevice supports EoE (Ethernet over EtherCAT): the Network (EoE) "
+                          "card gives it an IP address (docs/ecatsetup.md, A device's web page over "
+                          "EoE)"))
     p.dc_info = d = dcinfo.build(info, sii, esi_dev, esi_exact)
     modes = d.modes()
     # The first mode is the slave's default: a drive lists DC first, an I/O
@@ -737,8 +739,8 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
                                % m.name)
         p.dc_source = tr("%s mode \"%s\"") % (m.source, m.name)
     elif modes and modes[0].dc:
-        p.notes.append(tr("the slave lists DC modes, but its EtherCAT chip has no DC clock; DC "
-                       "not used"))
+        p.notes.append(tr("the SubDevice lists DC modes, but its EtherCAT chip has no DC clock; DC "
+                          "not used"))
     elif d.dc_modes():
         p.notes.append(tr("DC is optional (%s modes: %s); not used by default")
                        % (modes[0].source, ", ".join(m.name for m in modes)))

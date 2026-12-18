@@ -93,7 +93,7 @@ class TestPropose(unittest.TestCase):
         entries = {(e.index, e.subindex): e for pd in p.pdos for e in pd.entries}
         self.assertEqual(sorted(entries), [(0x6000, 0), (0x7000, 0)])
         self.assertEqual(entries[(0x6000, 0)].hal_type, "real")
-        self.assertIn("as the master read it", p.pdo_source)
+        self.assertIn("as the MainDevice read it", p.pdo_source)
         self.assertFalse(any("no process data" in n for n in p.notes), p.notes)
         # the SII's own PDOs come first: what was read is only the last resort
         s.pdos = [sii.Pdo(0x1A00, "tx", 3, "Inputs", False, False, [sii.PdoEntry(0x6000, 0, "V", "UDINT", 32)])]
@@ -340,10 +340,10 @@ class TestPropose(unittest.TestCase):
         # each axis needs its objects; names must not clash
         out = slave["process-data"]["inputs"][0]["entries"]
         del out[3]                                 # 0x6841
-        self.assertIn("slave 0: the cia402 profile needs 0x6841:00 in the process data",
+        self.assertIn("SubDevice 0: the cia402 profile needs 0x6841:00 in the process data",
                       config.check(cfg))
         del out[0]                                 # 0x6041: every mode needs the statusword
-        self.assertIn("slave 0: the cia402 profile needs 0x6041:00 in the process data",
+        self.assertIn("SubDevice 0: the cia402 profile needs 0x6041:00 in the process data",
                       config.check(cfg))
         slave["cia402"]["axes"] = ["xy", "xy-2"]
         self.assertTrue(any("axis name 'xy' is used" in e for e in config.check(cfg)))
@@ -407,13 +407,13 @@ class TestPropose(unittest.TestCase):
         # one mode without the mode objects: the mode is a setting, which says that mode
         no_objects = drive({"mode": "csp"}, False)
         self.assertEqual(config.check(no_objects), [
-            "slave 0: the drive's mode is neither set nor seen: add the setting 0x6060:00 = 8 (type SINT, "
+            "SubDevice 0: the drive's mode is neither set nor seen: add the setting 0x6060:00 = 8 (type SINT, "
             "the mode at start), or map 0x6060:00 or 0x6061:00"])
         no_objects["slaves"][0]["settings"] = [{"object": "0x6060:00", "type": "SINT", "value": 8}]
         self.assertEqual(config.check(no_objects), [])
         no_objects["slaves"][0]["settings"][0]["value"] = 3
         self.assertEqual(config.check(no_objects), [
-            "slave 0: the setting 0x6060:00 is 3, but cia402.mode is 8: make them the same (the setting "
+            "SubDevice 0: the setting 0x6060:00 is 3, but cia402.mode is 8: make them the same (the setting "
             "is the mode the drive is put in at start)"])
         no_objects["slaves"][0]["settings"][0]["value"] = 8
         no_objects["slaves"][0]["cia402"]["mode"] = "pv"
@@ -784,7 +784,7 @@ class TestEsi(unittest.TestCase):
         cfg = {"ecat": 1, "master": {}, "slaves": [
             {"position": 0, "name": "d", "profile": "generic", "identity": {"vendor": "0x2", "product": "0x1"},
              "eoe": {"ip": "10.0.0.5", "bogus": 1}}]}
-        self.assertTrue(any("slave 0" in e and "bogus" in e for e in config.check(cfg)))
+        self.assertTrue(any("SubDevice 0" in e and "bogus" in e for e in config.check(cfg)))
 
     def test_master_cpus(self):
         # as ecat_config.c (component/tests/test_config.c test_master_cpus)
@@ -831,7 +831,7 @@ class TestEsi(unittest.TestCase):
         self.assertIn("also", w[0])
         w = config.eoe_warnings({"slaves": [slave(0, ip="10.0.0.5/24", gateway="10.1.0.1")]})
         self.assertEqual(len(w), 1)
-        self.assertIn("not in the slave's subnet", w[0])
+        self.assertIn("not in the SubDevice's subnet", w[0])
         # an invalid block is the check's business, not a warning
         self.assertEqual(config.eoe_warnings({"slaves": [slave(0, ip="nonsense")]}), [])
 
@@ -842,8 +842,8 @@ class TestEsi(unittest.TestCase):
         self.assertEqual(errs(ip="192.168.10.21/24", host_ip="192.168.10.1"), [])
         self.assertEqual(errs(ip="10.0.0.5", mask="255.255.0.0", host_ip="10.0.200.1"), [])
         self.assertIn("eoe.host-ip: needs the subnet", errs(ip="10.0.0.5", host_ip="10.0.0.1")[0])
-        self.assertIn("is the slave's own address", errs(ip="10.0.0.5/24", host_ip="10.0.0.5")[0])
-        self.assertIn("is not in the slave's subnet", errs(ip="10.0.0.5/24", host_ip="10.0.1.1")[0])
+        self.assertIn("is the SubDevice's own address", errs(ip="10.0.0.5/24", host_ip="10.0.0.5")[0])
+        self.assertIn("is not in the SubDevice's subnet", errs(ip="10.0.0.5/24", host_ip="10.0.1.1")[0])
         self.assertIn("eoe.host-ip", errs(ip="10.0.0.5/24", host_ip="10.0.0.1/24")[0])
         self.assertIn("room for one address only", errs(ip="10.0.0.5/32", host_ip="10.0.0.1")[0])
         self.assertIn("eoe.host-ip: 'nonsense' is not an IPv4 address", errs(ip="10.0.0.5/24", host_ip="nonsense")[0])
@@ -859,19 +859,19 @@ class TestEsi(unittest.TestCase):
         w = config.eoe_warnings({"slaves": [slave(0, ip="10.0.0.5/24", host_ip="10.0.0.1"),
                                             slave(1, ip="10.0.0.6/24", host_ip="10.0.0.2")]})
         self.assertEqual(len(w), 1)
-        self.assertIn("slave 1 (s1): eoe host-ip is in 10.0.0.0/24, as slave 0 (s0)'s", w[0])
+        self.assertIn("SubDevice 1 (s1): eoe host-ip is in 10.0.0.0/24, as SubDevice 0 (s0)'s", w[0])
         # without host-ip on one of them the computer has one device there
         self.assertEqual(config.eoe_warnings({"slaves": [slave(0, ip="10.0.0.5/24", host_ip="10.0.0.1"),
                                                          slave(1, ip="10.0.0.6/24")]}), [])
         # the computer's address is another slave's
         w = config.eoe_warnings({"slaves": [slave(0, ip="10.0.0.5/24"), slave(1, ip="10.0.0.6/24", host_ip="10.0.0.5")]})
-        self.assertEqual(w, ["slave 1 (s1): eoe host-ip 10.0.0.5 is slave 0 (s0)'s address"])
+        self.assertEqual(w, ["SubDevice 1 (s1): eoe host-ip 10.0.0.5 is SubDevice 0 (s0)'s address"])
         # the subnet is one the computer already has
         import ipaddress
         own = [("enp1s0", ipaddress.IPv4Network("10.0.0.0/16"))]
         w = config.eoe_warnings(two, own)
         self.assertEqual(len(w), 2)
-        self.assertIn("slave 0 (s0): eoe subnet 10.0.0.0/24 is also the computer's own on enp1s0 (10.0.0.0/16)", w[0])
+        self.assertIn("SubDevice 0 (s0): eoe subnet 10.0.0.0/24 is also the computer's own on enp1s0 (10.0.0.0/16)", w[0])
         self.assertEqual(config.eoe_warnings(two, [("enp1s0", ipaddress.IPv4Network("192.168.1.0/24"))]), [])
         # only with host-ip: the slave's own address is not the computer's business
         self.assertEqual(config.eoe_warnings({"slaves": [slave(0, ip="10.0.0.5/24")]}, own), [])
@@ -1113,10 +1113,10 @@ class TestConfig(unittest.TestCase):
         slave = cfg["slaves"][0]
         for value in ("", None):
             slave["dc"] = {"assign-activate": value, "sync0-cycles": 1}
-            self.assertEqual(config.check(cfg), ["slave 3: DC sync needs an assign-activate value, such as "
+            self.assertEqual(config.check(cfg), ["SubDevice 3: DC sync needs an assign-activate value, such as "
                                                  "0x0300 (from the ESI file)"])
         slave["dc"]["assign-activate"] = "SYNC0"
-        self.assertEqual(config.check(cfg), ["slave 3: dc assign-activate 'SYNC0' is not a hex number, "
+        self.assertEqual(config.check(cfg), ["SubDevice 3: dc assign-activate 'SYNC0' is not a hex number, "
                                              "such as 0x0300"])
         slave["dc"]["assign-activate"] = "0x0300"
         self.assertEqual(config.check(cfg), [])
@@ -1376,7 +1376,7 @@ class TestUpdate(unittest.TestCase):
         self.assertEqual(cfg["slaves"][1]["settings"], self.old["slaves"][0]["settings"])
         text = "\n".join(notes)
         self.assertIn("x-drive (dev 0xA): moved from position 0 to 1", text)
-        self.assertIn("slave 0: new", text)
+        self.assertIn("SubDevice 0: new", text)
         self.assertIn("io (dev 0xB) at position 2: not on the bus", text)
 
     def test_inserted_slave_moves_nothing_else(self):
@@ -1424,7 +1424,7 @@ class TestUpdate(unittest.TestCase):
         self.assertEqual(cfg["linuxcnc"]["nets"], [
             {"signal": "both", "pins": ["x-drive.out", "motion.digital-in-00"]}])
         self.assertEqual(cfg["linuxcnc"]["joints"], self.old["linuxcnc"]["joints"])
-        self.assertIn("net home: pins of slaves not on the bus removed", notes)
+        self.assertIn("net home: pins of SubDevices not on the bus removed", notes)
         # one drive left: matched at its position, so y-drive is gone, and its joint
         self.old["linuxcnc"]["joints"].append({"joint": 1, "slave": "y-drive", "scale": 1.0})
         cfg, notes = update.merge(self.old, self.fresh(slave(0, "d0", "0x1", "0xA"),
@@ -1736,8 +1736,8 @@ class TestDiagnose(unittest.TestCase):
     def test_a_cycle_too_short_for_the_slave(self):
         bus = self.sync_bus({1: 2, 2: 250000, 6: 663000, 0x0C: 10, 0x20: 1}, {0x0C: 12})
         found, text = self.run_diagnose(bus)
-        self.assertIn("2 cycles were too short for the slave", text)
-        self.assertIn("the slave needs 663 us but the cycle is 250 us", text)
+        self.assertIn("2 cycles were too short for the SubDevice", text)
+        self.assertIn("the SubDevice needs 663 us but the cycle is 250 us", text)
         self.assertIn("reports a synchronisation error (0x1C32:20)", text)
         self.assertEqual(found, 3)
 

@@ -225,8 +225,8 @@ class TestSession(BusTest):
         s.cfg["slaves"].append(dict(s.cfg["slaves"][1], position=2, name="gone"))
         s.cfg["slaves"][0]["identity"]["revision"] = "0x00000001"
         _, problems, notes = s.check()
-        self.assertEqual(problems, ["slave 2 (gone) is missing"])
-        self.assertEqual(notes, ["slave 0 has revision 0x00000002, the file expects 0x00000001"])
+        self.assertEqual(problems, ["SubDevice 2 (gone) is missing"])
+        self.assertEqual(notes, ["SubDevice 0 has revision 0x00000002, the file expects 0x00000001"])
 
     def test_update_keeps_choices_and_adds_new_slaves(self):
         s = session.Session()
@@ -236,7 +236,7 @@ class TestSession(BusTest):
         s.read_bus()
         notes = s.update_from_bus()
         self.assertEqual([x["name"] for x in s.cfg["slaves"]], ["thc", "io-1"])
-        self.assertTrue(any("slave 1: new" in n for n in notes))
+        self.assertTrue(any("SubDevice 1: new" in n for n in notes))
 
     def test_propose_again_keeps_the_name(self):
         s = session.Session()
@@ -423,9 +423,9 @@ class TestWindow(WindowBase):
         w.select_slave(1)
         self.assertIs(w.bus_page.stack.currentWidget(), w.slave_page)
         self.assertGreater(w.slave_page.pd.rowCount(), 0)
-        self.assertEqual(w.slave_page.title.text(), "Slave 1 · MetalMusings EaserCAT 7000")
+        self.assertEqual(w.slave_page.title.text(), "SubDevice 1 · MetalMusings EaserCAT 7000")
         self.assertIn("io-1", w.session.dumps())
-        self.assertIn("Master (idle) · 2 slaves read", w.header.status.text())
+        self.assertIn("MainDevice (idle) · 2 SubDevices read", w.header.status.text())
 
     def test_pdo_assignment_box(self):
         # the box shows the ESI's predefined assignment the file uses, and choosing
@@ -466,7 +466,7 @@ class TestWindow(WindowBase):
         self.assertEqual(page._entry(row)["pin"], "bad pin")
         self.assertIn("bad pin", w.session.dumps())
         self.assertIn("1 problem", self.rows(w)[1][1])
-        self.assertIn("except slave 0", w.bus_page.list.summary.text())
+        self.assertIn("except SubDevice 0", w.bus_page.list.summary.text())
         self.assertTrue(w.session.dirty)
         self.assertNotIn(" *", w.header.info.text())      # a new configuration: no file to mark
         page.pd.item(row, page.PIN).setText("")
@@ -688,7 +688,7 @@ class TestWindow(WindowBase):
         # Value emptied: the slave's own value, allowed with a parameter only
         page.st.item(0, 3).setText("")
         self.assertNotIn("value", s["settings"][0])
-        self.assertIn("slave keeps its own value", page.st.item(0, 3).toolTip())
+        self.assertIn("SubDevice keeps its own value", page.st.item(0, 3).toolTip())
         self.assertEqual(config.check(w.session.cfg), [])
         page.st.item(0, 3).setText("255")
         # no parameter name: neither
@@ -1055,7 +1055,7 @@ class TestWindow(WindowBase):
                 {"object": "0x6010:12", "bits": 32, "type": "UDINT", "use": "profile"}]}]}
         name = io["name"]
         rows = {r[2]: r for r in gui.config_pins(cfg)}
-        self.assertEqual(rows["%s.enc.pos" % name][3:], ("real", "from the slave"))
+        self.assertEqual(rows["%s.enc.pos" % name][3:], ("real", "from the SubDevice"))
         self.assertEqual(rows["%s.enc.index-enable" % name][3:], ("bool", "both ways"))
         self.assertIn("%s.enc.index-enable" % name, integrate.slave_pins(cfg))
 
@@ -1199,9 +1199,9 @@ class TestWindow(WindowBase):
         w = self.window()
         w.worker = mock.Mock()
         with mock.patch.object(gui.QMessageBox, "warning") as warn:
-            w._failed("Arbetsbänk: The kernel EtherCAT master is loaded.\nStop it first", kind="workbench")
+            w._failed("Arbetsbänk: The kernel EtherCAT MainDevice is loaded.\nStop it first", kind="workbench")
         self.assertIn("did not start", warn.call_args[0][2])
-        self.assertIn("kernel EtherCAT master", warn.call_args[0][2])
+        self.assertIn("kernel EtherCAT MainDevice", warn.call_args[0][2])
 
     def test_troubleshoot_page_has_the_flow(self):
         w = self.window()
@@ -1257,12 +1257,12 @@ class TestWindow(WindowBase):
         live = w.live_page
         with mock.patch.object(tool, "master_mac", side_effect=tool.ToolError("no master")):
             live.show_source()
-        self.assertIn("No master runs", live.source_text.text())
+        self.assertIn("No MainDevice runs", live.source_text.text())
         self.assertFalse(live.source_watch.isHidden())
         self.assertTrue(live.source_stop.isHidden())
         w.master_log.pid = 7
         live.show_source()
-        self.assertIn("The idle master runs", live.source_text.text())
+        self.assertIn("The idle MainDevice runs", live.source_text.text())
         w.test = mock.Mock(running=True, watching=False)
         try:
             live.show_source()
@@ -1630,7 +1630,7 @@ class TestWindow(WindowBase):
         # the header's label follows the bus owner; the SDO card and the
         # workbench say why they cannot work in a state that does not fit
         w = self.window()
-        self.assertTrue(w.header.status.text().startswith("● Master (idle)"))
+        self.assertTrue(w.header.status.text().startswith("● MainDevice (idle)"))
         with mock.patch.object(gui.MainWindow, "processes", staticmethod(lambda: (None, True))):
             w.update_owner()
             self.assertEqual(w.owner, "linuxcnc")
@@ -1639,22 +1639,22 @@ class TestWindow(WindowBase):
             w.test_page.show_slave()
             self.assertTrue(w.test_page.sdo_card.isEnabled())   # through LinuxCNC's master
         with mock.patch.object(gui.MainWindow, "processes", staticmethod(lambda: (None, False))), \
-                mock.patch.object(tool, "master_mac", side_effect=tool.ToolError("no master")):
+                mock.patch.object(tool, "master_mac", side_effect=tool.ToolError("no MainDevice")):
             w.update_owner()
             self.assertEqual(w.owner, "none")
-            self.assertTrue(w.header.status.text().startswith("● No master"))
+            self.assertTrue(w.header.status.text().startswith("● No MainDevice"))
             # the bus list: Start the master... instead of Read the bus (side by side neither
             # was readable in the 300 px card)
             bl = w.bus_page.list
-            bus, w.session.bus, w.session.bus_error = w.session.bus, {}, "no master"
+            bus, w.session.bus, w.session.bus_error = w.session.bus, {}, "no MainDevice"
             bl.fill()
             self.assertEqual((bl.start_master.isHidden(), bl.rescan.isHidden()), (False, True))
-            self.assertEqual(bl.start_master.text(), "Start the\nmaster...")
+            self.assertEqual(bl.start_master.text(), "Start the\nMainDevice...")
             w.session.bus, w.session.bus_error = bus, None
             bl.fill()
             self.assertEqual((bl.start_master.isHidden(), bl.rescan.isHidden()), (True, False))
             w.test_page.show_slave()
-            self.assertIn("needs a master", w.test_page.sdo_card.hint.text())
+            self.assertIn("needs a MainDevice", w.test_page.sdo_card.hint.text())
         w.update_owner()
         self.assertEqual(w.owner, "master")
         self.assertTrue(w.a_test.isEnabled())
@@ -1934,7 +1934,7 @@ class TestWindow(WindowBase):
             self.assertNotIn("hostname", s["eoe"])
             # an error and a warning are shown on the card
             typed("host-ip", "192.168.13.1")
-            self.assertIn("not in the slave's subnet", page.eoe_errors.text())
+            self.assertIn("not in the SubDevice's subnet", page.eoe_errors.text())
             self.assertTrue(page.eoe_hint.isHidden())
             typed("host-ip", "192.168.12.1")
             self.assertTrue(page.eoe_errors.isHidden())
@@ -2624,7 +2624,7 @@ class TestWindow(WindowBase):
         s.pop("dc")
         w.session.period = 125000
         page.show_dc_warnings(s)
-        self.assertEqual(page.dc_cycle.text().splitlines()[0], "Servo period 125 us; this slave runs without SYNC0.")
+        self.assertEqual(page.dc_cycle.text().splitlines()[0], "Servo period 125 us; this SubDevice runs without SYNC0.")
         self.assertTrue(all("measured" not in t for lv, t in w.session.dc_problems()))     # no DC: not about SYNC0
         w.session.period = None
         page.show_dc_warnings(s)
@@ -2663,7 +2663,7 @@ class TestWindow(WindowBase):
             tp.ok_since = time.monotonic() - 120
             with mock.patch.object(gui.diagnose, "al_status", lambda pos: (8, False, 0)):
                 tp.remember_period()
-            self.assertIn("ECT60 (x) works at the servo period 110 us: all slaves in OP for 2 min", asked[-1])
+            self.assertIn("ECT60 (x) works at the servo period 110 us: all SubDevices in OP for 2 min", asked[-1])
             r = [r for r in gui.measured.results(s) if r["period-us"] == 110][0]
             self.assertEqual(r["result"], "ok")
             self.assertIn("2 min", r["note"])
@@ -2753,7 +2753,7 @@ class TestWindow(WindowBase):
         w.reports[0] = diagnose.Report(0, "io", True, 4, True, 0x1D, ports=[port], seconds=2)
         w.show_current()
         self.assertTrue(page.waiting.isHidden())
-        self.assertEqual(page.title.text(), "Slave 0 · MetalMusings EaserCAT 7000 does not reach OP")
+        self.assertEqual(page.title.text(), "SubDevice 0 · MetalMusings EaserCAT 7000 does not reach OP")
         self.assertEqual([c.tag.text() for c in page.steps],
                          ["✓ reached", "✓ reached", "✓ reached", "✕ refused"])
         self.assertIn("0x001D Invalid output configuration", page.steps[3].text.text())
@@ -2785,7 +2785,7 @@ class TestWindow(WindowBase):
         text = page.cpu_text.text()
         self.assertFalse(page.cpu.isHidden())
         self.assertIn("PDI running; PDI watchdog 100 ms, expired.", text)
-        self.assertIn("the slave's processor has stopped talking to its EtherCAT chip", text)
+        self.assertIn("the SubDevice's processor has stopped talking to its EtherCAT chip", text)
         self.assertIn("Sync (0x1C32, outputs): DC SYNC0, cycle 1 ms, its own work 663 us", text)
         self.assertIn("2 cycles without new process data", text)
 
@@ -2817,8 +2817,8 @@ class TestWindow(WindowBase):
             text = page.meaning_text.text()
             self.assertIn("Frames were lost or came back too late", text)
             self.assertIn("working counter zero 1 times while running", text)
-            self.assertIn("The IgH kernel master is loaded beside the userspace master", text)
-            self.assertLess(text.index("IgH kernel master is loaded"), text.index("servo thread runs late"))
+            self.assertIn("The IgH kernel MainDevice is loaded beside the userspace MainDevice", text)
+            self.assertLess(text.index("IgH kernel MainDevice is loaded"), text.index("servo thread runs late"))
             self.assertFalse(page.meaning_timing.isHidden())
             page.meaning_timing.click()
             self.assertIs(w.tabs.currentWidget(), w.timing_page)
@@ -2843,18 +2843,18 @@ class TestWindow(WindowBase):
             pass
 
     def test_free_master_messages_on_slave_status(self):
-        """The idle master's messages (from the journal) are in the event log
-        and, for the chosen slave, under Messages from the master, marked as
-        the idle master's; a journal that cannot be read is explained."""
+        """The idle MainDevice's messages (from the journal) are in the event log
+        and, for the chosen SubDevice, under Messages from the MainDevice, marked as
+        the idle MainDevice's; a journal that cannot be read is explained."""
         from ecatsetup import diagnose, events
         T = events.Text
         now = time.time()
-        free = [T(0, now, 3, "EtherCAT ERROR 0-0: Failed to set SAFEOP state.", "idle master"),
-                T(1, now, 6, "EtherCAT 0-1: other slave", "idle master")]
+        free = [T(0, now, 3, "EtherCAT ERROR 0-0: Failed to set SAFEOP state.", "idle MainDevice"),
+                T(1, now, 6, "EtherCAT 0-1: other SubDevice", "idle MainDevice")]
         d = tempfile.mkdtemp()
         with mock.patch.object(events, "PATH", os.path.join(d, "none")):
             w = self.window()
-            w.master_log = self.FakeMasterLog(free, "the idle master (ec_master, pid 7) runs; its "
+            w.master_log = self.FakeMasterLog(free, "the idle MainDevice (ec_master, pid 7) runs; its "
                                               "messages come from the system journal")
             w.select_slave(0)
             w.reports[0] = diagnose.Report(0, "io", True, 2, True, 0)
@@ -2864,13 +2864,13 @@ class TestWindow(WindowBase):
             page.show_events()
             self.assertIn("pid 7", page.events_info.text())
             rows = [page.events_table.item(r, 2).text() for r in range(page.events_table.rowCount())]
-            self.assertIn("idle master: EtherCAT ERROR 0-0: Failed to set SAFEOP state.", rows)
+            self.assertIn("idle MainDevice: EtherCAT ERROR 0-0: Failed to set SAFEOP state.", rows)
             self.assertEqual(page.events_table.item(rows.index(
-                "idle master: EtherCAT ERROR 0-0: Failed to set SAFEOP state."), 1).text(), "ERROR")
+                "idle MainDevice: EtherCAT ERROR 0-0: Failed to set SAFEOP state."), 1).text(), "ERROR")
             said = [page.master_table.item(r, 1).text() for r in range(page.master_table.rowCount())]
-            self.assertEqual(said, ["idle master: EtherCAT ERROR 0-0: Failed to set SAFEOP state."])
+            self.assertEqual(said, ["idle MainDevice: EtherCAT ERROR 0-0: Failed to set SAFEOP state."])
             # the journal cannot be read: said under the card
-            w.master_log = self.FakeMasterLog(note="idle master's messages are in the system journal, "
+            w.master_log = self.FakeMasterLog(note="idle MainDevice's messages are in the system journal, "
                                                    "which this user cannot read")
             page.show_events()
             self.assertIn("cannot read", page.master_none.text())
@@ -3008,14 +3008,14 @@ class TestMonitorRows(unittest.TestCase):
         rows = gui.monitor_rows(self.CFG, pins, seen)
         self.assertEqual(rows[0], (True, "DC clocks against the reference clock (drive-0): drive-1 -7 ns; "
                                          "at most 12 ns since the bus started, 7 ns since watching began"))
-        self.assertEqual(rows[1], (True, "No error counter of a slave grew since the bus started"))
+        self.assertEqual(rows[1], (True, "No error counter of a SubDevice grew since the bus started"))
         self.assertEqual(len(rows), 2)
         pins.update({"drive-1.dc-diff-ns": "3", "drive-1.dc-diff-max-ns": "4000", "io.error-count": "5",
                      "ecat.0.wc-bad-cycles": "9"})
         rows = gui.monitor_rows(self.CFG, pins, seen)
         self.assertFalse(rows[0][0])
         self.assertIn("7 ns since watching began", rows[0][1])     # the largest seen is kept
-        self.assertEqual(rows[1], (False, "Error counters grew since the bus started: io 5 (Bus, the master, Diagnose: "
+        self.assertEqual(rows[1], (False, "Error counters grew since the bus started: io 5 (Bus, the MainDevice, Diagnose: "
                                           "the event log says which, and when)"))
         self.assertIn("9 cycles in OP with the working counter not complete", rows[2][1])
         # an older ecat without the pins: nothing
@@ -3034,7 +3034,7 @@ class TestFreeMasterLine(unittest.TestCase):
         st = "the idle master (ec_master, pid 7) runs; its messages come from the system journal"
         line = gui.free_master_line(st, {"tx": 1000, "rx": 997, "lost": 3, "loss_rate": 1}, [])
         self.assertEqual(line, st + "; it has lost 3 of 1000 frames since it started, 1 in the last second")
-        late = [events.Text(0, 0, 4, "EtherCAT WARNING 0: 2 datagrams UNMATCHED!", "idle master")]
+        late = [events.Text(0, 0, 4, "EtherCAT WARNING 0: 2 datagrams UNMATCHED!", "idle MainDevice")]
         self.assertIn("without real-time priority", gui.free_master_line(st, None, late))
 
 
@@ -3137,7 +3137,7 @@ class TestPdoEditing(WindowBase):
                                [(0x1A00, 3, [(0x6041, 16), (0x6064, 32)])])
         w.check()
         texts = [w.messages.item(i).text() for i in range(w.messages.count())]
-        self.assertTrue(any(t.startswith("ESI file: slave 1") and "0x1701 is fixed" in t for t in texts), texts)
+        self.assertTrue(any(t.startswith("ESI file: SubDevice 1") and "0x1701 is fixed" in t for t in texts), texts)
         self.assertFalse(any(t.startswith("Error: ") and "0x1701" in t for t in texts))
 
     def test_mode_marks_in_the_choices(self):
@@ -3249,7 +3249,7 @@ class TestPdoEditing(WindowBase):
             rx, tx = page.pa_boxes["rx"], page.pa_boxes["tx"]
             last = rx.count() - 1
             self.assertEqual((rx.itemData(last), tx.itemData(tx.count() - 1)), ("own", "own"))
-            self.assertIn("Not advised: the slave's own: 0x1600, 0x1A00; has what CSP needs", rx.itemText(last))
+            self.assertIn("Not advised: the SubDevice's own: 0x1600, 0x1A00; has what CSP needs", rx.itemText(last))
             self.assertEqual(rx.itemData(last, gui.Qt.ForegroundRole).color(), gui.GREY)   # unobtrusive
             self.assertIn("power goes off", rx.itemData(last, gui.Qt.ToolTipRole))
             self.assertEqual(rx.currentData(), 0x1701)            # the file's, as before
@@ -3490,7 +3490,7 @@ class TestPdoEditing(WindowBase):
         self.assertEqual(marks["SII"], "✓ SII")
         self.assertTrue(marks["ESI"].endswith(" ESI") and marks["CoE"].endswith(" CoE"), marks)
         tip = page.source_marks["SII"].toolTip()
-        self.assertIn("Slave's own EEPROM (SII)", tip)
+        self.assertIn("SubDevice's own EEPROM (SII)", tip)
         self.assertIn("Process data: ", tip)              # every source in the tooltip
         self.assertFalse(hasattr(page, "source"))
 
@@ -3568,7 +3568,7 @@ class TestPdoEditing(WindowBase):
         s["configure-pdos"] = False
         with mock.patch.object(gui.QMessageBox, "warning") as warn:
             page.add_pd_missing()
-        self.assertIn("not written to this slave", warn.call_args[0][2])
+        self.assertIn("not written to this SubDevice", warn.call_args[0][2])
 
     def test_configure_pdos_only_in_the_pdo_boxes(self):
         # no box of its own: editing the slave's other fields keeps what the PDO
@@ -3598,7 +3598,7 @@ class TestCards(unittest.TestCase):
         self.assertIn("No ESI file", rows[2][1])
         p.esi_path, p.esi_revision, p.esi_exact = "/x/dev.xml", 2, False
         rows = gui.source_rows(p, SimpleNamespace(coe=None))
-        self.assertIn("dev.xml is for revision 0x00000002, the slave is 0x00000003", rows[2][1])
+        self.assertIn("dev.xml is for revision 0x00000002, the SubDevice is 0x00000003", rows[2][1])
         p.esi_exact = True
         self.assertTrue(gui.source_rows(p, SimpleNamespace(coe=None))[2][0])
 
@@ -3645,7 +3645,7 @@ class TestCards(unittest.TestCase):
         self.assertIsNone(gui.sync_rows(cfg, pins.get, [], 1000000)[3][0])
         cfg["master"]["dc"] = {"servo-thread-follows-ref-clock": False, "sync0-shift-ns": 500000}
         rows = gui.sync_rows(cfg, pins.get, [], 1000000)
-        self.assertTrue(any("slaves follow the servo thread" in r[1] for r in rows), rows)
+        self.assertTrue(any("SubDevices follow the servo thread" in r[1] for r in rows), rows)
         rows = gui.sync_rows({"slaves": [{"name": "io"}]}, pins.get, [], 1000000)
         self.assertEqual([r[0] for r in rows], [True, None])
 
@@ -4002,7 +4002,7 @@ class TestStaleMaster(WindowBase):
                 mock.patch.object(gui.QMessageBox, "exec_", return_value=gui.QMessageBox.Yes) as ask, \
                 mock.patch.object(w, "run", lambda what, fn, done: ran.append(what)):
             w.offer_master_restart()
-            self.assertEqual(ran, ["Restarting the master..."])
+            self.assertEqual(ran, ["Restarting the MainDevice..."])
             self.assertEqual(ask.call_count, 1)
             # asked once a session
             w.offer_master_restart()
@@ -4185,9 +4185,9 @@ class TestTimingPage(WindowBase):
         # no master: the blue buttons
         self.assertTrue(start_master.isVisibleTo(tp))
         self.assertFalse(two.isVisibleTo(tp))
-        self.assertEqual(start_master.text(), "Start master\n(idle)")
+        self.assertEqual(start_master.text(), "Start MainDevice\n(idle)")
         self.assertTrue(start_wb.isVisibleTo(tp))
-        self.assertEqual(start_wb.text(), "Start master\n(cyclic)")
+        self.assertEqual(start_wb.text(), "Start MainDevice\n(cyclic)")
         self.assertTrue(tp.measure_button.isEnabled())
         with mock.patch.object(w, "offer_master_start") as start:
             start_master.click()
@@ -4199,7 +4199,7 @@ class TestTimingPage(WindowBase):
         with mock.patch.object(tp, "detect_state", return_value=rtstate.State(free_master=True)):
             tp.refresh()
             self.assertTrue(two.isVisibleTo(tp))
-            self.assertIn("Master (idle)", two.text())
+            self.assertIn("MainDevice (idle)", two.text())
             self.assertFalse(start_master.isVisibleTo(tp))
             self.assertTrue(start_wb.isVisibleTo(tp))
             with mock.patch.object(rtcheck, "measure_threads",
@@ -4214,13 +4214,13 @@ class TestTimingPage(WindowBase):
         with mock.patch.object(tp, "detect_state", return_value=ecat):
             tp.refresh()
             self.assertIn("OK", two.text())
-            self.assertIn("Master (cyclic) · LinuxCNC", three.text())
+            self.assertIn("MainDevice (cyclic) · LinuxCNC", three.text())
             self.assertFalse(start_wb.isVisibleTo(tp))
             self.assertEqual(tp.way.currentData(), "attach")
         wb = rtstate.State(hal=True, ecat=True, workbench=True, free_master=True, all_op=True)
         with mock.patch.object(tp, "detect_state", return_value=wb):
             tp.refresh()
-            self.assertIn("Master (cyclic) · configuration", three.text())
+            self.assertIn("MainDevice (cyclic) · configuration", three.text())
 
     def test_the_workbench_started_here_keeps_the_tab(self):
         from ecatsetup import testmode
@@ -4258,7 +4258,7 @@ class TestTimingPage(WindowBase):
         tp.flow.baseline = [tp.flow.latest]
         tp.refresh()
         self.assertFalse(tp.measure_button.isEnabled())
-        self.assertIn("baseline measured as Master + NIC", tp.measure_button.toolTip())
+        self.assertIn("baseline measured as MainDevice + NIC", tp.measure_button.toolTip())
         self.assertIn("New baseline", tp.measure_button.toolTip())
         with mock.patch.object(tp, "detect_state", return_value=rtstate.State(free_master=True)):
             tp.refresh()
@@ -4547,10 +4547,10 @@ class TestTimingPage(WindowBase):
         tp.rt_plot.resize(800, 260)
         img = tp.rt_plot.grab()              # paints without error
         self.assertFalse(img.isNull())
-        latest.roundtrip = {"error": "the master cannot measure it"}
+        latest.roundtrip = {"error": "the MainDevice cannot measure it"}
         tp.measured(latest)
         self.assertFalse(tp.rt_plot.isVisibleTo(tp))
-        self.assertIn("not measured: the master cannot measure it", tp.result.toPlainText())
+        self.assertIn("not measured: the MainDevice cannot measure it", tp.result.toPlainText())
 
     def test_steps_findings_and_a_change(self):
         from ecatsetup import rtflow
@@ -5370,12 +5370,12 @@ class TestNewUser(WindowBase):
         self.assertEqual(gui.view_text(w, "a choice (the first)"), "a choice (the first)")
         w.select_slave(0)
         hint = w.slave_page.profile_hint.text()
-        self.assertIn("from the slave", hint)
+        self.assertIn("from the SubDevice", hint)
         self.assertNotIn("0x1000", hint)
         w.set_expert(True, save=False)
         self.assertEqual(gui.view_text(w, "CSP, set once at start (0x6060:00)"),
                          "CSP, set once at start (0x6060:00)")
-        self.assertIn("from the slave's 0x1000", w.slave_page.profile_hint.text())
+        self.assertIn("from the SubDevice's 0x1000", w.slave_page.profile_hint.text())
 
     def test_the_simple_view_leaves_object_numbers_out_of_cards(self):
         # the homing card, the examine text, the slave's numbers and the mode row
@@ -5495,10 +5495,10 @@ class TestNewUser(WindowBase):
         w.reports[1] = diagnose.Report(1, "x", True, 2, True, 0x1B)
         kind, head, text, todo = gui.bus_answer(w)
         self.assertEqual((kind, head), ("red", "Problems found."))
-        self.assertIn("Slave 1", text)
+        self.assertIn("SubDevice 1", text)
         w.session.bus = {}
         with mock.patch.object(w, "owner", gui.busowner.NONE):
-            self.assertEqual(gui.bus_answer(w)[3], [("Start the master...", "master")])
+            self.assertEqual(gui.bus_answer(w)[3], [("Start the MainDevice...", "master")])
         page = w.trouble_page
         page.set_scope("bus")
         self.assertFalse(page.answer_card.isHidden())

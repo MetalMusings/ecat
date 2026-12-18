@@ -41,7 +41,7 @@ class TestDetect(unittest.TestCase):
         with tempfile.NamedTemporaryFile() as dev:
             s = rtstate.detect(free_master=0, linuxcnc="", run=halcmd(), kernel_device=dev.name)
         self.assertEqual(s.level, rtstate.NIC)
-        self.assertIn("kernel master", rtstate.held_text(s))
+        self.assertIn("kernel MainDevice", rtstate.held_text(s))
 
     def test_ecat_in_linuxcnc(self):
         s = rtstate.detect(free_master=0, linuxcnc="Turner", kernel_device=NO_DEVICE, run=halcmd(
@@ -49,7 +49,7 @@ class TestDetect(unittest.TestCase):
         self.assertEqual(s.level, rtstate.CYCLE)
         self.assertEqual(s.way, "attach")
         self.assertEqual((s.all_op, s.slaves), (True, 6))
-        self.assertEqual(rtstate.held_text(s), "ecat in Turner, 6 slaves in OP")
+        self.assertEqual(rtstate.held_text(s), "ecat in Turner, 6 SubDevices in OP")
 
     def test_a_hal_without_ecat_is_measured_beside(self):
         s = rtstate.detect(free_master=0, linuxcnc="Mill", run=halcmd(("motmod", "hm2_eth")),
@@ -69,19 +69,19 @@ class TestCells(unittest.TestCase):
 
     def test_nothing_runs(self):
         self.assertEqual(self.kinds(rtstate.State()), [
-            ("always", "Always", None), ("button", "Start master\n(idle)", "start-master"),
-            ("button", "Start master\n(cyclic)", "start-workbench")])
+            ("always", "Always", None), ("button", "Start MainDevice\n(idle)", "start-master"),
+            ("button", "Start MainDevice\n(cyclic)", "start-workbench")])
 
     def test_free_master(self):
         k = self.kinds(rtstate.State(free_master=True))
-        self.assertEqual(k[1], ("ok", "Master (idle)", None))
+        self.assertEqual(k[1], ("ok", "MainDevice (idle)", None))
         self.assertEqual(k[2][2], "start-workbench")
 
     def test_workbench_and_linuxcnc(self):
         wb = rtstate.State(hal=True, ecat=True, workbench=True, all_op=True)
-        self.assertEqual(self.kinds(wb)[1:], [("ok", "OK", None), ("ok", "Master (cyclic) · configuration", None)])
+        self.assertEqual(self.kinds(wb)[1:], [("ok", "OK", None), ("ok", "MainDevice (cyclic) · configuration", None)])
         lc = rtstate.State(hal=True, ecat=True, linuxcnc="Turner", all_op=True)
-        self.assertEqual(self.kinds(lc)[2], ("ok", "Master (cyclic) · LinuxCNC", None))
+        self.assertEqual(self.kinds(lc)[2], ("ok", "MainDevice (cyclic) · LinuxCNC", None))
         lc.all_op = False
         self.assertEqual(rtstate.cells(lc)[2].kind, "warn")
 
@@ -113,7 +113,7 @@ class TestBlocked(unittest.TestCase):
     def test_blocked(self):
         nic = rtstate.State(free_master=True)
         self.assertIsNone(rtstate.blocked(nic, rtstate.NIC))
-        self.assertIn("baseline measured as Master, slaves in OP", rtstate.blocked(nic, rtstate.CYCLE))
+        self.assertIn("baseline measured as MainDevice, SubDevices in OP", rtstate.blocked(nic, rtstate.CYCLE))
 
 
 class TestRunState(unittest.TestCase):
@@ -122,7 +122,7 @@ class TestRunState(unittest.TestCase):
         r.state = rtstate.NIC
         back = rtcheck.Run.from_json(r.to_json())
         self.assertEqual(back.state, rtstate.NIC)
-        self.assertIn("(Master + NIC)", back.text().splitlines()[0])
+        self.assertIn("(MainDevice + NIC)", back.text().splitlines()[0])
         old = r.to_json()
         del old["state"]
         self.assertIsNone(rtcheck.Run.from_json(old).state)

@@ -2172,7 +2172,7 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
             late = []
         if late:
             p.notes.append(tr("%s adds %s to the servo thread after ecat.write-all: their outputs "
-                           "reach the slaves a cycle later") % (os.path.basename(path),
+                              "reach the SubDevices a cycle later") % (os.path.basename(path),
                                                                ", ".join(late)))
     broken_lines(p, ini_path, ini_e, cfg, hal_files, hits, text_of)
     late_settings(p, cfg, [f for f in hal_files if f in postgui], text_of)
@@ -2588,10 +2588,10 @@ def broken_lines(p, ini_path, ini_e, cfg, hal_files, hits, text_of):
                     p.warnings.append(
                         tr("%s line %d uses %s, which the configuration does not have (the nearest "
                            "pin is %s): LinuxCNC stops at that line; change it there (renaming a "
-                           "slave in the window offers to rename its pins in the machine's files)")
+                           "SubDevice in the window offers to rename its pins in the machine's files)")
                         % (os.path.basename(path), a + 1, x, close) if close else
                         tr("%s line %d uses %s, which the configuration does not have: LinuxCNC "
-                           "stops at that line; change it there (renaming a slave in the window "
+                           "stops at that line; change it there (renaming a SubDevice in the window "
                            "offers to rename its pins in the machine's files)")
                         % (os.path.basename(path), a + 1, x))
 
@@ -2613,10 +2613,9 @@ def late_settings(p, cfg, postgui_files, text_of):
                 t[0] if len(t) == 3 and t[1] == "=" else None
             if pin in names:
                 p.notes.append(
-                    tr("%s line %d sets %s in a POSTGUI file, read after the master has started: "
-                    "the drive gets the start value first and this one a moment later. Set it "
-                    "in a HALFILE (or with hal-value in the window) for the drive to start with "
-                    "it") % (os.path.basename(path), a + 1, pin))
+                    tr("%s line %d sets %s in a POSTGUI file, read after the MainDevice has started: "
+                       "the drive gets the start value first and this one a moment later. Set it in "
+                       "a HALFILE (or with hal-value in the window) for the drive to start with it") % (os.path.basename(path), a + 1, pin))
 
 
 def apply(p, overwrite_edited=False):

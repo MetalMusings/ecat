@@ -243,7 +243,7 @@ class TestTrials(unittest.TestCase):
         self.tried(other, 5)
         self.drive.refuse = {(0x2080, 0)}
         done, failed = tuning.undo_all(lambda pos: self.drive.write)
-        self.assertEqual(done, ["slave 0 0x2009:00 back to 25600"])
+        self.assertEqual(done, ["SubDevice 0 0x2009:00 back to 25600"])
         self.assertIn("0x2080:00 back to 3", failed[0])
         # what could not be written back stays in the file
         self.assertEqual([(e["index"], e["original"]) for e in tuning.pending()], [(0x2080, 3)])

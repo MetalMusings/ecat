@@ -26,7 +26,7 @@ class TestCatalogs(unittest.TestCase):
 
     def test_texts_are_marked(self):
         self.assertIn("Read the bus", self.marked)
-        self.assertIn("%d slaves read.", self.marked)
+        self.assertIn("%d SubDevices read.", self.marked)
         self.assertIn("Bus trial in LinuxCNC", self.marked)      # a task (N_)
         self.assertIn("Deep C-states on the real-time CPU", self.marked)     # a rule's title (YAML)
         # casual_keeps: both texts (0.36's debs lost "Add needed" without it)
@@ -96,8 +96,8 @@ class TestTr(unittest.TestCase):
     def test_swedish(self):
         i18n.use("sv")
         self.assertEqual(i18n.tr("Read the bus"), "Läs bussen")
-        self.assertEqual(i18n.ntr("%d slave read.", "%d slaves read.", 1) % 1, "1 slav läst.")
-        self.assertEqual(i18n.ntr("%d slave read.", "%d slaves read.", 3) % 3, "3 slavar lästa.")
+        self.assertEqual(i18n.ntr("%d SubDevice read.", "%d SubDevices read.", 1) % 1, "1 SubDevice läst.")
+        self.assertEqual(i18n.ntr("%d SubDevice read.", "%d SubDevices read.", 3) % 3, "3 SubDevices lästa.")
 
     def test_a_text_without_entry_stays(self):
         i18n.use("en-plain")
@@ -225,7 +225,7 @@ class TestStartPage(WindowBase):
         self.assertIs(w.tabs.currentWidget(), w.trouble_page)
         self.assertEqual(w.current, 1)
         w.bus_page.set_mode("configure")
-        self.assertEqual(w.slave_page.title.text(), "Slav 1 · MetalMusings EaserCAT 7000")
+        self.assertEqual(w.slave_page.title.text(), "SubDevice 1 · MetalMusings EaserCAT 7000")
         self.assertEqual(w.a_read.text(), "Läs bussen")             # the menu
         self.assertEqual(w.tabs.bar.tabText(w.tabs.indexOf(w.hal_page)), "LinuxCNC")
         # one shortcut per key: the old menu's actions are gone from the window
@@ -251,7 +251,7 @@ class TestStartPage(WindowBase):
         self.assertIsNot(w.bus_page, page)
         self.assertEqual(i18n.current(), "de")
         self.assertEqual(w.current, 1)
-        self.assertEqual(w.slave_page.title.text(), "Slave 1 · MetalMusings EaserCAT 7000")
+        self.assertEqual(w.slave_page.title.text(), "SubDevice 1 · MetalMusings EaserCAT 7000")
         self.assertEqual(w.a_read.text(), "Bus einlesen")
 
     def test_the_help_section_and_the_guide_stay(self):

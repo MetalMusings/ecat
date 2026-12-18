@@ -263,7 +263,7 @@ class TestCheckSlave(unittest.TestCase):
         sess.cfg = {"slaves": [s]}
         found = sess.pdo_problems()
         self.assertEqual(found[0][0], "error")
-        self.assertTrue(found[0][1].startswith("slave 1 (x): PDO 0x1701 is fixed"))
+        self.assertTrue(found[0][1].startswith("SubDevice 1 (x): PDO 0x1701 is fixed"))
 
     def test_exclude_named_only_by_the_higher_pdo(self):
         dev = make(MAPPABLE, [pdo("RxPdo", 0x1701, [(0x6040, 16), (0x607A, 32)], fixed=True),
@@ -523,7 +523,7 @@ class TestOwnMapping(unittest.TestCase):
         level, text = pdoreq.own_row(s, self.dev, self.own)
         self.assertEqual(level, "discouraged")                # always: it may change at a power-off
         self.assertTrue(text.startswith("not advised: "), text)
-        self.assertIn("the slave's own: 0x1600, 0x1A00; has what CSP needs", text)
+        self.assertIn("the SubDevice's own: 0x1600, 0x1A00; has what CSP needs", text)
         self.assertIn("lost at power-off", text)         # not the ESI file's default
         s["cia402"]["modes"] = ["csv"]
         level, text = pdoreq.own_row(s, self.dev, self.own)
@@ -558,7 +558,7 @@ class TestOwnMapping(unittest.TestCase):
     def test_the_file_against_the_slave(self):
         s = fslave([(0x1701, 2, [(0x6040, 16), (0x607A, 32)])], [(0x1A00, 3, [(0x6041, 16)])])
         text = pdoreq.own_differs(s, self.own)
-        self.assertIn("on SM2 the slave has 0x1600 where the file has 0x1701", text)
+        self.assertIn("on SM2 the SubDevice has 0x1600 where the file has 0x1701", text)
         s = fslave([(0x1600, 2, [(0x6040, 16), (0x607A, 32), (0x6060, 8)])],
                    [(0x1A00, 3, [(0x6041, 16), (0x6064, 32), (0, 8), (0x6061, 8)])])
         self.assertIsNone(pdoreq.own_differs(s, self.own))
@@ -594,7 +594,7 @@ class TestOwnMapping(unittest.TestCase):
                     contextlib.redirect_stdout(out):
                 code = cli.check_file(f.name)
         self.assertEqual(code, 1, out.getvalue())
-        self.assertIn("on SM2 the slave has 0x1600 where the file has 0x1701", out.getvalue())
+        self.assertIn("on SM2 the SubDevice has 0x1600 where the file has 0x1701", out.getvalue())
 
 class TestSessionWays(unittest.TestCase):
     """Session.apply_pdos / change_profile: only the PDO part of the entry changes."""

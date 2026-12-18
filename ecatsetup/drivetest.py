@@ -253,10 +253,10 @@ def restore_pending():
     for e in pending_restores():
         try:
             tool.download(e["position"], e["index"], e["subindex"], str(e["original"]), e["dtype"])
-            done.append(tr("slave %d 0x%04X:%02X = %d") % (e["position"], e["index"], e["subindex"],
+            done.append(tr("SubDevice %d 0x%04X:%02X = %d") % (e["position"], e["index"], e["subindex"],
                                                        e["original"]))
         except tool.ToolError as x:
-            failed.append(tr("slave %d 0x%04X:%02X: %s") % (e["position"], e["index"], e["subindex"], x))
+            failed.append(tr("SubDevice %d 0x%04X:%02X: %s") % (e["position"], e["index"], e["subindex"], x))
             keep.append(e)
     if keep:
         _save_restores(keep)
@@ -388,7 +388,7 @@ class DriveTest:
         for lim in self.limits:
             lim.original = tool.upload(self.position, lim.index, lim.subindex, lim.dtype)
             if lim.original is None:
-                raise testmode.TestError(tr("cannot read 0x%04X:%02X from slave %d")
+                raise testmode.TestError(tr("cannot read 0x%04X:%02X from SubDevice %d")
                                          % (lim.index, lim.subindex, self.position))
         # each original is in the file before its limit is written, so that
         # a crash at any point leaves nothing in the drive without a way back

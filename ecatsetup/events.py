@@ -50,26 +50,26 @@ MON_KINDS = {
     2: (N_("phy errors (the physical layer)"), "warn"),
     3: (N_("link lost"), "error"),
     4: (N_("frames the chip could not process (0x030C)"), "warn"),
-    5: (N_("PDI errors, the bus to the slave's processor (0x030D)"), "warn"),
+    5: (N_("PDI errors, the bus to the SubDevice's processor (0x030D)"), "warn"),
     6: (N_("process data watchdog expired: outputs late (0x0442)"), "warn"),
-    7: (N_("PDI watchdog expired: the slave's processor stopped answering (0x0443)"), "error"),
-    8: (N_("SM events missed: a frame came after the slave's cycle started (0x1C32:0B)"), "warn"),
-    9: (N_("cycles too short for the slave (0x1C32:0C)"), "warn"),
-    10: (N_("frames lost (sent by the master, never came back)"), "warn"),
+    7: (N_("PDI watchdog expired: the SubDevice's processor stopped answering (0x0443)"), "error"),
+    8: (N_("SM events missed: a frame came after the SubDevice's cycle started (0x1C32:0B)"), "warn"),
+    9: (N_("cycles too short for the SubDevice (0x1C32:0C)"), "warn"),
+    10: (N_("frames lost (sent by the MainDevice, never came back)"), "warn"),
 }
 
 # how serious an event is, for the window: "info", "warn" or "error"
 WC_STATES = {0: N_("zero"), 1: N_("incomplete"), 2: N_("complete")}
-GUARD_STATES = {0: N_("the servo thread runs the bus again"), 1: N_("the servo thread stopped; "
-                "taking the slaves to PREOP"), 2: N_("done")}
+GUARD_STATES = {0: N_("the servo thread runs the bus again"), 1: N_("the servo thread stopped; taking the "
+                                                                    "SubDevices to PREOP"), 2: N_("done")}
 WHY_FOLLOWING_ERROR = 13   # the workbench's own check (ferror-max)
 FAULT_REASONS = {
-    1: N_("drive fault"), 2: N_("no valid process data (working counter, or the slave not in OP)"),
+    1: N_("drive fault"), 2: N_("no valid process data (working counter, or the SubDevice not in OP)"),
     3: N_("\"Operation enabled\" not reached in time"), 4: N_("the drive left \"Operation enabled\""),
     5: N_("watchdog (the heartbeat stopped)"), 6: N_("mode not reported, not changed or not stopped in time"),
     7: N_("a command that is not a number (NaN, infinite) or a mode not in the file"),
     8: N_("homing error"), 9: N_("homing not done in time"), 10: N_("PP move not done in time"),
-    11: N_("the master's DC sync check timed out"),
+    11: N_("the MainDevice's DC sync check timed out"),
     12: N_("moved more than home-max-travel while homing"),
     13: N_("following error above ferror-max (the workbench's check)")}
 
@@ -212,10 +212,10 @@ def _gaps_folded(texts):
             if i < len(texts) and texts[i].text.startswith("EtherCAT WARNING %s: %s" % (tag, _SUBINDEX_ABORT)):
                 i += 1
         out.append(Text(first.index, first.time, 6, ntr(
-            "EtherCAT %s: object dictionary: %d subindex of %s does not exist (gaps in the numbering, "
-            "which is allowed; the master asks for every subindex up to the highest)",
-            "EtherCAT %s: object dictionary: %d subindexes of %s do not exist (gaps in the numbering, "
-            "which is allowed; the master asks for every subindex up to the highest)", n) % (
+            "EtherCAT %s: object dictionary: %d subindex of %s does not exist (gaps in the "
+            "numbering, which is allowed; the MainDevice asks for every subindex up to the highest)",
+            "EtherCAT %s: object dictionary: %d subindexes of %s do not exist (gaps in the "
+            "numbering, which is allowed; the MainDevice asks for every subindex up to the highest)", n) % (
                 tag, n, ", ".join(o.replace("0X", "0x") for o in objects)), first.source))
     return out
 
@@ -234,7 +234,7 @@ def folded(texts):
 
 def text_line(t, times=1):
     """A master's message as shown: the text, and how often it came."""
-    return "%s: %s%s" % (tr(t.source or "master"), t.text, tr(" (%d times)") % times if times > 1 else "")
+    return "%s: %s%s" % (tr(t.source or "MainDevice"), t.text, tr(" (%d times)") % times if times > 1 else "")
 
 
 def slave_texts(log, position):
@@ -285,28 +285,29 @@ def _states(bits):
 
 def text(e, names=None):
     """(severity, text) of an event; names: {position: slave name}."""
-    who = tr("master") if e.slave < 0 else tr("slave %d (%s)") % (e.slave, names[e.slave]) \
-        if names and e.slave in names else tr("slave %d") % e.slave
+    who = tr("MainDevice") if e.slave < 0 else tr("SubDevice %d (%s)") % (e.slave, names[e.slave]) \
+        if names and e.slave in names else tr("SubDevice %d") % e.slave
     t = e.type
     if t == START:
-        return "info", ntr("ecat loaded, %d slave in the file", "ecat loaded, %d slaves in the file", e.a) % e.a
+        return "info", ntr("ecat loaded, %d SubDevice in the file", "ecat loaded, %d SubDevices in the file", e.a) % e.a
     if t == ACTIVATED:
-        return "info", tr("master activated, servo period %d us") % (e.a // 1000)
+        return "info", tr("MainDevice activated, servo period %d us") % (e.a // 1000)
     if t == STOP:
         return "info", tr("ecat unloading")
     if t == LINK:
-        return ("info", tr("link up")) if e.a else ("error", tr("link DOWN: cable, or the first slave's power"))
+        return ("info", tr("link up")) if e.a else ("error", tr("link DOWN: cable, or the first "
+                                                                "SubDevice's power"))
     if t == MASTER_AL:
         return ("info" if e.a in (0x08, 0x02) or not e.b else "warn",
-                tr("slaves' states: %s (was %s)") % (_states(e.a), _states(e.b)))
+                tr("SubDevices' states: %s (was %s)") % (_states(e.a), _states(e.b)))
     if t == RESPONDING:
         return ("warn" if e.a < e.b else "info",
-                tr("%d slaves respond (was %d)") % (e.a, e.b))
+                tr("%d SubDevices respond (was %d)") % (e.a, e.b))
     if t == WC:
         # from zero, on the way up at the start, incomplete is normal
         return ("info" if e.a == 2 or (e.a == 1 and e.b == 0) else "error",
                 (tr("working counter %s (was %s)") if e.a == 2 or e.b == 0 else
-                 tr("working counter %s (was %s): process data not exchanged with every slave"))
+                 tr("working counter %s (was %s): process data not exchanged with every SubDevice"))
                 % (_wc(e.a), _wc(e.b)))
     if t == SLAVE_AL:
         return ("warn" if e.a & 0x10 or (e.b & 0x0F) == 8 else "info",
@@ -328,8 +329,8 @@ def text(e, names=None):
         if e.b == PARAM_WRITTEN:
             return "info", tr("%s: setting %s written from its HAL parameter (changed while running)") % (who, obj)
         if e.b == PARAM_REFUSED:
-            return "error", (tr("%s: setting %s: the slave did not take the value of its HAL parameter; "
-                             "it keeps the one before") % (who, obj))
+            return "error", (tr("%s: setting %s: the SubDevice did not take the value of its HAL "
+                                "parameter; it keeps the one before") % (who, obj))
         return "error", (tr("%s: setting %s: the value of its HAL parameter does not fit the setting; "
                          "not written") % (who, obj))
     if t == DRIVE_BLOCK:
@@ -341,8 +342,8 @@ def text(e, names=None):
     if t == GUARD:
         if e.a == 2:
             if e.b & 0x0C:
-                return "error", tr("stop guard: gave up, slaves still in %s (outputs zero)") % _states(e.b)
-            return "info", tr("stop guard: done, outputs zero, slaves in %s") % _states(e.b)
+                return "error", tr("stop guard: gave up, SubDevices still in %s (outputs zero)") % _states(e.b)
+            return "info", tr("stop guard: done, outputs zero, SubDevices in %s") % _states(e.b)
         return ("info" if e.a == 0 else "warn", tr("stop guard: %s") % (tr(GUARD_STATES[e.a]) if e.a in GUARD_STATES else e.a))
     if t == LATE:
         if e.b:
@@ -350,8 +351,8 @@ def text(e, names=None):
                 e.a, e.b)
         return "warn", tr("servo thread late: %d us since its last write") % e.a
     if t == TAKE_DOWN:
-        return "info", tr("take-down: outputs zero, slaves to PREOP (an orderly stop)") if e.a \
-            else tr("take-down cleared: slaves to OP")
+        return "info", tr("take-down: outputs zero, SubDevices to PREOP (an orderly stop)") if e.a \
+            else tr("take-down cleared: SubDevices to OP")
     if t == SHIFT:
         return ("info" if e.b == 2 else "warn",
                 tr("SYNC0 shift %d us, turn-around %d cycles") % (e.a // 1000, e.b))
@@ -367,9 +368,9 @@ def text(e, names=None):
             return sev, tr("%s: %s began to grow (+%d)") % (who, what, e.b)
         return sev, tr("%s: %s: +%d in %d min") % (who, what, e.b, MON_PERIOD_S // 60)
     if t == MON_START:
-        return "info", (tr("long-term monitoring started, with the master's frame statistics") if e.a & 1 else
-                        tr("long-term monitoring started (this master has no frame statistics: lost "
-                           "frames are not counted)"))
+        return "info", (tr("long-term monitoring started, with the MainDevice's frame statistics") if e.a & 1 else
+                        tr("long-term monitoring started (this MainDevice has no frame statistics: "
+                           "lost frames are not counted)"))
     if t == MON_WC:
         return "warn", tr("working counter not complete in %d cycles in %d min (%d zero, %d incomplete): " \
                        "frames lost or late") % (e.a + e.b, MON_PERIOD_S // 60, e.a, e.b)
@@ -534,15 +535,14 @@ def annotate(evs, names=None):
                 and 0 <= e.slave < responding:
             # after a cable break the master reads the bus again and every slave is
             # offline for a while, also those that answer: only those beyond it are
-            sev, msg = "info", tr("%s offline while the master reads the bus again " \
-                "(it responds)") % (tr("slave %d") % e.slave if not names or e.slave not in names
-                                    else tr("slave %d (%s)") % (e.slave, names[e.slave]))
+            sev, msg = "info", tr("%s offline while the MainDevice reads the bus again (it responds)") % (tr("SubDevice %d") % e.slave if not names or e.slave not in names
+                                    else tr("SubDevice %d (%s)") % (e.slave, names[e.slave]))
         elif e.type == WC and e.a != 2 and e.b == 2 and link and master_al not in (None, 0, 8):
-            sev, msg = "info", tr("working counter %s (was %s): the slaves are still coming up") % (
+            sev, msg = "info", tr("working counter %s (was %s): the SubDevices are still coming up") % (
                 _wc(e.a), _wc(e.b))
         elif e.type == WC and e.a == 0 and e.b == 1 and link and master_al not in (None, 0, 8):
-            sev, msg = "info", tr("working counter zero (was incomplete): the slaves are still " \
-                "coming up")
+            sev, msg = "info", tr("working counter zero (was incomplete): the SubDevices are still "
+                                  "coming up")
         out[e.index] = (sev, msg)
     return out
 
@@ -559,7 +559,7 @@ def report(log, names=None, out=print, last=None):
     if log.lost > 0:
         out(tr("(%d older events were overwritten)") % log.lost)
     if log.texts is not None and log.texts_total > len(log.texts):
-        out(tr("(%d older messages of the master were overwritten)")
+        out(tr("(%d older messages of the MainDevice were overwritten)")
             % (log.texts_total - len(log.texts)))
     rows = merged(log)
     rows = rows[-last:] if last else rows

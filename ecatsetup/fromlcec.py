@@ -192,8 +192,8 @@ def _find_glue(f):
         if not slaves:
             continue
         if len(slaves) > 1:
-            f.notes.append(tr("%s is connected to more than one lcec slave (%s): it is not replaced; "
-                           "choose the new pins of its lines by hand")
+            f.notes.append(tr("%s is connected to more than one lcec SubDevice (%s): it is not "
+                              "replaced; choose the new pins of its lines by hand")
                            % (inst, ", ".join(sorted(slaves))))
             continue
         g = Glue(inst, slaves.pop())
@@ -259,7 +259,7 @@ def glue_notes(f, cfg):
         else:
             s = new_slave(f, cfg, g.slave)
             out.append(tr("The cia402 component's %s stays: %s") % (
-                g.instance, tr("no slave of the configuration takes %s's place") % g.slave
+                g.instance, tr("no SubDevice of the configuration takes %s's place") % g.slave
                 if s is None else tr("%s has no cia402 profile (choose it on the Bus tab to "
                 "replace the component)") % s.get("name")))
     return out
@@ -336,15 +336,15 @@ def suggest(f, cfg, pin, pins=None):
     if slave is None:
         if rest in MASTER_PINS:
             return ("ecat.0.%s" % rest if master is not None else "ecat.%s" % rest), \
-                tr("the master's pin")
-        return None, tr("ecat's master has no %s") % rest
+                tr("the MainDevice's pin")
+        return None, tr("ecat's MainDevice has no %s") % rest
     s = new_slave(f, cfg, "lcec.%s.%s" % (master, slave))
     if s is None:
         x = xml_slave(f, "lcec.%s.%s" % (master, slave))
-        return None, (tr("no slave at position %d in the configuration") % x.idx if x is not None
-                      else tr("no slave of the configuration is %s") % slave)
+        return None, (tr("no SubDevice at position %d in the configuration") % x.idx if x is not None
+                      else tr("no SubDevice of the configuration is %s") % slave)
     if rest in SLAVE_PINS:
-        return "%s.%s" % (s["name"], rest), tr("the slave's state pin")
+        return "%s.%s" % (s["name"], rest), tr("the SubDevice's state pin")
     x = xml_slave(f, "lcec.%s.%s" % (master, slave))
     if x is not None:
         obj, bit = _xml_object(x, rest)

@@ -141,7 +141,7 @@ class TestCheck(Folder):
         self.assertIn("x.pos-fb is on two nets, b and c; HAL refuses the second", texts)
         self.assertIn("setp of x.pos-fb, which is on net b; HAL refuses to set a connected pin",
                       texts)
-        self.assertIn("setp of x.pos-fb, an output of the slave", texts)
+        self.assertIn("setp of x.pos-fb, an output of the SubDevice", texts)
         self.assertIn("net d has two writers, motion.digital-out-01 and halui.machine.is-on",
                       texts)
         self.assertIn("io.out-1 is on two nets, d and f; HAL refuses the second", texts)

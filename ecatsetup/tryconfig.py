@@ -345,7 +345,7 @@ def make(cfg, directory=None, period_ns=PERIOD_NS, yaml_name=None, ini_name=None
                            "made in a new or empty folder only") % directory)
     p.errors += config.check(p.cfg)
     if not used:
-        p.notes.append(tr("no drive runs in CSP: joint 0 (X) is simulated, the slaves' I/O can "
+        p.notes.append(tr("no drive runs in CSP: joint 0 (X) is simulated, the SubDevices' I/O can "
                           "be tried in AXIS and with halshow"))
     left = [d for d in integrate.drives(p.cfg)
             if d not in {j.get("slave") for j in integrate.joints(p.cfg)}]

@@ -9,7 +9,7 @@ from .i18n import N_
 TASKS = [
     (N_("Bus trial in LinuxCNC"),
      N_("No LinuxCNC configuration yet, or one not to touch: a configuration of its own, made from the bus."),
-     [(N_("Read the bus: the slaves and what they can do."), "scan", N_("Read the bus")),
+     [(N_("Read the bus: the SubDevices and what they can do."), "scan", N_("Read the bus")),
       (N_("Make a configuration to try: AXIS, an axis per drive in bus order, the scales guessed, "
        "slow and careful limits, the e-stop only in the program."), "tryconfig",
        N_("Make a configuration to try...")),
@@ -21,8 +21,8 @@ TASKS = [
        "start LinuxCNC again: back and forth as often as needed."), "hal", N_("LinuxCNC"))]),
     (N_("New machine from a sim configuration"),
      N_("A LinuxCNC sim configuration copied into configs/, its axes to go on real drives."),
-     [(N_("Read the bus: the slaves and what they can do."), "scan", N_("Read the bus")),
-      (N_("Check the slaves' names, modes and pins."), "bus", N_("Bus")),
+     [(N_("Read the bus: the SubDevices and what they can do."), "scan", N_("Read the bus")),
+      (N_("Check the SubDevices' names, modes and pins."), "bus", N_("Bus")),
       (N_("Choose the INI file, connect each joint to a drive, and write: the simulation is "
        "replaced, the HAL files checked."), "hal", N_("LinuxCNC")),
       (N_("Try the I/O and a drive's first moves without LinuxCNC."), "test", N_("Run")),
@@ -31,7 +31,7 @@ TASKS = [
     (N_("Conversion from lcec"),
      N_("The machine runs lcec (lcec_conf and an XML file) and is to run on ecat instead. Work in a "
      "copy of its configuration folder: the original is the way back."),
-     [(N_("Read the bus: the slaves get EtherCAT Setup's proposal, the drives the cia402 profile."), "scan",
+     [(N_("Read the bus: the SubDevices get EtherCAT Setup's proposal, the drives the cia402 profile."), "scan",
        N_("Read the bus")),
       (N_("Choose the machine's INI file (in the copy)."), "ini", N_("Open the INI file...")),
       (N_("On the From lcec card, choose an EtherCAT pin for every old pin (Use the suggestions), and "
@@ -40,12 +40,12 @@ TASKS = [
        "hal", N_("LinuxCNC")),
       (N_("Try the I/O and the drives on the workbench before LinuxCNC."), "test", N_("Run"))]),
     (N_("Changes to a running configuration"),
-     N_("HAL files edited, or the bus changed (a slave added, moved or replaced)."),
+     N_("HAL files edited, or the bus changed (a SubDevice added, moved or replaced)."),
      [(N_("Open the machine's INI file."), "open", N_("Open the INI file...")),
       (N_("See what changed on the bus and what depends on it."), "update", N_("Update the file from the bus")),
       (N_("Check the machine's HAL files against the configuration."), "hal", N_("LinuxCNC")),
       (N_("Write the files again; edits by hand are noticed first."), "hal", N_("LinuxCNC"))]),
-    (N_("New slave bring-up"),
+    (N_("New SubDevice bring-up"),
      N_("A device not used with ecat before."),
      [(N_("Give it ESI files where there are some: they add PDO sets, DC modes and names."), "esi",
        N_("Choose ESI files...")),
@@ -53,14 +53,14 @@ TASKS = [
       (N_("Check its process data, pins, sync and settings; for a drive the card Bring-up "
        "says what is known, what is missing and what shows only on the workbench."), "bus", N_("Bus")),
       (N_("Run it on the workbench."), "test", N_("Run")),
-      (N_("Watch the synchronisation and the slaves' state."), "live", N_("Run")),
+      (N_("Watch the synchronisation and the SubDevices' state."), "live", N_("Run")),
       (N_("Keep the choices and findings in its device file (Save as device file..., Notes)."), "bus", N_("Bus")),
       (N_("If it does not work, save a capture of the bus for the developer: the device as the "
        "program sees it."), "status", N_("Diagnose"))]),
-    (N_("Manual slave operation"),
+    (N_("Manual SubDevice operation"),
      N_("Reading and setting I/O, moving a drive, trying homing, with no LinuxCNC."),
      [(N_("Read the bus."), "scan", N_("Read the bus")),
-      (N_("Start the workbench, pick the slave, set outputs or move a drive in small steps."), "test",
+      (N_("Start the workbench, pick the SubDevice, set outputs or move a drive in small steps."), "test",
        N_("Workbench"))]),
     (N_("Drive homing"),
      N_("A joint that LinuxCNC homes with its own search and latch is to use the drive's homing "
@@ -97,11 +97,11 @@ TASKS = [
        "or undo it. Kernel parameters and the BIOS are changed by hand."), "timing", N_("Real-time")),
       (N_("Save the report: what was seen, done and got."), "timing", N_("Real-time"))]),
     (N_("Faults in a running machine"),
-     N_("Something unexpected happens and a slave may be the cause."),
+     N_("Something unexpected happens and a SubDevice may be the cause."),
      [(N_("A red or amber dot on the Bus tab (Diagnose): open it; what is new is in bold in the event "
        "log, and its tooltip names the first."), "status", N_("Diagnose")),
       (N_("Watch the pins live without touching anything."), "watch", N_("Watch LinuxCNC")),
-      (N_("Read the slaves' states and error counters, the event log and the symptom guide."),
+      (N_("Read the SubDevices' states and error counters, the event log and the symptom guide."),
        "status", N_("Diagnose")),
       (N_("Save a report to attach when asking for help."), "status", N_("Diagnose"))]),
 ]

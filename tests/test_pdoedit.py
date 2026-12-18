@@ -109,7 +109,7 @@ class TestNotWritten(unittest.TestCase):
                      lambda: pdoedit.add_missing(s, dev, coe.Dictionary(), [(0x607A, "rx")])):
             with self.assertRaises(pdoedit.EditError) as cm:
                 edit()
-            self.assertIn("not written to this slave", str(cm.exception))
+            self.assertIn("not written to this SubDevice", str(cm.exception))
         self.assertEqual(entries(s), ["0x6040:00"])
 
     def test_a_pdo_asked_for_that_is_not_in_the_file(self):

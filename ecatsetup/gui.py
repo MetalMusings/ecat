@@ -62,7 +62,7 @@ RED, AMBER, GREEN, GREY = QColor("#b42318"), QColor("#9a5b00"), QColor("#1a7f37"
 DC_FREE, DC_OWN = "free", "own"
 CLOCK_FIELD = {"64": N_("DC, 64 bit"), "32": N_("DC, 32 bit"), "delay": N_("delay measurement only (no SYNC0)"),
                "none": N_("no DC")}
-_SLAVE_REF = re.compile(r"^slave (\d+)\b")
+_SLAVE_REF = re.compile(r"^(?:slave|SubDevice) (\d+)\b")
 MASTER_ITEM = -1
 
 # The window's colours by role; STYLE_TEMPLATE names them. The header bar is
@@ -364,7 +364,8 @@ def note_summary(notes):
     if not slaves:
         return rest
     # the notes are the proposal's: shown on each slave's page, card About the proposal
-    head = ntr("About the proposal: on the page of slave %s", "About the proposal: on the page of slaves %s",
+    head = ntr("About the proposal: on the page of SubDevice %s", "About the proposal: on the page of "
+                                                              "SubDevices %s",
                len(slaves)) % ", ".join(map(str, slaves))
     return [head] + rest
 
@@ -434,13 +435,13 @@ def bus_answer(win, meaning=""):
     owner = win.owner
     if not s.bus:
         if owner == busowner.NONE:
-            return ("grey", tr("Not known yet."), tr("No master runs, so the bus cannot be read."),
-                    [(tr("Start the master..."), "master")])
+            return ("grey", tr("Not known yet."), tr("No MainDevice runs, so the bus cannot be read."),
+                    [(tr("Start the MainDevice..."), "master")])
         return ("grey", tr("Not known yet."), tr("The bus has not been read."), [(tr("Read the bus"), "scan")])
     out = []
     for p in win.positions():
         sl = s.slave(p)
-        name = tr("Slave %d (%s)") % (p, win.device(p))
+        name = tr("SubDevice %d (%s)") % (p, win.device(p))
         if sl is not None and p not in s.bus:
             out.append(tr("%s is in the file but not on the bus.") % name)
             continue
@@ -462,10 +463,10 @@ def bus_answer(win, meaning=""):
              else tr("waiting in PREOP for LinuxCNC or the workbench, as they should"))
     if not win.reports:
         return ("green", tr("Looks fine."),
-                tr("All %d slaves answer, %s. <i>Examine all</i> also reads their error counters "
-                "(cables, connectors).") % (n, where), [(tr("Examine all"), "examine")])
-    return ("green", tr("Working."), tr("All %d slaves answer, %s, and nothing was found when they were "
-                             "examined.") % (n, where), [])
+                tr("All %d SubDevices answer, %s. <i>Examine all</i> also reads their error counters "
+                   "(cables, connectors).") % (n, where), [(tr("Examine all"), "examine")])
+    return ("green", tr("Working."), tr("All %d SubDevices answer, %s, and nothing was found when "
+                                        "they were examined.") % (n, where), [])
 
 
 PROFILE_TEXT = {"cia402": N_("CiA 402 drive"), "mdp": N_("Modular device"), "generic": N_("Generic")}
@@ -1134,7 +1135,8 @@ class Worker(QThread):
             self.done.emit(self.fn(self.progress.emit))
         except tool.ToolError as e:
             self.kind = "master"
-            self.failed.emit(tr("Cannot reach a master: %s\nStart one with: sudo ethercat-uspace start") % e)
+            self.failed.emit(tr("Cannot reach a MainDevice: %s\nStart one with: sudo ethercat-uspace "
+                                "start") % e)
         except testmode.TestError as e:
             self.kind, self.detail = "workbench", str(e)
             self.failed.emit(tr("Workbench: %s") % e)
@@ -1304,8 +1306,8 @@ class BusList(Card):
         self.win = win
         self.setFixedWidth(300)
         self.rescan = QPushButton(tr("Read the bus"))
-        self.rescan.setToolTip(tr("Read the slaves on the bus: SII, CoE dictionary, ESI files. "
-                               "Nothing is written to them."))
+        self.rescan.setToolTip(tr("Read the SubDevices on the bus: SII, CoE dictionary, ESI files. "
+                                  "Nothing is written to them."))
         self.rescan.clicked.connect(win.read_bus)
         # the card is 300 px: the button keeps its text, the title gives way
         # (Fixed: its size hint as the style gives it when shown, margins included; a minimum
@@ -1314,7 +1316,7 @@ class BusList(Card):
         self.add_head(self.rescan)
         # in the title row's corner, in Read the bus's place: on two lines, so that it fits
         # the 300 px card in every language (the user, 2026-12-17)
-        self.start_master = QPushButton(two_lines(tr("Start the master...")))
+        self.start_master = QPushButton(two_lines(tr("Start the MainDevice...")))
         self.start_master.setToolTip(tr("Run sudo ethercat-uspace start, after the command "
                                      "is shown and confirmed"))
         self.start_master.clicked.connect(lambda: win.offer_master_start(force=True))
@@ -1340,8 +1342,9 @@ class BusList(Card):
         self.add(self.messages)
         buttons = QVBoxLayout()
         self.update_button = QPushButton(tr("Update the file from the bus"))
-        self.update_button.setToolTip(tr("Bring the file up to date with the bus: slaves keep their "
-                                      "entries, new ones get proposals, missing ones are left out"))
+        self.update_button.setToolTip(tr("Bring the file up to date with the bus: SubDevices keep "
+                                         "their entries, new ones get proposals, missing ones are "
+                                         "left out"))
         self.update_button.clicked.connect(win.update_from_bus)
         buttons.addWidget(self.update_button)
         self.esi = QPushButton(tr("+ Add ESI files..."))
@@ -1378,7 +1381,7 @@ class BusList(Card):
         if s.cfg is not None or s.bus:
             n = len(win.messages_by_slave.get(None, []))
             rows.append((MASTER_ITEM, SlaveRow(
-                "", tr("Master"), " · ".join(x for x in (m.get("interface"), m.get("transport"),
+                "", tr("MainDevice"), " · ".join(x for x in (m.get("interface"), m.get("transport"),
                                                      tr("cycle %s") % period_text(s.period or 1000000)) if x),
                 "", "grey", (ntr("%d error", "%d errors", n) % n, "red") if n else None)))
         file_slaves = {x.get("position"): x for x in (s.cfg or {}).get("slaves") or []}
@@ -1451,8 +1454,8 @@ class MasterView(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(16)
-        lay.addWidget(label(tr("Master"), "bigTitle"))
-        card = Card(N_("Master"), tr("The network card and how frames are sent."))
+        lay.addWidget(label(tr("MainDevice"), "bigTitle"))
+        card = Card(N_("MainDevice"), tr("The network card and how frames are sent."))
         form = QFormLayout()
         self.interface = QuietCombo()
         self.interface.setEditable(True)
@@ -1484,16 +1487,17 @@ class MasterView(QWidget):
         ini.addWidget(choose)
         form.addRow(tr("Servo period"), ini)
         self.irq_cpu = CpuBox(tr("Not pinned"))
-        self.irq_cpu.setToolTip(tr("Pin the network card's interrupts to this CPU when the master "
-                                "starts: the servo thread's, the one isolated for real time "
-                                "(isolcpus). Needs the privilege rtapi_app has. master: irq-cpu"))
+        self.irq_cpu.setToolTip(tr("Pin the network card's interrupts to this CPU when the "
+                                   "MainDevice starts: the servo thread's, the one isolated for real "
+                                   "time (isolcpus). Needs the privilege rtapi_app has. master: "
+                                   "irq-cpu"))
         self.irq_cpu.valueChanged.connect(self.edited)
         form.addRow(tr("Network card's interrupts"), self.irq_cpu)
         self.cpu = CpuBox(tr("Not bound (recommended)"))
-        self.cpu.setToolTip(tr("The CPU for the master's own threads. They do no work in the servo "
-                            "cycle: leave them not bound, off the real-time CPU. master: cpu"))
+        self.cpu.setToolTip(tr("The CPU for the MainDevice's own threads. They do no work in the "
+                               "servo cycle: leave them not bound, off the real-time CPU. master: cpu"))
         self.cpu.valueChanged.connect(self.edited)
-        form.addRow(tr("Master's own threads"), self.cpu)
+        form.addRow(tr("MainDevice's own threads"), self.cpu)
         # the text and the button on rows of their own: side by side the text
         # did not wrap and pushed the button out of the window
         self.cpu_hint = label("", "hint", wrap=True)
@@ -1512,7 +1516,8 @@ class MasterView(QWidget):
         card.add(form)
         lay.addWidget(card)
 
-        self.dc = Card(N_("Distributed clocks"), tr("Keep the slaves' clocks in step with the servo thread."))
+        self.dc = Card(N_("Distributed clocks"), tr("Keep the SubDevices' clocks in step with the "
+                                                    "servo thread."))
         # the name on the left and the box in the column of the other rows' fields
         self.dc_on = QCheckBox()
         self.dc_on.toggled.connect(self.edited)
@@ -1534,8 +1539,8 @@ class MasterView(QWidget):
         self.shift_auto = QCheckBox("auto")
         self.shift_auto.setToolTip(tr("SYNC0 where the turn-around from output to status is the same "
                                    "in every cycle (two cycles)"))
-        tip = (tr("Time from the start of the servo period to SYNC0, for all DC slaves "
-               "(lcec's globalShiftTime)"))
+        tip = (tr("Time from the start of the servo period to SYNC0, for all DC SubDevices (lcec's "
+                  "globalShiftTime)"))
         self.shift_auto.toggled.connect(self.edited)
         shift.addWidget(self.shift_auto)
         self.shift = QSpinBox()
@@ -1551,8 +1556,8 @@ class MasterView(QWidget):
         lay.addWidget(self.dc)
         lay.addStretch(1)
 
-    CLOCK_SLAVES = N_("The slaves follow the servo thread (PC clock is the master)")
-    CLOCK_THREAD = N_("The servo thread follows the slaves (reference clock is the master)")
+    CLOCK_SLAVES = N_("The SubDevices follow the servo thread (PC clock is the MainDevice)")
+    CLOCK_THREAD = N_("The servo thread follows the SubDevices (reference clock is the MainDevice)")
 
     @property
     def follows(self):
@@ -1563,12 +1568,13 @@ class MasterView(QWidget):
             text = (tr("The servo period is adjusted a little every cycle to keep its phase to SYNC0 "
                     "(servo-thread-follows-ref-clock: true). Needed for the automatic SYNC0 shift."))
         else:
-            text = (tr("The servo period stays as it is; the first DC slave's clock is steered to the "
-                    "PC clock and the other slaves follow it (servo-thread-follows-ref-clock: false). "
-                    "No automatic SYNC0 shift: set it by hand. Measured with ECT60 drives: the slaves' "
-                    "clock drifted ~20 us/s against the thread, so SYNC0 wandered through the whole "
-                    "period and the turn-around alternated between 2 and 3 cycles. Prefer the other "
-                    "choice when drives count on 2."))
+            text = (tr("The servo period stays as it is; the first DC SubDevice's clock is steered "
+                       "to the PC clock and the other SubDevices follow it "
+                       "(servo-thread-follows-ref-clock: false). No automatic SYNC0 shift: set it by "
+                       "hand. Measured with ECT60 drives: the SubDevices' clock drifted ~20 us/s "
+                       "against the thread, so SYNC0 wandered through the whole period and the "
+                       "turn-around alternated between 2 and 3 cycles. Prefer the other choice when "
+                       "drives count on 2."))
         self.clock_hint.setText(text)
 
     def _show_xdp(self):
@@ -1655,9 +1661,9 @@ class MasterView(QWidget):
                     "Computer tab helps isolate one)."))
         irq = cls.cpu_advice(isolated)[0]
         return (tr("Recommended: the interrupts on CPU %d, isolated for real time (isolcpus=%s), "
-                "where the servo thread runs, so that a frame's arrival does not wait behind "
-                "the GUI (lost cycles at 250 us and shorter were seen without it); the master's "
-                "own threads not bound: they do no work in the servo cycle.")
+                   "where the servo thread runs, so that a frame's arrival does not wait behind the "
+                   "GUI (lost cycles at 250 us and shorter were seen without it); the MainDevice's "
+                   "own threads not bound: they do no work in the servo cycle.")
                 % (irq, _cpu_text(isolated)))
 
     def fill_cpus(self, sys="/sys"):
@@ -1764,17 +1770,17 @@ def source_rows(p, b):
     """[(ok, text)] saying where a slave's proposal came from: ok True,
     False (something is missing or guessed) or None (nothing known)."""
     if not p:
-        return [(None, tr("Not read from the bus: Read the bus to see the slave's own data"))]
-    rows = [(True, tr("Slave's own EEPROM (SII): identity, PDOs, sync managers"))]
+        return [(None, tr("Not read from the bus: Read the bus to see the SubDevice's own data"))]
+    rows = [(True, tr("SubDevice's own EEPROM (SII): identity, PDOs, sync managers"))]
     has_coe = b is not None and b.coe is not None and bool(b.coe)
-    rows.append((has_coe, tr("CoE dictionary read from the slave: settings with their names and "
-                 "types") if has_coe else tr("No CoE dictionary: names come from the SII")))
+    rows.append((has_coe, tr("CoE dictionary read from the SubDevice: settings with their names and "
+                             "types") if has_coe else tr("No CoE dictionary: names come from the SII")))
     if p.esi_path:
         if p.esi_exact:
             rows.append((True, tr("ESI file %s, for this revision") % os.path.basename(p.esi_path)))
         else:
-            rows.append((False, tr("ESI file %s is for revision 0x%08X, the slave is 0x%08X: "
-                         "check what it gave") % (os.path.basename(p.esi_path),
+            rows.append((False, tr("ESI file %s is for revision 0x%08X, the SubDevice is 0x%08X: "
+                                   "check what it gave") % (os.path.basename(p.esi_path),
                                                  p.esi_revision or 0, p.revision or 0)))
     else:
         rows.append((False, tr("No ESI file: predefined PDO sets, DC modes, and the units and "
@@ -1813,9 +1819,9 @@ class SettingPicker(QDialog):
         self.resize(820, 560)
         self.slave, self.dictionary, self.have = slave, dictionary, set(have)
         lay = QVBoxLayout(self)
-        lay.addWidget(label(tr("Objects of the slave's dictionary (%s). Bold: manufacturer-specific "
-                            "(0x2000-0x5FFF). Commands, which do something when written, cannot "
-                            "be settings.") % dictionary.source, "hint", wrap=True))
+        lay.addWidget(label(tr("Objects of the SubDevice's dictionary (%s). Bold: "
+                               "manufacturer-specific (0x2000-0x5FFF). Commands, which do something "
+                               "when written, cannot be settings.") % dictionary.source, "hint", wrap=True))
         top = QHBoxLayout()
         self.filter = QLineEdit()
         self.filter.setPlaceholderText(tr("Filter by object or name"))
@@ -1834,7 +1840,7 @@ class SettingPicker(QDialog):
         lay.addWidget(self.table, 1)
         self.detail = label("", "hint", wrap=True)
         lay.addWidget(self.detail)
-        self.read_now = QCheckBox(tr("Take each value from the slave as it is now"))
+        self.read_now = QCheckBox(tr("Take each value from the SubDevice as it is now"))
         self.read_now.setChecked(True)
         self.read_now.setToolTip(tr("Otherwise the ESI file's default, or 0"))
         lay.addWidget(self.read_now)
@@ -1920,7 +1926,7 @@ def bitfield_problems(names, taken=()):
             out[bit] = tr("bit %d has this name too") % seen[name]
             out.setdefault(seen[name], tr("bit %d has this name too") % bit)
         elif name in taken:
-            out[bit] = tr("another pin of the slave has this name")
+            out[bit] = tr("another pin of the SubDevice has this name")
         seen.setdefault(name, bit)
     return out
 
@@ -2231,7 +2237,7 @@ class SlaveView(QWidget):
                 grid.addWidget(expert_only(win, v), 1, c)
         grid.addWidget(label(tr("NAME (PIN PREFIX)"), "fieldName"), 0, 4)
         self.name = QLineEdit()
-        self.name.setToolTip(tr("The start of the slave's HAL pin names: <name>.<pin>"))
+        self.name.setToolTip(tr("The start of the SubDevice's HAL pin names: <name>.<pin>"))
         self.name.textEdited.connect(self.general_edited)
         grid.addWidget(self.name, 1, 4)
         grid.setColumnStretch(4, 1)
@@ -2386,8 +2392,8 @@ class SlaveView(QWidget):
         op.add(self.cia402)
         again = QHBoxLayout()
         self.pdo_set = QuietCombo()
-        self.pdo_set.setToolTip(tr("The ESI file's predefined PDO assignments. Choosing one "
-                                "proposes the slave again with it (asks first)."))
+        self.pdo_set.setToolTip(tr("The ESI file's predefined PDO assignments. Choosing one proposes "
+                                   "the SubDevice again with it (asks first)."))
         # long ESI names must not push the button off a small screen
         self.pdo_set.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.pdo_set.setMinimumContentsLength(16)
@@ -2396,10 +2402,11 @@ class SlaveView(QWidget):
         op.add(again)
         # the name on the left and the box in the column of the other rows' fields
         self.used = QCheckBox()
-        self.used.setToolTip(tr("Untick for a slave that is only on the bus: ecat checks that it is the slave "
-                             "the file says (at start), and then leaves it alone (no configuration, no pins, "
-                             "it stays in PREOP). What the entry holds is kept for when this is ticked again. "
-                             "A slave with a network address (EoE) is used."))
+        self.used.setToolTip(tr("Untick for a SubDevice that is only on the bus: ecat checks that it "
+                                "is the SubDevice the file says (at start), and then leaves it alone "
+                                "(no configuration, no pins, it stays in PREOP). What the entry "
+                                "holds is kept for when this is ticked again. A SubDevice with a "
+                                "network address (EoE) is used."))
         self.used.toggled.connect(self.general_edited)
         used_row = QHBoxLayout()
         used_row.setSpacing(self.OP_GAP)
@@ -2414,11 +2421,11 @@ class SlaveView(QWidget):
         # mapping (way A, not advised) is their last choice, with why and a question
         # starting a slave over is rare: the button is on About the proposal (Details)
         self.again = QPushButton(tr("Propose again from the bus..."))
-        self.again.setToolTip(tr("Read the slave and replace its whole entry (process data, pins, DC, "
-                              "settings, init-cmds) with a new proposal for the chosen profile and "
-                              "mode. The name and the pin names of objects still mapped are kept; asks "
-                              "first. To change only the PDOs, use the "
-                              "PDO boxes on the Process data card."))
+        self.again.setToolTip(tr("Read the SubDevice and replace its whole entry (process data, "
+                                 "pins, DC, settings, init-cmds) with a new proposal for the chosen "
+                                 "profile and mode. The name and the pin names of objects still "
+                                 "mapped are kept; asks first. To change only the PDOs, use the PDO "
+                                 "boxes on the Process data card."))
         self.again.clicked.connect(self.propose_again)
         # DC and sync: the advanced view's (the proposal's values serve a new user)
         self.sync_box = QWidget()
@@ -2431,10 +2438,10 @@ class SlaveView(QWidget):
         sync.addWidget(self.op_labels[-1])
         self.dc_mode = QuietCombo()
         self.dc_mode_tip = (
-            tr("Free run, one of the slave's DC modes (from its ESI file or SII, with the "
-            "AssignActivate it needs), or DC mode with user settings: any AssignActivate, typed "
-            "in the field. A choice the slave does not describe gets a warning, nothing is "
-            "forbidden."))
+            tr("Free run, one of the SubDevice's DC modes (from its ESI file or SII, with the "
+               "AssignActivate it needs), or DC mode with user settings: any AssignActivate, typed "
+               "in the field. A choice the SubDevice does not describe gets a warning, nothing is "
+               "forbidden."))
         self.dc_mode.setToolTip(self.dc_mode_tip)
         self.dc_mode.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.dc_mode.setMinimumContentsLength(16)       # long ESI names: see pdo_set
@@ -2445,8 +2452,8 @@ class SlaveView(QWidget):
         self.assign.setMinimumWidth(70)
         self.assign.setPlaceholderText("0x0300")
         self.assign.setToolTip(
-            tr("AssignActivate: which sync signals the slave uses, in hex, such as 0x0300 (SYNC0). "
-            "Typed here only with \"DC mode with user settings\"; a mode sets it."))
+            tr("AssignActivate: which sync signals the SubDevice uses, in hex, such as 0x0300 "
+               "(SYNC0). Typed here only with \"DC mode with user settings\"; a mode sets it."))
         self.assign.textEdited.connect(self.general_edited)
         sync.addWidget(self.assign)
         self.sync0_cycles = QSpinBox()
@@ -2602,10 +2609,10 @@ class SlaveView(QWidget):
 
         # Ethernet over EtherCAT
         self.eoe_card = Card(N_("Network (EoE)"),
-                             tr("The slave speaks Ethernet over EtherCAT. With an address here the "
-                             "computer reaches it (ping, its web page) while LinuxCNC or a test "
-                             "runs."))
-        self.eoe_on = QCheckBox(tr("Give the slave an IP address"))
+                             tr("The SubDevice speaks Ethernet over EtherCAT. With an address here "
+                                "the computer reaches it (ping, its web page) while LinuxCNC or a "
+                                "test runs."))
+        self.eoe_on = QCheckBox(tr("Give the SubDevice an IP address"))
         self.eoe_on.toggled.connect(self.eoe_toggled)
         self.eoe_card.add(self.eoe_on)
         self.eoe_form = QFormLayout()
@@ -2716,21 +2723,21 @@ class SlaveView(QWidget):
         self.st.setItemDelegateForColumn(0, ObjectDelegate(self.st, self.dictionary_lines))
         st.add(self.st)
         # an empty table says nothing: a line instead, until there is a setting
-        self.st_empty = st.add(label(tr("No settings: the slave starts with the values it has. "
-                                     "Most slaves need none."), "hint", wrap=True))
+        self.st_empty = st.add(label(tr("No settings: the SubDevice starts with the values it has. "
+                                        "Most SubDevices need none."), "hint", wrap=True))
         self.st_problems = st.add(label(wrap=True))
         buttons = QHBoxLayout()
         add = QPushButton(tr("Add setting..."))
-        add.setToolTip(tr("Choose from the objects the slave's dictionary (or its ESI file) lists"))
+        add.setToolTip(tr("Choose from the objects the SubDevice's dictionary (or its ESI file) lists"))
         add.clicked.connect(self.choose_settings)
         remove = QPushButton(tr("Remove setting"))
         remove.clicked.connect(self.remove_setting)
         self.read_now_button = QPushButton(tr("Read present values"))
-        self.read_now_button.setToolTip(tr("Read each setting's object from the slave, to compare"))
+        self.read_now_button.setToolTip(tr("Read each setting's object from the SubDevice, to compare"))
         self.read_now_button.clicked.connect(self.read_present_values)
         self.hex_box = QCheckBox(tr("Values in hex"))
-        self.hex_box.setToolTip(tr("Show the values (and what the slave has now) as 0x hex. A value "
-                                "can be typed in either form: 255 or 0xFF"))
+        self.hex_box.setToolTip(tr("Show the values (and what the SubDevice has now) as 0x hex. A "
+                                   "value can be typed in either form: 255 or 0xFF"))
         self.hex_box.setChecked(self.win.hex_values)
         self.hex_box.toggled.connect(self.win.set_hex_values)
         buttons.addWidget(add)
@@ -2758,10 +2765,11 @@ class SlaveView(QWidget):
 
         # what the device's ESI file writes at start (init-cmds), apart from the user's settings
         ic = Card(N_("InitCmds"), tr("From the ESI file and user-added."))
-        ic.setToolTip(tr("Ticked rows are written before the settings whenever the master configures "
-                         "the slave. Tick a row that is not in the file to add it; untick one to leave it "
-                         "out (it stays in the file, so that Update does not bring it back). The mode "
-                         "follows the drive's mode; the cycle time is the servo period."))
+        ic.setToolTip(tr("Ticked rows are written before the settings whenever the MainDevice "
+                         "configures the SubDevice. Tick a row that is not in the file to add it; "
+                         "untick one to leave it out (it stays in the file, so that Update does not "
+                         "bring it back). The mode follows the drive's mode; the cycle time is the "
+                         "servo period."))
         self.ic = table(["Use", tr("At"), tr("Object"), tr("Value"), tr("From"), "Status"], 5)
         self.ic.itemChanged.connect(self.init_cmd_toggled)
         ic.add(self.ic)
@@ -2797,7 +2805,7 @@ class SlaveView(QWidget):
     def device_data(self):
         from . import devicedataview
         if devicedataview.device(self.win, self.position) is None:
-            self.win.status(tr("This slave has no vendor and product"))
+            self.win.status(tr("This SubDevice has no vendor and product"))
             return None
         old = getattr(self.win, "device_dialog", None)
         if old is not None:
@@ -2841,7 +2849,7 @@ class SlaveView(QWidget):
         s = win.session.slave(pos)
         b = win.session.bus.get(pos)
         p = b.proposal if b else None
-        self.title.setText(tr("Slave %d · %s") % (pos, (s or {}).get("device") or (p.name if p else "")))
+        self.title.setText(tr("SubDevice %d · %s") % (pos, (s or {}).get("device") or (p.name if p else "")))
         state = b.info.get("state", "?") if b else ""
         set_pill(self.state, state, state_kind(state, win.owner))
         set_pill(self.profile, (tr("Profile: %s") % tr(PROFILE_TEXT.get(s.get("profile"), s.get("profile"))))
@@ -2919,7 +2927,7 @@ class SlaveView(QWidget):
         self.align_op_labels()
         self.pdo_set.clear()
         self.pdo_set.addItem(tr("PDO assignment: the ESI file's default") if p and p.pdo_sets
-                             else tr("PDO assignment: the slave's own"), None)
+                             else tr("PDO assignment: the SubDevice's own"), None)
         for name in (p.pdo_sets if p else []):
             self.pdo_set.addItem(tr("PDO assignment: ") + name, name)
         self.pdo_set.setCurrentIndex(max(self.pdo_set.findData(pdo_set_in_use(s, p)), 0))
@@ -2963,18 +2971,18 @@ class SlaveView(QWidget):
 
     # key, label, example (shown in the empty field), tooltip
     EOE_FIELDS = (
-        ("ip", N_("The slave's address"), "192.168.10.2/24",
-         N_("The slave's IPv4 address with the prefix length (/24 is the mask 255.255.255.0)")),
+        ("ip", N_("The SubDevice's address"), "192.168.10.2/24",
+         N_("The SubDevice's IPv4 address with the prefix length (/24 is the mask 255.255.255.0)")),
         ("mask", N_("Subnet mask"), "255.255.255.0",
-         N_("Instead of the prefix length in the slave's address: not both")),
+         N_("Instead of the prefix length in the SubDevice's address: not both")),
         ("host-ip", N_("The computer's address"), "192.168.10.1",
-         N_("This computer's own address in the slave's subnet. The master gives it to the "
-         "slave's network device and brings the device up. Empty: the device is left down, "
-         "left to configure by hand")),
-        ("gateway", N_("Gateway"), "none", N_("An IPv4 address, sent to the slave")),
-        ("dns", N_("DNS server"), "none", N_("An IPv4 address, sent to the slave")),
-        ("hostname", N_("Host name"), "none", N_("At most 31 characters, sent to the slave")),
-        ("mac", N_("MAC address"), N_("the slave's own"), N_("Such as 02:00:00:00:10:21")),
+         N_("This computer's own address in the SubDevice's subnet. The MainDevice gives it to the "
+            "SubDevice's network device and brings the device up. Empty: the device is left down, "
+            "left to configure by hand")),
+        ("gateway", N_("Gateway"), "none", N_("An IPv4 address, sent to the SubDevice")),
+        ("dns", N_("DNS server"), "none", N_("An IPv4 address, sent to the SubDevice")),
+        ("hostname", N_("Host name"), "none", N_("At most 31 characters, sent to the SubDevice")),
+        ("mac", N_("MAC address"), N_("the SubDevice's own"), N_("Such as 02:00:00:00:10:21")),
     )
 
     def show_eoe(self, s):
@@ -3008,24 +3016,25 @@ class SlaveView(QWidget):
         if eoe is not None:
             errors = config.eoe_errors(eoe)
             cfg = self.win.session.cfg
-            who = tr("slave %s (%s): ") % (s.get("position"), s.get("name"))
+            who = tr("SubDevice %s (%s): ") % (s.get("position"), s.get("name"))
             networks = config.host_networks() if isinstance(eoe, dict) and "host-ip" in eoe else ()
             warnings = [t[len(who):] for t in config.eoe_warnings(cfg, networks) if t.startswith(who)]
             b = self.win.session.bus.get(self.position)
             if b is not None and not getattr(b.proposal, "has_eoe", True):
-                warnings.append(tr("the slave's SII does not list the EoE mailbox protocol: the master "
-                                "cannot set its IP address"))
+                warnings.append(tr("the SubDevice's SII does not list the EoE mailbox protocol: the "
+                                   "MainDevice cannot set its IP address"))
         net = config.eoe_network(eoe) if isinstance(eoe, dict) and not errors else None
         if net is not None:
             device = config.eoe_device(s)
             if "host-ip" in eoe:
-                hint = (tr("The computer reaches the slave through its own network device %s, which the "
-                        "master sets up while LinuxCNC or a test runs. Try it then: ping %s, or "
-                        "http://%s/ in a browser. Only this computer reaches the slave.")
+                hint = (tr("The computer reaches the SubDevice through its own network device %s, "
+                           "which the MainDevice sets up while LinuxCNC or a test runs. Try it then: "
+                           "ping %s, or http://%s/ in a browser. Only this computer reaches the "
+                           "SubDevice.")
                         % (device, net.ip, net.ip))
             else:
-                hint = (tr("The slave gets its address, but the computer's network device %s is left "
-                        "down: give the computer's address to reach the slave from here.") % device)
+                hint = (tr("The SubDevice gets its address, but the computer's network device %s is "
+                           "left down: give the computer's address to reach the SubDevice from here.") % device)
         self.eoe_hint.setText(hint)
         self.eoe_hint.setVisible(bool(hint))
         self.eoe_errors.setText("\n".join("Error: " + t for t in errors))
@@ -3216,9 +3225,9 @@ class SlaveView(QWidget):
         self.sync1_cycles.setValue(int(dc.get("sync1-cycles") or 0))
         self.sync1_shift.setValue(int(dc.get("sync1-shift-ns") or 0))
         self.enable_dc_fields()
-        self.dc_hint.setText(tr("Distributed clocks, as the slave describes them: ") +
+        self.dc_hint.setText(tr("Distributed clocks, as the SubDevice describes them: ") +
                              "; ".join(d.lines()) if d else
-                             tr("Read the bus to see which DC modes the slave has."))
+                             tr("Read the bus to see which DC modes the SubDevice has."))
         # where the DC modes come from: for the one who asks, as the mode list's tooltip
         self.dc_mode.setToolTip(self.dc_mode_tip + "\n\n" + self.dc_hint.text())
         self.show_dc_warnings(s)
@@ -3238,7 +3247,8 @@ class SlaveView(QWidget):
         measured on this kind of device at servo periods that were tried ("" for none)."""
         period = self.win.session.period
         shown = period or 1000000          # as the title bar: 1 ms until an INI file or a typed period
-        how = "" if period else tr(" (the default: no INI file chosen, none typed on the Master page)")
+        how = "" if period else tr(" (the default: no INI file chosen, none typed on the MainDevice "
+                                   "page)")
         dc = s.get("dc")
         out = []
         if dc is not None and dcinfo.parse_assign(dc.get("assign-activate", "")):
@@ -3246,7 +3256,7 @@ class SlaveView(QWidget):
             out.append(tr("SYNC0 every %s: the servo period %s%s times cycle %d.")
                        % (_us_text(shown * n), _us_text(shown), how, n))
         else:
-            out.append(tr("Servo period %s%s; this slave runs without SYNC0.") % (_us_text(shown), how))
+            out.append(tr("Servo period %s%s; this SubDevice runs without SYNC0.") % (_us_text(shown), how))
         m = measured.line(s, period) if period else ""
         if m:
             out.append(m + ".")
@@ -3539,10 +3549,11 @@ class SlaveView(QWidget):
         self.loading = False
         self.show_pd_status(s)
 
-    PROFILE_TIP = (N_("How ecat runs the slave. CiA 402: a drive, with the profile's enable, fault "
-                   "handling and modes. Modular device: I/O terminals, with encoder and serial "
-                   "channels. Generic: every entry a pin. Changing it proposes the slave's PDOs again "
-                   "for the profile (asks first; name and settings are kept)."))
+    PROFILE_TIP = (N_("How ecat runs the SubDevice. CiA 402: a drive, with the profile's enable, "
+                      "fault handling and modes. Modular device: I/O terminals, with encoder and "
+                      "serial channels. Generic: every entry a pin. Changing it proposes the "
+                      "SubDevice's PDOs again for the profile (asks first; name and settings are "
+                      "kept)."))
 
     def show_profile(self, s, p, b):
         """The profile choice: the one recognised (CoE 0x1000 or the ESI file), the one in
@@ -3564,11 +3575,12 @@ class SlaveView(QWidget):
         self.profile_box.setCurrentIndex(max(self.profile_box.findData(s.get("profile")), 0))
         self.profile_box.setEnabled(b is not None and not self.win.busy)
         self.profile_box.setToolTip(tr(self.PROFILE_TIP) if b is not None else
-                                    tr("Read the bus to change the profile: the slave's PDOs are proposed again"))
+                                    tr("Read the bus to change the profile: the SubDevice's PDOs are "
+                                       "proposed again"))
         hint = ""
         if recognised:
             # the object only in the advanced view
-            where = (tr("the slave's 0x1000") if self.win.expert else tr("the slave")) \
+            where = (tr("the SubDevice's 0x1000") if self.win.expert else tr("the SubDevice")) \
                 if p is not None and p.profile_source == "CoE 0x1000" else tr("its ESI file")
             hint = tr("recognised as %s from %s") % (tr(PROFILE_TEXT[recognised]), where)
             if s.get("profile") != recognised:
@@ -3664,7 +3676,8 @@ class SlaveView(QWidget):
                 if own_row is not None:
                     self._add_own(box, own_row)
                 else:
-                    box.addItem(tr("Not advised: the slave's own (not written; read the bus to see what it has)"),
+                    box.addItem(tr("Not advised: the SubDevice's own (not written; read the bus to "
+                                   "see what it has)"),
                                 None)
                     box.setItemData(0, QBrush(GREY), Qt.ForegroundRole)
             if not mine and len(in_file) != 1:
@@ -3704,7 +3717,8 @@ class SlaveView(QWidget):
         box.addItem(text[0].upper() + text[1:], "own")
         n = box.count() - 1
         box.setItemData(n, QBrush(GREY), Qt.ForegroundRole)
-        box.setItemData(n, tr("Take the PDOs the slave has now and write none (configure-pdos: false). ")
+        box.setItemData(n, tr("Take the PDOs the SubDevice has now and write none (configure-pdos: "
+                              "false). ")
                         + text + "\n\n" + tr(pdoreq.OWN_ADVICE), Qt.ToolTipRole)
 
     def pa_chosen(self, direction):
@@ -3717,8 +3731,8 @@ class SlaveView(QWidget):
         if index == "own":
             if s is not None and s.get("configure-pdos", True) is not False:
                 ask = QMessageBox.question(
-                    self, tr("The slave's own PDO mapping"),
-                    tr(pdoreq.OWN_ADVICE) + tr("\n\nUse the slave's own mapping anyway?"),
+                    self, tr("The SubDevice's own PDO mapping"),
+                    tr(pdoreq.OWN_ADVICE) + tr("\n\nUse the SubDevice's own mapping anyway?"),
                     QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
                 if ask == QMessageBox.Yes:
                     self.win.use_own_pdos(self.position)
@@ -3752,8 +3766,8 @@ class SlaveView(QWidget):
         self.pd_ways.setVisible(bool(ways))
         if not ways:
             return
-        self.pd_ways_lay.addWidget(label(tr("Ways to get this (choose one: the PDOs are proposed again "
-                                         "with it, the rest of the slave's entry stays):"), "hint", wrap=True))
+        self.pd_ways_lay.addWidget(label(tr("Ways to get this (choose one: the PDOs are proposed "
+                                            "again with it, the rest of the SubDevice's entry stays):"), "hint", wrap=True))
         bus = self.win.session.bus.get(self.position) is not None
         for n, w in enumerate(ways):
             row = QHBoxLayout()
@@ -3761,8 +3775,8 @@ class SlaveView(QWidget):
             row.addWidget(label(text, wrap=True), 1)
             use = QPushButton(tr("Use this"))
             use.setEnabled(bus and not self.win.busy)
-            use.setToolTip(tr("Reads the slave and takes this PDO mapping") if bus else
-                           tr("Read the bus first: the slave is read for this"))
+            use.setToolTip(tr("Reads the SubDevice and takes this PDO mapping") if bus else
+                           tr("Read the bus first: the SubDevice is read for this"))
             use.clicked.connect(lambda _c=False, way=w: self.win.apply_way(self.position, way.title, way.set_name))
             row.addWidget(use)
             self.pd_ways_lay.addLayout(row)
@@ -4121,9 +4135,9 @@ class SlaveView(QWidget):
             if "value" not in st and "data" in st:
                 value = tr("data %s") % st["data"]
             tip = note_tip(s, st.get("object"))
-            own = (tr("Empty: the slave keeps its own value; the HAL parameter starts with it (read when "
-                   "LinuxCNC starts)") if config.setting_param(st) else
-                   tr("Empty is allowed with a HAL parameter only (the slave's own value)"))
+            own = (tr("Empty: the SubDevice keeps its own value; the HAL parameter starts with it "
+                      "(read when LinuxCNC starts)") if config.setting_param(st) else
+                   tr("Empty is allowed with a HAL parameter only (the SubDevice's own value)"))
             for c, v in enumerate((st.get("object"), st.get("name", ""), st.get("type", ""), value)):
                 self.st.setItem(r, c, item(v, editable=True, font=mono() if c == 0 else None,
                                            tip=tip if c in (0, 1) else own if c == 3 else None))
@@ -4151,10 +4165,10 @@ class SlaveView(QWidget):
                     "set in HAL, such as from the INI file (HAL value), written at start, and a "
                     "change while LinuxCNC runs written too (not more often than every 5 s). "
                     "Type true for sdo-<index>-<sub>.") % s.get("name"))
-        return (tr("The HAL parameter %s.%s: starts with Value (empty: the slave's own), is written to "
-                "the slave at start when it differs from the slave's own, "
-                "after the HAL files have set it; a change while LinuxCNC runs (halcmd setp) is "
-                "written too, not more often than every 5 s. The window's tests use Value.")
+        return (tr("The HAL parameter %s.%s: starts with Value (empty: the SubDevice's own), is "
+                   "written to the SubDevice at start when it differs from the SubDevice's own, "
+                   "after the HAL files have set it; a change while LinuxCNC runs (halcmd setp) is "
+                   "written too, not more often than every 5 s. The window's tests use Value.")
                 % (s.get("name"), name))
 
     def hal_value_tip(self, s):
@@ -4584,8 +4598,8 @@ class SlaveView(QWidget):
             return
         d = self.win.session.dictionary(self.position)
         if not d.entries:
-            self.win.status(tr("No object dictionary (the slave was not read and no ESI file matches): "
-                            "type the object"))
+            self.win.status(tr("No object dictionary (the SubDevice was not read and no ESI file "
+                               "matches): type the object"))
             self.add_setting()
             return
         have = set()
@@ -4640,7 +4654,7 @@ class SlaveView(QWidget):
                 text = "" if v is None else str(v)
             self.present[(self.position, st.get("object"))] = text or "?"
         self.show_settings(s)
-        self.win.status(tr("Read the settings' present values from slave %s") % self.position)
+        self.win.status(tr("Read the settings' present values from SubDevice %s") % self.position)
 
     def remove_setting(self):
         s = self.win.session.slave(self.position)
@@ -4682,7 +4696,7 @@ class SlaveView(QWidget):
         if s is not None and s.get("profile") == "cia402":
             def mine():
                 return [("error", e) for e in config.check(win.session.cfg)
-                        if e.startswith((tr("slave %s:") % pos, tr("slave %s ") % pos))] \
+                        if e.startswith((tr("SubDevice %s:") % pos, tr("SubDevice %s ") % pos))] \
                     + win.session.pdo_problems(pos)
             problems = mine()
             with i18n.english():
@@ -5028,7 +5042,7 @@ class LivePage(QWidget):
         self.sync.hide()
         lay.addWidget(self.sync)
 
-        self.pins_card = Card(N_("Pins (the chosen slave)"), tr("Live, every 200 ms (while LinuxCNC is "
+        self.pins_card = Card(N_("Pins (the chosen SubDevice)"), tr("Live, every 200 ms (while LinuxCNC is "
                               "watched, the EtherCAT inputs it does not connect can be set; they go "
                               "back to 0 when the watching stops): "
                               "from the workbench or from LinuxCNC being watched."))
@@ -5041,8 +5055,8 @@ class LivePage(QWidget):
         self.pins_for = None
 
         # every slave of the file, one row each (every 2 s, from all pins)
-        self.overview = Card(N_("Slaves"), tr("Each slave's state, from the component's pins. "
-                                       "Click one to choose it (its Run shows its pins)."))
+        self.overview = Card(N_("SubDevices"), tr("Each SubDevice's state, from the component's pins. "
+                                              "Click one to choose it (its Run shows its pins)."))
         self.overview_table = table(["Slave", tr("Name"), tr("State"), "Drive"], 3)
         self.overview_table.cellClicked.connect(self.row_chosen)
         # four short columns: no scroll bar, and no room left for one under the last row
@@ -5064,7 +5078,7 @@ class LivePage(QWidget):
         self.slave.blockSignals(True)
         self.slave.clear()
         for pos in win.positions():
-            self.slave.addItem(tr("Slave %d · %s") % (pos, win.device(pos)), pos)
+            self.slave.addItem(tr("SubDevice %d · %s") % (pos, win.device(pos)), pos)
         self.slave.setCurrentIndex(self.slave.findData(win.current))
         self.slave.blockSignals(False)
 
@@ -5228,7 +5242,7 @@ class LivePage(QWidget):
 
 # -- the Diagnose page (class TroubleshootPage)
 
-STEPS = [(1, "INIT", N_("Slave answers; identity read.")),
+STEPS = [(1, "INIT", N_("SubDevice answers; identity read.")),
          (2, "PREOP", N_("Mailbox works; SDOs can be read and written.")),
          (4, "SAFEOP", N_("Inputs run; outputs are held safe.")),
          (8, N_("OP"), N_("Cyclic data in both directions."))]
@@ -5279,8 +5293,9 @@ def free_master_line(status, stats, free_texts):
             stats.get("lost", 0), stats["tx"],
             tr(", %d in the last second") % stats["loss_rate"] if stats.get("loss_rate") else ""))
     if any(t.source and ("UNMATCHED" in t.text or "TIMED OUT" in t.text) for t in free_texts):
-        parts.append(tr("its late datagrams (unmatched, timed out) come from a master without real-time "
-                     "priority: they say little about LinuxCNC's timing; the workbench is what tells"))
+        parts.append(tr("its late datagrams (unmatched, timed out) come from a MainDevice without "
+                        "real-time priority: they say little about LinuxCNC's timing; the workbench "
+                        "is what tells"))
     return "; ".join(parts)
 
 
@@ -5339,8 +5354,8 @@ class TroubleshootPage(QWidget):
         self.slave.hide()       # the slave list on the left chooses
         row = actions
         self.again = QPushButton(tr("Examine again"))
-        self.again.setToolTip(tr("Read the slave's state, its error counters (watched for 2 s), its "
-                              "messages and, for a drive, the CiA 402 state. Only reads."))
+        self.again.setToolTip(tr("Read the SubDevice's state, its error counters (watched for 2 s), "
+                                 "its messages and, for a drive, the CiA 402 state. Only reads."))
         self.again.clicked.connect(lambda: win.examine([win.current]))
         row.addWidget(self.again)
         self.all = QPushButton(tr("Examine all"))
@@ -5355,10 +5370,11 @@ class TroubleshootPage(QWidget):
         self.report.hide()      # the guide card below has it, as its first step
         self.capture = QPushButton(tr("Save capture..."))
         self.capture.setToolTip(
-            tr("For a device the developer does not have: one file with every slave's identity, "
-            "SII, object dictionary and values, PDOs and registers, the report, the ESI "
-            "descriptions and, if tcpdump may run as root, a few seconds of frames. Takes about "
-            "a minute; only reads. Run it while the workbench runs to have the frames of a bus in OP."))
+            tr("For a device the developer does not have: one file with every SubDevice's identity, "
+               "SII, object dictionary and values, PDOs and registers, the report, the ESI "
+               "descriptions and, if tcpdump may run as root, a few seconds of frames. Takes about a "
+               "minute; only reads. Run it while the workbench runs to have the frames of a bus in "
+               "OP."))
         self.capture.clicked.connect(win.save_capture)
         row.addWidget(self.capture)
         lay.addWidget(head)
@@ -5407,12 +5423,12 @@ class TroubleshootPage(QWidget):
 
         self.waiting = Card(N_("Not examined yet"))
         set_view_text(win, self.waiting.add(label("", "hint", wrap=True)),
-                      tr("Examining only reads: the slave's state (INIT, PREOP, SAFEOP, OP) "
-                      "and AL status code, the error counters per port while they are "
-                      "watched for 2 s, whether its own processor runs (PDI watchdog "
-                      "and errors) and its synchronisation (0x1C32/0x1C33), the slave's "
-                      "own diagnosis history, and for a CiA 402 drive its state and "
-                      "error code. It starts by itself when a master answers; Examine again reads again."))
+                      tr("Examining only reads: the SubDevice's state (INIT, PREOP, SAFEOP, OP) and "
+                         "AL status code, the error counters per port while they are watched for 2 "
+                         "s, whether its own processor runs (PDI watchdog and errors) and its "
+                         "synchronisation (0x1C32/0x1C33), the SubDevice's own diagnosis history, "
+                         "and for a CiA 402 drive its state and error code. It starts by itself when "
+                         "a MainDevice answers; Examine again reads again."))
         lay.addWidget(self.waiting)
 
         self.body = QWidget()
@@ -5445,25 +5461,27 @@ class TroubleshootPage(QWidget):
         self.cable.lay.addStretch(1)
         two.addWidget(self.cable, 2)
         body.addLayout(two)
-        self.cpu = Card(N_("The slave's own processor"),
+        self.cpu = Card(N_("The SubDevice's own processor"),
                         tr("Whether the processor behind the EtherCAT chip (the PDI) runs, and how "
-                        "its cycle fits (0x1C32/0x1C33). The chip answers the master even when the "
-                        "processor has stopped, so a slave can look fine on the bus while its "
-                        "program hangs."))
+                           "its cycle fits (0x1C32/0x1C33). The chip answers the MainDevice even "
+                           "when the processor has stopped, so a SubDevice can look fine on the bus "
+                           "while its program hangs."))
         self.cpu_text = self.cpu.add(label(wrap=True))
         self.cpu_text.setTextInteractionFlags(Qt.TextSelectableByMouse)
         body.addWidget(expert_only(win, self.cpu))
 
-        self.history = Card(N_("Messages from the slave (0x10F3)"), tr("Newest first, from the slave's "
-                                                                "diagnosis history."))
+        self.history = Card(N_("Messages from the SubDevice (0x10F3)"), tr("Newest first, from the SubDevice's "
+                                                                       "diagnosis history."))
         self.history_table = table(["Message"], 0)
         self.history.add(self.history_table)
         self.history_none = self.history.add(label("", "hint", wrap=True))
         body.addWidget(expert_only(win, self.history))
-        self.master_says = Card(N_("Messages from the master"), tr("Oldest first: what the master said "
-                                "about this slave while ecat ran (the workbench or LinuxCNC), "
-                                "from the event log, and while the idle master ran (reading "
-                                "the bus, SDOs), from the system journal."))
+        self.master_says = Card(N_("Messages from the MainDevice"), tr("Oldest first: what the MainDevice "
+                                                                   "said about this SubDevice while ecat "
+                                                                   "ran (the workbench or LinuxCNC), from "
+                                                                   "the event log, and while the idle "
+                                                                   "MainDevice ran (reading the bus, "
+                                                                   "SDOs), from the system journal."))
         self.master_table = table(["Time", "Message"], 1)
         self.master_says.add(self.master_table)
         self.master_none = self.master_says.add(label("", "hint", wrap=True))
@@ -5471,11 +5489,12 @@ class TroubleshootPage(QWidget):
         lay.addWidget(self.body)
 
         # long-term monitoring: the chosen slave's history in the run shown in the event log
-        self.longterm = Card(N_("Long-term (the chosen slave)"),
-                             tr("What ecat recorded about this slave while LinuxCNC or the workbench ran: "
-                             "its DC clock against the reference clock (the largest difference in "
-                             "each %d minutes) and the error counters that grew, with when they "
-                             "began. From the run chosen in the event log below.") % (events.MON_PERIOD_S // 60))
+        self.longterm = Card(N_("Long-term (the chosen SubDevice)"),
+                             tr("What ecat recorded about this SubDevice while LinuxCNC or the "
+                                "workbench ran: its DC clock against the reference clock (the "
+                                "largest difference in each %d minutes) and the error counters that "
+                                "grew, with when they began. From the run chosen in the event log "
+                                "below.") % (events.MON_PERIOD_S // 60))
         self.longterm_dc = self.longterm.add(label(wrap=True))
         self.longterm_curve = Sparkline()
         self.longterm.add(self.longterm_curve)
@@ -5485,16 +5504,17 @@ class TroubleshootPage(QWidget):
 
         # the flight recorder: events of the bus while LinuxCNC ran
         self.events = Card(N_("Event log"), tr("What the ecat component recorded: link, states, "
-                                        "working counter, drive faults, the stop guard, and the "
-                                        "master's own messages (\"master: ...\"). It is kept "
-                                        "after LinuxCNC stops; the run before is kept too."))
+                                               "working counter, drive faults, the stop guard, and "
+                                               "the MainDevice's own messages (\"master: ...\"). It "
+                                               "is kept after LinuxCNC stops; the run before is kept "
+                                               "too."))
         er = QHBoxLayout()
         self.events_run = QuietCombo()
         self.events_run.addItem(tr("This run (or the last)"), events.PATH)
         self.events_run.addItem(tr("The run before"), events.PATH + ".prev")
         self.events_run.currentIndexChanged.connect(lambda _i: self.show_events())
         er.addWidget(self.events_run)
-        self.events_slave = QCheckBox(tr("Only this slave and the master"))
+        self.events_slave = QCheckBox(tr("Only this SubDevice and the MainDevice"))
         self.events_slave.toggled.connect(lambda _on: self.show_events())
         er.addWidget(self.events_slave)
         er.addStretch(1)
@@ -5518,7 +5538,8 @@ class TroubleshootPage(QWidget):
         self.meaning_timing.clicked.connect(lambda: win.go("timing"))
         mr.addWidget(self.meaning_timing)
         self.meaning_examine = QPushButton(tr("Examine all"))
-        self.meaning_examine.setToolTip(tr("Read every slave's port error counters (cable, connectors)."))
+        self.meaning_examine.setToolTip(tr("Read every SubDevice's port error counters (cable, "
+                                           "connectors)."))
         self.meaning_examine.clicked.connect(lambda: win.examine(None))
         mr.addWidget(self.meaning_examine)
         mr.addStretch(1)
@@ -5579,7 +5600,7 @@ class TroubleshootPage(QWidget):
                 "runs" if log.running else "ran", events.stamp(log.start), log.config or "?",
                 tr("; %d older events were overwritten") % log.lost if log.lost > 0 else "",
                 "" if log.texts is not None else tr("; this ecat is older and does not record the "
-                "master's messages"))
+                                                    "MainDevice's messages"))
         names = events.names_of(self.win.session.cfg)
         if recorded:
             self.show_meaning(log, names, path)
@@ -5638,9 +5659,10 @@ class TroubleshootPage(QWidget):
         h = events.history(log).get(pos) if log is not None and pos is not None else None
         if h is None:
             self.longterm_dc.setText(
-                tr("Nothing recorded about this slave in this run. ecat records it while LinuxCNC or "
-                "the workbench runs (a run of an ecat older than this program has none).")
-                if pos is not None else tr("Choose a slave."))
+                tr("Nothing recorded about this SubDevice in this run. ecat records it while "
+                   "LinuxCNC or the workbench runs (a run of an ecat older than this program has "
+                   "none).")
+                if pos is not None else tr("Choose a SubDevice."))
             self.longterm_curve.hide()
             self.longterm_counts.setText("")
             self.longterm_counts.hide()
@@ -5714,7 +5736,7 @@ class TroubleshootPage(QWidget):
         self.slave.blockSignals(True)
         self.slave.clear()
         for pos in win.positions():
-            self.slave.addItem(tr("Slave %d · %s") % (pos, win.device(pos)), pos)
+            self.slave.addItem(tr("SubDevice %d · %s") % (pos, win.device(pos)), pos)
         self.slave.setCurrentIndex(self.slave.findData(win.current))
         self.slave.blockSignals(False)
         self.again.setEnabled(not win.busy and isinstance(win.current, int) and win.current >= 0)
@@ -5772,8 +5794,8 @@ class TroubleshootPage(QWidget):
             self.auto_tried.add(pos)
             QTimer.singleShot(0, lambda p=pos: win.examine([p]) if not win.busy else None)
         if r is None:
-            self.title.setText(tr("Slave %d · %s") % (pos, win.device(pos))
-                               if isinstance(pos, int) and pos >= 0 else tr("Choose a slave"))
+            self.title.setText(tr("SubDevice %d · %s") % (pos, win.device(pos))
+                               if isinstance(pos, int) and pos >= 0 else tr("Choose a SubDevice"))
             set_pill(self.state, "", "grey")
             self.waiting.show()
             self.body.hide()
@@ -5781,20 +5803,20 @@ class TroubleshootPage(QWidget):
         self.waiting.hide()
         self.body.show()
         if r.state == 8 and not r.error:
-            self.title.setText(tr("Slave %d · %s is in OP") % (pos, win.device(pos)))
+            self.title.setText(tr("SubDevice %d · %s is in OP") % (pos, win.device(pos)))
             set_pill(self.state, "OP", "green")
         elif waits_in_preop(r, win.owner):
-            self.title.setText(tr("Slave %d · %s waits in PREOP") % (pos, win.device(pos)))
+            self.title.setText(tr("SubDevice %d · %s waits in PREOP") % (pos, win.device(pos)))
             set_pill(self.state, tr("PREOP, as it should"), "grey")
         else:
-            self.title.setText(tr("Slave %d · %s does not reach OP") % (pos, win.device(pos)))
+            self.title.setText(tr("SubDevice %d · %s does not reach OP") % (pos, win.device(pos)))
             set_pill(self.state, tr("Stopped in %s%s") % (r.state_name, tr(" + ERROR") if r.error else ""),
                      "red" if r.error or r.last_code else "amber")
         for card, (value, step, desc) in zip(self.steps, STEPS):
             card.show_step(tr(step), tr(desc), step_status(r, value))
         self.step_note.setText("\n".join(x for x in (
-            tr("The slave waits in PREOP: normal while only the idle master runs "
-            "(ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.")
+            tr("The SubDevice waits in PREOP: normal while only the idle MainDevice runs "
+               "(ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.")
             if r.state == 2 and not r.error and not r.last_code else "",
             diagnose.mailbox_note(r) + "." if r.mailbox_pdos else "") if x))
         self.step_note.setVisible(bool(self.step_note.text()))
@@ -5805,15 +5827,16 @@ class TroubleshootPage(QWidget):
             text, hint = diagnose.al_hint(code, r.position)
             self.headline.setText(tr("AL status 0x%04X  %s") % (code, text))
             self.explain.setText((hint[:1].upper() + hint[1:] + "." if hint else "") + (
-                "" if r.error else tr("\nKept by the master: the slave's own code was cleared when "
-                "the master acknowledged the error.")))
+                "" if r.error else tr("\nKept by the MainDevice: the SubDevice's own code was "
+                                      "cleared when the MainDevice acknowledged the error.")))
             self.says.set_tone("red")
         elif r.flagged and r.state != 8:
-            self.headline.setText(tr("The master stopped bringing the slave up"))
-            self.explain.setText(tr("The slave reports no AL status code: either the master gave up "
-                                 "configuring it (such as a DC setting the slave cannot take) or "
-                                 "the slave refused and acknowledging the error cleared its code. "
-                                 "The master's messages below say which."))
+            self.headline.setText(tr("The MainDevice stopped bringing the SubDevice up"))
+            self.explain.setText(tr("The SubDevice reports no AL status code: either the MainDevice "
+                                    "gave up configuring it (such as a DC setting the SubDevice "
+                                    "cannot take) or the SubDevice refused and acknowledging the "
+                                    "error cleared its code. The MainDevice's messages below say "
+                                    "which."))
             self.says.set_tone("red")
         else:
             self.headline.setText(tr("No error reported (AL status 0x%04X)") % r.code)
@@ -5861,10 +5884,10 @@ class TroubleshootPage(QWidget):
             full = sorted({"%d %s" % (p.number, k) for p in r.ports for k in p.saturated})
             self.cable_verdict.setText(
                 tr("No errors grew in %g s; counts since power-on can be old.") % r.seconds +
-                (tr(" Port 1 is open: this is the last slave.") if last else "") +
+                (tr(" Port 1 is open: this is the last SubDevice.") if last else "") +
                 ((tr(" The counts at their limit (255+: port %s) cannot show whether the fault is "
-                  "still there: write to the counter's register (0x0300, 0x0310 for lost "
-                  "links) or power the slave off, then look again.") % ", ".join(full))
+                     "still there: write to the counter's register (0x0300, 0x0310 for lost links) "
+                     "or power the SubDevice off, then look again.") % ", ".join(full))
                  if full else ""))
             self.cable.set_tone(None)
 
@@ -5879,7 +5902,7 @@ class TroubleshootPage(QWidget):
         fit_table(self.history_table)
         self.history_table.setVisible(bool(r.history))
         self.history_none.setText("" if r.history else
-                                  tr("The slave keeps no diagnosis history (0x10F3)."))
+                                  tr("The SubDevice keeps no diagnosis history (0x10F3)."))
         self.history_none.setVisible(not r.history)
 
         self.fill_master_says()
@@ -5926,9 +5949,9 @@ class TroubleshootPage(QWidget):
         if said and path and path.endswith(".prev"):
             notes.append(tr("From the run before (%s).") % path)
         if not rows:
-            notes.append(tr("The master said nothing about this slave in the last two runs of ecat "
-                         "(its messages are recorded by ecat 0.16 and later), nor while the idle "
-                         "master ran with this window open."))
+            notes.append(tr("The MainDevice said nothing about this SubDevice in the last two runs "
+                            "of ecat (its messages are recorded by ecat 0.16 and later), nor while "
+                            "the idle MainDevice ran with this window open."))
         if self.win.master_log.note:
             notes.append(tr("The %s.") % self.win.master_log.note)
         self.master_none.setText(" ".join(notes))
@@ -6127,7 +6150,7 @@ class RoundtripPlot(QWidget):
     mouse."""
 
     SERIES = (("computer", N_("Computer: send \u2192 answer received"), "#257de0", "#338ced"),
-              ("wire", N_("Wire: NIC stamps (cables + slaves)"), "#f47230", "#e76624"))
+              ("wire", N_("Wire: NIC stamps (cables + SubDevices)"), "#f47230", "#e76624"))
 
     def __init__(self):
         super().__init__()
@@ -7024,7 +7047,7 @@ class ResponseCard(Card):
         self.ff_off.clicked.connect(lambda: self.feedforward_off())
         brow.addWidget(self.ff_off)
         self.ff_keep = QPushButton(tr("Keep in the configuration"))
-        self.ff_keep.setToolTip(tr("Writes the values as cia402.feedforward of the slave; Write "
+        self.ff_keep.setToolTip(tr("Writes the values as cia402.feedforward of the SubDevice; Write "
                                    "(LinuxCNC tab) keeps it and sets the joint's velo-scale for it"))
         self.ff_keep.clicked.connect(lambda: self.keep_feedforward())
         brow.addWidget(self.ff_keep)
@@ -7093,10 +7116,10 @@ class ResponseCard(Card):
         self.found = []         # the candidates shown in the settings table
         self.last_res = None    # the analysis of self.last
         self.settings_hint = label(tr("Try one at a time: write it in the SDO card on this page (the "
-                                   "drive keeps it in RAM until it is switched off), then measure "
-                                   "again; the last measurement stays grey in the plot. One that "
-                                   "helps belongs in the slave's Settings, which ecat writes at "
-                                   "every start."), "hint", wrap=True)
+                                      "drive keeps it in RAM until it is switched off), then measure "
+                                      "again; the last measurement stays grey in the plot. One that "
+                                      "helps belongs in the SubDevice's Settings, which ecat writes "
+                                      "at every start."), "hint", wrap=True)
         self.settings_hint.hide()
         self.add(self.settings_hint)
         self.kinds = []         # what the last result points at, most first
@@ -7152,9 +7175,9 @@ class ResponseCard(Card):
         self.external.setVisible(program is not None)
         if program:
             self.external.setText(tr("Tune with %s...") % tuner.name)
-            self.external.setToolTip(tr("%s is made for this drive: the workbench stops, it runs the bus "
-                                     "in its own window with this drive as its axis, and the "
-                                     "idle master comes back when it is closed") % tuner.name)
+            self.external.setToolTip(tr("%s is made for this drive: the workbench stops, it runs the "
+                                        "bus in its own window with this drive as its axis, and the "
+                                        "idle MainDevice comes back when it is closed") % tuner.name)
 
     def external_tune(self):
         dt = self.drive()
@@ -7170,17 +7193,17 @@ class ResponseCard(Card):
                                      dt.axis)
         a = machine["axes"][0]
         text = (tr("Tune %s with %s?\n\nThe workbench stops first (the drive's own limits are "
-                "written back). Then %s starts in its own window and runs the bus, with this drive "
-                "as axis %s: %g counts per mm, up to %g mm either way from where it stands, at "
-                "most %g mm/s and %g mm/s². Tune there and close it; the idle master then starts "
-                "again, and the workbench can measure the drive once more.\n\n%s keeps what it "
-                "tunes in the drive (its EEPROM), not in this configuration.")
+                   "written back). Then %s starts in its own window and runs the bus, with this "
+                   "drive as axis %s: %g counts per mm, up to %g mm either way from where it stands, "
+                   "at most %g mm/s and %g mm/s². Tune there and close it; the idle MainDevice then "
+                   "starts again, and the workbench can measure the drive once more.\n\n%s keeps "
+                   "what it tunes in the drive (its EEPROM), not in this configuration.")
                 % (dt.name, tuner.name, tuner.name, a["name"], a["counts_per_unit"],
                    a["travel_pos"], a["max_vel"], a["max_accel"], tuner.name))
         clash = externaltune.conflicts(dt.slave, tuner)
         if clash:
             text += (tr("\n\nThe configuration sets objects it tunes, at every start, over what it "
-                     "stores: %s. Remove them from the slave's Settings to keep its tuning.")
+                        "stores: %s. Remove them from the SubDevice's Settings to keep its tuning.")
                      % ", ".join(clash))
         if QMessageBox.question(self, TITLE, text, QMessageBox.Yes | QMessageBox.Cancel) \
                 != QMessageBox.Yes:
@@ -7399,9 +7422,10 @@ class ResponseCard(Card):
             cl = QHBoxLayout(cell)
             cl.setContentsMargins(0, 0, 0, 0)
             keep = QPushButton(tr("Keep as setting"))
-            keep.setToolTip(tr("Adds it to the slave's Settings in the configuration (written at "
-                            "every start); Write (or Save without a machine) keeps it. ecat does not ask the drive "
-                            "to store it in its EEPROM (some drives store every write themselves)."))
+            keep.setToolTip(tr("Adds it to the SubDevice's Settings in the configuration (written at "
+                               "every start); Write (or Save without a machine) keeps it. ecat does "
+                               "not ask the drive to store it in its EEPROM (some drives store every "
+                               "write themselves)."))
             keep.clicked.connect(lambda _c=False, x=e: self.keep_trial(x))
             back = QPushButton(tr("Undo"))
             back.setToolTip(tr("Writes the drive's own value back"))
@@ -7642,10 +7666,10 @@ def monitor_rows(cfg, pins, seen):
         if n:
             errors.append("%s %d" % (s["name"], n))
     if errors:
-        rows.append((False, tr("Error counters grew since the bus started: %s (Bus, the master, Diagnose: the event "
-                     "log says which, and when)") % ", ".join(errors)))
+        rows.append((False, tr("Error counters grew since the bus started: %s (Bus, the MainDevice, "
+                               "Diagnose: the event log says which, and when)") % ", ".join(errors)))
     elif any(k.endswith(".error-count") for k in pins):
-        rows.append((True, tr("No error counter of a slave grew since the bus started")))
+        rows.append((True, tr("No error counter of a SubDevice grew since the bus started")))
     try:
         bad = int(pins.get("ecat.0.wc-bad-cycles"), 0)
     except (TypeError, ValueError):
@@ -7668,25 +7692,25 @@ def sync_rows(cfg, get, offsets, period, pll=(), irq=None):
     irq: irq_row's result."""
     rows = []
     all_op = get("all-op") == "TRUE"
-    rows.append((all_op, tr("All slaves in OP") if all_op else tr("Not all slaves in OP")))
+    rows.append((all_op, tr("All SubDevices in OP") if all_op else tr("Not all SubDevices in OP")))
     m = (cfg or {}).get("master") or {}
     dc_slaves = [s for s in (cfg or {}).get("slaves") or [] if s.get("dc")]
     if not dc_slaves:
-        rows.append((None, tr("No slave uses distributed clocks: no SYNC0 to place")))
+        rows.append((None, tr("No SubDevice uses distributed clocks: no SYNC0 to place")))
         return rows
     if get("dc-sync-failed") == "TRUE":
-        rows.append((False, tr("The master's DC sync check timed out for a slave: its clock was "
-                     "not within 10 us when SYNC0 started (Troubleshoot, Event log)")))
+        rows.append((False, tr("The MainDevice's DC sync check timed out for a SubDevice: its clock "
+                               "was not within 10 us when SYNC0 started (Troubleshoot, Event log)")))
     else:
-        rows.append((True, ntr("DC: %d slave, clocks in step", "DC: %d slaves, clocks in step", len(dc_slaves)) % len(dc_slaves)))
+        rows.append((True, ntr("DC: %d SubDevice, clocks in step", "DC: %d SubDevices, clocks in step", len(dc_slaves)) % len(dc_slaves)))
     follows = ((m.get("dc") or {}).get("servo-thread-follows-ref-clock") is True)
     if follows:
         phased = get("dc-phased") == "TRUE"
         rows.append((phased, tr("The servo thread follows the reference clock%s (%s)")
                      % ("" if phased else tr(": not locked yet"), pll_text(get, pll))))
     else:
-        rows.append((True, tr("The slaves follow the servo thread (the servo period is not adjusted; "
-                     "%s is only measured)") % pll_text(get, pll)))
+        rows.append((True, tr("The SubDevices follow the servo thread (the servo period is not "
+                              "adjusted; %s is only measured)") % pll_text(get, pll)))
     try:
         shift = int(get("shift-time") or 0)
     except ValueError:
@@ -7775,11 +7799,12 @@ class SyncCard(Card):
         brow = QHBoxLayout()
         self.remember = QPushButton(tr("Remember this period for the drives..."))
         self.remember.setToolTip(
-            tr("Keep what this run shows about the drives' SYNC0 cycle: after a minute or more with all "
-            "slaves in OP and the turn-around at two cycles, that the servo period works; when a drive "
-            "does not go to OP because it does not take the cycle (AL status 0x0030, 0x0035, 0x0036), "
-            "that it refused it. Written to a local file, ~/.config/ecatsetup/measured/sync0.yaml, and "
-            "shown on the slave's page; only the periods that were tried count."))
+            tr("Keep what this run shows about the drives' SYNC0 cycle: after a minute or more with "
+               "all SubDevices in OP and the turn-around at two cycles, that the servo period works; "
+               "when a drive does not go to OP because it does not take the cycle (AL status 0x0030, "
+               "0x0035, 0x0036), that it refused it. Written to a local file, "
+               "~/.config/ecatsetup/measured/sync0.yaml, and shown on the SubDevice's page; only the "
+               "periods that were tried count."))
         self.remember.clicked.connect(self.remember_period)
         brow.addWidget(self.remember)
         self.remember_text = label("", "hint", wrap=True)
@@ -7827,7 +7852,7 @@ class SyncCard(Card):
             self.ok_since = now
         self.remember_text.setText(
             tr("Running well for %s at %s.") % (_duration_text(now - self.ok_since), _us_text(period)) if self.ok_since
-            and period else tr("Not running well yet (all slaves in OP, two cycles).") if period else
+            and period else tr("Not running well yet (all SubDevices in OP, two cycles).") if period else
             tr("The servo period is not known."))
         self.show()
 
@@ -7839,14 +7864,15 @@ class SyncCard(Card):
         slaves = [s for s in cfg.get("slaves") or [] if s.get("dc") and not s.get("unused")
                   and quirks.identity(s) and s.get("position") is not None]
         if not period or not slaves:
-            QMessageBox.information(self, TITLE, tr("There is no servo period, or no slave that uses SYNC0."))
+            QMessageBox.information(self, TITLE, tr("There is no servo period, or no SubDevice that "
+                                                    "uses SYNC0."))
             return
         states = {}
         for s in slaves:
             try:
                 st, _, code = diagnose.al_status(s["position"])
             except Exception as e:                      # the master tool or a register read failed
-                QMessageBox.warning(self, TITLE, tr("Could not read slave %s's state: %s") % (s["position"], e))
+                QMessageBox.warning(self, TITLE, tr("Could not read SubDevice %s's state: %s") % (s["position"], e))
                 return
             if st != 8 and not code:
                 # the master acknowledged the slave's error, which cleared its own code: the master keeps it
@@ -7869,11 +7895,12 @@ class SyncCard(Card):
                 return
             names = ", ".join("%s (%s)" % (g[0].get("device") or g[0].get("name"), ", ".join(x["name"] for x in g))
                               for g in kinds.values())
-            if QMessageBox.question(self, TITLE, tr("Keep that %s works at the servo period %s: all slaves in OP for %s?")
+            if QMessageBox.question(self, TITLE, tr("Keep that %s works at the servo period %s: all "
+                                                    "SubDevices in OP for %s?")
                                     % (names, _us_text(period), _duration_text(secs)),
                                     QMessageBox.Yes | QMessageBox.No) != QMessageBox.Yes:
                 return
-            note = tr("Synchronisation card: all slaves in OP for %s, turn-around %s") % (_duration_text(secs), tr("2 cycles"))
+            note = tr("Synchronisation card: all SubDevices in OP for %s, turn-around %s") % (_duration_text(secs), tr("2 cycles"))
             for g in kinds.values():
                 path = measured.record(g[0], period, "ok", note=note)
         else:
@@ -7922,9 +7949,10 @@ class TestPage(QWidget):
         self.start_card = Card(N_("The workbench"))
         self.start_card.add(label(
             tr("Runs this configuration (as edited, saved or not) without LinuxCNC and takes the "
-            "slaves to OP. Then set outputs, read inputs, and move a drive: only after limits are "
-            "written to it, and only while a button is held. Outputs go back to 0 when it stops.\n\n"
-            "Before starting: LinuxCNC stopped, and nothing wired to the outputs that can do harm."),
+               "SubDevices to OP. Then set outputs, read inputs, and move a drive: only after limits "
+               "are written to it, and only while a button is held. Outputs go back to 0 when it "
+               "stops.\n\nBefore starting: LinuxCNC stopped, and nothing wired to the outputs that "
+               "can do harm."),
             wrap=True))
         self.start = QPushButton(tr("Start the workbench"))
         self.start.setObjectName("primary")
@@ -8044,13 +8072,13 @@ class TestPage(QWidget):
 
         # an I/O slave
         self.io = il = FlowRow()
-        self.outputs_card = Card(N_("Outputs (to the slave)"), tr("Set here; back to 0 when the "
+        self.outputs_card = Card(N_("Outputs (to the SubDevice)"), tr("Set here; back to 0 when the "
                                                            "workbench stops."))
         self.outputs = PinTable(win)
         self.outputs_card.add(self.outputs)
         self.outputs_card.lay.addStretch(1)
         il.addWidget(self.outputs_card, 1)
-        self.inputs_card = Card(N_("Inputs (from the slave)"), tr("Live."))
+        self.inputs_card = Card(N_("Inputs (from the SubDevice)"), tr("Live."))
         self.inputs = PinTable(win)
         self.inputs_card.add(self.inputs)
         self.inputs_card.lay.addStretch(1)
@@ -8074,8 +8102,9 @@ class TestPage(QWidget):
             self.objects_boxes.append(box)
 
         # SDOs
-        sdo = self.sdo_card = Card(N_("SDO (CoE object)"), tr("Read and write whenever a master runs: "
-                                   "the workbench, or the idle master."))
+        sdo = self.sdo_card = Card(N_("SDO (CoE object)"), tr("Read and write whenever a MainDevice "
+                                                              "runs: the workbench, or the idle "
+                                                              "MainDevice."))
         form = FlowRow(8)
         first, second = QWidget(), QWidget()
         f1, f2 = QHBoxLayout(first), QHBoxLayout(second)
@@ -8089,7 +8118,7 @@ class TestPage(QWidget):
         self.sdo_obj.editingFinished.connect(self.sdo_object_typed)
         f1.addWidget(self.sdo_obj)
         self.sdo_type = QuietCombo()
-        self.sdo_type.addItem(tr("type from the slave"), None)
+        self.sdo_type.addItem(tr("type from the SubDevice"), None)
         for t in sorted(testmode.TOOL_TYPES.values()) + ["string"]:
             self.sdo_type.addItem(t, t)
         f1.addWidget(self.sdo_type)
@@ -8123,9 +8152,9 @@ class TestPage(QWidget):
         self.watch = sdowatch.Watch()
         self.watch_worker = None
         self.watch_hint = sdo.add(label(
-            tr("Watch reads the object again about once a second, from whatever master runs "
-            "(nothing is written): for what the process data does not carry, such as the "
-            "drive's physical inputs. A value that changed is marked for a moment."), "hint", wrap=True))
+            tr("Watch reads the object again about once a second, from whatever MainDevice runs "
+               "(nothing is written): for what the process data does not carry, such as the drive's "
+               "physical inputs. A value that changed is marked for a moment."), "hint", wrap=True))
         self.watch_table = QTableWidget(0, 6)
         self.watch_table.setHorizontalHeaderLabels(["Slave", tr("Object"), tr("Name"), tr("Value"), tr("Bits on"), ""])
         self.watch_table.verticalHeader().hide()
@@ -8204,7 +8233,7 @@ class TestPage(QWidget):
         self.slave.blockSignals(True)
         self.slave.clear()
         for pos in win.positions():
-            self.slave.addItem(tr("Slave %d · %s") % (pos, win.device(pos)), pos)
+            self.slave.addItem(tr("SubDevice %d · %s") % (pos, win.device(pos)), pos)
         self.slave.setCurrentIndex(self.slave.findData(win.current))
         self.slave.blockSignals(False)
         self.start.setEnabled(win.session.cfg is not None and not win.busy)
@@ -8225,8 +8254,8 @@ class TestPage(QWidget):
         why = busowner.why_not("sdo", win.owner)
         self.sdo_card.setEnabled(why is None)
         self.sdo_card.hint.setText(tr("Not now: %s.") % why if why else
-                                   tr("Read and write while a master runs: the idle master, the "
-                                   "workbench or LinuxCNC's."))
+                                   tr("Read and write while a MainDevice runs: the idle MainDevice, "
+                                      "the workbench or LinuxCNC's."))
         if running and run.watching:
             self.banner_text.setText(
                 tr("<b>LinuxCNC runs and owns the bus</b> &nbsp; Its live values are under Bus, Run, "
@@ -8242,15 +8271,15 @@ class TestPage(QWidget):
         pos = self.position
         s = win.session.slave(pos) if isinstance(pos, int) and pos >= 0 else None
         if s is None:
-            self.title.setText(tr("Slave %d is not in the file") % pos
-                               if isinstance(pos, int) and pos >= 0 else tr("Choose a slave"))
+            self.title.setText(tr("SubDevice %d is not in the file") % pos
+                               if isinstance(pos, int) and pos >= 0 else tr("Choose a SubDevice"))
             for w in (self.drive, self.io, self.all_card):
                 w.hide()
             set_pill(self.mode_pill, "", "blue")
             set_pill(self.state, "", "grey")
             self.shown_for = None
             return
-        self.title.setText(tr("Slave %d · %s · %s") % (pos, win.device(pos), s.get("name")))
+        self.title.setText(tr("SubDevice %d · %s · %s") % (pos, win.device(pos), s.get("name")))
         is402 = s.get("profile") == "cia402"
         set_pill(self.mode_pill, ((s.get("cia402") or {}).get("mode") or "").upper()
                  if is402 else "", "blue")
@@ -8456,7 +8485,7 @@ class TestPage(QWidget):
             entry = b.coe.entries.get(t) if b and b.coe else None
             self.sdo_name.setText("%s (%s, %s)" % (
                 self.win.session.object_name(pos, *t), entry.data_type, entry.access)
-                if entry else tr("Not in the dictionary read from the slave: choose a type"))
+                if entry else tr("Not in the dictionary read from the SubDevice: choose a type"))
 
     def sdo_read(self):
         t = self._sdo_target()
@@ -8492,7 +8521,7 @@ class TestPage(QWidget):
         self.watch_round()
         if not self.watch_timer.isActive():
             self.watch_timer.start()
-        self.win.status(tr("Watching 0x%04X:%02X of slave %d") % (index, sub, position))
+        self.win.status(tr("Watching 0x%04X:%02X of SubDevice %d") % (index, sub, position))
 
     def unwatch(self, key):
         self.watch.remove(key)
@@ -8578,8 +8607,8 @@ class TestPage(QWidget):
                                 % (", ".join(enabled), "is" if len(enabled) == 1 else "are"))
             return
         if QMessageBox.question(
-                self, TITLE, tr("Run the command 0x%04X:%02X on slave %d, writing %s?\n\n%s%s\n\n"
-                "It runs once, now; it is not written at start.") % (
+                self, TITLE, tr("Run the command 0x%04X:%02X on SubDevice %d, writing "
+                                "%s?\n\n%s%s\n\nIt runs once, now; it is not written at start.") % (
                     t[0], t[1], pos, value, (reason[1] + "\n") if reason else "", said or
                     tr("Check in the drive's manual what writing it does.")),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
@@ -8587,9 +8616,9 @@ class TestPage(QWidget):
         try:
             tool.download(pos, t[0], t[1], value, dtype)
         except tool.ToolError as e:
-            QMessageBox.warning(self, TITLE, tr("The slave refused:\n%s") % e)
+            QMessageBox.warning(self, TITLE, tr("The SubDevice refused:\n%s") % e)
             return
-        self.win.status(tr("Ran command 0x%04X:%02X = %s on slave %d") % (t[0], t[1], value, pos))
+        self.win.status(tr("Ran command 0x%04X:%02X = %s on SubDevice %d") % (t[0], t[1], value, pos))
 
     def sdo_write(self):
         t = self._sdo_target()
@@ -8603,17 +8632,17 @@ class TestPage(QWidget):
             QMessageBox.warning(self, TITLE, tr("Not written: %s") % why)
             return
         if QMessageBox.question(
-                self, TITLE, tr("Write %s to 0x%04X:%02X of slave %d?\n\nThe slave keeps it until "
-                "it restarts (or for good, if it stores it). To have it written at every start, "
-                "add it under Settings on the Bus tab.") % (value, t[0], t[1], pos),
+                self, TITLE, tr("Write %s to 0x%04X:%02X of SubDevice %d?\n\nThe SubDevice keeps it "
+                                "until it restarts (or for good, if it stores it). To have it "
+                                "written at every start, add it under Settings on the Bus tab.") % (value, t[0], t[1], pos),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             return
         try:
             tool.download(pos, t[0], t[1], value, self.sdo_type.currentData())
         except tool.ToolError as e:
-            QMessageBox.warning(self, TITLE, tr("The slave refused:\n%s") % e)
+            QMessageBox.warning(self, TITLE, tr("The SubDevice refused:\n%s") % e)
             return
-        self.win.status(tr("Wrote 0x%04X:%02X = %s to slave %d") % (t[0], t[1], value, pos))
+        self.win.status(tr("Wrote 0x%04X:%02X = %s to SubDevice %d") % (t[0], t[1], value, pos))
 
 
 # -- the LinuxCNC tab
@@ -8625,7 +8654,7 @@ def config_pins(cfg):
     for s in (cfg or {}).get("slaves") or []:
         name = s.get("name")
         for direction in ("outputs", "inputs"):
-            way = tr("to the slave") if direction == "outputs" else tr("from the slave")
+            way = tr("to the SubDevice") if direction == "outputs" else tr("from the SubDevice")
             for pdo in (s.get("process-data") or {}).get(direction) or []:
                 for e in pdo.get("entries") or []:
                     if "pin" in e:
@@ -8636,7 +8665,7 @@ def config_pins(cfg):
                             rows.append((s["position"], tr("%s bit %d") % (e.get("object"), i),
                                          "%s.%s" % (name, p), "bool", way))
         names = config.axes(s)
-        ways = {"in": tr("to the slave"), "out": tr("from the slave"), "io": tr("both ways")}
+        ways = {"in": tr("to the SubDevice"), "out": tr("from the SubDevice"), "io": tr("both ways")}
         every = halpins.pins(cfg, settings=False)
         for n, a in enumerate(names):
             what = tr("CiA 402 axis %d") % n if len(names) > 1 else tr("CiA 402 profile")
@@ -8645,14 +8674,14 @@ def config_pins(cfg):
                     rows.append((s["position"], what, pin, t, ways[d]))
         if name and s.get("unused") is not True:
             for pin, t, d in halpins.SLAVE:
-                rows.append((s["position"], tr("the slave"), "%s.%s" % (name, pin), t, ways[d]))
+                rows.append((s["position"], tr("the SubDevice"), "%s.%s" % (name, pin), t, ways[d]))
         for ch in s.get("encoders") or []:
             prefix = "%s.%s." % (name, ch.get("name"))
             pins = sorted((p, t, d) for p, (t, d) in halpins.pins(cfg).items()
                           if p.startswith(prefix) and d in ("in", "out", "io"))
             for p, t, d in pins:
                 rows.append((s["position"], tr("encoder %s") % ch.get("index"), p, t,
-                             {"in": tr("to the slave"), "out": tr("from the slave"),
+                             {"in": tr("to the SubDevice"), "out": tr("from the SubDevice"),
                               "io": tr("both ways")}[d]))
             if not pins:
                 rows.append((s["position"], tr("encoder %s") % ch.get("index"), prefix + "*", "",
@@ -8893,9 +8922,9 @@ class HalPage(QWidget):
         # without an INI file there is nothing to connect or write: only the choice
         self.no_ini = Card(N_("Machine INI file"))
         self.no_ini.add(label(
-            tr("EtherCAT Setup writes the EtherCAT part into a LinuxCNC configuration: the "
-            "joints connected to the drives, the slaves' pins to the machine's, and two HAL "
-            "files beside the INI file. Below: the EtherCAT part as it is so far, on its own."),
+            tr("EtherCAT Setup writes the EtherCAT part into a LinuxCNC configuration: the joints "
+               "connected to the drives, the SubDevices' pins to the machine's, and two HAL files "
+               "beside the INI file. Below: the EtherCAT part as it is so far, on its own."),
             wrap=True))
         self.no_ini.add(label(
             tr("No machine yet? Copy one of LinuxCNC's simulated configurations with its "
@@ -8967,7 +8996,7 @@ class HalPage(QWidget):
         self.lcec_text = self.lcec_card.add(label("", "hint", wrap=True))
         self.lcec_problems = self.lcec_card.add(label("", "problemText", wrap=True))
         row = QHBoxLayout()
-        self.lcec_names = QPushButton(tr("Name the slaves as lcec did"))
+        self.lcec_names = QPushButton(tr("Name the SubDevices as lcec did"))
         self.lcec_names.clicked.connect(self.do_lcec_names)
         row.addWidget(self.lcec_names)
         self.lcec_bits = QPushButton(tr("Take lcec's bit pins"))
@@ -9005,7 +9034,7 @@ class HalPage(QWidget):
         self.wiring_card = Card(N_("Common LinuxCNC pins"),
                                 tr("Connect EtherCAT pins to LinuxCNC as needed."))
         self.wiring_text = self.wiring_card.add(label("", "hint", wrap=True))
-        self.wiring = table([tr("LinuxCNC pin"), tr("Type"), tr("Now"), tr("Status"), tr("Slave pin"), "Invert"], 2)
+        self.wiring = table([tr("LinuxCNC pin"), tr("Type"), tr("Now"), tr("Status"), tr("SubDevice pin"), "Invert"], 2)
         self.wiring.setWordWrap(True)
         self.wiring.setTextElideMode(Qt.ElideNone)
         self.wiring_card.add(self.wiring)
@@ -9019,21 +9048,21 @@ class HalPage(QWidget):
         wlay.addWidget(self.wiring_card)
 
         pins = Card(N_("EtherCAT pins"),
-                    tr("The slaves' pins, from the Bus tab."))
+                    tr("The SubDevices' pins, from the Bus tab."))
         self.pins = table(["Slave", tr("Source"), tr("HAL pin"), tr("Type"), tr("Direction"), tr("Connected to")], 5)
         pins.add(self.pins)
         self.status_box = QCheckBox(tr("Status pins"))
         self.status_box.setToolTip(tr("Also the pins that tell the state (stat-*, drv-*, opmode-*, "
-                                      "the slave's); a filter text finds them too"))
+                                      "the SubDevice's); a filter text finds them too"))
         pins.add_head(self.status_box)
         self.pins_filter = TableFilter(pins, self.pins, folded=self.pin_folded)
         self.status_box.toggled.connect(self.pins_filter.apply)
         self.pins_card = pins
         row = QHBoxLayout()
         self.take_over_io = QPushButton(tr("Take over from the HAL files"))
-        self.take_over_io.setToolTip(tr("Show the slaves' pins here as the machine's HAL files (not the "
-                                     "POSTGUI ones) connect them now; those lines stay where they "
-                                     "are and apply: a connection is changed there"))
+        self.take_over_io.setToolTip(tr("Show the SubDevices' pins here as the machine's HAL files "
+                                        "(not the POSTGUI ones) connect them now; those lines stay "
+                                        "where they are and apply: a connection is changed there"))
         self.take_over_io.clicked.connect(self.do_take_over_io)
         row.addWidget(self.take_over_io)
         self.take_over_io_text = label("", "hint", wrap=True)
@@ -9049,8 +9078,8 @@ class HalPage(QWidget):
 
         # values for the parameters of the slaves (setp lines in ecatsetup.hal)
         self.params_card = Card(N_("Parameters"),
-                                tr("Values for the slaves' parameters, written as setp lines in "
-                                "ecatsetup.hal. Leave the value empty to keep the default."))
+                                tr("Values for the SubDevices' parameters, written as setp lines in "
+                                   "ecatsetup.hal. Leave the value empty to keep the default."))
         self.params = table([tr("Parameter"), tr("Type"), tr("Default"), tr("Value")])
         self.params.itemChanged.connect(self.param_edited)
         self.params_card.add(self.params)
@@ -9062,10 +9091,11 @@ class HalPage(QWidget):
         wlay.addWidget(expert_only(win, self.params_card))
 
         # the HAL files against the configuration
-        self.check_card = Card(N_("HAL check"), tr("The machine's HAL files, ecatsetup-load.hal and ecatsetup.hal "
-                                            "against this configuration, as LinuxCNC would read "
-                                            "them: pins that do not exist (a slave renamed, an "
-                                            "entry removed), pins on two nets, two writers."))
+        self.check_card = Card(N_("HAL check"), tr("The machine's HAL files, ecatsetup-load.hal and "
+                                                   "ecatsetup.hal against this configuration, as "
+                                                   "LinuxCNC would read them: pins that do not exist "
+                                                   "(a SubDevice renamed, an entry removed), pins on "
+                                                   "two nets, two writers."))
         self.check_text = self.check_card.add(label("", wrap=True))
         self.check_table = table(["", tr("Where"), "What"], 2)
         self.check_table.setWordWrap(True)      # a long message is read whole, not cut off
@@ -9204,8 +9234,8 @@ class HalPage(QWidget):
             tr("LinuxCNC runs. Watch it to see its pins and the bus (Bus, Run) and to set the "
                "EtherCAT inputs it does not connect; nothing moves, starts or stops from here.")
             if o == busowner.LINUXCNC else
-            tr("LinuxCNC is watched: Bus, Run shows its pins (a slave) and the synchronisation "
-            "(the master)."))
+            tr("LinuxCNC is watched: Bus, Run shows its pins (a SubDevice) and the synchronisation "
+               "(the MainDevice)."))
 
     def to_apply(self):
         self.to_card(self.apply_card)
@@ -9692,8 +9722,8 @@ class HalPage(QWidget):
         # no count in the title: the table shows it, and not every row needs a pin (the user, 2026-12-17)
         text = "" if todo else tr("Everything here is connected to the machine.")
         if todo and not has_bits:
-            text += (tr("The slaves give no bit pins yet: on the Bus tab, choose \"bit field\" "
-                     "as the HAL type of a digital input or output entry to get one pin per bit."))
+            text += (tr("The SubDevices give no bit pins yet: on the Bus tab, choose \"bit field\" "
+                        "as the HAL type of a digital input or output entry to get one pin per bit."))
         self.wiring_text.setText(text)
         t.setRowCount(len(self.wiring_rows))
         for i, r in enumerate(self.wiring_rows):
@@ -9732,10 +9762,10 @@ class HalPage(QWidget):
             box.setFont(mono())
             box.setMinimumWidth(220)
             box.setEnabled(box.count() > 1)
-            box.setToolTip(tr("The slave's %s pin to connect to %s") % (
+            box.setToolTip(tr("The SubDevice's %s pin to connect to %s") % (
                 {"in": "input", "out": "output", "io": tr("handshake pin (both ways)")}[r.way],
                 r.target) if box.count() > 1 else
-                tr("No slave pin of type %s %s: make one on the Bus tab") % (
+                tr("No SubDevice pin of type %s %s: make one on the Bus tab") % (
                     r.htype, {"in": tr("from the machine"), "out": tr("to the machine"),
                               "io": tr("that both sides drive (such as an encoder channel's "
                                     "index-enable)")}[r.way]))
@@ -9746,9 +9776,9 @@ class HalPage(QWidget):
             inv.setEnabled(state is not None)
             inv.setChecked(bool(state))
             inv.setToolTip(
-                tr("Make the slave's pin the opposite of its bit (for a normally closed switch such "
-                "as an E-stop). It is a property of the pin: every net it is in gets it, and "
-                "the Process data page shows it in the Invert column") if state is not None else
+                tr("Make the SubDevice's pin the opposite of its bit (for a normally closed switch "
+                   "such as an E-stop). It is a property of the pin: every net it is in gets it, and "
+                   "the Process data page shows it in the Invert column") if state is not None else
                 tr("Only a bit pin (a bool pin or a bit of a bit field) can be inverted: connect one "
                 "first") if not r.slave else tr("Only a bit pin can be inverted"))
             inv.toggled.connect(lambda on, pin=r.slave: self.wiring_inverted(pin, on))
@@ -9940,10 +9970,10 @@ class HalPage(QWidget):
                                   "(AXIS); Open the INI file... chooses a machine."))
             self.bar_text.setObjectName("")
             restyle(self.bar_text)
-            self.apply_text.setText(tr("Choose the machine's INI file (Bus tab, Master, or the Joints "
-                                       "card): the files are written in its folder. Without one, "
-                                       "Export HAL files gives EtherCAT Setup's HAL files as they are "
-                                       "on their own (shown here)."))
+            self.apply_text.setText(tr("Choose the machine's INI file (Bus tab, MainDevice, or the "
+                                       "Joints card): the files are written in its folder. Without "
+                                       "one, Export HAL files gives EtherCAT Setup's HAL files as "
+                                       "they are on their own (shown here)."))
             text, errors = "", []
             if s.cfg is not None:
                 # both files, as Export HAL files... gives them, with the joints in bus order
@@ -10413,8 +10443,8 @@ class TimingPage(QWidget):
         # below answers (timing_answer).
         self.period_card = Card(
             PERIOD_CARD,
-            tr("Estimated minimum period and lost cycles, measured on the master with this configuration "
-            "(cyclic) or beside the running LinuxCNC. Read-only."))
+            tr("Estimated minimum period and lost cycles, measured on the MainDevice with this "
+               "configuration (cyclic) or beside the running LinuxCNC. Read-only."))
         self.answer_card = self.period_card
         self.answer = label("", wrap=True)
         self.answer.setTextFormat(Qt.RichText)
@@ -10549,10 +10579,10 @@ class TimingPage(QWidget):
         form.addRow("", self.root)
         self.roundtrip = QCheckBox(tr("EtherCAT frame round trip"))
         self.roundtrip.setToolTip(
-            tr("Beside the running HAL with ecat only. The master stamps every frame; nothing on the network "
-            "card or in the kernel is switched for it, so it can run beside a machine that runs. Needs "
-            "the EtherCAT master 1.8 or newer. The time on the wire needs the raw transport and a card "
-            "that stamps frames (e.g. Intel igc)."))
+            tr("Beside the running HAL with ecat only. The MainDevice stamps every frame; nothing on "
+               "the network card or in the kernel is switched for it, so it can run beside a machine "
+               "that runs. Needs the EtherCAT MainDevice 1.8 or newer. The time on the wire needs "
+               "the raw transport and a card that stamps frames (e.g. Intel igc)."))
         form.addRow("", self.roundtrip)
         self.way.currentIndexChanged.connect(
             lambda *_: self.roundtrip.setEnabled(self.worker is None and self.way.currentData() == "attach"))
@@ -11379,14 +11409,14 @@ def next_step(win):
     s = win.session
     win.update_owner(refresh=False)
     if win.owner == busowner.WORKBENCH:
-        return (tr("The workbench runs: the slaves' outputs and drives under Bus, Run."), tr("Run"), "test")
+        return (tr("The workbench runs: the SubDevices' outputs and drives under Bus, Run."), tr("Run"), "test")
     if win.owner == busowner.WATCHING:
         return (tr("LinuxCNC watched: its pins and the bus under Bus, Run."), tr("Run"), "live")
     if not s.bus and s.cfg is None:
         if win.owner == busowner.NONE:
-            return (tr("No master runs. Next: the idle master, then the bus."),
-                    tr("Start the master..."), "master")
-        return (tr("Next: the slaves on the bus, what they can do, and a proposal for each."),
+            return (tr("No MainDevice runs. Next: the idle MainDevice, then the bus."),
+                    tr("Start the MainDevice..."), "master")
+        return (tr("Next: the SubDevices on the bus, what they can do, and a proposal for each."),
                 tr("Read the bus"), "scan")
     if s.cfg is None:
         return (tr("Next: the machine's INI file, or a configuration from the bus's proposals "
@@ -11413,15 +11443,16 @@ def next_step(win):
     if tryconfig.is_try(s.ini_path):
         return (tr("Everything written. Next: LinuxCNC (homing, then each axis jogged a little), "
                 "or the drives on the workbench first."), tr("Start LinuxCNC"), "startlcnc")
-    return (tr("Everything written. Next: LinuxCNC, or the slaves on the workbench first."),
+    return (tr("Everything written. Next: LinuxCNC, or the SubDevices on the workbench first."),
             tr("Start LinuxCNC"), "startlcnc")
 
 
 # the way to a running machine, as the Start page shows it
-PATH = [("bus", N_("Bus"), N_("the slaves, what they can do, a proposal for each")),
+PATH = [("bus", N_("Bus"), N_("the SubDevices, what they can do, a proposal for each")),
         ("ini", N_("Machine"), N_("its INI file: the files are written into its folder")),
         ("joints", N_("Joints"), N_("the drive that moves each joint, and its counts per unit")),
-        ("connect", N_("Other connections"), N_("limit and home switches, e-stop, spindle: a slave pin for each")),
+        ("connect", N_("Other connections"), N_("limit and home switches, e-stop, spindle: a "
+                                                "SubDevice pin for each")),
         ("write", N_("Writing"), N_("the bus into the INI file, two HAL files beside it")),
         ("try", N_("Trial"), N_("on the workbench (Bus, Run), then in LinuxCNC"))]
 PATH_TITLES = {k: title for k, title, _ in PATH}
@@ -11429,7 +11460,7 @@ PATH_TITLES = {k: title for k, title, _ in PATH}
 # the Start page's three stages: (key, card title, the PATH steps in it, its buttons as
 # (go target, text)); every button is there all the time, enabled when it can be used
 STAGES = [("bus", N_("Bus"), ("bus",),
-           [("master", N_("Start the master...")), ("scan", N_("Read the bus")), ("test", N_("Workbench"))]),
+           [("master", N_("Start the MainDevice...")), ("scan", N_("Read the bus")), ("test", N_("Workbench"))]),
           ("config", N_("Configuration"), ("ini", "joints", "connect"),
            [("tryconfig", N_("Make a configuration to try...")), ("ini", N_("Open the INI file...")),
             ("hal", N_("Joints and pins"))]),
@@ -11449,9 +11480,9 @@ def stage_texts(win):
     s = win.session
     ini = s.ini_path if s.ini_path and os.path.exists(s.ini_path) else None
     if s.bus:
-        bus = ntr("%d slave read.", "%d slaves read.", len(s.bus)) % len(s.bus)
+        bus = ntr("%d SubDevice read.", "%d SubDevices read.", len(s.bus)) % len(s.bus)
     elif win.owner == busowner.NONE:
-        bus = tr("No master runs.")
+        bus = tr("No MainDevice runs.")
     else:
         bus = tr("Not read yet.")
     if s.cfg is not None:
@@ -11497,7 +11528,7 @@ def stage_button(win, target):
     s = win.session
     ini = s.ini_path if s.ini_path and os.path.exists(s.ini_path) else None
     if target == "master":
-        return (tr("Start the master..."), True, win.owner == busowner.NONE and not s.bus)
+        return (tr("Start the MainDevice..."), True, win.owner == busowner.NONE and not s.bus)
     if target == "scan":
         return (tr("Read the bus again") if s.bus else tr("Read the bus"),
                 win.owner != busowner.NONE, not (win.owner == busowner.NONE and not s.bus))
@@ -11604,16 +11635,16 @@ def guide_step(win, key):
     ini = s.ini_path if s.ini_path and os.path.exists(s.ini_path) else None
     if key == "bus":
         if not s.bus and win.owner == busowner.NONE:
-            return (tr("No master runs. Start it: then the bus can be read."),
-                    (tr("Start the master..."), "master"))
+            return (tr("No MainDevice runs. Start it: then the bus can be read."),
+                    (tr("Start the MainDevice..."), "master"))
         if not s.bus:
-            return (tr("Read the bus: the program finds the slaves and proposes a configuration for "
-                    "each."), (tr("Read the bus"), "scan"))
+            return (tr("Read the bus: the program finds the SubDevices and proposes a configuration "
+                       "for each."), (tr("Read the bus"), "scan"))
         if s.cfg is None:
-            return (tr("%d slaves read. Take them into a configuration.") % len(s.bus),
+            return (tr("%d SubDevices read. Take them into a configuration.") % len(s.bus),
                     (tr("Update the file from the bus"), "update"))
-        return (tr("%d slaves read, each with a proposal. A slave's page (Bus, choose it in the "
-                "list) says what it is and whether something is left.") % len(s.bus), None)
+        return (tr("%d SubDevices read, each with a proposal. A SubDevice's page (Bus, choose it in "
+                   "the list) says what it is and whether something is left.") % len(s.bus), None)
     if key == "ini":
         if ini is None and s.cfg is not None:
             return (tr("Make a configuration to try the bus in: AXIS, an axis per drive, the "
@@ -11649,8 +11680,8 @@ def guide_step(win, key):
         if left == 0:
             return (tr("Everything LinuxCNC needs from the machine is connected."), None)
         return (casual_keeps("Common LinuxCNC pins has %d that the simulation still drives or that "
-                             "nothing drives: limit and home switches, e-stop, spindle. Choose the slave "
-                             "pin for each the machine has; the rest stay as they are.",
+                             "nothing drives: limit and home switches, e-stop, spindle. Choose the "
+                             "SubDevice pin for each the machine has; the rest stay as they are.",
                              "Still to connect lists %d of LinuxCNC's inputs and outputs that the simulation "
                              "still drives or that nothing drives: limit and home switches, e-stop, spindle. "
                              "Choose the slave pin for each the machine has; the rest stay as they are.")
@@ -11661,9 +11692,9 @@ def guide_step(win, key):
         errors, problems, _ = s.check()
         n = len(errors) + len(problems)
         if n:
-            return (ntr("The file has %d error: it goes first. The slave marked red in the list "
-                        "says what.", "The file has %d errors: they go first. The slaves marked red "
-                        "in the list say what.", n) % n, (tr("Show them"), "bus"))
+            return (ntr("The file has %d error: it goes first. The SubDevice marked red in the list "
+                        "says what.", "The file has %d errors: they go first. The SubDevices marked "
+                                      "red in the list say what.", n) % n, (tr("Show them"), "bus"))
         stale = win.linuxcnc_stale()
         if stale:
             return (tr("Write the files into the machine's folder: %s") % stale,
@@ -11674,13 +11705,13 @@ def guide_step(win, key):
                 "right axis, the right way, the right distance? Closing AXIS gives the bus back "
                 "for the workbench."), (tr("Start LinuxCNC"), "startlcnc"))
     if key == "try" and ini:
-        return (tr("Try each slave on the workbench first (Bus, Run) if it has never run: an "
-                "output, an input, a drive's first move with someone at the machine. Then start "
-                "LinuxCNC: nothing moves until the machine is switched on in its GUI, and "
-                "closing the GUI gives the bus back."), (tr("Start LinuxCNC"), "startlcnc"))
+        return (tr("Try each SubDevice on the workbench first (Bus, Run) if it has never run: an "
+                   "output, an input, a drive's first move with someone at the machine. Then start "
+                   "LinuxCNC: nothing moves until the machine is switched on in its GUI, and closing "
+                   "the GUI gives the bus back."), (tr("Start LinuxCNC"), "startlcnc"))
     if key == "try":
-        return (tr("Start the workbench and try each slave: an output, an input, a drive's first "
-                "move (with someone at the machine). Then start LinuxCNC."), (tr("To the workbench"), "test"))
+        return (tr("Start the workbench and try each SubDevice: an output, an input, a drive's first "
+                   "move (with someone at the machine). Then start LinuxCNC."), (tr("To the workbench"), "test"))
     return ("", None)
 
 
@@ -11880,7 +11911,7 @@ class StartPage(QWidget):
                      tr("in the machine's INI file") if machine and s.path and
                      os.path.abspath(s.path) == os.path.abspath(machine) else
                      tr("from the bus, not written yet") if not s.path else os.path.basename(s.path)),
-                 tr("bus: %s") % (tr("%d slaves read") % len(s.bus) if s.bus else tr("not read"))]
+                 tr("bus: %s") % (tr("%d SubDevices read") % len(s.bus) if s.bus else tr("not read"))]
         self.state.setText("   ·   ".join(parts))
         steps = path_steps(win)
         texts = stage_texts(win)
@@ -12397,11 +12428,12 @@ class MainWindow(QMainWindow):
     def bus_summary(self):
         s = self.session
         if s.bus_error and not s.bus:
-            return tr("No master running: Start the master (sudo ethercat-uspace start), then Read the bus.")
+            return tr("No MainDevice running: Start the MainDevice (sudo ethercat-uspace start), "
+                      "then Read the bus.")
         if not s.bus:
             return tr("The bus has not been read.")
         if s.cfg is None:
-            return tr("%d slaves on the bus.") % len(s.bus)
+            return tr("%d SubDevices on the bus.") % len(s.bus)
         odd = [pos for pos in self.positions() if self.file_problem(pos)]
         where = tr("the saved configuration") if not s.dirty else tr("the configuration")
         try:
@@ -12409,11 +12441,11 @@ class MainWindow(QMainWindow):
         except Exception:      # the summary must not fail on an odd file
             ch = None
         if ch is not None and (ch.moved or ch.new or ch.gone):
-            return (tr("The bus differs from %s: %s. Update the file from the bus keeps the names and pins of "
-                    "slaves that moved.") % (where, ch.summary()))
+            return (tr("The bus differs from %s: %s. Update the file from the bus keeps the names "
+                       "and pins of SubDevices that moved.") % (where, ch.summary()))
         if not odd:
             return tr("The bus matches %s.") % where
-        return ntr("The bus matches %s, except slave %s.", "The bus matches %s, except slaves %s.",
+        return ntr("The bus matches %s, except SubDevice %s.", "The bus matches %s, except SubDevices %s.",
                    len(odd)) % (where, ", ".join(map(str, odd)))
 
     def set_hex_values(self, on):
@@ -12483,8 +12515,8 @@ class MainWindow(QMainWindow):
                 bad = {p for p in self.positions() if self.file_problem(p)}
                 bad |= {p for p, b in s.bus.items() if b.info.get("state") not in ("OP", "PREOP")}
                 n = len(bad)
-                detail = (ntr("%d slave needs attention", "%d slaves need attention", n) % n if n else
-                          tr("%d slaves read") % len(s.bus))
+                detail = (ntr("%d SubDevice needs attention", "%d SubDevices need attention", n) % n if n else
+                          tr("%d SubDevices read") % len(s.bus))
                 if n:
                     kind = "amber"
             else:
@@ -12606,7 +12638,7 @@ class MainWindow(QMainWindow):
                 name, topic = tr(text), key
         if page is self.bus_page and self.current is not None:
             if self.current == MASTER_ITEM:
-                return tr("Bus, the master"), "tab:bus"
+                return tr("Bus, the MainDevice"), "tab:bus"
             s = self.session.slave(self.current) if self.session.cfg else None
             if s is not None:
                 kind = s.get("profile") or "generic"
@@ -12618,7 +12650,7 @@ class MainWindow(QMainWindow):
                     kind = "serial"
                 what = {"cia402": tr("CiA 402 drive"), "encoder": tr("encoder channel"), "serial": tr("serial channel"),
                         "modules": tr("modular device")}.get(kind, "slave")
-                return tr("slave %s (%s), %s") % (self.current, s.get("name"), what), "profile:" + kind
+                return tr("SubDevice %s (%s), %s") % (self.current, s.get("name"), what), "profile:" + kind
         return name, topic
 
     def f1(self):
@@ -12791,11 +12823,11 @@ class MainWindow(QMainWindow):
         box = QMessageBox(self)
         box.setWindowTitle(TITLE)
         box.setIcon(QMessageBox.Question)
-        box.setText(tr("No master is running. Start one with this command?"))
+        box.setText(tr("No MainDevice is running. Start one with this command?"))
         box.setInformativeText("\n".join(p.notes + ([""] if p.notes else []) + [
             masterstart.text(p), "",
-            tr("The window itself does not run as root; sudo must work without a password "
-            "here, or the master is started in a terminal.")]))
+            tr("The window itself does not run as root; sudo must work without a password here, or "
+               "the MainDevice is started in a terminal.")]))
         again = QCheckBox(tr("Don't ask again this session"))
         box.setCheckBox(again)
         box.setStandardButtons(QMessageBox.Yes | QMessageBox.No)
@@ -12807,7 +12839,7 @@ class MainWindow(QMainWindow):
             return
 
         def work(progress):
-            progress(tr("Starting the master..."))
+            progress(tr("Starting the MainDevice..."))
             return masterstart.run(p, noninteractive=True)
 
         def done(result):
@@ -12819,21 +12851,22 @@ class MainWindow(QMainWindow):
             self.master_just_started = True
             self.read_bus()
 
-        self.run(tr("Starting the master..."), work, done)
+        self.run(tr("Starting the MainDevice..."), work, done)
 
     def ask_master_interface(self):
         """The network card to start the master on, chosen by the user; None if
         cancelled or there is none."""
         cards = masterstart.wired()
         if not cards:
-            QMessageBox.warning(self, TITLE, tr("No master is running, and no wired network card "
-                                "was found to start one on."))
+            QMessageBox.warning(self, TITLE, tr("No MainDevice is running, and no wired network card "
+                                                "was found to start one on."))
             return None
         items = ["%s  (%s)" % (n, "link" if up else tr("no link")) for n, up in cards]
         choice, ok = QInputDialog.getItem(
-            self, TITLE, tr("No master is running, and nothing names its network card (no "
-            "configuration file yet, and no INTERFACE in ethercat-uspace.conf).\n\n"
-            "Which network card are the slaves connected to?"), items, 0, False)
+            self, TITLE, tr("No MainDevice is running, and nothing names its network card (no "
+                            "configuration file yet, and no INTERFACE in "
+                            "ethercat-uspace.conf).\n\nWhich network card are the SubDevices "
+                            "connected to?"), items, 0, False)
         if not ok:
             return None
         return cards[items.index(choice)][0]
@@ -12858,7 +12891,7 @@ class MainWindow(QMainWindow):
         box = QMessageBox(self)
         box.setWindowTitle(TITLE)
         box.setIcon(QMessageBox.Question)
-        box.setText(tr("The master that runs %s. Restart it?") % why)
+        box.setText(tr("The MainDevice that runs %s. Restart it?") % why)
         box.setInformativeText("\n".join(p.notes + ([""] if p.notes else []) + [
             masterstart.text(p), "",
             tr("The window itself does not run as root; sudo must work without a password "
@@ -12869,7 +12902,7 @@ class MainWindow(QMainWindow):
             return
 
         def work(progress):
-            progress(tr("Restarting the master..."))
+            progress(tr("Restarting the MainDevice..."))
             return masterstart.run(p, noninteractive=True)
 
         def done(result):
@@ -12881,7 +12914,7 @@ class MainWindow(QMainWindow):
             self.master_just_started = True
             self.read_bus()
 
-        self.run(tr("Restarting the master..."), work, done)
+        self.run(tr("Restarting the MainDevice..."), work, done)
 
     # -- actions
 
@@ -12891,7 +12924,7 @@ class MainWindow(QMainWindow):
             if self.session.cfg is None:
                 notes += self.session.new()
             self.master_just_started = False
-            self.status(tr("Read %d slaves") % len(bus))
+            self.status(tr("Read %d SubDevices") % len(bus))
             self.check(extra=notes)
             QTimer.singleShot(0, self.offer_master_restart)
             if not self.restore_offered:
@@ -12923,7 +12956,7 @@ class MainWindow(QMainWindow):
                                        os.path.exists(s.ini_path) else None)
             text = tr("The bus differs from the configuration:\n\n") + "\n".join(lines)
             if then:
-                text += tr("\n\nWhat depends on the missing slaves:\n") + "\n".join(then[:12])
+                text += tr("\n\nWhat depends on the missing SubDevices:\n") + "\n".join(then[:12])
                 if len(then) > 12:
                     text += tr("\n... and %d more (the HAL check lists them)") % (len(then) - 12)
             text += tr("\n\nUpdate the configuration? (The file is written only on %s.)") % (
@@ -12940,46 +12973,46 @@ class MainWindow(QMainWindow):
 
     def propose_again(self, pos, mode, pdo_set):
         if self.session.slave(pos) is not None and QMessageBox.question(
-                self, TITLE, tr("Replace slave %d's process data, pins, DC and settings with a new "
-                "proposal from the bus? Its name, and the pin names of objects it still maps, are "
-                "kept; other changes made to it are lost "
-                "(until %s, the file is not changed).") % (pos, tr("Write") if self.machine_ini() else tr("Save")),
+                self, TITLE, tr("Replace SubDevice %d's process data, pins, DC and settings with a "
+                                "new proposal from the bus? Its name, and the pin names of objects "
+                                "it still maps, are kept; other changes made to it are lost (until "
+                                "%s, the file is not changed).") % (pos, tr("Write") if self.machine_ini() else tr("Save")),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             self.refresh(keep_page=True)     # the PDO assignment box back to the one in use
             return
-        self.run(tr("Reading slave %d...") % pos,
+        self.run(tr("Reading SubDevice %d...") % pos,
                  lambda progress: self.session.propose_again(pos, mode, pdo_set),
-                 lambda notes: self.check(extra=[tr("slave %d: proposed again: %s") % (pos, n)
+                 lambda notes: self.check(extra=[tr("SubDevice %d: proposed again: %s") % (pos, n)
                                                  for n in notes] or
-                                          [tr("slave %d: proposed again") % pos]))
+                                          [tr("SubDevice %d: proposed again") % pos]))
 
     def use_own_pdos(self, pos):
         """Way A: the slave's own PDO mapping, nothing written."""
-        self.run(tr("Taking slave %d's own PDO mapping...") % pos,
+        self.run(tr("Taking SubDevice %d's own PDO mapping...") % pos,
                  lambda progress: self.session.use_own_pdos(pos),
-                 lambda notes: (self.changed(), self.check(extra=[tr("slave %d: its own PDO mapping") % pos])))
+                 lambda notes: (self.changed(), self.check(extra=[tr("SubDevice %d: its own PDO mapping") % pos])))
 
     def assign_pdos(self, pos, indexes):
         """The user ticked the slave's PDOs: the slave is read and only its PDOs replaced."""
         text = ", ".join("0x%04X" % i for i in indexes)
-        self.run(tr("Reading slave %d...") % pos,
+        self.run(tr("Reading SubDevice %d...") % pos,
                  lambda progress: self.session.assign_pdos(pos, indexes),
                  lambda notes: (self.changed(), self.check(extra=["slave %d: PDOs: %s" % (pos, text)])))
 
     def apply_way(self, pos, way, pdo_set=None):
         """The user chose a way to get the PDOs: the slave is read and only its PDOs replaced."""
-        self.run(tr("Reading slave %d...") % pos,
+        self.run(tr("Reading SubDevice %d...") % pos,
                  lambda progress: self.session.apply_pdos(pos, way=None if pdo_set else way,
                                                           pdo_set=pdo_set),
                  lambda notes: (self.changed(), self.check(extra=["slave %d: PDOs: %s" % (pos, way)])))
 
     def change_profile(self, pos, profile):
         if QMessageBox.question(
-                self, TITLE, tr("Run slave %d as %s? Its PDOs are proposed again for that profile "
-                "(pins may change); its name, settings and DC stay.") % (pos, tr(PROFILE_TEXT[profile])),
+                self, TITLE, tr("Run SubDevice %d as %s? Its PDOs are proposed again for that "
+                                "profile (pins may change); its name, settings and DC stay.") % (pos, tr(PROFILE_TEXT[profile])),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             return False
-        self.run(tr("Reading slave %d...") % pos,
+        self.run(tr("Reading SubDevice %d...") % pos,
                  lambda progress: self.session.change_profile(pos, profile),
                  lambda notes: (self.changed(), self.check(extra=["slave %d: profile %s" % (pos, PROFILE_TEXT[profile])]
                                                            + ["slave %d: %s" % (pos, n) for n in notes])))
@@ -13036,8 +13069,8 @@ class MainWindow(QMainWindow):
             on_bus = set(tool.slave_positions())
             pos_list = [p for p in (positions or self.positions() or sorted(on_bus))
                         if p in on_bus]
-            progress(ntr("Examining %d slave (watching the error counters for 2 s)...",
-                         "Examining %d slaves (watching the error counters for 2 s)...", len(pos_list))
+            progress(ntr("Examining %d SubDevice (watching the error counters for 2 s)...",
+                         "Examining %d SubDevices (watching the error counters for 2 s)...", len(pos_list))
                      % len(pos_list))
             reports = diagnose.examine(pos_list, 2.0)
             states = {pos: tool.slave_info(pos) for pos in pos_list}
@@ -13052,7 +13085,8 @@ class MainWindow(QMainWindow):
                     self.session.bus[pos].info.update(state=info["state"],
                                                       al_status_code=info.get("al_status_code"))
             bad = [r for r in reports if report_bad(r, self.owner)]
-            self.status(ntr("Examined %d slave; %d need attention", "Examined %d slaves; %d need attention",
+            self.status(ntr("Examined %d SubDevice; %d need attention", "Examined %d SubDevices; %d need "
+                                                                    "attention",
                             len(reports)) % (len(reports), len(bad)))
             if positions and len(positions) == 1:
                 self.current = positions[0]
@@ -13077,7 +13111,7 @@ class MainWindow(QMainWindow):
         cfg_path = s.path if s.path and os.path.exists(s.path) else None
 
         def work(progress):
-            progress(tr("Writing the report (diagnosing the bus if a master runs)..."))
+            progress(tr("Writing the report (diagnosing the bus if a MainDevice runs)..."))
             with i18n.english():
                 text = report.build(cfg_path, s.ini_path if s.ini_path and os.path.exists(s.ini_path)
                                     else None)
@@ -13132,11 +13166,12 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, TITLE, tr("The configuration has errors; fix them first."))
             return
         if QMessageBox.question(
-                self, TITLE, tr("Start the workbench?\n\nThis window then runs the bus: the ecat component runs "
-                "this configuration (as edited, saved or not) in halrun with a servo thread of %s, "
-                "and takes the slaves to OP. LinuxCNC must not run.\n\nOutputs of I/O slaves can "
-                "then be set: make sure nothing wired to them can do harm. CiA 402 drives stay "
-                "disabled until limits are written to one and a button is held.")
+                self, TITLE, tr("Start the workbench?\n\nThis window then runs the bus: the ecat "
+                                "component runs this configuration (as edited, saved or not) in "
+                                "halrun with a servo thread of %s, and takes the SubDevices to OP. "
+                                "LinuxCNC must not run.\n\nOutputs of I/O SubDevices can then be "
+                                "set: make sure nothing wired to them can do harm. CiA 402 drives "
+                                "stay disabled until limits are written to one and a button is held.")
                 % period_text(self.session.period or 1000000),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             return
@@ -13359,12 +13394,13 @@ class MainWindow(QMainWindow):
         """Limits a crashed drive test left in drives, and settings being tried
         (the Response card): offer to put them back."""
         if tuning.pending() and not testmode.test_holder():
-            text = "\n".join(tr("slave %s (%s): %s back to %s") % (
+            text = "\n".join(tr("SubDevice %s (%s): %s back to %s") % (
                 e["position"], e.get("slave"), config.obj(e["index"], e["subindex"]), e["original"])
                 for e in tuning.pending())
             if QMessageBox.question(
-                    self, TITLE, tr("Settings were being tried in drives when EtherCAT Setup ended:\n\n"
-                    "%s\n\nWrite the drives' own values back now? (A master must run.)") % text,
+                    self, TITLE, tr("Settings were being tried in drives when EtherCAT Setup "
+                                    "ended:\n\n%s\n\nWrite the drives' own values back now? (A "
+                                    "MainDevice must run.)") % text,
                     QMessageBox.Yes | QMessageBox.No) == QMessageBox.Yes:
                 done, failed = tuning.undo_all(_writer)
                 if failed:
@@ -13378,12 +13414,12 @@ class MainWindow(QMainWindow):
         pending = drivetest.drop_unchanged()
         if not pending:
             return
-        text = "\n".join(tr("slave %s (%s): 0x%04X:%02X back to %s") % (
+        text = "\n".join(tr("SubDevice %s (%s): 0x%04X:%02X back to %s") % (
             e.get("position"), e.get("slave"), e["index"], e["subindex"], e["original"])
             for e in pending)
         if QMessageBox.question(
-                self, TITLE, tr("A drive test ended without writing these drive values back:\n\n%s"
-                "\n\nWrite them back now? (A master must run.)") % text,
+                self, TITLE, tr("A drive test ended without writing these drive values "
+                                "back:\n\n%s\n\nWrite them back now? (A MainDevice must run.)") % text,
                 QMessageBox.Yes | QMessageBox.No) != QMessageBox.Yes:
             return
         try:
@@ -14077,13 +14113,13 @@ class MainWindow(QMainWindow):
         elif self.owner == busowner.WATCHING:
             item(tr("Stop watching"), self.stop_test)
         else:
-            item(tr("Start the master..."), lambda: self.offer_master_start(force=True), "start-master")
+            item(tr("Start the MainDevice..."), lambda: self.offer_master_start(force=True), "start-master")
             item(tr("Start the workbench"), self.start_test, "workbench",
                  enabled=self.session.cfg is not None)
             item(tr("Watch LinuxCNC"), self.start_watch, "watch",
                  enabled=self.session.cfg is not None)
         menu.addSeparator()
-        again = menu.addAction(tr("Start the idle master again after the workbench"))
+        again = menu.addAction(tr("Start the idle MainDevice again after the workbench"))
         again.setCheckable(True)
         again.setChecked(master_back_wanted())
         again.toggled.connect(set_master_back)
@@ -14102,19 +14138,19 @@ class MainWindow(QMainWindow):
             return
 
         def work(progress):
-            progress(tr("Starting the idle master again..."))
+            progress(tr("Starting the idle MainDevice again..."))
             return masterstart.run(p, noninteractive=True)
 
         def done(result):
             ok, message = result
             if not ok:
-                self.set_messages([(AMBER, "", [tr("The idle master could not be started again "
-                                                "by itself:")] + message.splitlines())])
+                self.set_messages([(AMBER, "", [tr("The idle MainDevice could not be started again "
+                                                   "by itself:")] + message.splitlines())])
                 QTimer.singleShot(0, lambda: self.offer_master_start(force=True))
                 return
-            self.status(tr("The idle master runs again: the slaves wait in PREOP"))
+            self.status(tr("The idle MainDevice runs again: the SubDevices wait in PREOP"))
             self.update_owner()
-        self.run(tr("Starting the idle master again..."), work, done)
+        self.run(tr("Starting the idle MainDevice again..."), work, done)
 
     def check_news(self):
         """Every 2 s: follow the idle master, see who drives the bus, and
@@ -14161,8 +14197,8 @@ class MainWindow(QMainWindow):
         self.news_mark.setStyleSheet("color: %s; font-size: 14px;" % (RED if errors else AMBER).name())
         parts = ([ntr("%d error", "%d errors", errors) % errors] if errors else []) + \
                 ([ntr("%d warning", "%d warnings", warnings) % warnings] if warnings else [])
-        tip = tr("New since last looked at: %s from the master or the event log%s.\n" \
-              "Bus, the master, Diagnose: the event log card shows them in bold.") % (
+        tip = tr("New since last looked at: %s from the MainDevice or the event log%s.\nBus, the "
+                 "MainDevice, Diagnose: the event log card shows them in bold.") % (
                   tr(" and ").join(parts), tr(", the first:\n") + first if first else "")
         bar.setTabToolTip(i, tip)
         self.news_mark.setToolTip(tip)

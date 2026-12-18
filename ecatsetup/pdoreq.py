@@ -532,8 +532,8 @@ def assignment_rows(slave, esi_dev):
             else:
                 if not esi_dev.pdo_config:
                     row.level = "warning"
-                    row.text = (tr("open, but the ESI file does not let the master change it "
-                                "(PdoConfig): its entries stay as the device has them"))
+                    row.text = (tr("open, but the ESI file does not let the MainDevice change it "
+                                   "(PdoConfig): its entries stay as the device has them"))
                 elif req is None:
                     row.text = tr("open: its entries can be changed (Add object, Remove entry)")
                 else:
@@ -598,12 +598,12 @@ def own_pdos(own, esi_dev=None, dictionary=None):
 
 # Why the slave's own mapping is not advised (the user, 2026-11-22: allowed, but advised
 # against): the window asks with this before it takes it.
-OWN_ADVICE = (N_("A slave's own mapping is what a master or a tool last wrote into it. Many slaves "
-              "keep it only until the power goes off, and then start with another one: the "
-              "configuration no longer matches, and LinuxCNC does not start (ecat stops at load). "
-              "A mapping ecat writes at every start does not have that problem. Use the slave's "
-              "own only for a slave that refuses every mapping written to it, or whose maker's "
-              "tool has stored the mapping in it."))
+OWN_ADVICE = (N_("A SubDevice's own mapping is what a MainDevice or a tool last wrote into it. Many "
+                 "SubDevices keep it only until the power goes off, and then start with another one: "
+                 "the configuration no longer matches, and LinuxCNC does not start (ecat stops at "
+                 "load). A mapping ecat writes at every start does not have that problem. Use the "
+                 "SubDevice's own only for a SubDevice that refuses every mapping written to it, or "
+                 "whose maker's tool has stored the mapping in it."))
 
 
 def own_row(slave, esi_dev, own):
@@ -620,15 +620,15 @@ def own_row(slave, esi_dev, own):
                       for p in getattr(esi_dev, "pdos", None) or [] if p.sm is not None)
     mine = sorted((sm, x, tuple((i, s, b) for i, s, b, _n in es)) for sm, _d, x, _n, es in own)
     origin = (tr("the ESI file's default: choose its PDOs instead, ecat then writes them") if esi_dev is not None
-              and mine == defaults else tr("as it is now: what a master or tool last wrote, lost at power-off "
-              "unless stored in the slave"))
+              and mine == defaults else tr("as it is now: what a MainDevice or tool last wrote, lost "
+                                           "at power-off unless stored in the SubDevice"))
     if req is None:
-        return "discouraged", tr("not advised: the slave's own: %s (%s)") % (names, origin)
+        return "discouraged", tr("not advised: the SubDevice's own: %s (%s)") % (names, origin)
     lacks = sorted((req.rx | req.tx) - have)
     if lacks:
-        return "discouraged", tr("not advised: the slave's own: %s; lacks %s (%s)") % (
+        return "discouraged", tr("not advised: the SubDevice's own: %s; lacks %s (%s)") % (
             names, ", ".join(object_name(i) for i, _s in lacks), origin)
-    return "discouraged", tr("not advised: the slave's own: %s; has what %s needs (%s)") % (
+    return "discouraged", tr("not advised: the SubDevice's own: %s; has what %s needs (%s)") % (
         names, ", ".join(m.upper() for m in modes), origin)
 
 
@@ -648,10 +648,10 @@ def own_differs(slave, own):
         return ", ".join("0x%04X" % x for x, _es in pdos) or "none"
     for sm in sorted(file, key=lambda v: (v is None, v)):
         if key(file[sm]) != key(mine.get(sm, [])):
-            return (tr("runs on its own PDO mapping (configure-pdos: false), but on SM%s the slave has %s "
-                    "where the file has %s: choose the slave's PDOs on its Process data card, so that ecat "
-                    "writes them at every start (taking the slave's own again is not advised: it can change "
-                    "at a power-off)") % (sm, text(mine.get(sm, [])), text(file[sm])))
+            return (tr("runs on its own PDO mapping (configure-pdos: false), but on SM%s the "
+                       "SubDevice has %s where the file has %s: choose the SubDevice's PDOs on its "
+                       "Process data card, so that ecat writes them at every start (taking the "
+                       "SubDevice's own again is not advised: it can change at a power-off)") % (sm, text(mine.get(sm, [])), text(file[sm])))
     return None
 
 

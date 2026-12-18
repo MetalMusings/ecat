@@ -229,7 +229,7 @@ class TestMeasure(unittest.TestCase):
         self.assertEqual(hal.sets.count(("ecat.0.send-offset-max", 0)), 3)
         text = run.text()
         self.assertIn("125 µs: no lost cycles without added load.", text)
-        self.assertIn("Round trip max 40 µs (all loads; assumed: the master could not measure it)", text)
+        self.assertIn("Round trip max 40 µs (all loads; assumed: the MainDevice could not measure it)", text)
         # a row per load, with the need (sent + 40 us) and the period with a quarter free
         self.assertIn("Load               Lost cycles  Max send time  Motion  Est. cycle need  Min. period (25 % margin)\n"
                       "None               none         70 µs          100 %   110 µs           147 µs\n"

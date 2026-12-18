@@ -92,7 +92,7 @@ class TestParse(unittest.TestCase):
     def test_entry(self):
         t = masterlog.parse(entry("EtherCAT ERROR 0-4: Failed to set SAFEOP state.", 3), 5)
         self.assertEqual((t.index, t.level, t.severity, t.slave, t.source),
-                         (5, 3, "error", 4, "idle master"))
+                         (5, 3, "error", 4, "idle MainDevice"))
         self.assertEqual(t.time, 1_700_000_000.0)
         self.assertEqual(t.text, "EtherCAT ERROR 0-4: Failed to set SAFEOP state.")
 

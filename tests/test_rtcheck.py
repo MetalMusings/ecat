@@ -1140,7 +1140,7 @@ class TestRoundtrip(TestAttach):
         self.assertIn("Frames' round trip (send to answer back), 18 frames sent, cycle 500 µs:", text)
         self.assertIn("17 frames, median 71 µs", text)
         self.assertIn("2 later than a cycle", text)
-        self.assertIn("on the wire (the card's clock: slaves and cables): 5 frames, median 71 µs", text)
+        self.assertIn("on the wire (the card's clock: SubDevices and cables): 5 frames, median 71 µs", text)
         # saved and read back
         back = rtcheck.Run.from_json(json.loads(json.dumps(run.to_json())))
         self.assertEqual(back.roundtrip, rt)
@@ -1154,13 +1154,13 @@ class TestRoundtrip(TestAttach):
 
     def test_a_card_without_stamps(self):
         from ecatsetup import masterlog
-        wire = "on the wire (the card's clock: slaves and cables): "
+        wire = "on the wire (the card's clock: SubDevices and cables): "
         for transport, says, legend in (
                 (None, "not available with this card", "not available with this card and transport"),
                 ("raw", "not available: the network card does not stamp frames (Intel igc does)",
                  "not available: the network card does not stamp frames"),
                 ("xdp-native", "not available with xdp-native: XDP gives the computer time only; the "
-                 "raw transport gives the wire time (master restarted without -t xdp-native",
+                 "raw transport gives the wire time (MainDevice restarted without -t xdp-native",
                  "not available: XDP gives the computer time only, raw the wire time")):
             os.environ["FAKE_TOOL_NOWIRE"] = "1"
             self.ecat_hal()
@@ -1240,7 +1240,7 @@ class TestRoundtrip(TestAttach):
         run = rtcheck.measure_attach(0.3, inventory=rtcheck.Inventory(), progress=lambda t: None,
                                      roundtrip=True)
         self.assertIn("1.8 or newer", run.roundtrip["error"])
-        self.assertIn("Frames' round trip: not measured: the master cannot measure it", run.text())
+        self.assertIn("Frames' round trip: not measured: the MainDevice cannot measure it", run.text())
         self.assertEqual(self.calls(), ["roundtrip start"])
 
     def test_without_ecat(self):

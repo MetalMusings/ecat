@@ -142,7 +142,7 @@ class TestSessionDictionary(unittest.TestCase):
                          {"object": "0x8000:01", "type": "UINT", "value": 10}]}]}
         found = s.setting_problems()
         self.assertEqual(len(found), 1)
-        self.assertIn("slave 0 (s): setting 0x8000:01", found[0][1])
+        self.assertIn("SubDevice 0 (s): setting 0x8000:01", found[0][1])
 
     def test_config_check_says_nothing_of_a_command_as_a_setting(self):
         # the ECT60's 0x2010 is a command: its notes say so (a tooltip on the setting);

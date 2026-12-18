@@ -156,19 +156,19 @@ def compare_bus(cfg, positions, slave_info=None):
     for s in cfg.get("slaves") or []:
         pos, ident = s["position"], s.get("identity") or {}
         if pos not in positions:
-            problems.append(tr("slave %d (%s) is missing") % (pos, s.get("name")))
+            problems.append(tr("SubDevice %d (%s) is missing") % (pos, s.get("name")))
             continue
         info = slave_info(pos)
         want = (int(str(ident.get("vendor")), 16), int(str(ident.get("product")), 16))
         if (info["vendor_id"], info["product_code"]) != want:
-            problems.append(tr("slave %d is 0x%08X/0x%08X, the file expects %s/%s (%s)")
+            problems.append(tr("SubDevice %d is 0x%08X/0x%08X, the file expects %s/%s (%s)")
                             % (pos, info["vendor_id"], info["product_code"], ident.get("vendor"),
                                ident.get("product"), s.get("device", "")))
         elif "revision" in ident and info["revision"] != int(str(ident["revision"]), 16):
-            notes.append(tr("slave %d has revision 0x%08X, the file expects %s")
+            notes.append(tr("SubDevice %d has revision 0x%08X, the file expects %s")
                          % (pos, info["revision"], ident["revision"]))
     for pos in sorted(positions - {s["position"] for s in cfg.get("slaves") or []}):
-        notes.append(tr("slave %d is not in the file") % pos)
+        notes.append(tr("SubDevice %d is not in the file") % pos)
     return problems, notes
 
 
@@ -345,13 +345,14 @@ class Session:
         for s in self.cfg.get("slaves") or []:
             timeouts = self.missing_state_timeouts(s.get("position"))
             if timeouts:
-                notes.append(tr("slave %s (%s): recommended timeouts, from its ESI file: %s; add "
-                             "them with \"Add what the device needs\" on its page")
+                notes.append(tr("SubDevice %s (%s): recommended timeouts, from its ESI file: %s; add "
+                                "them with \"Add what the device needs\" on its page")
                              % (s["position"], s.get("name"), ", ".join("%s %d ms" % kv for kv in sorted(timeouts.items()))))
             missing = self.missing_init_cmds(s.get("position"))
             if missing:
-                notes.append(tr("slave %s (%s): its ESI file writes at start what the file does not have yet: %s; "
-                             "add them with \"Add what the device needs\" on its page")
+                notes.append(tr("SubDevice %s (%s): its ESI file writes at start what the file does "
+                                "not have yet: %s; add them with \"Add what the device needs\" on "
+                                "its page")
                              % (s["position"], s.get("name"), ", ".join(_row_text(r) for r in missing)))
         return notes + netif.fill_master(self.cfg, self.bus_interface)
 
@@ -517,7 +518,7 @@ class Session:
         the row; raises ValueError with what is wrong (nothing is added then)."""
         s = self.slave(position)
         if s is None:
-            raise ValueError(tr("slave %d is not in the configuration") % position)
+            raise ValueError(tr("SubDevice %d is not in the configuration") % position)
         index, sub = config.parse_obj(str(obj).strip().split()[0] if str(obj).strip() else "")
         text = "0x%04X:%02X" % (index, sub)
         row = {"at": at, "object": text}
@@ -539,7 +540,7 @@ class Session:
             raise ValueError(errors[0])
         if any(str(r.get("object")).upper() == text.upper() for r in s.get("init-cmds") or []
                if isinstance(r, dict)):
-            raise ValueError(tr("%s is already an InitCmd of this slave") % text)
+            raise ValueError(tr("%s is already an InitCmd of this SubDevice") % text)
         s.setdefault("init-cmds", []).append(row)
         return row
 
@@ -578,9 +579,9 @@ class Session:
             b = self.bus.get(s.get("position"))
             have = getattr(b.proposal, "modules", None) if b is not None else None
             if b is not None and not modules_match(s.get("modules"), have):
-                problems.append(tr("slave %d (%s): its modules differ from the file (%s on the bus, "
-                                "%s in the file): propose it again, since its process data "
-                                "depends on them") % (s["position"], s.get("name"),
+                problems.append(tr("SubDevice %d (%s): its modules differ from the file (%s on the "
+                                   "bus, %s in the file): propose it again, since its process data "
+                                   "depends on them") % (s["position"], s.get("name"),
                                                      _mods(have), _mods(s.get("modules"))))
             # way A: the slave's own mapping is what the file must have (the component's start
             # check says the same)
@@ -588,7 +589,7 @@ class Session:
             if s.get("configure-pdos") is False and own is not None and same_kind(s, b.info):
                 text = pdoreq.own_differs(s, own)
                 if text:
-                    problems.append(tr("slave %d (%s): %s") % (s["position"], s.get("name"), text))
+                    problems.append(tr("SubDevice %d (%s): %s") % (s["position"], s.get("name"), text))
         return errors, problems, notes
 
     def save(self, path=None, write_ini=True, beside=None):
@@ -701,7 +702,7 @@ class Session:
         positions = positions if positions is not None else tool.slave_positions()
         bus = {}
         for pos in positions:
-            progress(tr("Reading slave %d") % pos)
+            progress(tr("Reading SubDevice %d") % pos)
             mode = self._slave_mode(pos)
             bus[pos] = BusSlave(*read_slave(pos, self.esi_devices, mode, progress=progress,
                                             extra_modes=self._slave_modes(pos, mode)))
@@ -757,7 +758,7 @@ class Session:
         Returns the proposal's notes."""
         old = self.slave(position)
         if old is None:
-            raise ValueError(tr("slave %d is not in the configuration") % position)
+            raise ValueError(tr("SubDevice %d is not in the configuration") % position)
         mode = self._slave_mode(position)
         b = self.bus.get(position)
         reads = getattr(b.proposal, "reads", None) if b is not None else None
@@ -808,7 +809,7 @@ class Session:
         b = self.bus.get(position)
         reads = getattr(b.proposal, "reads", None) if b is not None else None
         if old is None or reads is None or reads.get("own") is None:
-            raise ValueError(tr("slave %d: its own PDO mapping was not read (read the bus)") % position)
+            raise ValueError(tr("SubDevice %d: its own PDO mapping was not read (read the bus)") % position)
         mode = self._slave_mode(position)
         own = pdoreq.own_pdos(reads["own"], reads["dev"], self.dictionary(position))
         p = propose.propose(b.info, reads["sii"], b.coe, reads["device_type"], reads["drive_modes"],
@@ -830,7 +831,7 @@ class Session:
         that stay keep the names they had. Returns the proposal's notes."""
         old = self.slave(position)
         if old is None:
-            raise ValueError(tr("slave %d is not in the configuration") % position)
+            raise ValueError(tr("SubDevice %d is not in the configuration") % position)
         mode = self._slave_mode(position)
         info, coe, p = read_slave(position, self.esi_devices, mode, pdo_set,
                                   extra_modes=self._slave_modes(position, mode), way=way,
@@ -846,7 +847,7 @@ class Session:
         name, settings, DC and the rest stay. Returns the proposal's notes."""
         old = self.slave(position)
         if old is None:
-            raise ValueError(tr("slave %d is not in the configuration") % position)
+            raise ValueError(tr("SubDevice %d is not in the configuration") % position)
         mode = ((old.get("cia402") or {}).get("mode")) or "csp"
         info, coe, p = read_slave(position, self.esi_devices, mode, None, profile=profile,
                                   extra_modes=self._slave_modes(position, mode) if profile == "cia402" else ())
@@ -908,10 +909,10 @@ class Session:
             for row, found in guidance.check_slave(s, self.dictionary(s["position"])).items():
                 st = s["settings"][row]
                 for level, text in found:
-                    out.append((level, tr("slave %s (%s): setting %s: %s")
+                    out.append((level, tr("SubDevice %s (%s): setting %s: %s")
                                 % (s["position"], s.get("name"), st.get("object"), text)))
             for text in velocity_problems(s, self.dictionary(s["position"])):
-                out.append(("error", tr("slave %s (%s): %s") % (s["position"], s.get("name"), text)))
+                out.append(("error", tr("SubDevice %s (%s): %s") % (s["position"], s.get("name"), text)))
         return out
 
     def pdo_problems(self, position=None):
@@ -927,7 +928,7 @@ class Session:
             except ValueError:
                 exact = False
             for level, text in pdoreq.check_slave(s, dev, exact):
-                out.append((level, tr("slave %s (%s): %s") % (s.get("position"), s.get("name"), text)))
+                out.append((level, tr("SubDevice %s (%s): %s") % (s.get("position"), s.get("name"), text)))
         return out
 
     def dc_info(self, position):
@@ -948,13 +949,14 @@ class Session:
         for s in (self.cfg or {}).get("slaves") or []:
             b = self.bus.get(s.get("position"))
             if s.get("eoe") and b is not None and same_kind(s, b.info) and not getattr(b.proposal, "has_eoe", True):
-                out.append(("warning", tr("slave %s (%s): has an eoe: block, but its SII does not list the EoE "
-                            "mailbox protocol: the master cannot set its IP address") % (s["position"], s.get("name"))))
+                out.append(("warning", tr("SubDevice %s (%s): has an eoe: block, but its SII does "
+                                          "not list the EoE mailbox protocol: the MainDevice cannot "
+                                          "set its IP address") % (s["position"], s.get("name"))))
         ref = config.ref_clock(self.cfg)
         for s in (self.cfg or {}).get("slaves") or []:
             for level, text in (dcinfo.problems(s, self.dc_info(s.get("position")), self.period, ref_clock=ref is s)
                                 + (measured.problems(s, self.period) if s.get("dc") else [])):
-                out.append((level, tr("slave %s (%s): %s") % (s["position"], s.get("name"), text)))
+                out.append((level, tr("SubDevice %s (%s): %s") % (s["position"], s.get("name"), text)))
         return out
 
     def object_name(self, position, index, subindex):

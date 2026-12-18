@@ -162,7 +162,7 @@ def merge(old, fresh):
 
     if "dc" in fresh["master"] and "dc" not in cfg["master"]:
         cfg["master"]["dc"] = copy.deepcopy(fresh["master"]["dc"])
-        notes.append(tr("master: added DC settings, since slaves use distributed clocks"))
+        notes.append(tr("master: added DC settings, since SubDevices use distributed clocks"))
 
     old_slaves = sorted(old.get("slaves") or [], key=lambda s: s["position"])
     bus = sorted(fresh["slaves"], key=lambda s: s["position"])
@@ -174,7 +174,7 @@ def merge(old, fresh):
         s, b = old_slaves[i], bus[j]
         matched[b["position"]] = s
         if s["position"] != b["position"]:
-            notes.append(tr("slave %s: moved from position %d to %d")
+            notes.append(tr("SubDevice %s: moved from position %d to %d")
                          % (_describe(s), s["position"], b["position"]))
     kept = {id(s) for s in matched.values()}
     gone = [s for s in old_slaves if id(s) not in kept]
@@ -191,7 +191,7 @@ def merge(old, fresh):
                 n += 1
             names.add(new["name"])
             slaves.append(new)
-            notes.append(tr("slave %d: new, %s, proposed from its own data") % (b["position"], _describe(new)))
+            notes.append(tr("SubDevice %d: new, %s, proposed from its own data") % (b["position"], _describe(new)))
             continue
         s = copy.deepcopy(s)
         s["position"] = b["position"]
@@ -199,13 +199,13 @@ def merge(old, fresh):
         new_rev = b["identity"].get("revision")
         if new_rev is not None and old_rev is not None and int(old_rev, 16) != int(new_rev, 16):
             s["identity"]["revision"] = new_rev
-            notes.append(tr("slave %d %s: revision %s, the file had %s; check its process data")
+            notes.append(tr("SubDevice %d %s: revision %s, the file had %s; check its process data")
                          % (b["position"], s["name"], new_rev, old_rev))
         if s.get("device") != b.get("device") and b.get("device"):
             s["device"] = b["device"]
         if not _same_modules(s, b):
-            notes.append(tr("slave %d %s: its modules changed (%s, the file had %s); propose it "
-                         "again, since its process data depends on them")
+            notes.append(tr("SubDevice %d %s: its modules changed (%s, the file had %s); propose it "
+                            "again, since its process data depends on them")
                          % (b["position"], s["name"], ", ".join(b["modules"]) or "none",
                             ", ".join(s["modules"]) or "none"))
         elif "modules" in b and "modules" not in s:
@@ -213,7 +213,7 @@ def merge(old, fresh):
         slaves.append(s)
 
     for s in gone:
-        notes.append(tr("slave %s at position %d: not on the bus, left out") % (_describe(s), s["position"]))
+        notes.append(tr("SubDevice %s at position %d: not on the bus, left out") % (_describe(s), s["position"]))
 
     cfg["slaves"] = slaves
     # the LinuxCNC connections, without those of slaves that are gone
@@ -234,7 +234,7 @@ def merge(old, fresh):
         for n in lc.get("nets") or []:
             pins = [p for p in n.get("pins") or [] if not p.startswith(prefixes)]
             if len(pins) != len(n.get("pins") or []):
-                notes.append(tr("net %s: pins of slaves not on the bus removed") % n.get("signal"))
+                notes.append(tr("net %s: pins of SubDevices not on the bus removed") % n.get("signal"))
             if len(pins) >= 2 and any(p.startswith(own) for p in pins):
                 ns.append(dict(n, pins=pins))
         for key, v in (("joints", js), ("nets", ns)):

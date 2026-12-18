@@ -218,8 +218,8 @@ class PeriodRun:
         rtt, measured = self.rtt_us()
         out = [(tr("Round trip max %.0f \u00b5s (all loads). Need = max send time + round trip; min. period = "
                    "need / 0.75.") if measured else
-                tr("Round trip max %.0f \u00b5s (all loads; assumed: the master could not measure it). Need = max "
-                   "send time + round trip; min. period = need / 0.75.")) % rtt]
+                tr("Round trip max %.0f µs (all loads; assumed: the MainDevice could not measure "
+                   "it). Need = max send time + round trip; min. period = need / 0.75.")) % rtt]
         over = [s for s in self.steps if s.verdict() == "holds" and (self.estimate(s) or 0) > self.period_us]
         if over:
             out.append(tr("Estimates above %.0f \u00b5s without lost cycles: both maxima added as if in the same cycle, "
