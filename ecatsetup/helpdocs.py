@@ -184,7 +184,7 @@ TOPICS = {
     "Slaves": ("ecatsetup.md", "run-the-master"),
     "Pins (the chosen slave)": ("ecatsetup.md", "run-the-master"),
     "Long-term (the chosen slave)": ("ecatsetup.md", "diagnose"),
-    "The slave's own processor": ("ecatsetup.md", "step-3-cable-and-connectors"),
+    "PDI status": ("ecatsetup.md", "step-3-cable-and-connectors"),
     "Messages from the slave (0x10F3)": ("ecatsetup.md", "diagnose"),
     "When something goes wrong in a running machine": ("ecatsetup.md", "diagnose"),
     "Faults in a running machine": ("ecatsetup.md", "diagnose"),     # the task

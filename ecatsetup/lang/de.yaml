@@ -1309,9 +1309,8 @@ Not examined yet: Noch nicht geprüft
 : 'Die Prüfung liest nur: Zustand des Slaves (INIT, PREOP, SAFEOP, OP) und AL-Statuscode, die Fehlerzähler je Port während 2 s Beobachtung, ob sein eigener Prozessor läuft (PDI-Watchdog und Fehler) und seine Synchronisation (0x1C32/0x1C33), die eigene Diagnosehistorie des Slaves und bei einem CiA-402-Antrieb Zustand und Fehlercode. Sie startet von selbst, wenn ein Master antwortet; Erneut prüfen liest erneut.'
 State and messages: Zustand und Meldungen
 Cable and link: Kabel und Link
-The slave's own processor: Eigener Prozessor des Slaves
-? Whether the processor behind the EtherCAT chip (the PDI) runs, and how its cycle fits (0x1C32/0x1C33). The chip answers the master even when the processor has stopped, so a slave can look fine on the bus while its program hangs.
-: Ob der Prozessor hinter dem EtherCAT-Chip (PDI) läuft und wie sein Zyklus passt (0x1C32/0x1C33). Der Chip antwortet dem Master auch, wenn der Prozessor steht; ein Slave kann am Bus gut aussehen, während sein Programm hängt.
+PDI status: PDI-Status
+'ESC to processor: watchdog, errors, cycle timing.': 'ESC zum Prozessor: Watchdog, Fehler, Zyklus-Timing.'
 Messages from the slave (0x10F3): Meldungen vom Slave (0x10F3)
 Newest first, from the slave's diagnosis history.: Neueste zuerst, aus der Diagnosehistorie des Slaves.
 Messages from the master: Meldungen vom Master

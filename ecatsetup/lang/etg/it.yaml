@@ -487,7 +487,6 @@ The slave's address: Indirizzo del SubDevice
 ? The slave's fault-reason pin and drive fault events (Event log); Watch LinuxCNC shows the CiA 402 state and status word live; its error code (0x603F) is in the diagnosis.
 : Il pin fault-reason del SubDevice e gli eventi di guasto dell'azionamento (registro eventi); Osservare LinuxCNC mostra lo stato CiA 402 e la status word dal vivo; il suo codice d'errore (0x603F) è nella diagnosi.
 The slave's own PDO mapping: La mappatura PDO propria del SubDevice
-The slave's own processor: Il processore del SubDevice
 The slaves follow the servo thread (PC clock is the master): I SubDevice seguono il thread servo (il clock del PC è il MainDevice)
 The slaves follow the servo thread (the servo period is not adjusted; %s is only measured): I SubDevice seguono il thread servo (il periodo servo non viene regolato; %s viene solo misurato)
 ? 'The slaves give no bit pins yet: on the Bus tab, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
@@ -545,8 +544,6 @@ Watching 0x%04X:%02X of slave %d: Osservazione di 0x%04X:%02X del SubDevice %d
 : 'Ciò che ecat ha registrato su questo SubDevice mentre LinuxCNC o il Workbench erano in esecuzione: il suo clock DC rispetto al clock di riferimento (la differenza maggiore ogni %d minuti) e i contatori di errori aumentati, con il loro inizio. Dall''esecuzione scelta nel registro eventi qui sotto.'
 ? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages ("master: ..."). It is kept after LinuxCNC stops; the run before is kept too.'
 : 'Ciò che il componente ecat ha registrato: collegamento, stati, working counter, guasti dell''azionamento, la protezione di arresto e i messaggi del MainDevice ("maindevice: ..."). Viene conservato dopo l''arresto di LinuxCNC; anche l''esecuzione precedente.'
-? Whether the processor behind the EtherCAT chip (the PDI) runs, and how its cycle fits (0x1C32/0x1C33). The chip answers the master even when the processor has stopped, so a slave can look fine on the bus while its program hangs.
-: Se il processore dietro il chip EtherCAT (il PDI) funziona, e come si adatta il suo ciclo (0x1C32/0x1C33). Il chip risponde al MainDevice anche quando il processore si è fermato, quindi un SubDevice può sembrare a posto sul bus mentre il suo programma è bloccato.
 'Wire: NIC stamps (cables + slaves)': 'Cavo: timestamp della scheda di rete (cavi + SubDevice)'
 ? With the userspace master the frame is read back in the servo thread; when the card's interrupt is handled on the CPUs that run the GUI, the mouse and the graphics, the frame's arrival can wait behind them, and a cycle is lost now and then (working counter 0) at short periods.
 : Con il MainDevice in spazio utente il frame viene riletto nel thread servo; quando l'interrupt della scheda è gestito sulle CPU che eseguono l'interfaccia grafica, il mouse e la grafica, l'arrivo del frame può attendere dietro di loro, e ogni tanto si perde un ciclo (working counter 0) con periodi brevi.

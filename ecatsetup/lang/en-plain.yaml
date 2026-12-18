@@ -1305,9 +1305,8 @@ Not examined yet: Not checked yet
 : 'Checking only reads: how far the device has started, its error counts per cable port over 2 s, whether its own processor is running and keeping time, its own fault history, and for a motor drive its state and fault code. It starts by itself when the master answers; Check again reads once more.'
 State and messages: State and messages
 Cable and link: Cable and connection
-The slave's own processor: The device's own processor
-? Whether the processor behind the EtherCAT chip (the PDI) runs, and how its cycle fits (0x1C32/0x1C33). The chip answers the master even when the processor has stopped, so a slave can look fine on the bus while its program hangs.
-: Whether the processor behind the network chip is running and keeping time. The chip answers even when the processor has stopped, so a device can look fine while its program has hung.
+PDI status: The device's own processor
+'ESC to processor: watchdog, errors, cycle timing.': Whether the processor behind the network chip is running and keeping time. The chip answers even when the processor has stopped, so a device can look fine while its program has hung.
 Messages from the slave (0x10F3): Messages from the device (0x10F3)
 Newest first, from the slave's diagnosis history.: Newest first, from the device's own history.
 Messages from the master: Messages from the master

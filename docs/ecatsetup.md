@@ -149,7 +149,7 @@ view says so on the page, in the amber card **To put right in the advanced
 view** (which card, and *Show it in the advanced view*, which turns the advanced
 view on and scrolls to it): on a slave's page for *Process data* (a mode such
 as CSV chosen whose objects, 0x60FF and 0x606C, are not mapped yet) and
-*Settings*, in Diagnose for the slave's own processor and the long-term
+*Settings*, in Diagnose for *PDI status* (the slave's own processor) and the long-term
 history. Where the program can put it right by itself the card has that
 button too: *Add needed* maps the objects the mode set needs. The screenshots in this document show the advanced view.
 
@@ -654,7 +654,7 @@ PREOP*, its badge here and in the bus list is grey, and it is not counted
 as needing attention (amber once the workbench or LinuxCNC should have
 taken it to OP). The page shows a series of steps (each ok, warning or
 failed), what the slave says (AL state and status code), the cable and
-link (port error counters), the slave's own processor (whether it runs
+link (port error counters), *PDI status*: the slave's own processor (whether it runs
 behind the EtherCAT chip, and its synchronisation; see
 [step 3](#step-3-cable-and-connectors)), the slave's own message history (0x10F3), and for a CiA 402
 drive its state and error code.
@@ -1398,12 +1398,12 @@ it should): the fault is only in the EEPROM image made from it.
    off and on, and examine it again.
 4. Faults that come and go show in the event log as a slave going offline,
    the working counter incomplete, or a link down, with the time.
-5. **The slave's own processor.** The EtherCAT chip answers the master by
+5. **PDI status.** The EtherCAT chip (the ESC) answers the master by
    itself; the processor behind it (its firmware) talks to the chip over
    the PDI (SPI or a parallel bus). A slave whose firmware hangs or
    crashed still answers, shows its last AL state and no cable error, but
    no longer takes or gives process data, or answers mailbox requests
-   (SDOs time out). The card *The slave's own processor* tells: the PDI
+   (SDOs time out). The card *PDI status* tells: the PDI
    not running (0x0110 bit 0: the EEPROM or its PDI settings, or firmware
    that never started), the PDI watchdog expired (0x0110 bit 1: the
    firmware stopped; only when the slave has the watchdog on, 0x0410),

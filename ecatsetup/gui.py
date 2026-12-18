@@ -5444,11 +5444,7 @@ class TroubleshootPage(QWidget):
         self.cable.lay.addStretch(1)
         two.addWidget(self.cable, 2)
         body.addLayout(two)
-        self.cpu = Card(N_("The slave's own processor"),
-                        tr("Whether the processor behind the EtherCAT chip (the PDI) runs, and how "
-                        "its cycle fits (0x1C32/0x1C33). The chip answers the master even when the "
-                        "processor has stopped, so a slave can look fine on the bus while its "
-                        "program hangs."))
+        self.cpu = Card(N_("PDI status"), tr("ESC to processor: watchdog, errors, cycle timing."))
         self.cpu_text = self.cpu.add(label(wrap=True))
         self.cpu_text.setTextInteractionFlags(Qt.TextSelectableByMouse)
         body.addWidget(expert_only(win, self.cpu))

@@ -482,7 +482,6 @@ The slave's address: SubDevicens adress
 ? The slave's fault-reason pin and drive fault events (Event log); Watch LinuxCNC shows the CiA 402 state and status word live; its error code (0x603F) is in the diagnosis.
 : SubDevicens fault-reason-pinne och drive fault-händelser (Händelselogg); Bevaka LinuxCNC visar CiA 402-tillståndet och statusordet live; dess felkod (0x603F) finns i diagnosen.
 The slave's own PDO mapping: SubDevicens egen PDO-mappning
-The slave's own processor: SubDevicens egen processor
 The slaves follow the servo thread (PC clock is the master): SubDevices följer servotråden (PC-klockan är MainDevice)
 The slaves follow the servo thread (the servo period is not adjusted; %s is only measured): SubDevices följer servotråden (servoperioden justeras inte; %s mäts bara)
 ? 'The slaves give no bit pins yet: on the Bus tab, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
@@ -540,8 +539,6 @@ Watching 0x%04X:%02X of slave %d: Bevakar 0x%04X:%02X på SubDevice %d
 : 'Vad ecat registrerade om den här SubDevicen medan LinuxCNC eller Workbench körde: dess DC-klocka mot referensklockan (största skillnaden under varje %d minuter) och felräknarna som ökade, med när de började. Från körningen vald i händelseloggen nedan.'
 ? 'What the ecat component recorded: link, states, working counter, drive faults, the stop guard, and the master''s own messages ("master: ..."). It is kept after LinuxCNC stops; the run before is kept too.'
 : 'Vad ecat-komponenten registrerade: länk, tillstånd, working counter, fel i drivenheter, stoppskyddet, och MainDevicens egna meddelanden ("maindevice: ..."). Den behålls efter att LinuxCNC stoppar; körningen innan behålls också.'
-? Whether the processor behind the EtherCAT chip (the PDI) runs, and how its cycle fits (0x1C32/0x1C33). The chip answers the master even when the processor has stopped, so a slave can look fine on the bus while its program hangs.
-: Om processorn bakom EtherCAT-kretsen (PDI) körs, och hur dess cykel passar (0x1C32/0x1C33). Kretsen svarar MainDevicen även när processorn har stannat, så en SubDevice kan se bra ut på bussen medan dess program hänger sig.
 'Wire: NIC stamps (cables + slaves)': 'Kabel: NIC-stämplar (kablar + SubDevices)'
 ? With the userspace master the frame is read back in the servo thread; when the card's interrupt is handled on the CPUs that run the GUI, the mouse and the graphics, the frame's arrival can wait behind them, and a cycle is lost now and then (working counter 0) at short periods.
 : Med userspace-MainDevicen läses ramen tillbaka i servotråden; när kortets avbrott hanteras på de CPU:er som kör GUI:t, musen och grafiken kan ramens ankomst få vänta bakom dem, och en cykel förloras då och då (working counter 0) vid korta perioder.

@@ -1306,9 +1306,8 @@ Not examined yet: Inte undersökt än
 : 'Undersökningen läser bara: slavens tillstånd (INIT, PREOP, SAFEOP, OP) och AL-statuskod, felräknarna per port medan de bevakas i 2 s, om dess egen processor körs (PDI-watchdog och fel) och dess synkronisering (0x1C32/0x1C33), slavens egen diagnoshistorik, och för en CiA 402-drivenhet dess tillstånd och felkod. Den startar av sig själv när en master svarar; Undersök igen läser igen.'
 State and messages: Tillstånd och meddelanden
 Cable and link: Kabel och länk
-The slave's own processor: Slavens egen processor
-? Whether the processor behind the EtherCAT chip (the PDI) runs, and how its cycle fits (0x1C32/0x1C33). The chip answers the master even when the processor has stopped, so a slave can look fine on the bus while its program hangs.
-: Om processorn bakom EtherCAT-kretsen (PDI) körs, och hur dess cykel passar (0x1C32/0x1C33). Kretsen svarar mastern även när processorn har stannat, så en slav kan se bra ut på bussen medan dess program hänger sig.
+PDI status: PDI-status
+'ESC to processor: watchdog, errors, cycle timing.': 'ESC till processor: watchdog, fel, cykeltider.'
 Messages from the slave (0x10F3): Meddelanden från slaven (0x10F3)
 Newest first, from the slave's diagnosis history.: Nyast först, från slavens diagnoshistorik.
 Messages from the master: Meddelanden från mastern

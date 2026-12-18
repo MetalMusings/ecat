@@ -1305,9 +1305,8 @@ Not examined yet: Non ancora esaminato
 : 'L''esame legge soltanto: lo stato dello slave (INIT, PREOP, SAFEOP, OP) e il codice AL status, i contatori di errore per porta osservati per 2 s, se il suo processore funziona (watchdog ed errori PDI) e la sua sincronizzazione (0x1C32/0x1C33), la cronologia diagnostica dello slave e, per un azionamento CiA 402, il suo stato e codice di errore. Parte da solo quando un master risponde; Esaminare di nuovo rilegge.'
 State and messages: Stato e messaggi
 Cable and link: Cavo e collegamento
-The slave's own processor: Il processore dello slave
-? Whether the processor behind the EtherCAT chip (the PDI) runs, and how its cycle fits (0x1C32/0x1C33). The chip answers the master even when the processor has stopped, so a slave can look fine on the bus while its program hangs.
-: Se il processore dietro il chip EtherCAT (il PDI) funziona, e come si adatta il suo ciclo (0x1C32/0x1C33). Il chip risponde al master anche quando il processore si è fermato, quindi uno slave può sembrare a posto sul bus mentre il suo programma è bloccato.
+PDI status: Stato del PDI
+'ESC to processor: watchdog, errors, cycle timing.': 'ESC verso processore: watchdog, errori, temporizzazione del ciclo.'
 Messages from the slave (0x10F3): Messaggi dello slave (0x10F3)
 Newest first, from the slave's diagnosis history.: I più recenti per primi, dalla cronologia diagnostica dello slave.
 Messages from the master: Messaggi del master
