@@ -46,14 +46,18 @@ ecat_fprobe_drive_t *ecat_fprobe_add(ecat_fprobe_shm_t *p, int position, int8_t 
 
 static int8_t expected(const ecat_fprobe_drive_t *d) { return d->want ? d->want : d->mode_a; }
 
-int8_t ecat_fprobe_command(ecat_fprobe_drive_t *d, int8_t profile_mode, uint16_t status, int all_op) {
-  int disabled = (status & 0x0006) == 0;   // neither switched on nor operation enabled
+int8_t ecat_fprobe_command(ecat_fprobe_drive_t *d, int8_t profile_mode, uint16_t status, uint16_t control, int all_op) {
+  // neither switched on nor operation enabled (the status word is two cycles old),
+  // and the profile not asking to switch on (its control word: this cycle)
+  int off = (status & 0x0006) == 0 && !(control & 0x0001) && all_op;
 
+  d->quiet = (control & 0x0001) ? 0 : d->quiet < ECAT_FPROBE_QUIET ? d->quiet + 1 : d->quiet;
   d->mode_a = profile_mode;   // the profile writes its mode every cycle, before this
   if (d->mode_b == 0 || d->mode_b == d->mode_a) return 0;
-  if (!disabled || !all_op) {
-    // never while the drive is on, nor while slaves come up (the profile's mode not
-    // yet its own): back to the profile's mode at once, not measured
+  if (!off) {
+    // never while the drive is on or being switched on, nor while slaves come up
+    // (the profile's mode not yet its own): back to the profile's mode in this
+    // very cycle, not measured
     d->want = 0;
     d->pending = 0;
     d->idle = ECAT_FPROBE_EVERY;
@@ -63,6 +67,7 @@ int8_t ecat_fprobe_command(ecat_fprobe_drive_t *d, int8_t profile_mode, uint16_t
     d->idle--;
     return d->want;
   }
+  if (d->quiet < ECAT_FPROBE_QUIET) return d->want;
   d->want = d->want ? 0 : d->mode_b;
   d->idle = d->want ? ECAT_FPROBE_HOLD : ECAT_FPROBE_EVERY;
   d->since = 0;

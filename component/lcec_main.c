@@ -201,7 +201,7 @@ static void sigsegv_handler(int sig);
 typedef struct {
   lcec_slave_t *slave;
   ecat_fprobe_drive_t *d;
-  unsigned int main_status, main_mode, main_display;   // byte offsets in the domain
+  unsigned int main_status, main_mode, main_display, main_control;   // byte offsets in the domain
   unsigned int probe_display;                           // ... in the probe domain
   int main_pos, probe_pos;                              // 0x6064's; -1: not mapped
 } fprobe_drive_t;
@@ -258,12 +258,13 @@ static void fprobe_setup(lcec_master_t *master) {
     fprobe_drive_t *f = &fprobe.drive[fprobe.n];
     int a, b, c, d;
     if (!fprobe_has(slave->sync_info, EC_DIR_INPUT, 0x6041) || !fprobe_has(slave->sync_info, EC_DIR_INPUT, 0x6061) ||
-        !fprobe_has(slave->sync_info, EC_DIR_OUTPUT, 0x6060)) continue;
+        !fprobe_has(slave->sync_info, EC_DIR_OUTPUT, 0x6060) || !fprobe_has(slave->sync_info, EC_DIR_OUTPUT, 0x6040)) continue;
     a = ecrt_slave_config_reg_pdo_entry(slave->config, 0x6041, 0, master->domain, NULL);
     b = ecrt_slave_config_reg_pdo_entry(slave->config, 0x6060, 0, master->domain, NULL);
     c = ecrt_slave_config_reg_pdo_entry(slave->config, 0x6061, 0, master->domain, NULL);
     d = ecrt_slave_config_reg_pdo_entry(slave->config, 0x6061, 0, fprobe.domain, NULL);
-    if (a < 0 || b < 0 || c < 0 || d < 0) continue;
+    f->main_control = ecrt_slave_config_reg_pdo_entry(slave->config, 0x6040, 0, master->domain, NULL);
+    if (a < 0 || b < 0 || c < 0 || d < 0 || (int)f->main_control < 0) continue;
     f->slave = slave;
     f->main_status = a;
     f->main_mode = b;
@@ -347,7 +348,8 @@ static void fprobe_command(lcec_master_t *master) {
   for (i = 0; i < fprobe.n; i++) {
     fprobe_drive_t *f = &fprobe.drive[i];
     uint8_t *pd = master->process_data;
-    int8_t m = ecat_fprobe_command(f->d, EC_READ_S8(pd + f->main_mode), EC_READ_U16(pd + f->main_status), master->all_op);
+    int8_t m = ecat_fprobe_command(f->d, EC_READ_S8(pd + f->main_mode), EC_READ_U16(pd + f->main_status),
+                                    EC_READ_U16(pd + f->main_control), master->all_op);
     if (m) EC_WRITE_S8(pd + f->main_mode, m);
   }
 }

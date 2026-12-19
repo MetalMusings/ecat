@@ -35,6 +35,7 @@
 #define ECAT_FPROBE_ECHO_MAX 6            // echo cycles 1..5, and 6: later or never
 #define ECAT_FPROBE_EVERY 400             // cycles between two switches of a drive's mode
 #define ECAT_FPROBE_HOLD 40               // cycles a switched mode is held before switching back
+#define ECAT_FPROBE_QUIET 20              // cycles the profile's control word must not have asked to switch on
 
 enum { ECAT_FPROBE_PROBE = 0, ECAT_FPROBE_MAIN = 1 };
 
@@ -44,6 +45,7 @@ typedef struct {
   int8_t mode_a, mode_b;      // the profile's mode, the other one
   int8_t want;                // the mode now commanded (0: the profile's)
   int8_t pad;
+  uint32_t quiet;             // cycles since the profile's control word last had switch on (bit 0)
   uint32_t since;             // cycles (reads) since the last switch
   uint32_t pending;           // bit 0 probe, bit 1 main: the echo not yet seen
   uint32_t idle;              // cycles left until the next switch
@@ -75,9 +77,12 @@ void ecat_fprobe_frame(ecat_fprobe_shm_t *p, int ok, int64_t delta_ns, int64_t s
 ecat_fprobe_drive_t *ecat_fprobe_add(ecat_fprobe_shm_t *p, int position, int8_t toggle);
 /// Before the send, every cycle: the mode to write over the profile's (its own
 /// mode given), or 0: leave it. Switches only while disabled (status word: not
-/// switched on, bits 1 and 2 clear) and every slave is in OP (all_op); back to
-/// the profile's mode at once otherwise.
-int8_t ecat_fprobe_command(ecat_fprobe_drive_t *d, int8_t profile_mode, uint16_t status, int all_op);
+/// switched on, bits 1 and 2 clear, two cycles old) and the control word the
+/// profile writes this cycle has not asked to switch on (bit 0) for
+/// ECAT_FPROBE_QUIET cycles, and every slave is in OP (all_op); back to the
+/// profile's mode in the same cycle otherwise (2026-12-19: the status word alone
+/// lagged an enable by two cycles).
+int8_t ecat_fprobe_command(ecat_fprobe_drive_t *d, int8_t profile_mode, uint16_t status, uint16_t control, int all_op);
 /// After each frame read, every cycle: its 0x6061 (which: ECAT_FPROBE_PROBE or _MAIN).
 void ecat_fprobe_seen(ecat_fprobe_drive_t *d, int which, int8_t display);
 /// After each frame read, every cycle: its 0x6064 (the probe frame's first).
