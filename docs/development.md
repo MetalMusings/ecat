@@ -5274,6 +5274,21 @@ card a GPIO set as an output reads its own state on its `.in` pin. The
 expected difference between `turnaround-cycles` 2 and 1 is one cycle; the
 count itself also holds when the drive takes its outputs and reads its status.
 
+Measured 2026-12-19 on the bus here (ECT60 X-drive enabled and standing
+still, `pos-cmd` unconnected; with the drive off it does not answer the
+probe), 10 minutes each:
+
+| Period | `turnaround-cycles` | SYNC0 | Echoes | Cycles | Missed, late input frames, bad cycles |
+|---|---|---|---|---|---|
+| 500 us | 2 | 259 us | 120 003 | all 2 | 0 |
+| 500 us | 1 | 279 us | 120 003 | all 1 | 0 |
+| 1 ms | 2 | 508 us | 60 001 | all 2 | 0 |
+| 1 ms | 1 | 531 us | 60 001 | all 1 | 0 |
+
+A value written in cycle n is the drive's answer read in cycle n+1 with one
+cycle, as a Mesa card's own pins (written at the end of a cycle, read at the
+start of the next); the Mesa measurement is still to do.
+
 **Checks** (2026-12-19): the Real-time check beside a running HAL reads
 `turnaround-chosen`, `input-frames-late` and the parameters `send-offset-max`,
 `read-offset-min` and the two margins; three rules in `rtrules/network.yaml`
