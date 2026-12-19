@@ -1,0 +1,71 @@
+#!/bin/bash
+# The turn-around of an EtherCAT drive's echo, measured with loopdelay in a
+# halrun of its own: no LinuxCNC, the drive is never enabled (nothing is
+# connected to its enable), nothing moves.
+#
+#   tools/loopdelay-ecat INI PERIOD_US SECONDS [SLAVE]
+#
+# INI: a configuration whose SLAVE (default X-drive) maps 0x60B8:00 (touch
+# probe function) as pin probe-function (hal-type uint, raw) and 0x60B9:00
+# (touch probe status) as pin probe-status. loopdelay switches bit 8 of
+# 0x60B8 (probe 2 enable) every 10 cycles and counts the cycles until bit 8
+# of 0x60B9 (probe 2 enabled) follows.
+#
+# Needs: LinuxCNC 2.10 run-in-place (rip-environment), loopdelay.so in its
+# rtlib (halcompile --install tools/loopdelay.comp), the idle master started,
+# no other HAL running. The counts start once ecat.0.all-op is TRUE and the
+# turn-around is settled.
+set -e
+ini=${1:?INI}; period_us=${2:?PERIOD_US}; seconds=${3:?SECONDS}; slave=${4:-X-drive}
+. "$HOME/src/linuxcnc-2.10/scripts/rip-environment" >/dev/null
+if pgrep -x rtapi_app >/dev/null; then
+    echo "a HAL is running already (rtapi_app): stop it first" >&2
+    exit 1
+fi
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+cat > "$dir/run.hal" <<EOF
+loadrt ecat config=$ini
+loadrt threads name1=servo-thread period1=$((period_us * 1000))
+loadrt loopdelay
+setp loopdelay.0.mask 0x100
+setp loopdelay.0.interval 10
+setp loopdelay.0.enable 0
+addf ecat.read-all servo-thread
+addf loopdelay.0 servo-thread
+addf ecat.write-all servo-thread
+net probe-cmd loopdelay.0.out-word => $slave.probe-function
+net probe-echo $slave.probe-status => loopdelay.0.in-word
+net probe-bit loopdelay.0.out
+start
+EOF
+cat > "$dir/measure.sh" <<'EOF'
+#!/bin/bash
+# waits for OP and the turn-around, counts for $1 s, prints the result
+seconds=$1
+for i in $(seq 1 60); do
+    [ "$(halcmd getp ecat.0.all-op 2>/dev/null)" = "TRUE" ] && [ "$(halcmd getp ecat.0.turnaround-cycles)" != "0" ] && break
+    sleep 1
+done
+echo "all-op $(halcmd getp ecat.0.all-op)  turnaround-chosen $(halcmd getp ecat.0.turnaround-chosen)" \
+     " turnaround-cycles $(halcmd getp ecat.0.turnaround-cycles)  shift-time $(halcmd getp ecat.0.shift-time)"
+sleep 2
+late0=$(halcmd getp ecat.0.input-frames-late); bad0=$(halcmd getp ecat.0.wc-bad-cycles)
+halcmd setp loopdelay.0.reset 1
+halcmd setp loopdelay.0.enable 1
+sleep "$seconds"
+halcmd setp loopdelay.0.enable 0
+echo "edges $(halcmd getp loopdelay.0.edges)  missed $(halcmd getp loopdelay.0.missed)  max $(halcmd getp loopdelay.0.max)"
+for i in 0 1 2 3 4 5 6 7 8 9; do
+    n=$(halcmd getp loopdelay.0.hist-$i)
+    [ "$((n))" -ne 0 ] && echo "  $i cycles: $((n))"
+done
+echo "input-frames-late +$(( $(halcmd getp ecat.0.input-frames-late) - late0 ))" \
+     " wc-bad-cycles +$(( $(halcmd getp ecat.0.wc-bad-cycles) - bad0 ))"
+echo "turnaround-cycles $(halcmd getp ecat.0.turnaround-cycles) at the end"
+EOF
+chmod +x "$dir/measure.sh"
+echo "$(basename "$ini"), $period_us us, $seconds s, $slave"
+# halrun runs the HAL file, then the measurement as a user program, then stops
+printf 'loadusr -w %s %s\n' "$dir/measure.sh" "$seconds" >> "$dir/run.hal"
+halrun -f "$dir/run.hal" 2>&1 | grep -v "^Note: Using POSIX"

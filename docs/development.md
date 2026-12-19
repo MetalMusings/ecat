@@ -5260,6 +5260,20 @@ an FMMU), SYNC0 at 290 us, `turnaround-cycles` 1, `input-frames-late` 0,
 error. Not yet tried: 250 us (where 0.2 % of the probe frames were late), under
 load, and in LinuxCNC.
 
+**Showing the turn-around** (2026-12-19, built, not yet run on the bus):
+`tools/loopdelay.comp` switches an output every `interval` cycles and counts
+the servo cycles until its echo follows (`hist-1` ... `hist-9`, `missed`),
+between the I/O's read and write in the same thread, so the same component
+measures EtherCAT and Mesa alike (one source for LinuxCNC 2.9 and 2.10; tried
+in halrun against `debounce` delays of 0, 1 and 2 cycles: 1, 2 and 3). With a
+CiA 402 drive the echo needs no wiring: `0x60B8` bit 8 (probe 2 enable) out,
+`0x60B9` bit 8 (probe 2 enabled) back, `mask 0x100`; nothing is enabled and
+nothing moves. `tools/loopdelay-ecat INI PERIOD_US SECONDS` runs it in a
+halrun of its own and prints the histogram with the turn-around. On a Mesa
+card a GPIO set as an output reads its own state on its `.in` pin. The
+expected difference between `turnaround-cycles` 2 and 1 is one cycle; the
+count itself also holds when the drive takes its outputs and reads its status.
+
 **Checks** (2026-12-19): the Real-time check beside a running HAL reads
 `turnaround-chosen`, `input-frames-late` and the parameters `send-offset-max`,
 `read-offset-min` and the two margins; three rules in `rtrules/network.yaml`

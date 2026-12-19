@@ -1,0 +1,98 @@
+component loopdelay "Servo cycles from an output to its echo: the I/O's turn-around, measured the same way for any I/O";
+
+description """
+Every *interval* cycles *out* (and *out-word*) is switched, and the cycles
+until the echo follows are counted: *hist-1* counts echoes seen one cycle
+later, *hist-2* two, and so on; *hist-9* nine or more. An echo not seen
+before the next switch is counted in *missed*.
+
+The echo is *in* when *mask* is 0, else whether (*in-word* & *mask*) is not
+0; *out-word* is *mask* while *out* is 1, else 0.
+
+Add the function between the I/O's read and its write in the same thread:
+the output it sets goes out with this cycle's write, and the echo of cycle
+n+d is read by that cycle's read.
+
+  addf ecat.read-all servo-thread   (or hm2_7i76e.0.read)
+  addf loopdelay.0 servo-thread
+  addf ecat.write-all servo-thread  (or hm2_7i76e.0.write)
+
+With an EtherCAT drive, an echo without wiring: 0x60B8 (touch probe
+function) bit 8 out, 0x60B9 (touch probe status) bit 8 back, mask 0x100.
+With a Mesa card: a GPIO set as an output reads its own state on its .in pin.
+""";
+
+pin out bit out "the output: switched every interval cycles";
+pin out u32 out_word "mask while out is 1, else 0 (for a word-wide output)";
+pin in bit in "the echo, when mask is 0";
+pin in u32 in_word "the echo, when mask is not 0: (in-word & mask) != 0";
+pin in bit enable = 1 "0: out stays 0 and nothing is counted";
+pin io bit reset "1 clears the counts (set back to 0 by the function)";
+pin out u32 hist_#[10] "echoes seen # cycles after the switch (hist-9: 9 or more)";
+pin out u32 edges "switches made";
+pin out u32 missed "switches whose echo was not seen before the next one";
+pin out s32 last "cycles of the last echo, -1 when it was missed";
+pin out u32 max_ "the most cycles an echo took";
+
+param rw u32 mask = 0 "the echo's bit in in-word and out-word; 0: use in and out";
+param rw u32 interval = 10 "cycles between two switches (at least 2)";
+
+variable unsigned count;
+variable unsigned waiting;
+
+function _ "Switch the output, count the cycles to its echo";
+license "GPL";
+author "ecat";
+;;
+
+/* LinuxCNC 2.10 writes a pin with x_set(v), 2.9 by assignment: one source for both */
+#ifdef edges_set
+#define SET(x, v) x##_set(v)
+#define SETI(x, i, v) x##_set(i, v)
+#else
+#define SET(x, v) ((x) = (v))
+#define SETI(x, i, v) (x(i) = (v))
+#endif
+
+FUNCTION(_) {
+    unsigned n = interval < 2 ? 2 : interval;
+    (void)period;
+    int echo;
+    int i;
+
+    if (reset) {
+        for (i = 0; i < 10; i++) SETI(hist, i, 0);
+        SET(edges, 0);
+        SET(missed, 0);
+        SET(max_, 0);
+        SET(last, 0);
+        SET(reset, 0);
+    }
+    if (!enable) {
+        SET(out, 0);
+        SET(out_word, 0);
+        count = 0;
+        waiting = 0;
+        return;
+    }
+    echo = mask ? (in_word & mask) != 0 : in;
+    count++;
+    if (waiting && echo == out) {
+        i = count > 9 ? 9 : count;
+        SETI(hist, i, hist(i) + 1);
+        SET(last, (int)count);
+        if (count > max_) SET(max_, count);
+        waiting = 0;
+    }
+    if (count >= n) {
+        if (waiting) {
+            SET(missed, missed + 1);
+            SET(last, -1);
+        }
+        SET(out, !out);
+        SET(out_word, out ? mask : 0);
+        SET(edges, edges + 1);
+        count = 0;
+        waiting = 1;
+    }
+}
