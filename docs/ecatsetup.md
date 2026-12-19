@@ -295,7 +295,11 @@ slaves), so that a drive's answer to the last cycle's command, such as its
 position, is read a cycle sooner. A frame that is late leaves that cycle's
 inputs one cycle older, as with one frame; that is no error. Every slave with
 inputs needs one FMMU more for it (the master leaves a slave with too few out
-of OP). See [Two frames a cycle](development.md#two-frames-a-cycle-2026-12-19).
+of OP): with *1 cycle* chosen, a red line under it names each slave whose chip
+has too few (register 0x0004, read with the bus). The Real-time tab's
+measurement beside a running HAL says whether *1 cycle* would fit, and how
+often input frames were late (see [What the check looks at](#what-the-check-looks-at)).
+See [Two frames a cycle](development.md#two-frames-a-cycle-2026-12-19).
 
 ![Bus: a slave](images/gui-slave.png)
 

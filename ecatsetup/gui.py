@@ -53,7 +53,7 @@ from . import (busowner, config, dcinfo, externaltune, helpdocs, diagnose, drive
                netif, pindocs, propose, quirks, response, sdowatch, settings, switches, symptoms, tasks, testmode, tool, tryconfig,
                tuning,
                update, wiring)
-from .session import Session, servo_period, _row_text as session_row_text, \
+from .session import Session, fmmus_short, servo_period, _row_text as session_row_text, \
     velocity_problems as session_velocity_problems
 
 TITLE = "EtherCAT Setup"
@@ -1555,6 +1555,11 @@ class MasterView(QWidget):
         self.turnaround.currentIndexChanged.connect(self.edited)
         self.turnaround_label = QLabel(tr("Turn-around"))
         dform.addRow(self.turnaround_label, self.turnaround)
+        # with 1 cycle, the slaves whose chip has too few FMMUs for the input frame
+        self.fmmu_warn = label("", None, wrap=True)
+        self.fmmu_warn.setStyleSheet("color: %s" % RED.name())
+        self.fmmu_warn.setVisible(False)
+        dform.addRow("", self.fmmu_warn)
         self.dc.add(dform)
         lay.addWidget(self.dc)
         lay.addStretch(1)
@@ -1604,6 +1609,16 @@ class MasterView(QWidget):
         self.turnaround.setEnabled(auto)
         self.turnaround_label.setEnabled(auto)
         self._show_clock()
+        self._show_fmmus()
+
+    def _show_fmmus(self, *_):
+        s = self.win.session
+        one = self.turnaround.isEnabled() and self.turnaround.currentData() == 1
+        short = fmmus_short(s.cfg, s.bus, 1) if one else []
+        self.fmmu_warn.setText("\n".join(
+            tr("slave %d%s: %d FMMUs, %d needed with 1 cycle: it will not reach OP") % (
+                pos, " (%s)" % name if name else "", have, need) for pos, name, have, need in short))
+        self.fmmu_warn.setVisible(bool(short))
 
     def show_config(self):
         self.loading = True

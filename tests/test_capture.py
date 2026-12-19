@@ -113,7 +113,10 @@ class TestRecordReplay(unittest.TestCase):
         self.assertTrue(any("no ESI" in n for n in notes))
         # registers up to 0x1000 in chunks, never process RAM
         regs = [c for c in calls if c[0] == "reg_read"]
-        self.assertEqual([c[3] for c in regs], ["0x0000", "0x0400", "0x0800", "0x0c00"])
+        self.assertEqual([c[3] for c in regs if str(c[4]) == str(capture.REG_CHUNK)],
+                         ["0x0000", "0x0400", "0x0800", "0x0c00"])
+        # and the FMMUs the proposal reads (register 0x0004)
+        self.assertEqual([list(c[3:]) for c in regs if str(c[4]) != str(capture.REG_CHUNK)], [["0x0004", "1"]])
 
     def test_every_readable_value_is_uploaded(self):
         _notes, calls = self.record()

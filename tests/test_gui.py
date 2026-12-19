@@ -61,7 +61,7 @@ class FakeTool:
 
     def patches(self):
         return [mock.patch.object(tool, name, getattr(self, name))
-                for name in ("slave_positions", "slave_info", "sii", "sdos", "upload", "master_mac",
+                for name in ("slave_positions", "slave_info", "fmmus", "sii", "sdos", "upload", "master_mac",
                              "pdos")] + [
             mock.patch.object(tool, "sdos_settled", lambda pos, **kw: self.sdos(pos))]
 
@@ -72,6 +72,11 @@ class FakeTool:
 
     def slave_positions(self):
         return list(self.positions)
+
+    fmmu_count = 3  # the EaserCAT 7000's LAN9252 (register 0x0004)
+
+    def fmmus(self, pos):
+        return self.fmmu_count
 
     def slave_info(self, pos):
         return {"position": pos, "dc": False, "vendor_id": 0xD0BED1D0, "product_code": 0x7000,
@@ -2540,6 +2545,33 @@ class TestWindow(WindowBase):
         m.shift_auto.setChecked(True)
         m.turnaround.setCurrentIndex(0)
         self.assertNotIn("turnaround-cycles", dc())
+
+    def test_master_turnaround_fmmus(self):
+        """1 cycle: a slave whose chip has too few FMMUs for the input frame is named."""
+        w = self.window()
+        w.select_slave(gui.MASTER_ITEM)
+        m = w.master_page
+        m.dc_on.setChecked(True)
+        m.clock.setCurrentIndex(1)
+        m.shift_auto.setChecked(True)
+        m.turnaround.setCurrentIndex(1)
+        self.assertFalse(m.fmmu_warn.isVisibleTo(m))          # 3 FMMUs: outputs, inputs, input frame
+        pos = sorted(w.session.bus)[0]
+        self.assertEqual(w.session.bus[pos].info["fmmus"], 3)  # read with the bus
+        w.session.bus[pos].info["fmmus"] = 2
+        m.show_config()
+        self.assertTrue(m.fmmu_warn.isVisibleTo(m))
+        self.assertRegex(m.fmmu_warn.text(), r"^slave %d( \(.*\))?: 2 FMMUs, 3 needed with 1 cycle" % pos)
+        m.turnaround.setCurrentIndex(0)                        # 2 cycles: 2 are enough
+        self.assertFalse(m.fmmu_warn.isVisibleTo(m))
+        m.turnaround.setCurrentIndex(1)
+        self.assertTrue(m.fmmu_warn.isVisibleTo(m))
+        m.shift_auto.setChecked(False)                         # no choice: no line
+        self.assertFalse(m.fmmu_warn.isVisibleTo(m))
+        m.shift_auto.setChecked(True)
+        w.session.bus[pos].info["fmmus"] = None                # not read: nothing said
+        m.show_config()
+        self.assertFalse(m.fmmu_warn.isVisibleTo(m))
 
     def test_master_cpu_fields(self):
         import tempfile

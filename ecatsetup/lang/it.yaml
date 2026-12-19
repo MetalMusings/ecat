@@ -4627,3 +4627,4 @@ Turn-around 1 cycle chosen, 2 measured: Ritardo di risposta 1 ciclo scelto, 2 mi
 : 'Un periodo servo più lungo, o un thread servo che finisce prima (i tempi delle sue funzioni in questo controllo). Altrimenti scegliere di nuovo Ritardo di risposta "2 cicli": lo stesso risultato senza l''attesa.'
 SYNC0 between the two frames, turnaround-cycles 1.: SYNC0 tra i due frame, turnaround-cycles 1.
 turnaround-cycles in a new measurement; the master's Synchronisation card.: turnaround-cycles in una nuova misura; la scheda Synchronisation del master.
+'slave %d%s: %d FMMUs, %d needed with 1 cycle: it will not reach OP': 'slave %d%s: %d FMMU, %d necessarie con 1 ciclo: non raggiungerà OP'

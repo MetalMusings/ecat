@@ -748,3 +748,4 @@ Low (a trial; every slave with inputs needs one FMMU more, the Master page says 
 ? 'Look at the network card''s findings above (its interrupt on the real-time CPU: the master''s irq-cpu), and measure the frames'' round trip. When the late ones stay, a longer servo period gives the input frame more time; or go back to Turn-around "2 cycles".'
 : 'Vedere i risultati sulla scheda di rete sopra (il suo interrupt sulla CPU in tempo reale: irq-cpu del MainDevice), e misurare l''andata e ritorno dei frame. Se i ritardi restano, un periodo servo più lungo dà più tempo al frame di ingresso; oppure tornare a Ritardo di risposta "2 cicli".'
 turnaround-cycles in a new measurement; the master's Synchronisation card.: turnaround-cycles in una nuova misura; la scheda Synchronisation del MainDevice.
+'slave %d%s: %d FMMUs, %d needed with 1 cycle: it will not reach OP': 'SubDevice %d%s: %d FMMU, %d necessarie con 1 ciclo: non raggiungerà OP'

@@ -108,6 +108,15 @@ def slave_info(pos):
     return info
 
 
+def fmmus(pos):
+    """How many FMMUs the slave's ESC has (register 0x0004), the number the
+    master checks a configuration against; None when it cannot be read."""
+    try:
+        return int(run("reg_read", "-p", pos, "0x0004", 1).split()[0], 16)
+    except (ToolError, ValueError, IndexError):
+        return None
+
+
 def sii(pos):
     return run("sii_read", "-p", pos, binary=True)
 

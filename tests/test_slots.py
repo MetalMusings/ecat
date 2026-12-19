@@ -144,6 +144,7 @@ class TestSession(unittest.TestCase):
         info = {"position": 0, "dc": False, "vendor_id": 9, "product_code": 1, "revision": 1, "serial": 0,
                 "state": "PREOP", "al_status_code": None}
         with mock.patch.object(tool, "slave_info", lambda pos: info), \
+                mock.patch.object(tool, "fmmus", lambda pos: 8), \
                 mock.patch.object(tool, "sii", lambda pos: b""), \
                 mock.patch.object(tool, "pdos", lambda pos: []), \
                 mock.patch.object(sii_mod, "parse", lambda data: the_sii), \

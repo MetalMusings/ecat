@@ -612,6 +612,7 @@ class TestNoSdoInformation(unittest.TestCase):
                     "product_code": 0x715, "revision": 0x2EF8, "serial": 0, "state": "PREOP",
                     "al_status_code": None}
             with mock.patch.object(tool, "slave_info", lambda pos: info), \
+                    mock.patch.object(tool, "fmmus", lambda pos: 8), \
                     mock.patch.object(tool, "sii", lambda pos: b""), \
                     mock.patch.object(tool, "pdos", lambda pos: []), \
                     mock.patch.object(sii_mod, "parse", lambda data: the_sii), \
@@ -1132,6 +1133,22 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(config.check(cfg), [])
         cfg["master"]["dc"] = {"sync-to-ref-clock": True}
         self.assertTrue(any("now called servo-thread-follows-ref-clock" in e for e in config.check(cfg)))
+
+    def test_fmmus_needed(self):
+        from ecatsetup import session
+        s = {"process-data": {"outputs": [{"pdo": "0x1600", "sm": 2}, {"pdo": "0x1601", "sm": 2}],
+                              "inputs": [{"pdo": "0x1A00", "sm": 3}, {"pdo": "0x1A01"}, {"pdo": "0x1A02", "sm": 5}]}}
+        # sync managers 2, 3 and 5; one more per input sync manager with two frames a cycle
+        self.assertEqual(session.fmmus_needed(s), 3)
+        self.assertEqual(session.fmmus_needed(s, 1), 5)
+        self.assertEqual(session.fmmus_needed({}, 1), 0)
+        self.assertEqual(session.fmmus_needed({"process-data": {"outputs": [{"pdo": "0x1600"}]}}, 1), 1)
+        info = lambda n: session.BusSlave({"position": 0, "fmmus": n}, None, None)
+        cfg = {"slaves": [dict(s, position=0, name="X-drive"), {"position": 1, "process-data": s["process-data"]}]}
+        self.assertEqual(session.fmmus_short(cfg, {0: info(4)}, 1), [(0, "X-drive", 4, 5)])
+        self.assertEqual(session.fmmus_short(cfg, {0: info(4)}, 2), [])
+        self.assertEqual(session.fmmus_short(cfg, {0: info(None)}, 1), [])
+        self.assertEqual(session.fmmus_short(None, {}, 1), [])
 
     def test_check_turnaround_cycles(self):
         cfg = self.easercat_config()

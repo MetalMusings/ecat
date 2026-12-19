@@ -218,7 +218,8 @@ lcec's `globalShiftTime="auto"` (see linuxcnc-ethercat's
 `turnaround-cycles: 1` (two frames a cycle) makes every read send a frame of
 its own first, with every slave's input sync managers (a second domain, so one
 FMMU more in each slave with inputs: the master leaves a slave with too few out
-of OP, saying so in its messages), and wait for it, at most
+of OP, saying so in its messages; EtherCAT Setup's Master page names them from
+register 0x0004), and wait for it, at most
 `ecat.0.input-frame-wait` ns (a quarter of the period by default). Its bytes
 are copied over the same inputs of the cycle's main frame, so every pin is
 read as before. The automatic shift then puts SYNC0 between the write's frame

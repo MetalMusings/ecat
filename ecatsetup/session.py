@@ -58,6 +58,7 @@ def read_slave(pos, esi_devices, mode, pdo_set=None, progress=None, extra_modes=
                profile=None, assignment=None):
     """Read one slave and propose its configuration: (info, coe, proposal)."""
     info = tool.slave_info(pos)
+    info["fmmus"] = tool.fmmus(pos)
     sii = sii_mod.parse(tool.sii(pos))
     # a slave whose SII says it has no SDO information (such as StepperOnline's A6) gives
     # the master no dictionary to list: waiting for one to settle would only run out the
@@ -181,6 +182,35 @@ def same_kind(s, info):
     except (KeyError, ValueError):
         return True
     return (info.get("vendor_id"), info.get("product_code")) == want
+
+
+def fmmus_needed(slave, turnaround=2):
+    """The FMMUs a slave's process data takes in the master: one per sync
+    manager with PDOs, and with turnaround 1 (two frames a cycle) one more
+    per input sync manager, in the input frame's domain."""
+    pd = slave.get("process-data") or {}
+    sms = {}
+    for key, default in (("outputs", 2), ("inputs", 3)):
+        for pdo in pd.get(key) or []:
+            sm = pdo.get("sm", default)
+            sms[sm] = key
+    return len(sms) + (sum(1 for k in sms.values() if k == "inputs") if turnaround == 1 else 0)
+
+
+def fmmus_short(cfg, bus, turnaround=2):
+    """The slaves whose ESC (register 0x0004, read with the bus) has fewer
+    FMMUs than their process data needs: [(position, name, have, need)].
+    A slave not read, or whose count could not be read, is left out."""
+    out = []
+    for s in (cfg or {}).get("slaves") or []:
+        b = (bus or {}).get(s.get("position"))
+        have = b.info.get("fmmus") if b is not None else None
+        if have is None:
+            continue
+        need = fmmus_needed(s, turnaround)
+        if need > have:
+            out.append((s["position"], s.get("name") or "", have, need))
+    return out
 
 
 class BusSlave:
