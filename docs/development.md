@@ -5304,9 +5304,13 @@ was 5.47 ms with 2 cycles (transport 2, the drive's own 3.47) and 4.46 ms with
 1 cycle (transport 1, the drive's own 3.46): one period less, the drive the
 same. In the 24 cycles the picture shows the lag is 5.1 and 4.1 cycles
 (each `pos-fb` sample against when `pos-cmd` had its value; the Response
-card fits the whole move).
+card fits the whole move). The Mesa analog servo on the zx45 (7i76E + 7i83,
+`pid.x` with FF1 0.048, 50 mm at 20 mm/s from a G-code program, recorded with a
+sampler added to its running servo thread): 1.0 cycle in the picture, 1.1 as
+the median of the moves: the transport cycle only, the PID's feed-forward
+covers the amplifier and the motor.
 
-![pos-cmd and pos-fb at constant speed, 2 and 1 cycles](images/turnaround-drive.png)
+![pos-cmd and pos-fb at constant speed: EtherCAT 2 and 1 cycles, Mesa](images/turnaround-drive.png)
 
 **Checks** (2026-12-19): the Real-time check beside a running HAL reads
 `turnaround-chosen`, `input-frames-late` and the parameters `send-offset-max`,
