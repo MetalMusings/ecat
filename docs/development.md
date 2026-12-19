@@ -5302,7 +5302,9 @@ With motion (2026-12-19, the Response card on X at 1 ms, 10 mm at 20 mm/s,
 `tools/response-plot`): the lag from `pos-cmd` to `pos-fb` at constant speed
 was 5.47 ms with 2 cycles (transport 2, the drive's own 3.47) and 4.46 ms with
 1 cycle (transport 1, the drive's own 3.46): one period less, the drive the
-same.
+same. In the 24 cycles the picture shows the lag is 5.1 and 4.1 cycles
+(each `pos-fb` sample against when `pos-cmd` had its value; the Response
+card fits the whole move).
 
 ![pos-cmd and pos-fb at constant speed, 2 and 1 cycles](images/turnaround-drive.png)
 

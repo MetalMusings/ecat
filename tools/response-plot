@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # tools/response-plot OUT.png REC_2 REC_1: two Response recordings of the same
 # move (turn-around 2 and 1 cycles) as pos-cmd and pos-fb cycle by cycle
-# during the constant-speed part: the horizontal gap is the lag in cycles.
+# during the constant-speed part: the horizontal gap is the lag in cycles, reckoned
+# from the cycles shown (each pos-fb sample against when pos-cmd had its value).
 import sys
 sys.path.insert(0, __file__.rsplit("/tools/", 1)[0])
 import matplotlib
@@ -36,14 +37,27 @@ for ax, path in zip(axes, files):
     a, b, v = cruise_window(rec)
     cmd, fb = rec.data["cmd"], rec.data["fb"]
     x = list(range(0, b - a))
-    ax.step(x, [cmd[a + i] for i in x], where="post", color=BLUE, lw=2, label="pos-cmd (commanded)")
-    ax.step(x, [fb[a + i] for i in x], where="post", color=ORANGE, lw=2, label="pos-fb (drive's position)")
-    lag = res.lag / (p_ms / 1000.0)
-    y = cmd[a + 6]
-    ax.annotate("", xy=(6 + lag, y), xytext=(6, y), arrowprops=dict(arrowstyle="<->", color=TEXT, lw=1))
-    ax.text(0.98, 0.06, "lag %.1f cycles: transport %d, the drive's own %.1f" % (
-        lag, round(res.bus / (p_ms / 1000.0)), res.drive_lag / (p_ms / 1000.0)),
-        transform=ax.transAxes, ha="right", va="bottom", color=TEXT, fontsize=10)
+    c = [cmd[a + i] for i in x]
+    f = [fb[a + i] for i in x]
+
+    def when(y):
+        """The time (in cycles, fractional) when pos-cmd, drawn as lines between its samples, was at y."""
+        for i in range(len(c) - 1):
+            if c[i] <= y <= c[i + 1] and c[i + 1] > c[i]:
+                return i + (y - c[i]) / (c[i + 1] - c[i])
+        return None
+    # the lag in the window shown: each pos-fb sample against the time pos-cmd had its value
+    gaps = [i - when(f[i]) for i in x if when(f[i]) is not None]
+    lag = sum(gaps) / len(gaps)
+    ax.plot(x, c, color=BLUE, lw=2, marker="o", ms=4, label="pos-cmd (commanded)")
+    ax.plot(x, f, color=ORANGE, lw=2, marker="o", ms=4, label="pos-fb (drive's position)")
+    # the arrow: from pos-cmd at a sample to pos-fb at the same height, lag cycles later
+    i0 = 4
+    y = c[i0]
+    ax.annotate("", xy=(i0 + lag, y), xytext=(i0, y), arrowprops=dict(arrowstyle="<->", color=TEXT, lw=1))
+    bus = round(res.bus / (p_ms / 1000.0))
+    ax.text(0.98, 0.06, "lag %.1f cycles: transport %d, the drive's own %.1f" % (lag, bus, lag - bus),
+            transform=ax.transAxes, ha="right", va="bottom", color=TEXT, fontsize=10)
     ax.set_title("EtherCAT, ECT60 X, turn-around %s cycle%s" % (turn, "" if turn == 1 else "s"),
                  loc="left", fontsize=11, color=TEXT)
     ax.set_ylabel("mm", color=TEXT2)
