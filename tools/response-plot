@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+# tools/response-plot OUT.png REC_2 REC_1: two Response recordings of the same
+# move (turn-around 2 and 1 cycles) as pos-cmd and pos-fb cycle by cycle
+# during the constant-speed part: the horizontal gap is the lag in cycles.
+import sys
+sys.path.insert(0, __file__.rsplit("/tools/", 1)[0])
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from ecatsetup import response
+
+BLUE, ORANGE, TEXT, TEXT2, GRID = "#257de0", "#f47230", "#191919", "#666666", "#e5e5e5"
+
+
+def cruise_window(rec, n=24):
+    """Where the command moves at constant speed in the first move: n cycles in its middle."""
+    cmd = rec.data["cmd"]
+    d = [cmd[i + 1] - cmd[i] for i in range(len(cmd) - 1)]
+    v = max(d)
+    run = [i for i, x in enumerate(d) if abs(x - v) < 1e-9 * max(1.0, v) + 1e-6]
+    start = run[0]
+    end = start
+    while end + 1 < len(d) and end + 1 in set(run):
+        end += 1
+    mid = (start + end) // 2
+    return mid - n // 2, mid + n // 2, v
+
+
+out, files = sys.argv[1], sys.argv[2:4]
+fig, axes = plt.subplots(len(files), 1, figsize=(9, 6), sharex=True)
+for ax, path in zip(axes, files):
+    rec = response.Recording.load(path)
+    res = response.analyse(rec)
+    p_ms = rec.meta["period-ns"] / 1e6
+    turn = rec.meta.get("turnaround-cycles")
+    a, b, v = cruise_window(rec)
+    cmd, fb = rec.data["cmd"], rec.data["fb"]
+    x = list(range(0, b - a))
+    ax.step(x, [cmd[a + i] for i in x], where="post", color=BLUE, lw=2, label="pos-cmd (commanded)")
+    ax.step(x, [fb[a + i] for i in x], where="post", color=ORANGE, lw=2, label="pos-fb (drive's position)")
+    lag = res.lag / (p_ms / 1000.0)
+    y = cmd[a + 6]
+    ax.annotate("", xy=(6 + lag, y), xytext=(6, y), arrowprops=dict(arrowstyle="<->", color=TEXT, lw=1))
+    ax.text(6 + lag / 2, y + v * 4, "%.1f cycles (transport %d, drive %.1f)" % (
+        lag, round(res.bus / (p_ms / 1000.0)), res.drive_lag / (p_ms / 1000.0)),
+        ha="center", va="bottom", color=TEXT, fontsize=10)
+    ax.set_title("EtherCAT, ECT60 X, turn-around %s cycle%s" % (turn, "" if turn == 1 else "s"),
+                 loc="left", fontsize=11, color=TEXT)
+    ax.set_ylabel("mm", color=TEXT2)
+    ax.grid(axis="x", color=GRID, lw=0.8)
+    ax.set_axisbelow(True)
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    for s in ("left", "bottom"):
+        ax.spines[s].set_color(TEXT2)
+    ax.tick_params(colors=TEXT2, length=0)
+axes[-1].set_xlabel("servo cycles at constant speed (%g ms period, one sample per cycle)" % p_ms, color=TEXT2)
+axes[0].legend(loc="upper left", frameon=False, fontsize=9)
+fig.suptitle("Commanded position and the drive's position: the lag in servo cycles",
+             x=0.01, ha="left", fontsize=13, color=TEXT)
+fig.tight_layout(rect=(0, 0, 1, 0.96))
+fig.savefig(out, dpi=130, facecolor="#ffffff")

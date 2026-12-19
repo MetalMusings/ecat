@@ -5298,6 +5298,14 @@ yet.
 100 cycles of each at 1 ms (`SAMPLES=100 SAMPLE_FILE=...` to either script,
 drawn by `tools/loopdelay-plot`).
 
+With motion (2026-12-19, the Response card on X at 1 ms, 10 mm at 20 mm/s,
+`tools/response-plot`): the lag from `pos-cmd` to `pos-fb` at constant speed
+was 5.47 ms with 2 cycles (transport 2, the drive's own 3.47) and 4.46 ms with
+1 cycle (transport 1, the drive's own 3.46): one period less, the drive the
+same.
+
+![pos-cmd and pos-fb at constant speed, 2 and 1 cycles](images/turnaround-drive.png)
+
 **Checks** (2026-12-19): the Real-time check beside a running HAL reads
 `turnaround-chosen`, `input-frames-late` and the parameters `send-offset-max`,
 `read-offset-min` and the two margins; three rules in `rtrules/network.yaml`
