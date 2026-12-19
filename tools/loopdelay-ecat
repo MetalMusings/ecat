@@ -15,6 +15,11 @@
 # rtlib (halcompile --install tools/loopdelay.comp), the idle master started,
 # no other HAL running. The counts start once ecat.0.all-op is TRUE and the
 # turn-around is settled.
+#
+# ENABLE=1: the drive enabled during the count, standing still: pos-cmd is
+# left unconnected, so the cia402 profile holds the drive at its actual
+# position (waiting-for-cmd) unless that is within 10 counts of 0. Some drives
+# (Rtelligent ECT60) answer the touch probe only in "Operation enabled".
 set -e
 ini=${1:?INI}; period_us=${2:?PERIOD_US}; seconds=${3:?SECONDS}; slave=${4:-X-drive}
 . "$HOME/src/linuxcnc-2.10/scripts/rip-environment" >/dev/null
@@ -42,19 +47,40 @@ EOF
 cat > "$dir/measure.sh" <<'EOF'
 #!/bin/bash
 # waits for OP and the turn-around, counts for $1 s, prints the result
-seconds=$1
+seconds=$1; slave=$2; enable=$3
 for i in $(seq 1 60); do
     [ "$(halcmd getp ecat.0.all-op 2>/dev/null)" = "TRUE" ] && [ "$(halcmd getp ecat.0.turnaround-cycles)" != "0" ] && break
     sleep 1
 done
 echo "all-op $(halcmd getp ecat.0.all-op)  turnaround-chosen $(halcmd getp ecat.0.turnaround-chosen)" \
      " turnaround-cycles $(halcmd getp ecat.0.turnaround-cycles)  shift-time $(halcmd getp ecat.0.shift-time)"
+if [ "$enable" = 1 ]; then
+    echo "enabling $slave: pos-fb $(halcmd getp $slave.pos-fb)"
+    halcmd setp $slave.enable 1
+    for i in $(seq 1 50); do
+        [ "$(halcmd getp $slave.stat-op-enabled)" = "TRUE" ] && break
+        sleep 0.2
+    done
+    echo "op-enabled $(halcmd getp $slave.stat-op-enabled)  waiting-for-cmd $(halcmd getp $slave.waiting-for-cmd)" \
+         " drv-fault $(halcmd getp $slave.drv-fault)"
+    if [ "$(halcmd getp $slave.stat-op-enabled)" != "TRUE" ]; then
+        halcmd setp $slave.enable 0
+        echo "not enabled: stopped"; exit 1
+    fi
+fi
 sleep 2
 late0=$(halcmd getp ecat.0.input-frames-late); bad0=$(halcmd getp ecat.0.wc-bad-cycles)
 halcmd setp loopdelay.0.reset 1
 halcmd setp loopdelay.0.enable 1
 sleep "$seconds"
 halcmd setp loopdelay.0.enable 0
+if [ "$enable" = 1 ]; then
+    echo "before disabling: pos-fb $(halcmd getp $slave.pos-fb)  waiting-for-cmd $(halcmd getp $slave.waiting-for-cmd)" \
+         " drv-fault $(halcmd getp $slave.drv-fault)"
+    halcmd setp $slave.enable 0
+    sleep 0.5
+    echo "disabled: op-enabled $(halcmd getp $slave.stat-op-enabled)"
+fi
 echo "edges $(halcmd getp loopdelay.0.edges)  missed $(halcmd getp loopdelay.0.missed)  max $(halcmd getp loopdelay.0.max)"
 for i in 0 1 2 3 4 5 6 7 8 9; do
     n=$(halcmd getp loopdelay.0.hist-$i)
@@ -67,5 +93,5 @@ EOF
 chmod +x "$dir/measure.sh"
 echo "$(basename "$ini"), $period_us us, $seconds s, $slave"
 # halrun runs the HAL file, then the measurement as a user program, then stops
-printf 'loadusr -w %s %s\n' "$dir/measure.sh" "$seconds" >> "$dir/run.hal"
+printf 'loadusr -w %s %s %s %s\n' "$dir/measure.sh" "$seconds" "$slave" "${ENABLE:-0}" >> "$dir/run.hal"
 halrun -f "$dir/run.hal" 2>&1 | grep -v "^Note: Using POSIX"
