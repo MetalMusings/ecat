@@ -16,7 +16,7 @@ BINS, ECHO_MAX, DRIVES, BIN_NS = 100, 6, 16, 5000
 class Drive(ctypes.Structure):
     _fields_ = [("position", ctypes.c_int32), ("toggled", ctypes.c_int32),
                 ("mode_a", ctypes.c_int8), ("mode_b", ctypes.c_int8), ("want", ctypes.c_int8),
-                ("pad", ctypes.c_int8), ("since", ctypes.c_uint32), ("pending", ctypes.c_uint32),
+                ("pad", ctypes.c_int8), ("quiet", ctypes.c_uint32), ("since", ctypes.c_uint32), ("pending", ctypes.c_uint32),
                 ("idle", ctypes.c_uint32), ("echo", (ctypes.c_uint32 * (ECHO_MAX + 1)) * 2),
                 ("pos_ahead", ctypes.c_uint32), ("pos_same", ctypes.c_uint32), ("pos_other", ctypes.c_uint32),
                 ("p_new", ctypes.c_int32), ("p_old", ctypes.c_int32), ("m_last", ctypes.c_int32),
@@ -38,7 +38,9 @@ def main():
     if len(data) < ctypes.sizeof(Shm):
         sys.exit("%s: %d bytes, expected %d" % (path, len(data), ctypes.sizeof(Shm)))
     p = Shm.from_buffer_copy(data)
-    if p.magic != 0x45465042 or p.version != 2:
+    # version 2 files with this layout: the probe builds 7417f1f and 37fc169 (quiet added
+    # without a new version); 3 since
+    if p.magic != 0x45465042 or p.version not in (2, 3):
         sys.exit("%s: not a frame probe file of this version" % path)
     us = lambda ns: ns / 1000.0
     print("servo period %.0f us, SYNC0 shift %.0f us" % (us(p.period_ns), us(p.shift_ns)))

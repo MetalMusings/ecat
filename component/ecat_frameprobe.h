@@ -28,7 +28,7 @@
 #include <stdint.h>
 
 #define ECAT_FPROBE_MAGIC 0x45465042u     // "BPFE"
-#define ECAT_FPROBE_VERSION 2
+#define ECAT_FPROBE_VERSION 3
 #define ECAT_FPROBE_DRIVES 16
 #define ECAT_FPROBE_BIN_NS 5000           // delta histogram: 5 us bins
 #define ECAT_FPROBE_BINS 100              // ... up to 500 us
