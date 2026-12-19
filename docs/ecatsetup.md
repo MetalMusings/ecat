@@ -1625,6 +1625,10 @@ front of it. The layers 1 to 3 are the same, and instead of layer 4:
   to 0 at *Done*. CSP is offered only as the drive's own *Mode of
   operation*.
 
+- A drive that stands outside the travel when it is to be enabled (moved by
+  hand since *Prepare*) is not enabled: *Prepare* it again, which puts the
+  travel and the drive's own limits around where it stands. A jog never
+  moves against its direction (at the travel's edge it stays).
 - **PP** (*Jog −*, *Jog +*): each step is a move to the drive's present
   position ± the step, never past the travel around the start;
   `pp-velocity` is the workbench's maximum velocity, and the maximum profile

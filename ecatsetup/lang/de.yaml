@@ -796,6 +796,7 @@ slave %d 0x%04X:%02X = %d: Slave %d 0x%04X:%02X = %d
 '%s cannot be moved in %s on the workbench': '%s kann auf der Werkbank nicht in %s bewegt werden'
 '%s.%s: no such pin': '%s.%s: kein solcher Pin'
 'in %s: switched to with opmode-cmd %d; back to %s at Done': 'in %s: dorthin gewechselt mit opmode-cmd %d; zurück zu %s bei Fertig'
+'%s stands at %g, outside the test''s travel %g..%g (moved by hand?): not enabled; prepare the drive again': '%s steht bei %g, außerhalb des Testbereichs %g..%g (von Hand bewegt?): nicht eingeschaltet; den Antrieb erneut vorbereiten'
 '%s is not in PV': '%s ist nicht in PV'
 'slave %d 0x%04X:%02X: %s': 'Slave %d 0x%04X:%02X: %s'
 'homing: 0x%04X:%02X is not in the drive (or has a type this program does not write): left as it is': 'Referenzfahrt: 0x%04X:%02X ist nicht im Antrieb (oder hat einen Typ, den dieses Programm nicht schreibt): bleibt unverändert'
