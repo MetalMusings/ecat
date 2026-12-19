@@ -174,6 +174,40 @@ class TestDriveTest(TestTestMode):
         self.assertIn("ecatjog0.maxv 0", self.setp_log())
         self.assertIn("x.ferror-max 0", self.setp_log())
 
+    def test_moved_by_hand_outside_the_travel(self):
+        """2026-12-19: X moved by hand beyond the travel; X+ was clamped to the
+        travel's edge below it and moved the other way, into the end stop."""
+        run = self.started()
+        dt = drivetest.DriveTest(run, ECT60, self.coe(), {"scale": 100.0})
+        dt.prepare()                            # travel 30..70
+        self.set_fake_pin("x.pos-fb", "95.5")
+        before = len(self.setp_log())
+        with self.assertRaises(testmode.TestError) as e:
+            dt.enable(True)
+        self.assertIn("outside the test's travel", str(e.exception))
+        with self.assertRaises(testmode.TestError):
+            dt.enable(True)
+            dt.jog(1.0)
+        self.assertFalse(any("enable TRUE" in x or "in1" in x for x in self.setp_log()[before:]))
+        # disabling always works
+        dt.enable(False)
+        self.assertEqual(self.setp_log()[-1], "x.enable FALSE")
+        # just beyond the edge, more than two counts: not enabled
+        self.set_fake_pin("x.pos-fb", "70.03")
+        with self.assertRaises(testmode.TestError):
+            dt.enable(True)
+        # at the edge (two counts): enabled; X+ stays, X- moves in
+        self.set_fake_pin("x.pos-fb", "70.01")
+        dt.enable(True)
+        self.assertEqual(dt.jog(1.0), 70.01)
+        self.assertEqual(dt.jog(-1.0), 69.01)
+
+    def test_a_jog_never_moves_against_its_direction(self):
+        self.assertEqual(drivetest.DriveTest._onward(80.0, 70.0, 1.0), 80.0)
+        self.assertEqual(drivetest.DriveTest._onward(20.0, 30.0, -1.0), 20.0)
+        self.assertEqual(drivetest.DriveTest._onward(50.0, 51.0, 1.0), 51.0)
+        self.assertEqual(drivetest.DriveTest._onward(50.0, 49.0, -1.0), 49.0)
+
     def test_nothing_moves_before_prepare(self):
         run = self.started()
         dt = drivetest.DriveTest(run, ECT60, self.coe())

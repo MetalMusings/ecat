@@ -793,6 +793,7 @@ slave %d 0x%04X:%02X = %d: slav %d 0x%04X:%02X = %d
 '%s cannot be moved in %s on the workbench': '%s kan inte köras i %s i workbench'
 '%s.%s: no such pin': '%s.%s: ingen sådan pinne'
 'in %s: switched to with opmode-cmd %d; back to %s at Done': 'i %s: växlat dit med opmode-cmd %d; tillbaka till %s vid Klar'
+'%s stands at %g, outside the test''s travel %g..%g (moved by hand?): not enabled; prepare the drive again': '%s står på %g, utanför testets rörelseområde %g..%g (flyttad för hand?): inte påslagen; förbered driven igen'
 '%s is not in PV': '%s är inte i PV'
 'slave %d 0x%04X:%02X: %s': 'slav %d 0x%04X:%02X: %s'
 'homing: 0x%04X:%02X is not in the drive (or has a type this program does not write): left as it is': 'referenskörning: 0x%04X:%02X finns inte i drivenheten (eller har en typ som det här programmet inte skriver): lämnas som den är'

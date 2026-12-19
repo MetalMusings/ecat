@@ -433,6 +433,7 @@ class DriveTest:
             raise testmode.TestError(tr("prepare the drive first"))
         values = {}
         if on:
+            self.check_inside()
             if self.mode == "csp":
                 self.target = float(self.pin("pos-fb"))
                 values["%s.in1" % self.sel] = repr(self.target)
@@ -453,6 +454,28 @@ class DriveTest:
         travel = abs(self.settings["travel"])
         return min(max(target, self.start - travel), self.start + travel)
 
+    def check_inside(self):
+        """Refuses to enable a drive that stands outside the test's travel (moved
+        by hand since prepare(), or the coordinates moved): a jog would be clamped
+        into the travel and move the other way, and the drive's own limits
+        (0x607D) are around the old place too (2026-12-19, X ran into its end stop)."""
+        if self.start is None:
+            return
+        travel = abs(self.settings["travel"])
+        pos = float(self.pin("pos-fb"))
+        # two counts: where a jog to the edge settles
+        slack = 2.0 / abs(self.settings.get("scale") or 1.0)
+        if not self.start - travel - slack <= pos <= self.start + travel + slack:
+            raise testmode.TestError(
+                tr("%s stands at %g, outside the test's travel %g..%g (moved by hand?): not enabled; "
+                   "prepare the drive again") % (self.name, pos, self.start - travel, self.start + travel))
+
+    @staticmethod
+    def _onward(base, target, delta):
+        """A jog never moves against its direction: the travel's edge behind the
+        base is the base."""
+        return max(target, base) if delta > 0 else min(target, base) if delta < 0 else base
+
     def jog(self, delta):
         """Move the target by delta (machine units), within the travel. In
         CSP the limit3 follows at once; in PP the move starts once the
@@ -460,11 +483,12 @@ class DriveTest:
         if not self.prepared or self.target is None:
             raise testmode.TestError(tr("prepare the drive first"))
         if self.mode == "csp":
-            self.target = self._clamp(self.target + delta)
+            self.target = self._onward(self.target, self._clamp(self.target + delta), delta)
             self.run.setp_many({"%s.in1" % self.sel: repr(self.target)})
         elif self.mode == "pp":
             # from where the drive is: a step never adds up beyond the travel
-            self.target = self._clamp(float(self.pin("pos-fb")) + delta)
+            fb = float(self.pin("pos-fb"))
+            self.target = self._onward(fb, self._clamp(fb + delta), delta)
             self.pending = ("move", self.target)
         else:
             raise testmode.TestError(tr("%s is in %s: it is run, not jogged") % (self.name, self.mode))

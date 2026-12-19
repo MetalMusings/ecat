@@ -792,6 +792,7 @@ slave %d 0x%04X:%02X = %d: device %d 0x%04X:%02X = %d
 '%s cannot be moved in %s on the workbench': '%s can''t be moved in %s on the workbench'
 '%s.%s: no such pin': '%s.%s: no such signal'
 'in %s: switched to with opmode-cmd %d; back to %s at Done': 'in %s: the drive is switched there with opmode-cmd %d, and back to %s when you press Done'
+'%s stands at %g, outside the test''s travel %g..%g (moved by hand?): not enabled; prepare the drive again': '%s is at %g, outside the range the test allows (%g..%g) — was it moved by hand? Not switched on; prepare the drive again'
 '%s is not in PV': '%s is not in velocity mode (PV)'
 'slave %d 0x%04X:%02X: %s': 'device %d 0x%04X:%02X: %s'
 'homing: 0x%04X:%02X is not in the drive (or has a type this program does not write): left as it is': 'homing: 0x%04X:%02X is not in the motor drive (or has a type this program does not write): left as it is'

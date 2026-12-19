@@ -792,6 +792,7 @@ slave %d 0x%04X:%02X = %d: esclave %d 0x%04X:%02X = %d
 '%s cannot be moved in %s on the workbench': '%s ne peut pas être déplacé en %s sur le Workbench'
 '%s.%s: no such pin': '%s.%s : pin inexistant'
 'in %s: switched to with opmode-cmd %d; back to %s at Done': 'en %s : basculé avec opmode-cmd %d ; retour à %s avec Terminé'
+'%s stands at %g, outside the test''s travel %g..%g (moved by hand?): not enabled; prepare the drive again': '%s est à %g, hors de la course du test %g..%g (déplacé à la main ?) : non activé ; préparer de nouveau l''entraînement'
 '%s is not in PV': '%s n''est pas en PV'
 'slave %d 0x%04X:%02X: %s': 'esclave %d 0x%04X:%02X : %s'
 'homing: 0x%04X:%02X is not in the drive (or has a type this program does not write): left as it is': 'prise d''origine : 0x%04X:%02X n''est pas dans le variateur (ou a un type que ce programme n''écrit pas) : laissé tel quel'
