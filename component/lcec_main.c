@@ -239,7 +239,12 @@ static void fprobe_setup(lcec_master_t *master) {
   int fd;
 
   if (env == NULL || !*env || fprobe.master != NULL || ecrt_master_frame_stats == NULL) return;
-  if ((t = strstr(env, "toggle=")) != NULL) toggle = (int8_t)atoi(t + 7);
+  // The mode toggle is refused (2026-12-19): with 0x6060 switched CSP<->CSV some
+  // hundred times while disabled, an ECT60 ran the wrong way after its next enable
+  // in CSP (another sound, following error, ten shutdowns) until it was power
+  // cycled. Only the extra frame is measured now.
+  if ((t = strstr(env, "toggle=")) != NULL)
+    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "frame probe: \"%s\" refused, the mode is never switched\n", t);
   fd = open("/dev/shm/ecat-frameprobe", O_RDWR | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0644);
   if (fd < 0) return;
   if (ftruncate(fd, sizeof(ecat_fprobe_shm_t)) < 0) {
