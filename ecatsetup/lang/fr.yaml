@@ -4628,3 +4628,4 @@ Turn-around 1 cycle chosen, 2 measured: Délai de réponse 1 cycle choisi, 2 mes
 SYNC0 between the two frames, turnaround-cycles 1.: SYNC0 entre les deux trames, turnaround-cycles 1.
 turnaround-cycles in a new measurement; the master's Synchronisation card.: turnaround-cycles dans une nouvelle mesure ; la carte Synchronisation du maître.
 'slave %d%s: %d FMMUs, %d needed with 1 cycle: it will not reach OP': 'esclave %d%s : %d FMMU, %d nécessaires avec 1 cycle : il n''atteindra pas OP'
+; 1 cycle would fit (%s µs to spare): ; 1 cycle serait possible (%s µs de reste)

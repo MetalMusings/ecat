@@ -615,15 +615,8 @@ def evidence(inv, run=None):
     # and the inputs ready before the next read's input frame (read-offset-min +
     # period - input margin); with one frame the write comes later by the input
     # frame's wait: the round trip measured, else 40 µs (four slaves, 2026-12-19)
-    room = wait = None
-    need = ("send-offset-max", "read-offset-min", "auto-shift-margin", "auto-shift-input-margin")
-    if per and all(tm.get(k) for k in need):
-        measured_rt = ctx.get("rtt") and ctx.get("rtt_computer_median_us")
-        wait = 0.0 if chosen == 1 else float(measured_rt or 40.0)
-        room = (per * 1000.0 + tm["read-offset-min"] - tm["send-offset-max"] - tm["auto-shift-margin"]
-                - tm["auto-shift-input-margin"]) / 1000.0 - wait
-    ctx.update(one_room_us=round(room, 1) if room is not None else None,
-               one_wait_us=round(wait, 1) if wait is not None else None,
+    room, wait = rtcheck.one_cycle_room(bus, per, ctx.get("rtt") and ctx.get("rtt_computer_median_us"))
+    ctx.update(one_room_us=room, one_wait_us=wait,
                one_wait_text=("" if wait is None or chosen == 1 else
                               "the input frame's wait taken as the round trip measured, %s µs" % wait
                               if ctx.get("rtt") and ctx.get("rtt_computer_median_us") else

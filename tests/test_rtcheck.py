@@ -1360,6 +1360,30 @@ Owner   Type  Dir                 Value  Name
                                          "auto-shift-margin": 50000})
         # the choice is not a counter: a new HAL is not seen in it
         self.assertFalse(rtcheck.counters_went_back({"0": {"turnaround-chosen": 2}}, {"0": {"turnaround-chosen": 1}}))
+        # with 2 chosen: the room for 1 on the line (500 + 0.4 - 61 - 50 - 50 µs, less 40 or the round trip)
+        two = rtcheck.bus_summary(before, {"0": dict(after["0"], **{"turnaround-chosen": 2})}, [2, 2], 10.0,
+                                  {"0": dict(params["0"], **{"auto-shift-input-margin": 50000})})
+        self.assertEqual(rtcheck.one_cycle_room(two, 500.0), (299.4, 40.0))
+        self.assertEqual(rtcheck.one_cycle_room(two, 500.0, 37), (302.4, 37.0))
+        self.assertIn("; 1 cycle would fit (299 µs to spare)", rtcheck.bus_detail(two, 500.0))
+        self.assertNotIn("would fit", rtcheck.bus_detail(two))                   # no period: not reckoned
+        self.assertNotIn("would fit", rtcheck.bus_detail(two, 150.0))  # 150 µs: no room
+        self.assertNotIn("would fit", rtcheck.bus_detail(bus, 500.0))             # 1 chosen already
+        self.assertNotIn("would fit", rtcheck.bus_detail(dict(two, chosen=1), 500.0))
+        self.assertIn("would fit (69 µs", rtcheck.bus_detail(two, 270.0))
+        self.assertNotIn("would fit", rtcheck.bus_detail(two, 220.0))   # 19.4 µs: less than a tenth
+        self.assertEqual(rtcheck.one_cycle_room(dict(two, timing={}), 500.0), (None, None))
+        run = rtcheck.Run("attach", "rest", 10)
+        s = rtcheck.CycleStats("servo-thread", 500000)
+        s.feed("500000\n" * 50)
+        run.stats, run.bus = [s], two
+        self.assertEqual(run.bus_times(), (500.0, None))
+        run.roundtrip = {"computer": [[37, 100]], "wire": None, "over": [0, 0], "period_us": 500}
+        self.assertEqual(run.bus_times(), (500.0, 38))      # the 37 µs bin: up to 38
+        self.assertIn("1 cycle would fit (301 µs to spare)", run.text())
+        run.roundtrip = {"error": "not measured"}
+        self.assertEqual(run.bus_times(), (500.0, None))
+        self.assertIn("1 cycle would fit (299 µs to spare)", run.text())
         # an older component: two cycles, nothing late
         bus = rtcheck.bus_summary(rtcheck.bus_counters(self.PINS), rtcheck.bus_counters(self.PINS), [], 10.0)
         self.assertEqual((bus["chosen"], bus["input_late"], bus["timing"]), (2, 0, {}))

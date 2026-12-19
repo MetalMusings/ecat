@@ -10928,7 +10928,7 @@ class TimingPage(QWidget):
             bad = latest.bus["wc_bad_per_s"]
             colour = RED if bad >= 1 else AMBER if latest.bus["wc_bad"] else GREEN
             lines.append(tr("<b>EtherCAT frames</b>: <span style='color:%s'>%s</span>") % (
-                colour.name(), escape(rtcheck.bus_detail(latest.bus))))
+                colour.name(), escape(rtcheck.bus_detail(latest.bus, *latest.bus_times()))))
         if self.last_result:
             lines.append(tr("Compared with the run before: <b>%s</b>") % escape(rtflow.verdict_text(self.last_result[1])))
         found, _ = self.flow.findings()

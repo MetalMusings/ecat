@@ -1263,11 +1263,42 @@ def bus_summary(before, after, turnarounds, seconds, params=None):
             "chosen": chosen, "input_late": late, "timing": (params or {}).get("0") or {}}
 
 
-def bus_text(bus):
-    return tr("EtherCAT frames: %s") % bus_detail(bus)
+# when no round trip was measured: the input frame's wait on a short bus (four slaves, 2026-12-19)
+INPUT_FRAME_WAIT_US = 40.0
 
 
-def bus_detail(bus):
+def one_cycle_room(bus, period_us, rtt_us=None):
+    """Two frames a cycle (master.dc.turnaround-cycles: 1): the room left for
+    SYNC0 between the write's frame (send-offset-max + margin) and the next
+    read's input frame (read-offset-min + period - input margin), in µs, and
+    the input frame's wait taken for it: (room, wait). With 1 chosen the
+    times measured include the wait; with 2 it is the round trip measured
+    (rtt_us), else INPUT_FRAME_WAIT_US. (None, None) without the times
+    (an older component)."""
+    tm = (bus or {}).get("timing") or {}
+    need = ("send-offset-max", "read-offset-min", "auto-shift-margin", "auto-shift-input-margin")
+    if not period_us or not all(tm.get(k) for k in need):
+        return None, None
+    wait = 0.0 if bus.get("chosen") == 1 else float(rtt_us or INPUT_FRAME_WAIT_US)
+    room = (period_us * 1000.0 + tm["read-offset-min"] - tm["send-offset-max"] - tm["auto-shift-margin"]
+            - tm["auto-shift-input-margin"]) / 1000.0 - wait
+    return round(room, 1), round(wait, 1)
+
+
+def one_cycle_fits(bus, period_us, rtt_us=None):
+    """The room for 1 cycle when 2 is chosen and it leaves at least a tenth
+    of the period, else None."""
+    if (bus or {}).get("chosen", 2) == 1:
+        return None
+    room, _ = one_cycle_room(bus, period_us, rtt_us)
+    return room if room is not None and room >= period_us / 10 else None
+
+
+def bus_text(bus, period_us=None, rtt_us=None):
+    return tr("EtherCAT frames: %s") % bus_detail(bus, period_us, rtt_us)
+
+
+def bus_detail(bus, period_us=None, rtt_us=None):
     """bus_text() without its "EtherCAT frames: " (the Computer tab's line)."""
     turn = bus.get("turnaround") or {}
     n = sum(turn.values())
@@ -1277,6 +1308,9 @@ def bus_detail(bus):
     text += tr("; turn-around %s of %d samples") % (tt, n) if n else ""
     if bus.get("chosen") == 1:
         text += tr("; two frames a cycle, %d input frames late") % bus.get("input_late", 0)
+    room = one_cycle_fits(bus, period_us, rtt_us)
+    if room is not None:
+        text += tr("; 1 cycle would fit (%s µs to spare)") % number_text(room)
     return text
 
 
@@ -2068,6 +2102,17 @@ class Run:
         c = ((self.poll or {}).get("counters") or {}).get(key)
         return c["per_s"] if c else 0.0
 
+    def bus_times(self):
+        """(servo period in µs, median round trip in µs or None): what
+        one_cycle_room() reckons with."""
+        servo = [x for x in self.stats if x.thread == "servo-thread"] or sorted(self.stats, key=lambda x: x.period)[-1:]
+        period = servo[0].period / 1000.0 if servo else None
+        rt = self.roundtrip
+        rtt = None
+        if rt and not rt.get("error") and rt.get("computer"):
+            rtt = (roundtrip_summary(rt).get("computer") or {}).get("median_us")
+        return period, rtt
+
     def text(self):
         from . import rtstate
         out = ["%s%s, %s, %s%s%s" % (
@@ -2105,7 +2150,7 @@ class Run:
             elif not self.root:
                 out.append(tr("SMIs and rtla: not measured without sudo (--rt-root)"))
         if self.bus is not None:
-            out.append(bus_text(self.bus))
+            out.append(bus_text(self.bus, *self.bus_times()))
         if self.roundtrip is not None:
             out += roundtrip_text(self.roundtrip)
         if self.links:

@@ -4629,3 +4629,4 @@ Turn-around 1 cycle chosen, 2 measured: Vändtid 1 cykel vald, 2 uppmätt
 SYNC0 between the two frames, turnaround-cycles 1.: SYNC0 mellan de två ramarna, turnaround-cycles 1.
 turnaround-cycles in a new measurement; the master's Synchronisation card.: turnaround-cycles i en ny mätning; masterns kort Synchronisation.
 'slave %d%s: %d FMMUs, %d needed with 1 cycle: it will not reach OP': 'slav %d%s: %d FMMU, %d behövs med 1 cykel: den når inte OP'
+; 1 cycle would fit (%s µs to spare): ; 1 cykel skulle få plats (%s µs över)
