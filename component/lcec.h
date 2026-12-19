@@ -220,6 +220,7 @@ typedef struct lcec_master_data {
   hal_uint_t auto_shift_input_margin; ///< globalShiftTime="auto": ns from SYNC0 until the slaves' inputs are ready.
 #endif
   hal_uint_t wc_bad_cycles;         ///< Long-term monitoring: cycles in OP whose working counter was not complete.
+  hal_sint_t input_age;             ///< this cycle's inputs: cycles since the output they answer (1 or 2).
 #ifdef EC_HAVE_FRAME_STATS
   hal_uint_t frames_lost;           ///< ... frames the master sent that never came back, since activation.
   hal_uint_t input_frames_late;     ///< turnaround-cycles 1: input frames not back in time (the older inputs used).

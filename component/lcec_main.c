@@ -120,6 +120,7 @@ static const lcec_pindesc_t master_pins[] = {
     {HAL_UINT, HAL_OUT, offsetof(lcec_master_data_t, guard_cycles), "%s.guard-cycles"},
 #endif
     {HAL_UINT, HAL_OUT, offsetof(lcec_master_data_t, wc_bad_cycles), "%s.wc-bad-cycles"},
+    {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, input_age), "%s.input-age"},
 #ifdef EC_HAVE_FRAME_STATS
     {HAL_UINT, HAL_OUT, offsetof(lcec_master_data_t, frames_lost), "%s.frames-lost"},
     {HAL_UINT, HAL_OUT, offsetof(lcec_master_data_t, input_frames_late), "%s.input-frames-late"},
@@ -3275,6 +3276,7 @@ void lcec_read_master(void *arg, long period) {
   ecrt_master_receive(master->master);
   ecrt_domain_process(master->domain);
   inframe_take(master, in_back);
+  hal_set_sint(master->hal_data->input_age, master->input_age);
   fprobe_main(master);
   ecrt_domain_state(master->domain, &master->domain_state);
   // the single-miss rule: one cycle without valid process data is held

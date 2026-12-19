@@ -233,7 +233,11 @@ statistics (linuxcnc-ethercat-uspace 1.7 or newer); without them the component
 says so and uses one frame. `ecat.0.turnaround-chosen` is the choice in use
 (1 or 2), `ecat.0.read-offset` when this cycle's read began from the nominal
 start (ns) and the parameter `ecat.0.read-offset-min` its earliest (write 0 to
-reset): the Real-time check reckons one cycle's window from them. Not with `ECAT_FRAME_PROBE` (the measurement that
+reset): the Real-time check reckons one cycle's window from them.
+`ecat.0.input-age` is this cycle's inputs' age: the cycles since the output
+they answer, 1 when this cycle's input frame came back in time with
+`turnaround-cycles` 1, else 2 (in halscope a late input frame shows as a step
+to 2). Not with `ECAT_FRAME_PROBE` (the measurement that
 led to it, [development.md](development.md#two-frames-a-cycle-2026-12-19)).
 
 Before SYNC0 starts in a DC slave, the master waits up to 5 s for the
