@@ -301,6 +301,19 @@ measurement beside a running HAL says whether *1 cycle* would fit, and how
 often input frames were late (see [What the check looks at](#what-the-check-looks-at)).
 See [Two frames a cycle](development.md#two-frames-a-cycle-2026-12-19).
 
+When *1 cycle* pays: halving the servo period gives the same transport as
+*1 cycle* (125 µs with 2 cycles and 250 µs with 1 cycle both take 250 µs from
+command to answer), and a shorter period also shortens the drive's own
+interpolation (about a cycle) and leaves more room in each cycle; it costs
+twice the servo thread's processor time. *1 cycle* costs the wait for the
+input frame at the start of every cycle and leaves less room between the
+frame and SYNC0 (on the N100 here at 250 µs about 20 µs). So where the
+computer and the drives take the shorter period, the shorter period is
+the better choice; *1 cycle* pays where the period cannot go lower: drives
+that take no shorter cycle (often 500 µs or 1 ms), a slower computer, or a
+servo thread too heavy for a shorter period. There it gives a whole period
+less delay without more processor time.
+
 ![Bus: a slave](images/gui-slave.png)
 
 Choosing a slave shows:
