@@ -21,7 +21,7 @@
 # position (waiting-for-cmd) unless that is within 10 counts of 0. Some drives
 # (Rtelligent ECT60) answer the touch probe only in "Operation enabled".#
 # SAMPLES=N SAMPLE_FILE=FILE: also N cycles of the output and its echo,
-# one line per servo cycle (halsampler -t: sample number, out, echo), taken
+# one line per servo cycle (halsampler -t: sample number, out, echo, ecat.0.input-age), taken
 # right after the count starts: the picture halscope would show.
 set -e
 ini=${1:?INI}; period_us=${2:?PERIOD_US}; seconds=${3:?SECONDS}; slave=${4:-X-drive}
@@ -41,7 +41,7 @@ setp loopdelay.0.interval 10
 setp loopdelay.0.enable 0
 addf ecat.read-all servo-thread
 addf loopdelay.0 servo-thread
-loadrt sampler depth=20000 cfg=bb
+loadrt sampler depth=20000 cfg=bbs
 setp sampler.0.enable 0
 addf sampler.0 servo-thread
 addf ecat.write-all servo-thread
@@ -49,6 +49,7 @@ net probe-cmd loopdelay.0.out-word => $slave.probe-function
 net probe-echo $slave.probe-status => loopdelay.0.in-word
 net probe-bit loopdelay.0.out => sampler.0.pin.0
 net probe-echo-bit loopdelay.0.echo => sampler.0.pin.1
+net input-age ecat.0.input-age => sampler.0.pin.2
 start
 EOF
 cat > "$dir/measure.sh" <<'EOF'
@@ -100,7 +101,7 @@ for i in 0 1 2 3 4 5 6 7 8 9; do
 done
 echo "input-frames-late +$(( $(halcmd getp ecat.0.input-frames-late) - late0 ))" \
      " wc-bad-cycles +$(( $(halcmd getp ecat.0.wc-bad-cycles) - bad0 ))"
-echo "turnaround-cycles $(halcmd getp ecat.0.turnaround-cycles) at the end"
+echo "turnaround-cycles $(halcmd getp ecat.0.turnaround-cycles), input-age $(halcmd getp ecat.0.input-age) at the end"
 EOF
 chmod +x "$dir/measure.sh"
 echo "$(basename "$ini"), $period_us us, $seconds s, $slave"
