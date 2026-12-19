@@ -5253,6 +5253,9 @@ that now; never switch a drive's mode over and over as a measurement.
 (15 % of a 250 us period, under 4 % of 1 ms); one FMMU more per slave with
 inputs; one more frame a cycle on the wire.
 
-**Not yet tried on the bus** (built and unit-tested 2026-12-19): the first run
-should be the workbench, all slaves in OP, `turnaround-cycles` 1 and
-`input-frames-late` low; then a jog; then LinuxCNC.
+**On the bus** (2026-12-19, 500 us, the workbench): all four slaves' inputs in
+the input frame (domain 1, 71 bytes LRD, working counter 4/4; no slave short of
+an FMMU), SYNC0 at 290 us, `turnaround-cycles` 1, `input-frames-late` 0,
+`wc-bad-cycles` and `frames-lost` 0, X jogged both ways without a following
+error. Not yet tried: 250 us (where 0.2 % of the probe frames were late), under
+load, and in LinuxCNC.

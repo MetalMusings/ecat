@@ -1126,8 +1126,6 @@ Global shift time: Spostamento globale
 '1 cycle: two frames a cycle (trial)': '1 ciclo: due frame per ciclo (prova)'
 'Cycles from an output to the slaves'' answer. master.dc: turnaround-cycles': 'Cicli da un''uscita alla risposta degli slave. master.dc: turnaround-cycles'
 Turn-around: Ritardo di risposta
-? '1 cycle: each read sends a frame with the slaves'' inputs first and waits for it (about 40 us, at most a quarter of the period), so that the answer to the last cycle''s outputs is read in this cycle. A frame that is late leaves the inputs one cycle older, as with 2. Needs the automatic SYNC0 shift, and every slave with inputs one FMMU more.'
-: '1 ciclo: ogni lettura invia prima un frame con gli ingressi degli slave e lo attende (circa 40 µs, al massimo un quarto del periodo), così la risposta alle uscite del ciclo precedente viene letta in questo ciclo. Un frame in ritardo lascia gli ingressi più vecchi di un ciclo, come con 2. Richiede lo spostamento SYNC0 automatico e una FMMU in più in ogni slave con ingressi.'
 ? 'The servo period is adjusted a little every cycle to keep its phase to SYNC0 (servo-thread-follows-ref-clock: true). Needed for the automatic SYNC0 shift.'
 : 'Il periodo servo viene regolato un poco a ogni ciclo per mantenere la sua fase rispetto a SYNC0 (servo-thread-follows-ref-clock: true). Necessario per lo spostamento SYNC0 automatico.'
 ? 'The servo period stays as it is; the first DC slave''s clock is steered to the PC clock and the other slaves follow it (servo-thread-follows-ref-clock: false). No automatic SYNC0 shift: set it by hand. Measured with ECT60 drives: the slaves'' clock drifted ~20 us/s against the thread, so SYNC0 wandered through the whole period and the turn-around alternated between 2 and 3 cycles. Prefer the other choice when drives count on 2.'
@@ -4598,3 +4596,4 @@ Look at the cable and connectors at the port with the errors, and the power of t
 ? 'Turn-around 2 cycles, SYNC0 at %d us: SYNC0 does not fit between the write''s frame and the next read''s input frame, not 1 as chosen'
 : 'Ritardo di risposta 2 cicli, SYNC0 a %d µs: SYNC0 non sta tra il frame della scrittura e il frame degli ingressi della lettura successiva, non 1 come scelto'
 1 cycle: 1 ciclo
+SYNC0 shift %d us, turn-around 1 cycle: spostamento SYNC0 %d us, ritardo di risposta 1 ciclo

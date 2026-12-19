@@ -1130,8 +1130,6 @@ Global shift time: Globale Verschiebung
 '1 cycle: two frames a cycle (trial)': '1 Zyklus: zwei Frames pro Zyklus (Versuch)'
 'Cycles from an output to the slaves'' answer. master.dc: turnaround-cycles': 'Zyklen von einem Ausgang bis zur Antwort der Slaves. master.dc: turnaround-cycles'
 Turn-around: Antwortverzug
-? '1 cycle: each read sends a frame with the slaves'' inputs first and waits for it (about 40 us, at most a quarter of the period), so that the answer to the last cycle''s outputs is read in this cycle. A frame that is late leaves the inputs one cycle older, as with 2. Needs the automatic SYNC0 shift, and every slave with inputs one FMMU more.'
-: '1 Zyklus: jedes Lesen sendet zuerst einen Frame mit den Eingängen der Slaves und wartet darauf (etwa 40 µs, höchstens ein Viertel der Periode), sodass die Antwort auf die Ausgänge des letzten Zyklus in diesem Zyklus gelesen wird. Ein verspäteter Frame lässt die Eingänge einen Zyklus älter, wie bei 2. Braucht die automatische SYNC0-Verschiebung und bei jedem Slave mit Eingängen eine FMMU mehr.'
 ? 'The servo period is adjusted a little every cycle to keep its phase to SYNC0 (servo-thread-follows-ref-clock: true). Needed for the automatic SYNC0 shift.'
 : 'Die Servoperiode wird jeden Zyklus etwas angepasst, um die Phase zu SYNC0 zu halten (servo-thread-follows-ref-clock: true). Nötig für die automatische SYNC0-Verschiebung.'
 ? 'The servo period stays as it is; the first DC slave''s clock is steered to the PC clock and the other slaves follow it (servo-thread-follows-ref-clock: false). No automatic SYNC0 shift: set it by hand. Measured with ECT60 drives: the slaves'' clock drifted ~20 us/s against the thread, so SYNC0 wandered through the whole period and the turn-around alternated between 2 and 3 cycles. Prefer the other choice when drives count on 2.'
@@ -4602,3 +4600,4 @@ Look at the cable and connectors at the port with the errors, and the power of t
 ? 'Turn-around 2 cycles, SYNC0 at %d us: SYNC0 does not fit between the write''s frame and the next read''s input frame, not 1 as chosen'
 : 'Antwortverzug 2 Zyklen, SYNC0 bei %d µs: SYNC0 passt nicht zwischen den Frame des Schreibens und den Eingangs-Frame des nächsten Lesens, nicht 1 wie gewählt'
 1 cycle: 1 Zyklus
+SYNC0 shift %d us, turn-around 1 cycle: SYNC0-Verschiebung %d us, Antwortverzug 1 Zyklus

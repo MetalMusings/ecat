@@ -360,6 +360,7 @@ def text(e, names=None, minutes=None):
             else tr("take-down cleared: slaves to OP")
     if t == SHIFT:
         return ("info" if e.b in (1, 2) else "warn",
+                tr("SYNC0 shift %d us, turn-around 1 cycle") % (e.a // 1000) if e.b == 1 else
                 tr("SYNC0 shift %d us, turn-around %d cycles") % (e.a // 1000, e.b))
     if t == MON_DC:
         return ("info" if e.a <= MON_DC_LIMIT_NS else "warn",

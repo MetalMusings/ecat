@@ -102,6 +102,8 @@ class TestRead(unittest.TestCase):
             (E(0, 0, events.WC, -1, 1, 0), "info", "working counter incomplete (was zero)"),
             (E(0, 0, events.LATE, -1, 1800, 3), "warn", "1800 us since its last write, 3 more"),
             (E(0, 0, events.SHIFT, -1, 300000, 2), "info", "SYNC0 shift 300 us, turn-around 2"),
+            (E(0, 0, events.SHIFT, -1, 290000, 1), "info", "SYNC0 shift 290 us, turn-around 1 cycle"),
+            (E(0, 0, events.SHIFT, -1, 290000, 3), "warn", "turn-around 3 cycles"),
             (E(0, 0, events.MASTER_AL, -1, 0x0C, 0x08), "warn", "SAFEOP+OP (was OP)"),
         ]
         for e, sev, part in cases:

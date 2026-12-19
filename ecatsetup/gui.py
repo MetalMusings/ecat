@@ -1555,13 +1555,6 @@ class MasterView(QWidget):
         self.turnaround.currentIndexChanged.connect(self.edited)
         self.turnaround_label = QLabel(tr("Turn-around"))
         dform.addRow(self.turnaround_label, self.turnaround)
-        self.turnaround_hint = label(tr("1 cycle: each read sends a frame with the slaves' inputs first and "
-                                        "waits for it (about 40 us, at most a quarter of the period), so that "
-                                        "the answer to the last cycle's outputs is read in this cycle. A frame "
-                                        "that is late leaves the inputs one cycle older, as with 2. Needs the "
-                                        "automatic SYNC0 shift, and every slave with inputs one FMMU more."),
-                                     "hint", wrap=True)
-        dform.addRow("", self.turnaround_hint)
         self.dc.add(dform)
         lay.addWidget(self.dc)
         lay.addStretch(1)
@@ -1610,7 +1603,6 @@ class MasterView(QWidget):
         auto = on and self.follows and self.shift_auto.isChecked()
         self.turnaround.setEnabled(auto)
         self.turnaround_label.setEnabled(auto)
-        self.turnaround_hint.setVisible(auto and self.turnaround.currentData() == 1)
         self._show_clock()
 
     def show_config(self):

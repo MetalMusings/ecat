@@ -1127,8 +1127,6 @@ Global shift time: Global förskjutning
 '1 cycle: two frames a cycle (trial)': '1 cykel: två ramar per cykel (prov)'
 'Cycles from an output to the slaves'' answer. master.dc: turnaround-cycles': 'Cykler från en utsignal till slavarnas svar. master.dc: turnaround-cycles'
 Turn-around: Vändning
-? '1 cycle: each read sends a frame with the slaves'' inputs first and waits for it (about 40 us, at most a quarter of the period), so that the answer to the last cycle''s outputs is read in this cycle. A frame that is late leaves the inputs one cycle older, as with 2. Needs the automatic SYNC0 shift, and every slave with inputs one FMMU more.'
-: '1 cykel: varje läsning skickar först en ram med slavarnas insignaler och väntar på den (omkring 40 µs, högst en fjärdedel av perioden), så att svaret på förra cykelns utsignaler läses i denna cykel. En ram som kommer sent lämnar insignalerna en cykel äldre, som med 2. Kräver automatisk SYNC0-förskjutning, och varje slav med insignaler ett FMMU till.'
 ? 'The servo period is adjusted a little every cycle to keep its phase to SYNC0 (servo-thread-follows-ref-clock: true). Needed for the automatic SYNC0 shift.'
 : 'Servoperioden justeras lite varje cykel för att hålla fasen mot SYNC0 (servo-thread-follows-ref-clock: true). Krävs för den automatiska SYNC0-förskjutningen.'
 ? 'The servo period stays as it is; the first DC slave''s clock is steered to the PC clock and the other slaves follow it (servo-thread-follows-ref-clock: false). No automatic SYNC0 shift: set it by hand. Measured with ECT60 drives: the slaves'' clock drifted ~20 us/s against the thread, so SYNC0 wandered through the whole period and the turn-around alternated between 2 and 3 cycles. Prefer the other choice when drives count on 2.'
@@ -4599,3 +4597,4 @@ Look at the cable and connectors at the port with the errors, and the power of t
 ? 'Turn-around 2 cycles, SYNC0 at %d us: SYNC0 does not fit between the write''s frame and the next read''s input frame, not 1 as chosen'
 : 'Vändning 2 cykler, SYNC0 vid %d µs: SYNC0 får inte plats mellan skrivningens ram och nästa läsnings inläsningsram, inte 1 som valt'
 1 cycle: 1 cykel
+SYNC0 shift %d us, turn-around 1 cycle: SYNC0-förskjutning %d us, vändtid 1 cykel

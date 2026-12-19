@@ -2524,10 +2524,8 @@ class TestWindow(WindowBase):
         dc = lambda: w.session.cfg["master"]["dc"]
         self.assertTrue(m.turnaround.isEnabled())
         self.assertNotIn("turnaround-cycles", dc())          # 2: not written
-        self.assertTrue(m.turnaround_hint.isHidden())
         m.turnaround.setCurrentIndex(1)
         self.assertEqual(dc()["turnaround-cycles"], 1)
-        self.assertFalse(m.turnaround_hint.isHidden())
         self.assertEqual(config.check(w.session.cfg), [])
         # shown from the file
         m.turnaround.setCurrentIndex(0)

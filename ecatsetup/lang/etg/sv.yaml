@@ -731,5 +731,3 @@ type from the slave: typ från SubDevicen
 'master.dc.turnaround-cycles: %r is not 1 or 2': 'maindevice.dc.turnaround-cycles: %r är inte 1 eller 2'
 'master.dc.turnaround-cycles: 1 needs master.dc.sync0-shift-ns: auto': 'maindevice.dc.turnaround-cycles: 1 kräver maindevice.dc.sync0-shift-ns: auto'
 'Cycles from an output to the slaves'' answer. master.dc: turnaround-cycles': 'Cykler från en utsignal till SubDevicernas svar. maindevice.dc: turnaround-cycles'
-? '1 cycle: each read sends a frame with the slaves'' inputs first and waits for it (about 40 us, at most a quarter of the period), so that the answer to the last cycle''s outputs is read in this cycle. A frame that is late leaves the inputs one cycle older, as with 2. Needs the automatic SYNC0 shift, and every slave with inputs one FMMU more.'
-: '1 cykel: varje läsning skickar först en ram med SubDevicernas insignaler och väntar på den (omkring 40 µs, högst en fjärdedel av perioden), så att svaret på förra cykelns utsignaler läses i denna cykel. En ram som kommer sent lämnar insignalerna en cykel äldre, som med 2. Kräver automatisk SYNC0-förskjutning, och varje SubDevice med insignaler ett FMMU till.'
