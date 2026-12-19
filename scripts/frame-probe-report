@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""The frame probe's results (component/ecat_frameprobe.h, branch two-frames).
+
+    scripts/frame-probe-report [FILE]        (default /dev/shm/ecat-frameprobe)
+
+The probe runs when halrun's environment has ECAT_FRAME_PROBE=1 (the round
+trip only) or ECAT_FRAME_PROBE=toggle=<mode> (also each disabled drive's mode
+switched now and then, and when its 0x6061 shows it)."""
+
+import ctypes
+import sys
+
+BINS, ECHO_MAX, DRIVES, BIN_NS = 100, 6, 16, 5000
+
+
+class Drive(ctypes.Structure):
+    _fields_ = [("position", ctypes.c_int32), ("toggled", ctypes.c_int32),
+                ("mode_a", ctypes.c_int8), ("mode_b", ctypes.c_int8), ("want", ctypes.c_int8),
+                ("pad", ctypes.c_int8), ("since", ctypes.c_uint32), ("pending", ctypes.c_uint32),
+                ("idle", ctypes.c_uint32), ("echo", (ctypes.c_uint32 * (ECHO_MAX + 1)) * 2),
+                ("pad2", ctypes.c_uint32)]
+
+
+class Shm(ctypes.Structure):
+    _fields_ = [("magic", ctypes.c_uint32), ("version", ctypes.c_uint32), ("period_ns", ctypes.c_uint32),
+                ("shift_ns", ctypes.c_uint32), ("frames", ctypes.c_uint64), ("timeouts", ctypes.c_uint64),
+                ("delta_min", ctypes.c_int64), ("delta_max", ctypes.c_int64), ("delta_sum", ctypes.c_int64),
+                ("start_min", ctypes.c_int64), ("start_max", ctypes.c_int64),
+                ("hist", ctypes.c_uint32 * (BINS + 1)), ("drives", ctypes.c_int32), ("pad", ctypes.c_int32),
+                ("drive", Drive * DRIVES)]
+
+
+def main():
+    path = sys.argv[1] if len(sys.argv) > 1 else "/dev/shm/ecat-frameprobe"
+    data = open(path, "rb").read()
+    if len(data) < ctypes.sizeof(Shm):
+        sys.exit("%s: %d bytes, expected %d" % (path, len(data), ctypes.sizeof(Shm)))
+    p = Shm.from_buffer_copy(data)
+    if p.magic != 0x45465042 or p.version != 1:
+        sys.exit("%s: not a frame probe file of this version" % path)
+    us = lambda ns: ns / 1000.0
+    print("servo period %.0f us, SYNC0 shift %.0f us" % (us(p.period_ns), us(p.shift_ns)))
+    if p.frames:
+        print("probe frames %d, not back in time %d" % (p.frames, p.timeouts))
+        print("round trip (send until back): min %.1f  mean %.1f  max %.1f us"
+              % (us(p.delta_min), us(p.delta_sum / p.frames), us(p.delta_max)))
+        # percentiles from the histogram
+        total, acc, marks = sum(p.hist), 0, {}
+        for i, n in enumerate(p.hist):
+            acc += n
+            for q in (0.5, 0.99, 0.999):
+                if q not in marks and acc >= q * total:
+                    marks[q] = "<%d us" % ((i + 1) * BIN_NS // 1000) if i < BINS else ">%d us" % (BINS * BIN_NS // 1000)
+        print("  50 %% %s, 99 %% %s, 99.9 %% %s" % (marks[0.5], marks[0.99], marks[0.999]))
+        print("probe sent %.1f..%.1f us after the read began" % (us(p.start_min), us(p.start_max)))
+        if p.period_ns and p.shift_ns:
+            print("  i.e. about %.0f us after SYNC0 (period - shift + that)"
+                  % us(p.period_ns - p.shift_ns + p.start_min))
+    else:
+        print("no probe frame back yet (timeouts %d)" % p.timeouts)
+    for d in p.drive[:p.drives]:
+        line = "slave %d: mode %d/%d, switched %d times" % (d.position, d.mode_a, d.mode_b, d.toggled)
+        print(line)
+        for which, name in ((0, "probe frame (next cycle's start)"), (1, "normal frame (today)")):
+            e = list(d.echo[which])
+            seen = ", ".join("%s: %d" % ("cycle %d" % c if c < ECHO_MAX else "later/never", n)
+                             for c, n in enumerate(e) if n)
+            print("  0x6061 in the %s: %s" % (name, seen or "none yet"))
+
+
+if __name__ == "__main__":
+    main()

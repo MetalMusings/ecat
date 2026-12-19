@@ -69,6 +69,7 @@ static void lcec_guard_event(struct lcec_master *master, int state, unsigned al_
 #include "rtapi_app.h"
 #include "ecat_pinalias.h"
 #include "ecat_terms.h"
+#include "ecat_frameprobe.h"
 //#include <linuxcnc/rtapi_mutex.h>
 
 MODULE_LICENSE("GPL")
@@ -193,6 +194,153 @@ static void sigsegv_handler(int sig);
 #include <stdarg.h>
 #include <time.h>
 #include <unistd.h>
+#include <sys/mman.h>
+
+#if !defined(__KERNEL__) && defined(EC_HAVE_FRAME_STATS)
+// The frame probe (ecat_frameprobe.h, branch two-frames): the first master only.
+typedef struct {
+  lcec_slave_t *slave;
+  ecat_fprobe_drive_t *d;
+  unsigned int main_status, main_mode, main_display;   // byte offsets in the domain
+  unsigned int probe_display;                           // ... in the probe domain
+} fprobe_drive_t;
+
+static struct {
+  lcec_master_t *master;
+  ec_domain_t *domain;
+  uint8_t *data;
+  ecat_fprobe_shm_t *shm;
+  int n;
+  fprobe_drive_t drive[ECAT_FPROBE_DRIVES];
+} fprobe;
+
+/// Whether an entry is in a sync manager of the direction.
+static int fprobe_has(const ec_sync_info_t *si, ec_direction_t dir, uint16_t index) {
+  unsigned int p, e;
+
+  for (; si != NULL && si->index != 0xff; si++) {
+    if (si->dir != dir) continue;
+    for (p = 0; p < si->n_pdos; p++) {
+      for (e = 0; e < si->pdos[p].n_entries; e++) {
+        if (si->pdos[p].entries[e].index == index && si->pdos[p].entries[e].subindex == 0) return 1;
+      }
+    }
+  }
+  return 0;
+}
+
+/// At load, after the domain's entries: the probe domain with each CiA 402 drive's
+/// 0x6061 (an input sync manager only: the probe frame never writes).
+static void fprobe_setup(lcec_master_t *master) {
+  const char *env = getenv("ECAT_FRAME_PROBE"), *t;
+  int8_t toggle = 0;
+  lcec_slave_t *slave;
+  int fd;
+
+  if (env == NULL || !*env || fprobe.master != NULL || ecrt_master_frame_stats == NULL) return;
+  if ((t = strstr(env, "toggle=")) != NULL) toggle = (int8_t)atoi(t + 7);
+  fd = open("/dev/shm/ecat-frameprobe", O_RDWR | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0644);
+  if (fd < 0) return;
+  if (ftruncate(fd, sizeof(ecat_fprobe_shm_t)) < 0) {
+    close(fd);
+    return;
+  }
+  fprobe.shm = mmap(NULL, sizeof(ecat_fprobe_shm_t), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+  close(fd);
+  if (fprobe.shm == MAP_FAILED) {
+    fprobe.shm = NULL;
+    return;
+  }
+  ecat_fprobe_init(fprobe.shm, 0);
+  if (!(fprobe.domain = ecrt_master_create_domain(master->master))) return;
+  for (slave = master->first_slave; slave != NULL && fprobe.n < ECAT_FPROBE_DRIVES; slave = slave->next) {
+    fprobe_drive_t *f = &fprobe.drive[fprobe.n];
+    int a, b, c, d;
+    if (!fprobe_has(slave->sync_info, EC_DIR_INPUT, 0x6041) || !fprobe_has(slave->sync_info, EC_DIR_INPUT, 0x6061) ||
+        !fprobe_has(slave->sync_info, EC_DIR_OUTPUT, 0x6060)) continue;
+    a = ecrt_slave_config_reg_pdo_entry(slave->config, 0x6041, 0, master->domain, NULL);
+    b = ecrt_slave_config_reg_pdo_entry(slave->config, 0x6060, 0, master->domain, NULL);
+    c = ecrt_slave_config_reg_pdo_entry(slave->config, 0x6061, 0, master->domain, NULL);
+    d = ecrt_slave_config_reg_pdo_entry(slave->config, 0x6061, 0, fprobe.domain, NULL);
+    if (a < 0 || b < 0 || c < 0 || d < 0) continue;
+    f->slave = slave;
+    f->main_status = a;
+    f->main_mode = b;
+    f->main_display = c;
+    f->probe_display = d;
+    f->d = ecat_fprobe_add(fprobe.shm, slave->index, toggle);
+    fprobe.n++;
+  }
+  fprobe.master = master;
+  rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "frame probe (a measurement): %d drives, toggle mode %d, results in "
+      "/dev/shm/ecat-frameprobe\n", fprobe.n, toggle);
+}
+
+/// At the start of each read: the probe frame, sent and waited for.
+static void fprobe_frame(lcec_master_t *master, long long began, long period) {
+  ec_master_frame_stats_t fs;
+  uint64_t rx0, need;
+  long long t0, t1, limit = period / 4;
+  int i, ok = 0;
+
+  if (fprobe.master != master || fprobe.data == NULL) return;
+  fs.size = sizeof(fs);
+  ecrt_master_receive(master->master);      // the normal frame, back since the last write
+  if (ecrt_master_frame_stats(master->master, &fs) != 0) return;
+  rx0 = fs.rx_frames;
+  need = fs.tx_frames;
+  ecrt_domain_queue(fprobe.domain);
+  t0 = rtapi_get_time();
+  ecrt_master_send(master->master);
+  if (ecrt_master_frame_stats(master->master, &fs) != 0) return;
+  need = rx0 + (fs.tx_frames - need);       // every frame of this send back
+  for (;;) {
+    ecrt_master_receive(master->master);
+    t1 = rtapi_get_time();
+    if (ecrt_master_frame_stats(master->master, &fs) == 0 && fs.rx_frames >= need) {
+      ok = 1;
+      break;
+    }
+    if (t1 - t0 > limit) break;
+  }
+  ecrt_domain_process(fprobe.domain);
+  fprobe.shm->period_ns = (uint32_t)period;
+  fprobe.shm->shift_ns = master->global_shift_time;
+  ecat_fprobe_frame(fprobe.shm, ok, t1 - t0, t0 - began);
+  for (i = 0; i < fprobe.n; i++) {
+    ecat_fprobe_cycle(fprobe.drive[i].d);
+    if (ok) ecat_fprobe_seen(fprobe.drive[i].d, ECAT_FPROBE_PROBE, EC_READ_S8(fprobe.data + fprobe.drive[i].probe_display));
+  }
+}
+
+/// After the normal frame's domain_process.
+static void fprobe_main(lcec_master_t *master) {
+  int i;
+
+  if (fprobe.master != master || fprobe.data == NULL) return;
+  for (i = 0; i < fprobe.n; i++) {
+    ecat_fprobe_seen(fprobe.drive[i].d, ECAT_FPROBE_MAIN, EC_READ_S8(master->process_data + fprobe.drive[i].main_display));
+  }
+}
+
+/// Before the send: the mode written over the profile's (only while disabled).
+static void fprobe_command(lcec_master_t *master) {
+  int i;
+
+  if (fprobe.master != master || fprobe.data == NULL) return;
+  for (i = 0; i < fprobe.n; i++) {
+    fprobe_drive_t *f = &fprobe.drive[i];
+    uint8_t *pd = master->process_data;
+    int8_t m = ecat_fprobe_command(f->d, EC_READ_S8(pd + f->main_mode), EC_READ_U16(pd + f->main_status));
+    if (m) EC_WRITE_S8(pd + f->main_mode, m);
+  }
+}
+#else
+static void fprobe_setup(lcec_master_t *master) { (void)master; }
+static void fprobe_frame(lcec_master_t *master, long long began, long period) { (void)master; (void)began; (void)period; }
+static void fprobe_main(lcec_master_t *master) { (void)master; }
+static void fprobe_command(lcec_master_t *master) { (void)master; }
+#endif
 
 static int lcec_uspace_initialized = 0;
 
@@ -1834,6 +1982,7 @@ int rtapi_app_main(void) {
       rtapi_print_msg(RTAPI_MSG_ERR, ECAT_T(LCEC_MSG_PFX "master %s PDO entry registration failed\n", LCEC_MSG_PFX "MainDevice %s PDO entry registration failed\n"), master->name);
       goto fail2;
     }
+    fprobe_setup(master);
     // repeated entries (oversampling) were registered at their first occurrence
     for (slave = master->first_slave; slave != NULL; slave = slave->next) {
       if (slave->generic_pdo_entries != NULL) lcec_generic_shift(slave);
@@ -2865,6 +3014,9 @@ static int lcec_activate_master(lcec_master_t *master) {
   // Get internal process data for domain
   master->process_data = ecrt_domain_data(master->domain);
   master->process_data_len = ecrt_domain_size(master->domain);
+#if !defined(__KERNEL__) && defined(EC_HAVE_FRAME_STATS)
+  if (fprobe.master == master && fprobe.domain != NULL) fprobe.data = ecrt_domain_data(fprobe.domain);
+#endif
 
   master->activated = 1;
   ecat_events_add(master->events, ECAT_EV_ACTIVATED, -1, master->app_time_period, 0);
@@ -2877,6 +3029,7 @@ static int lcec_activate_master(lcec_master_t *master) {
 /// @brief Read all input pins on a master and its slaves.
 void lcec_read_master(void *arg, long period) {
   lcec_master_t *master = (lcec_master_t *)arg;
+  long long began = rtapi_get_time();
   lcec_slave_t *slave;
   int check_states;
   int dc_sync_failed;
@@ -2923,8 +3076,10 @@ void lcec_read_master(void *arg, long period) {
 
   // receive process data & master state
   rtapi_mutex_get(&master->mutex);
+  fprobe_frame(master, began, period);
   ecrt_master_receive(master->master);
   ecrt_domain_process(master->domain);
+  fprobe_main(master);
   ecrt_domain_state(master->domain, &master->domain_state);
   // the single-miss rule: one cycle without valid process data is held
   ecat_hold_cycle(&master->hold, master->domain_state.wc_state, master->all_op);
@@ -3173,6 +3328,7 @@ void lcec_write_master(void *arg, long period) {
   ref = rtapi_task_pll_get_reference();
 #endif
 
+  fprobe_command(master);
 #ifdef LCEC_HAVE_GUARD
   lcec_guard_resumed(master);
 #endif
