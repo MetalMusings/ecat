@@ -660,6 +660,7 @@ class TestMeasurement(unittest.TestCase):
         clock = Clock()
         m = self.measurement(dt, {"distance": 8.0, "repeats": 1, "dwell": 0.5}, clock=clock)
         dt.start = 8.000499
+        self.set_fake_pin("x.pos-fb", "8.000499")     # where it stands: inside the travel
         m.start()
         self.assertAlmostEqual(m.targets[0], 16.000499, places=9)
         self.set_fake_pin("x.stat-op-enabled", "TRUE")

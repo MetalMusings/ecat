@@ -141,6 +141,11 @@
 // status bits such as "target reached" or "speed zero" (a slower internal
 // cycle). If use shows that, allow or use more: a per-drive parameter, or
 // a larger value here.
+//
+// With two frames a cycle (master.dc.turnaround-cycles: 1, ecat_inframe.h) the
+// answer comes a cycle earlier, but only in cycles whose input frame came back
+// in time: each cycle's input age (d->age, 1 or 2) is what the waits below
+// count against; STATUS_CYCLES is the most it can be.
 #define STATUS_CYCLES 2
 #define CW_NEW_SET_POINT 0x0010       // PP
 #define CW_CHANGE_IMMEDIATELY 0x0020  // PP
@@ -364,6 +369,7 @@ typedef struct {
   int ev_reason;        // the fault-reason the recorder has
   int32_t zero;         // counts taken off the drive's position
   int pv_wait;          // PV: cycles until "target reached" answers it
+  int age;              // cycles from an output to the inputs read this cycle that answer it (1 or 2)
   int ff_cycles;        // feedforward: cycles following pos-cmd so far (0, 1, 2+)
   double ff_pos, ff_vel;  // feedforward: pos-cmd and velocity of the cycle before
   double ff_v0, ff_t0, ff_tmax;  // the file's feedforward values (modparams)
@@ -718,6 +724,8 @@ static void axis_read(lcec_slave_t *slave, cia402_t *d) {
   int8_t md = 0;
 
   d->bus_ok = lcec_pd_valid(slave);
+  d->age = slave->in_frame ? slave->master->input_age : STATUS_CYCLES;
+  if (d->age < 1 || d->age > STATUS_CYCLES) d->age = STATUS_CYCLES;
   sw = EC_READ_U16(&pd[d->statusword_o.os]);
   d->state = d->bus_ok ? decode_state(sw) : ST_UNKNOWN;
 
@@ -903,7 +911,7 @@ static uint16_t homing(cia402_t *d, int run, uint16_t sw, long period) {
       if (gave_up) {
         d->hs = HS_IDLE;  // the starter gave up; the mode was not changed
         bits = 0;
-      } else if (d->hs_cycles > STATUS_CYCLES && standing_still(d)) {
+      } else if (d->hs_cycles > d->age && standing_still(d)) {
         d->hs = HS_TO_HM;
         d->hs_ns = 0;
         d->hs_last = hal_get_sint(d->drv_actual_position);  // travel counts from here
@@ -1064,7 +1072,7 @@ static uint16_t pp_move(cia402_t *d, int run, uint16_t sw, long period) {
           }
         }
       }
-      if (d->pp == PP_MOVING && d->pp_started && !ack && (sw & SW_TARGET_REACHED) && !hal_get_bool(d->pp_halt) && d->pp_halt_wait == 0) {
+      if (d->pp == PP_MOVING && d->pp_started && !ack && (sw & SW_TARGET_REACHED) && !hal_get_bool(d->pp_halt) && d->pp_halt_wait <= STATUS_CYCLES - d->age) {
         d->pp = PP_DONE;
         hal_set_bool(d->pp_done, 1);
       }
@@ -1119,7 +1127,7 @@ static uint16_t mode_change(cia402_t *d, int run, int enable, long period) {
       }
       d->mc_cycles++;
       // in CSP and CSV the targets are held from the first cycle
-      if (d->mc_cycles > STATUS_CYCLES && standing_still(d)) {
+      if (d->mc_cycles > d->age && standing_still(d)) {
         d->mc = MC_SWITCH;
         d->mc_ns = 0;
       } else if (opt_uint(d->stop_timeout_ms) != 0 && d->mc_ns > (long long)opt_uint(d->stop_timeout_ms) * 1000000LL) {
@@ -1239,7 +1247,7 @@ static void axis_write(lcec_slave_t *slave, cia402_t *d, long period) {
   if ((d->active == MODE_PV || d->active == MODE_PP) && !run && d->state == ST_OPERATION_ENABLED) {
     d->stop_ns += period;
     d->stop_cycles++;
-    halt = (d->stop_cycles <= STATUS_CYCLES || !standing_still(d)) && d->stop_ns <= (long long)opt_uint(d->stop_timeout_ms) * 1000000LL;
+    halt = (d->stop_cycles <= d->age || !standing_still(d)) && d->stop_ns <= (long long)opt_uint(d->stop_timeout_ms) * 1000000LL;
   } else {
     d->stop_ns = 0;
     d->stop_cycles = 0;
@@ -1387,7 +1395,7 @@ static void axis_write(lcec_slave_t *slave, cia402_t *d, long period) {
     } else if (d->pv_wait > 0) {
       d->pv_wait--;
     }
-    hal_set_bool(d->at_speed, run && d->active == MODE_PV && d->pv_wait == 0 && (hal_get_uint(d->statusword) & SW_TARGET_REACHED) &&
+    hal_set_bool(d->at_speed, run && d->active == MODE_PV && d->pv_wait <= STATUS_CYCLES - d->age && (hal_get_uint(d->statusword) & SW_TARGET_REACHED) &&
                    (!d->modes_display_o.mapped || hal_get_sint(d->opmode_display) == MODE_PV));
   }
 }

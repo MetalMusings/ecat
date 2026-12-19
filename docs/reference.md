@@ -182,6 +182,7 @@ run in.
 | `dc.ref-clock-sync-cycles` | How often the DC clocks are synchronised, in cycles. With `servo-thread-follows-ref-clock: false` keep it small (1 to 100): at 1000 the slaves' clock wandered by microseconds within two minutes, at 1 or 100 it stayed within about one (measured 2026-11-14, docs/development.md "DC clock variants"). |
 | `dc.servo-thread-follows-ref-clock` | `true`: LinuxCNC's servo thread is steered to follow the DC reference clock (the first slave with `dc:`, see [dc](#dc)); `false`: the slaves' clocks follow the PC's clock (measured 2026-11-13 with ECT60 drives, 1 ms: the slaves' clock drifted ~20 us/s against the thread although the reference clock was synchronised every 1000 cycles, so SYNC0 wandered through the whole period and the turn-around alternated between 2 and 3 cycles; under load (stress-ng, 10 min) the master's DC sync check also failed; use `true` when drives count on 2; `scripts/dc-jitter-measure` repeats the measurement). Called `sync-to-ref-clock` before; that name is an error now. |
 | `dc.sync0-shift-ns` | Time from the nominal start of the servo period to SYNC0, for all DC slaves, in ns; or `auto` (below). *Global shift time* in EtherCAT Setup, `globalShiftTime` in lcec. |
+| `dc.turnaround-cycles` | `2` (default): one frame a cycle, the answer to an output two cycles later. `1`: two frames a cycle (below), the answer one cycle later. Needs `sync0-shift-ns: auto`. *Turn-around* in EtherCAT Setup. A trial (2026-12-19). |
 
 A configuration without an `interface` gets the one the master read the
 bus through (found from the master's MAC address), when it is proposed
@@ -213,6 +214,23 @@ three-cycle position). This is the same code as
 lcec's `globalShiftTime="auto"` (see linuxcnc-ethercat's
 `documentation/distributed-clocks.md`). The cia402 profile counts on two cycles
 (see [the cia402 profile](ecatsetup.md#cia-402-drives)); three is reported as an error.
+
+`turnaround-cycles: 1` (two frames a cycle) makes every read send a frame of
+its own first, with every slave's input sync managers (a second domain, so one
+FMMU more in each slave with inputs: the master leaves a slave with too few out
+of OP, saying so in its messages), and wait for it, at most
+`ecat.0.input-frame-wait` ns (a quarter of the period by default). Its bytes
+are copied over the same inputs of the cycle's main frame, so every pin is
+read as before. The automatic shift then puts SYNC0 between the write's frame
+and the next read's input frame (`send_max + margin <= shift <= period +
+read_min - input-margin`), and `ecat.0.turnaround-cycles` shows 1; when that
+window is empty it chooses as with one frame and shows 2, an error message
+saying why. An input frame that is not back in time leaves the main frame's
+inputs, one cycle older, and is counted in `ecat.0.input-frames-late`; the
+cia402 profile's waits count each cycle's age. It needs the master's frame
+statistics (linuxcnc-ethercat-uspace 1.7 or newer); without them the component
+says so and uses one frame. Not with `ECAT_FRAME_PROBE` (the measurement that
+led to it, [development.md](development.md#two-frames-a-cycle-2026-12-19)).
 
 Before SYNC0 starts in a DC slave, the master waits up to 5 s for the
 slave's clock to be within 10 us of the reference clock, and starts SYNC0

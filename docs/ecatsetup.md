@@ -287,7 +287,15 @@ slaves follow the servo thread" sets it to 100 cycles when it was more or
 unset; more than 100 is warned about, since the slaves' clock then wanders),
 and the global
 shift time (`auto` lets the component find it; see
-[file format](reference.md#the-configuration)).
+[file format](reference.md#the-configuration)). With `auto`, **Turn-around**
+chooses between *2 cycles: one frame a cycle* (as always) and *1 cycle: two
+frames a cycle (trial)*: each servo cycle then first sends a frame that only
+reads the slaves' inputs and waits for it (about 40 µs on a bus of four
+slaves), so that a drive's answer to the last cycle's command, such as its
+position, is read a cycle sooner. A frame that is late leaves that cycle's
+inputs one cycle older, as with one frame; that is no error. Every slave with
+inputs needs one FMMU more for it (the master leaves a slave with too few out
+of OP). See [Two frames a cycle](development.md#two-frames-a-cycle-2026-12-19).
 
 ![Bus: a slave](images/gui-slave.png)
 
@@ -3558,6 +3566,9 @@ Extra pins and parameter:
   `ecat.0.turnaround-cycles` shows 2. So `at-speed` waits two cycles after
   a new target, so that it never reports the old target as reached, and a
   drive is halted for at least two cycles before "zero speed" is believed.
+  With *Turn-around* *1 cycle* (two frames a cycle) the answer is read a
+  cycle sooner, and these waits are one cycle, except in a cycle whose input
+  frame was late: its inputs are a cycle older, and the wait counts them so.
   A turn-around of three cycles (SYNC0 before the frame, such as
   a global shift time of 0) is a configuration error: these status bits can
   then be taken one cycle too early.

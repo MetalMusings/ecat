@@ -1133,6 +1133,18 @@ class TestConfig(unittest.TestCase):
         cfg["master"]["dc"] = {"sync-to-ref-clock": True}
         self.assertTrue(any("now called servo-thread-follows-ref-clock" in e for e in config.check(cfg)))
 
+    def test_check_turnaround_cycles(self):
+        cfg = self.easercat_config()
+        auto = {"servo-thread-follows-ref-clock": True, "sync0-shift-ns": "auto"}
+        for turn in (1, 2):
+            cfg["master"]["dc"] = dict(auto, **{"turnaround-cycles": turn})
+            self.assertEqual(config.check(cfg), [])
+        cfg["master"]["dc"] = {"sync0-shift-ns": 200000, "turnaround-cycles": 1}
+        self.assertEqual(config.check(cfg), ["master.dc.turnaround-cycles: 1 needs master.dc.sync0-shift-ns: auto"])
+        for bad in (3, True, "1"):
+            cfg["master"]["dc"] = dict(auto, **{"turnaround-cycles": bad})
+            self.assertEqual(config.check(cfg), ["master.dc.turnaround-cycles: %r is not 1 or 2" % (bad,)])
+
     def test_check_finds_errors(self):
         cfg = self.easercat_config()
         s = cfg["slaves"][0]

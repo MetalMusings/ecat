@@ -48,6 +48,15 @@
 /// gains nothing for it, and the choice stayed at three cycles for the rest
 /// of the run (QtPlasma, 2026-12-04).
 ///
+/// With two frames a cycle (master.dc.turnaround-cycles: 1, ecat_inframe.h)
+/// the read sends a frame with the inputs read_offset after the nominal start
+/// too. SYNC0 then goes between the write's frame and the next read's,
+///
+///   send_max + margin <= shift <= period + read_min - input_margin
+///
+/// so that the read's inputs answer the outputs of the cycle before (one
+/// cycle). When that window is empty it is chosen as without the input frame.
+///
 /// This file has no HAL or RTAPI dependencies, so that it can be unit
 /// tested.
 
@@ -77,13 +86,21 @@ static inline int64_t lcec_autoshift_default_margin(int64_t period) {
   return m < LCEC_AUTOSHIFT_MARGIN_DEFAULT ? m : LCEC_AUTOSHIFT_MARGIN_DEFAULT;
 }
 
-/// States, also the value of the turnaround-cycles pin.
+/// States; lcec_autoshift_cycles() gives the turnaround-cycles pin's value.
 enum {
   LCEC_AUTOSHIFT_WAIT = 0,  ///< waiting for the bus (all slaves in OP, DC phased)
   LCEC_AUTOSHIFT_MEASURE = 1,
   LCEC_AUTOSHIFT_TWO = 2,    ///< always two cycles
   LCEC_AUTOSHIFT_THREE = 3,  ///< always three cycles
+  LCEC_AUTOSHIFT_ONE = 4,    ///< always one cycle (two frames a cycle)
 };
+
+#define LCEC_AUTOSHIFT_NO_READ INT32_MIN   ///< no input frame this cycle
+
+/// The cycles from an output to its answer in a state: 1, 2 or 3; 0 before the choice.
+static inline int lcec_autoshift_cycles(int state) {
+  return state == LCEC_AUTOSHIFT_ONE ? 1 : state >= LCEC_AUTOSHIFT_TWO ? state : 0;
+}
 
 typedef struct {
   int64_t period;      ///< servo thread period (ns)
@@ -101,6 +118,10 @@ typedef struct {
   int64_t out_min;     ///< their smallest send-offset
   int64_t out_max;     ///< their largest
   uint32_t ignored;    ///< such frames that made no new choice, since loading
+  int one;             ///< two frames a cycle: one cycle is aimed for
+  int64_t read_min;    ///< smallest read-offset of the input frame seen (ns)
+  int64_t read_max;    ///< largest
+  int have_read;       ///< read_min/read_max hold a value
 } lcec_autoshift_t;
 
 /// Start: shift is the globalShiftTime to use until the first choice.
@@ -109,6 +130,10 @@ void lcec_autoshift_init(lcec_autoshift_t *a, uint32_t period, uint32_t shift);
 /// One servo cycle. ready: all slaves in OP and the DC phase settled.
 /// Returns 1 when a new shift was chosen (a->shift, a->state).
 int lcec_autoshift_update(lcec_autoshift_t *a, int ready, int32_t send_offset);
+
+/// The same with two frames a cycle (a->one): read_offset is when this cycle's
+/// input frame was sent, from the nominal start (LCEC_AUTOSHIFT_NO_READ: none).
+int lcec_autoshift_update_read(lcec_autoshift_t *a, int ready, int32_t send_offset, int32_t read_offset);
 
 #ifdef __cplusplus
 }

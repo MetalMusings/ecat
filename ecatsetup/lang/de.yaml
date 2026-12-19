@@ -152,6 +152,8 @@ slave %s: Slave %s
 'ecat: format version %r, expected %d': 'ecat: Formatversion %r, erwartet %d'
 'master: unknown transport %r': 'master: unbekannter Transport %r'
 'master.dc.sync0-shift-ns: auto needs master.dc.servo-thread-follows-ref-clock: true': 'master.dc.sync0-shift-ns: auto braucht master.dc.servo-thread-follows-ref-clock: true'
+'master.dc.turnaround-cycles: %r is not 1 or 2': 'master.dc.turnaround-cycles: %r ist nicht 1 oder 2'
+'master.dc.turnaround-cycles: 1 needs master.dc.sync0-shift-ns: auto': 'master.dc.turnaround-cycles: 1 braucht master.dc.sync0-shift-ns: auto'
 'slaves: none': 'slaves: keine'
 'linuxcnc.nets: each net must be a mapping': 'linuxcnc.nets: jedes Netz muss eine Zuordnung sein'
 'linuxcnc.params: each entry must be a mapping with pin and value': 'linuxcnc.params: jeder Eintrag muss eine Zuordnung mit pin und value sein'
@@ -1124,6 +1126,12 @@ Reference clock sync every (cycles): Sync der Referenzuhr alle (Zyklen)
 SYNC0 where the turn-around from output to status is the same in every cycle (two cycles): SYNC0 dort, wo der Antwortverzug von Ausgabe zu Status in jedem Zyklus gleich ist (zwei Zyklen)
 ' ns': ' ns'
 Global shift time: Globale Verschiebung
+'2 cycles: one frame a cycle': '2 Zyklen: ein Frame pro Zyklus'
+'1 cycle: two frames a cycle (trial)': '1 Zyklus: zwei Frames pro Zyklus (Versuch)'
+'Cycles from an output to the slaves'' answer. master.dc: turnaround-cycles': 'Zyklen von einem Ausgang bis zur Antwort der Slaves. master.dc: turnaround-cycles'
+Turn-around: Antwortverzug
+? '1 cycle: each read sends a frame with the slaves'' inputs first and waits for it (about 40 us, at most a quarter of the period), so that the answer to the last cycle''s outputs is read in this cycle. A frame that is late leaves the inputs one cycle older, as with 2. Needs the automatic SYNC0 shift, and every slave with inputs one FMMU more.'
+: '1 Zyklus: jedes Lesen sendet zuerst einen Frame mit den Eingängen der Slaves und wartet darauf (etwa 40 µs, höchstens ein Viertel der Periode), sodass die Antwort auf die Ausgänge des letzten Zyklus in diesem Zyklus gelesen wird. Ein verspäteter Frame lässt die Eingänge einen Zyklus älter, wie bei 2. Braucht die automatische SYNC0-Verschiebung und bei jedem Slave mit Eingängen eine FMMU mehr.'
 ? 'The servo period is adjusted a little every cycle to keep its phase to SYNC0 (servo-thread-follows-ref-clock: true). Needed for the automatic SYNC0 shift.'
 : 'Die Servoperiode wird jeden Zyklus etwas angepasst, um die Phase zu SYNC0 zu halten (servo-thread-follows-ref-clock: true). Nötig für die automatische SYNC0-Verschiebung.'
 ? 'The servo period stays as it is; the first DC slave''s clock is steered to the PC clock and the other slaves follow it (servo-thread-follows-ref-clock: false). No automatic SYNC0 shift: set it by hand. Measured with ECT60 drives: the slaves'' clock drifted ~20 us/s against the thread, so SYNC0 wandered through the whole period and the turn-around alternated between 2 and 3 cycles. Prefer the other choice when drives count on 2.'
@@ -4590,3 +4598,7 @@ A cable, a connector or a slave's power: Ein Kabel, ein Stecker oder die Versorg
 ? 'Troubleshoot: Examine all reads every slave''s port error counters (rx and lost-link errors point at the cable between two slaves).'
 : 'Troubleshoot: Alle prüfen liest die Port-Fehlerzähler jedes Slaves (Rx- und Verbindungsverlustfehler deuten auf das Kabel zwischen zwei Slaves).'
 Look at the cable and connectors at the port with the errors, and the power of the slave after it.: Kabel und Stecker an dem Port mit den Fehlern prüfen, und die Versorgung des Slaves danach.
+', turn-around 1 cycle': ', Antwortverzug 1 Zyklus'
+? 'Turn-around 2 cycles, SYNC0 at %d us: SYNC0 does not fit between the write''s frame and the next read''s input frame, not 1 as chosen'
+: 'Antwortverzug 2 Zyklen, SYNC0 bei %d µs: SYNC0 passt nicht zwischen den Frame des Schreibens und den Eingangs-Frame des nächsten Lesens, nicht 1 wie gewählt'
+1 cycle: 1 Zyklus

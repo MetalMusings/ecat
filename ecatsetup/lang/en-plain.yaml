@@ -1120,6 +1120,12 @@ Reference clock sync every (cycles): Align the clocks every (cycles)
 SYNC0 where the turn-around from output to status is the same in every cycle (two cycles): Place the devices' timing so that an answer always comes back after the same number of cycles (two)
 ' ns': ' ns'
 Global shift time: Timing offset for all devices
+'2 cycles: one frame a cycle': '2 cycles: one frame each cycle'
+'1 cycle: two frames a cycle (trial)': '1 cycle: two frames each cycle (still being tried)'
+'Cycles from an output to the slaves'' answer. master.dc: turnaround-cycles': 'How many cycles it takes from an output to the slaves'' answer. master.dc: turnaround-cycles'
+Turn-around: Turn-around
+? '1 cycle: each read sends a frame with the slaves'' inputs first and waits for it (about 40 us, at most a quarter of the period), so that the answer to the last cycle''s outputs is read in this cycle. A frame that is late leaves the inputs one cycle older, as with 2. Needs the automatic SYNC0 shift, and every slave with inputs one FMMU more.'
+: '1 cycle: every read first sends a frame that picks up the slaves'' inputs, and waits for it (about 40 µs, never more than a quarter of the period). That way the answer to the last cycle''s outputs arrives in this cycle. If that frame is late, the inputs are just one cycle older, like with 2. It needs the automatic SYNC0 shift, and each slave with inputs needs one more FMMU.'
 ? 'The servo period is adjusted a little every cycle to keep its phase to SYNC0 (servo-thread-follows-ref-clock: true). Needed for the automatic SYNC0 shift.'
 : The computer's cycle is nudged a little every time to stay in step with the devices' clock. Needed for placing the devices' timing automatically.
 ? 'The servo period stays as it is; the first DC slave''s clock is steered to the PC clock and the other slaves follow it (servo-thread-follows-ref-clock: false). No automatic SYNC0 shift: set it by hand. Measured with ECT60 drives: the slaves'' clock drifted ~20 us/s against the thread, so SYNC0 wandered through the whole period and the turn-around alternated between 2 and 3 cycles. Prefer the other choice when drives count on 2.'
@@ -4586,3 +4592,9 @@ A cable, a connector or a slave's power: A cable, a plug or a device's power
 ? 'Troubleshoot: Examine all reads every slave''s port error counters (rx and lost-link errors point at the cable between two slaves).'
 : 'Troubleshoot: Check all reads every device''s error counters per port (receive and lost-connection errors point at the cable between two devices).'
 Look at the cable and connectors at the port with the errors, and the power of the slave after it.: Look at the cable and plugs at the port with the errors, and the power of the device after it.
+'master.dc.turnaround-cycles: %r is not 1 or 2': 'master.dc.turnaround-cycles: %r is not 1 or 2'
+'master.dc.turnaround-cycles: 1 needs master.dc.sync0-shift-ns: auto': 'master.dc.turnaround-cycles: 1 needs master.dc.sync0-shift-ns: auto'
+', turn-around 1 cycle': ', turn-around 1 cycle'
+? 'Turn-around 2 cycles, SYNC0 at %d us: SYNC0 does not fit between the write''s frame and the next read''s input frame, not 1 as chosen'
+: 'The turn-around is 2 cycles (SYNC0 at %d us), not the 1 you chose: SYNC0 does not fit between the frame sent at the write and the input frame of the next read'
+1 cycle: 1 cycle

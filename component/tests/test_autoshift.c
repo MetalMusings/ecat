@@ -250,7 +250,7 @@ static void test_autoshift_a_single_late_frame(void) {
   int32_t usual[] = {50000};
   int cycles_10s = (int)(LCEC_AUTOSHIFT_OUTLIER_NS / 125000);
 
-  // 125 us, frames 8..51 us: two cycles at 92 us (as test_autoshift_margins_follow_a_short_period, test_autoshift_a_single_late_frame)
+  // 125 us, frames 8..51 us: two cycles at 92 us (as test_autoshift_margins_follow_a_short_period, test_autoshift_a_single_late_frame, test_autoshift_one_cycle_between_the_frames, test_autoshift_one_cycle_does_not_fit)
   lcec_autoshift_init(&a, 125000, 70000);
   measure(&a, 125000, 8000, 51000);
   CHECK_EQ(a.state, LCEC_AUTOSHIFT_TWO);
@@ -279,4 +279,77 @@ static void test_autoshift_a_single_late_frame(void) {
   CHECK_EQ(a.outliers, 0);
 }
 
-RUN_TESTS("autoshift", test_autoshift_waits_for_the_bus, test_autoshift_two_cycles_in_the_middle, test_autoshift_wraps_into_the_period, test_autoshift_three_cycles_when_two_do_not_fit, test_autoshift_nothing_fits, test_autoshift_follows_later_frames, test_autoshift_input_side, test_autoshift_two_to_three, test_autoshift_keeps_half_the_margins, test_autoshift_margins_follow_a_short_period, test_autoshift_a_single_late_frame)
+/// Two frames a cycle: write frames at send, input frames at read, n cycles.
+static int feed_read(lcec_autoshift_t *a, const int32_t *send, const int32_t *read, int count, int n) {
+  int i, changes = 0;
+  for (i = 0; i < n; i++) changes += lcec_autoshift_update_read(a, 1, send[i % count], read[i % count]);
+  return changes;
+}
+
+static void test_autoshift_one_cycle_between_the_frames(void) {
+  lcec_autoshift_t a;
+  int32_t send[] = {60000, 50000, 40000}, read[] = {6000, 4000, 2000};
+
+  // 500 us: writes 40..60 us, reads 2..6 us: SYNC0 in 110 .. 500 + 2 - 50 us
+  lcec_autoshift_init(&a, 500000, 250000);
+  a.one = 1;
+  CHECK_EQ(feed_read(&a, send, read, 3, 4001), 1);
+  CHECK_EQ(a.state, LCEC_AUTOSHIFT_ONE);
+  CHECK_EQ((int)a.shift, 281000);
+  CHECK_EQ(lcec_autoshift_cycles(a.state), 1);
+  // a later input frame (a thread that woke late) is further from SYNC0: nothing
+  {
+    int32_t s1[] = {50000}, r1[] = {90000};
+    CHECK_EQ(feed_read(&a, s1, r1, 1, 10), 0);
+    CHECK_EQ((int)a.read_min, 2000);
+  }
+  // an earlier one within half the margin: taken, kept
+  {
+    int32_t s1[] = {50000}, r1[] = {-20000};
+    CHECK_EQ(feed_read(&a, s1, r1, 1, 1), 0);
+    CHECK_EQ((int)a.read_min, -20000);
+    CHECK_EQ(a.state, LCEC_AUTOSHIFT_ONE);
+  }
+  // much earlier ones, repeated: a new choice
+  {
+    int32_t s1[] = {50000}, r1[] = {-250000};
+    CHECK_EQ(feed_read(&a, s1, r1, 1, LCEC_AUTOSHIFT_OUTLIERS - 1), 0);
+    CHECK_EQ(feed_read(&a, s1, r1, 1, 1), 1);
+    CHECK_EQ((int)a.read_min, -250000);
+    // 110 .. 500 - 250 - 50 us
+    CHECK_EQ(a.state, LCEC_AUTOSHIFT_ONE);
+    CHECK_EQ((int)a.shift, 155000);
+  }
+
+  // without two frames a cycle the input frame is not looked at
+  lcec_autoshift_init(&a, 500000, 250000);
+  feed_read(&a, send, read, 3, 4001);
+  CHECK_EQ(a.state, LCEC_AUTOSHIFT_TWO);
+  CHECK_EQ((int)a.shift, 300000);
+  CHECK_EQ(lcec_autoshift_cycles(a.state), 2);
+}
+
+static void test_autoshift_one_cycle_does_not_fit(void) {
+  lcec_autoshift_t a;
+  int32_t send[] = {180000, 170000}, read[] = {5000, 5000};
+
+  // 250 us, margins 41.666 us: one cycle 221.7 .. 213.3 us is empty, two
+  // cycles 221.7 .. 250 + 170 - 41.7 us is not
+  lcec_autoshift_init(&a, 250000, 125000);
+  a.one = 1;
+  feed_read(&a, send, read, 2, 8001);
+  CHECK_EQ(a.state, LCEC_AUTOSHIFT_TWO);
+  CHECK_EQ(lcec_autoshift_cycles(a.state), 2);
+  // no input frame came back at all: as two
+  lcec_autoshift_init(&a, 500000, 250000);
+  a.one = 1;
+  {
+    int32_t s1[] = {50000}, r1[] = {LCEC_AUTOSHIFT_NO_READ};
+    feed_read(&a, s1, r1, 1, 4001);
+  }
+  CHECK_EQ(a.state, LCEC_AUTOSHIFT_TWO);
+  CHECK_EQ(lcec_autoshift_cycles(LCEC_AUTOSHIFT_MEASURE), 0);
+  CHECK_EQ(lcec_autoshift_cycles(LCEC_AUTOSHIFT_THREE), 3);
+}
+
+RUN_TESTS("autoshift", test_autoshift_waits_for_the_bus, test_autoshift_two_cycles_in_the_middle, test_autoshift_wraps_into_the_period, test_autoshift_three_cycles_when_two_do_not_fit, test_autoshift_nothing_fits, test_autoshift_follows_later_frames, test_autoshift_input_side, test_autoshift_two_to_three, test_autoshift_keeps_half_the_margins, test_autoshift_margins_follow_a_short_period, test_autoshift_a_single_late_frame, test_autoshift_one_cycle_between_the_frames, test_autoshift_one_cycle_does_not_fit)

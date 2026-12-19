@@ -86,6 +86,7 @@ typedef struct {
   int startCheck;  ///< master.start-check: 1 (default) stops when the bus differs, 0 only warns.
   int irqCpu;      ///< master.irq-cpu: CPU for the network card's interrupts, -1 (default) leaves them.
   int cpu;         ///< master.cpu: CPU for the master's own threads, -1 (default) leaves them.
+  int turnaround;  ///< master.dc.turnaround-cycles: 2 (default, one frame a cycle) or 1 (an input frame at each read too).
 } LCEC_CONF_MASTER_T;
 
 typedef struct {

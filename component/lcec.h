@@ -33,6 +33,7 @@ extern "C" {
 #include "ecat_events.h"
 #include "ecat_sdoparam.h"
 #include "ecat_monitor_core.h"
+#include "ecat_inframe.h"
 
 /// HAL component name, the same as the module file (ecat.so) and the prefix of
 /// the component's own pins and functions (ecat.read-all, ecat.0.all-op).
@@ -218,6 +219,8 @@ typedef struct lcec_master_data {
   hal_uint_t wc_bad_cycles;         ///< Long-term monitoring: cycles in OP whose working counter was not complete.
 #ifdef EC_HAVE_FRAME_STATS
   hal_uint_t frames_lost;           ///< ... frames the master sent that never came back, since activation.
+  hal_uint_t input_frames_late;     ///< turnaround-cycles 1: input frames not back in time (the older inputs used).
+  hal_uint_t input_frame_wait;      ///< turnaround-cycles 1: ns the read waits for its input frame at most.
 #endif
 } lcec_master_data_t;
 
@@ -271,6 +274,8 @@ typedef struct lcec_master {
   int sync_to_ref_clock;
   uint32_t global_shift_time;       ///< SYNC0 offset from the nominal servo thread start (ns).
   int auto_shift;                   ///< globalShiftTime="auto": global_shift_time is chosen at run time.
+  int turnaround;                   ///< master.dc.turnaround-cycles: 2, or 1 (an input frame at each read).
+  int input_age;                    ///< cycles from an output to the inputs read this cycle that answer it: 1 or 2.
   int all_op;                       ///< Every slave of the configuration is in OP (the all-op pin).
   int dc_sync_failed;               ///< A slave's DC sync check timed out (see ec_slave_config_state_t).
   int taking_down;                  ///< take-down was set in the last cycle.
@@ -304,6 +309,10 @@ typedef struct lcec_master {
   uint64_t mon_frames_ns;           ///< when the master's frame statistics were last read
   ecat_events_limit_t ev_late;      ///< Rate limit of ECAT_EV_LATE.
   int ev_guard_last;                ///< The stop guard's state the recorder last saw.
+  ec_domain_t *in_domain;           ///< turnaround-cycles 1: the input frame's domain (ecat_inframe.h), or NULL.
+  uint8_t *in_data;                 ///< ... its data, after activation
+  ecat_inframe_t *inframe;          ///< ... its sync managers in both domains
+  int32_t read_offset;              ///< ... when this cycle's input frame was sent, from the nominal start; LCEC_AUTOSHIFT_NO_READ
 } lcec_master_t;
 
 typedef struct lcec_pdo_entry_reg {
@@ -422,6 +431,7 @@ typedef struct lcec_slave {
   int mon_step;                              ///< ... where the round is
   uint64_t mon_round_ns;                     ///< ... when the last round started
   unsigned mon_rounds;
+  int in_frame;                              ///< turnaround-cycles 1: every input sync manager in the input frame
 } lcec_slave_t;
 
 /// Record an event of a slave in its master's flight recorder (ecat_events.h).

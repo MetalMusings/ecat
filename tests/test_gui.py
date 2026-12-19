@@ -2514,6 +2514,35 @@ class TestWindow(WindowBase):
         m.ref_cycles.setValue(10)
         self.assertEqual(config.dc_warnings(w.session.cfg), [])
 
+    def test_master_turnaround(self):
+        w = self.window()
+        w.select_slave(gui.MASTER_ITEM)
+        m = w.master_page
+        m.dc_on.setChecked(True)
+        m.clock.setCurrentIndex(1)
+        m.shift_auto.setChecked(True)
+        dc = lambda: w.session.cfg["master"]["dc"]
+        self.assertTrue(m.turnaround.isEnabled())
+        self.assertNotIn("turnaround-cycles", dc())          # 2: not written
+        self.assertTrue(m.turnaround_hint.isHidden())
+        m.turnaround.setCurrentIndex(1)
+        self.assertEqual(dc()["turnaround-cycles"], 1)
+        self.assertFalse(m.turnaround_hint.isHidden())
+        self.assertEqual(config.check(w.session.cfg), [])
+        # shown from the file
+        m.turnaround.setCurrentIndex(0)
+        self.assertNotIn("turnaround-cycles", dc())
+        dc()["turnaround-cycles"] = 1
+        m.show_config()
+        self.assertEqual(m.turnaround.currentData(), 1)
+        # without the automatic shift: not offered, not written
+        m.shift_auto.setChecked(False)
+        self.assertFalse(m.turnaround.isEnabled())
+        self.assertNotIn("turnaround-cycles", dc())
+        m.shift_auto.setChecked(True)
+        m.turnaround.setCurrentIndex(0)
+        self.assertNotIn("turnaround-cycles", dc())
+
     def test_master_cpu_fields(self):
         import tempfile
         w = self.window()
@@ -3714,6 +3743,19 @@ class TestCards(unittest.TestCase):
         self.assertTrue(any("slaves follow the servo thread" in r[1] for r in rows), rows)
         rows = gui.sync_rows({"slaves": [{"name": "io"}]}, pins.get, [], 1000000)
         self.assertEqual([r[0] for r in rows], [True, None])
+        # two frames a cycle chosen: 1 is right, 2 is not what was chosen
+        cfg["master"]["dc"] = {"servo-thread-follows-ref-clock": True, "sync0-shift-ns": "auto",
+                               "turnaround-cycles": 1}
+        pins.update({"dc-sync-failed": "FALSE", "dc-phased": "TRUE", "turnaround-cycles": "1"})
+        rows = gui.sync_rows(cfg, pins.get, [], 1000000)
+        self.assertEqual(rows[3], (True, "SYNC0 500 us after the start of the cycle, turn-around 1 cycle"))
+        pins["turnaround-cycles"] = "2"
+        rows = gui.sync_rows(cfg, pins.get, [], 1000000)
+        self.assertIs(rows[3][0], False)
+        self.assertIn("not 1 as chosen", rows[3][1])
+        self.assertEqual(gui.turnaround_aim(cfg), 1)
+        cfg["master"]["dc"]["sync0-shift-ns"] = 200000
+        self.assertEqual(gui.turnaround_aim(cfg), 2)
 
     @unittest.skipIf(gui is None, "PyQt5 is not installed")
     def test_sync_rows_pll_and_room(self):

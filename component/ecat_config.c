@@ -1685,6 +1685,15 @@ char *ecat_config_load(const char *path, size_t *length) {
       mc->globalShiftTime = get_int(&c, mdc, "sync0-shift-ns", 0);
     }
   }
+  // turnaround-cycles: 1 sends a frame with the slaves' inputs at the start of
+  // each read too, so that the answer to the last cycle's outputs is read in this
+  // cycle (lcec_autoshift.h, docs/development.md "Two frames a cycle"); it needs
+  // sync0-shift-ns: auto, which puts SYNC0 between the two frames
+  mc->turnaround = get_int(&c, mdc, "turnaround-cycles", 2);
+  if (mc->turnaround != 1 && mc->turnaround != 2)
+    error(&c, ECAT_T("master.dc.turnaround-cycles: %d is not 1 or 2", "maindevice.dc.turnaround-cycles: %d is not 1 or 2"), mc->turnaround);
+  else if (mc->turnaround == 1 && !mc->autoShift)
+    error(&c, ECAT_T("master.dc.turnaround-cycles: 1 needs master.dc.sync0-shift-ns: auto", "maindevice.dc.turnaround-cycles: 1 needs maindevice.dc.sync0-shift-ns: auto"));
 
   slaves = get(&c, root, "slaves");
   if (seq_len(slaves) == 0) error(&c, ECAT_T("no slaves", "no SubDevices"));

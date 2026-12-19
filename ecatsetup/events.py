@@ -359,7 +359,7 @@ def text(e, names=None, minutes=None):
         return "info", tr("take-down: outputs zero, slaves to PREOP (an orderly stop)") if e.a \
             else tr("take-down cleared: slaves to OP")
     if t == SHIFT:
-        return ("info" if e.b == 2 else "warn",
+        return ("info" if e.b in (1, 2) else "warn",
                 tr("SYNC0 shift %d us, turn-around %d cycles") % (e.a // 1000, e.b))
     if t == MON_DC:
         return ("info" if e.a <= MON_DC_LIMIT_NS else "warn",

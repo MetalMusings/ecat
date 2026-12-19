@@ -539,6 +539,28 @@ static void test_dc(void) {
   CHECK_EQ(MASTER->syncToRefClock, 0);
 }
 
+static void test_turnaround_cycles(void) {
+  const char *slaves = "slaves:\n- {position: 0, name: d, profile: generic}\n";
+  char text[512];
+
+  // two (one frame a cycle) unless asked
+  CHECK_EQ(load(io), 0);
+  CHECK_EQ(MASTER->turnaround, 2);
+  snprintf(text, sizeof(text), "ecat: 1\nmaster:\n  dc: {servo-thread-follows-ref-clock: true, sync0-shift-ns: auto, "
+           "turnaround-cycles: 1}\n%s", slaves);
+  CHECK_EQ(load(text), 0);
+  CHECK_EQ(MASTER->turnaround, 1);
+  // SYNC0 between the two frames needs the automatic shift
+  snprintf(text, sizeof(text), "ecat: 1\nmaster:\n  dc: {sync0-shift-ns: 200000, turnaround-cycles: 1}\n%s", slaves);
+  CHECK_FAILS(text, "turnaround-cycles: 1 needs master.dc.sync0-shift-ns: auto");
+  snprintf(text, sizeof(text), "ecat: 1\nmaster:\n  dc: {servo-thread-follows-ref-clock: true, sync0-shift-ns: auto, "
+           "turnaround-cycles: 3}\n%s", slaves);
+  CHECK_FAILS(text, "turnaround-cycles: 3 is not 1 or 2");
+  snprintf(text, sizeof(text), "ecat: 1\nmaster:\n  dc: {turnaround-cycles: 2}\n%s", slaves);
+  CHECK_EQ(load(text), 0);
+  CHECK_EQ(MASTER->turnaround, 2);
+}
+
 static void test_dc_auto_shift(void) {
   CHECK_EQ(load("ecat: 1\n"
                 "master:\n"
@@ -1344,7 +1366,7 @@ static void test_ini_terms(void) {
                   "is the slave's own address");
 }
 
-RUN_TESTS("config", test_ini_same_records, test_ini_errors, test_ini_terms, test_cia402_feedforward, test_cia402_zero_at_start, test_cia402_homing_options, test_dc_auto_shift, test_io_slaves, test_sync_managers_in_order_of_first_use, test_sync_manager_for_outputs_and_inputs,
+RUN_TESTS("config", test_ini_same_records, test_ini_errors, test_ini_terms, test_cia402_feedforward, test_cia402_zero_at_start, test_cia402_homing_options, test_dc_auto_shift, test_turnaround_cycles, test_io_slaves, test_sync_managers_in_order_of_first_use, test_sync_manager_for_outputs_and_inputs,
     test_hal_type_spellings, test_extend, test_raw, test_hal_types, test_entry_errors, test_split, test_split_of_an_output_with_a_pin, test_invert, test_file_errors, test_slave_errors, test_dc, test_eoe, test_settings, test_settings_param,
     test_cia402_csp, test_cia402_axes, test_cia402_csv, test_cia402_errors, test_cia402_pp, test_cia402_mode_setting, test_sync1, test_state_timeouts, test_init_cmds, test_cia402_modes, test_encoder, test_encoder_channels, test_encoder_errors,
     test_too_many_encoders, test_serial, test_serial_errors, test_unused, test_master_cpus)

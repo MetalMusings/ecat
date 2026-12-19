@@ -1547,6 +1547,21 @@ class MasterView(QWidget):
         shift_label.setToolTip(tip)
         self.shift.setToolTip(tip)
         dform.addRow(shift_label, shift)
+        # two frames a cycle (ecat_inframe.h): the answer a cycle sooner
+        self.turnaround = QuietCombo()
+        self.turnaround.addItem(tr("2 cycles: one frame a cycle"), 2)
+        self.turnaround.addItem(tr("1 cycle: two frames a cycle (trial)"), 1)
+        self.turnaround.setToolTip(tr("Cycles from an output to the slaves' answer. master.dc: turnaround-cycles"))
+        self.turnaround.currentIndexChanged.connect(self.edited)
+        self.turnaround_label = QLabel(tr("Turn-around"))
+        dform.addRow(self.turnaround_label, self.turnaround)
+        self.turnaround_hint = label(tr("1 cycle: each read sends a frame with the slaves' inputs first and "
+                                        "waits for it (about 40 us, at most a quarter of the period), so that "
+                                        "the answer to the last cycle's outputs is read in this cycle. A frame "
+                                        "that is late leaves the inputs one cycle older, as with 2. Needs the "
+                                        "automatic SYNC0 shift, and every slave with inputs one FMMU more."),
+                                     "hint", wrap=True)
+        dform.addRow("", self.turnaround_hint)
         self.dc.add(dform)
         lay.addWidget(self.dc)
         lay.addStretch(1)
@@ -1592,6 +1607,10 @@ class MasterView(QWidget):
         self.ref_cycles_label.setEnabled(on and not self.follows)
         self.shift_auto.setEnabled(on and self.follows)
         self.shift.setEnabled(on and not (self.follows and self.shift_auto.isChecked()))
+        auto = on and self.follows and self.shift_auto.isChecked()
+        self.turnaround.setEnabled(auto)
+        self.turnaround_label.setEnabled(auto)
+        self.turnaround_hint.setVisible(auto and self.turnaround.currentData() == 1)
         self._show_clock()
 
     def show_config(self):
@@ -1617,6 +1636,7 @@ class MasterView(QWidget):
         shift = dc.get("sync0-shift-ns")
         self.shift_auto.setChecked(shift == "auto")
         self.shift.setValue(shift if isinstance(shift, int) else 0)
+        self.turnaround.setCurrentIndex(1 if dc.get("turnaround-cycles") == 1 else 0)
         self._enable_dc()
         self._show_xdp()
         self.setEnabled(s.cfg is not None)
@@ -1742,6 +1762,10 @@ class MasterView(QWidget):
             dc["servo-thread-follows-ref-clock"] = self.follows
             dc["sync0-shift-ns"] = ("auto" if self.shift_auto.isChecked() and self.follows
                                     else self.shift.value())
+            if dc["sync0-shift-ns"] == "auto" and self.turnaround.currentData() == 1:
+                dc["turnaround-cycles"] = 1
+            else:
+                dc.pop("turnaround-cycles", None)
         else:
             m.pop("dc", None)
         self._enable_dc()
@@ -7680,6 +7704,12 @@ def monitor_rows(cfg, pins, seen):
     return rows
 
 
+def turnaround_aim(cfg):
+    """The turn-around chosen in the file: 1 (two frames a cycle) or 2."""
+    dc = ((cfg or {}).get("master") or {}).get("dc") or {}
+    return 1 if dc.get("turnaround-cycles") == 1 and dc.get("sync0-shift-ns") == "auto" else 2
+
+
 def sync_rows(cfg, get, offsets, period, pll=(), irq=None):
     """[(ok, text)] about the bus's synchronisation while the test runs.
     get(name): an ecat.0 pin's value as text, or None; offsets: send-offset
@@ -7715,8 +7745,14 @@ def sync_rows(cfg, get, offsets, period, pll=(), irq=None):
     except ValueError:
         turn = 0
     auto = (m.get("dc") or {}).get("sync0-shift-ns") == "auto"
+    aim = turnaround_aim(cfg)
     if auto and turn == 0:
         rows.append((None, tr("SYNC0 shift: measuring the frame's timing (2 s after all OP)")))
+    elif auto and aim == 1 and turn == 1:
+        rows.append((True, tr("SYNC0 %d us after the start of the cycle%s") % (shift // 1000, tr(", turn-around 1 cycle"))))
+    elif auto and aim == 1 and turn == 2:
+        rows.append((False, tr("Turn-around 2 cycles, SYNC0 at %d us: SYNC0 does not fit between the write's "
+                     "frame and the next read's input frame, not 1 as chosen") % (shift // 1000)))
     elif turn == 2 or not auto:
         rows.append((True if turn in (0, 2) else False,
                      tr("SYNC0 %d us after the start of the cycle%s") % (
@@ -7837,7 +7873,7 @@ class SyncCard(Card):
             text.setText(t)
         # how long the bus has run well: all slaves in OP, no DC failure, two cycles
         good = (get("all-op") == "TRUE" and get("dc-sync-failed") != "TRUE"
-                and (get("turnaround-cycles") in ("2", "0", None) or
+                and (get("turnaround-cycles") in (str(turnaround_aim(self.win.session.cfg)), "0", None) or
                      ((self.win.session.cfg or {}).get("master", {}).get("dc", {}).get("sync0-shift-ns") != "auto")))
         now = time.monotonic()
         if not good:
@@ -7892,7 +7928,8 @@ class SyncCard(Card):
                                     % (names, _us_text(period), _duration_text(secs)),
                                     QMessageBox.Yes | QMessageBox.No) != QMessageBox.Yes:
                 return
-            note = tr("Synchronisation card: all slaves in OP for %s, turn-around %s") % (_duration_text(secs), tr("2 cycles"))
+            note = tr("Synchronisation card: all slaves in OP for %s, turn-around %s") % (
+                _duration_text(secs), tr("1 cycle") if turnaround_aim(self.win.session.cfg) == 1 else tr("2 cycles"))
             for g in kinds.values():
                 path = measured.record(g[0], period, "ok", note=note)
         else:

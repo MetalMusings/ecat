@@ -43,7 +43,13 @@ static lcec_slave_t *csp_drive(void) {
 }
 
 /// One cycle with this status word; the control word written.
+// two frames a cycle (ecat_inframe.h): the slave's inputs in the input frame
+// (IN_FRAME) and the master's input age of each cycle (AGE)
+static int IN_FRAME = 0, AGE = 2;
+
 static unsigned cycle(unsigned sw) {
+  S->in_frame = IN_FRAME;
+  S->master->input_age = AGE;
   fake_set(S, 0x6041, 0, sw);
   S->proc_read(S, PERIOD);
   S->proc_write(S, PERIOD);
@@ -1465,6 +1471,39 @@ static void test_pv_standstill_switches_off_after_the_status_answers(void) {
   CHECK_EQ(pv.vel, 0);
 }
 
+static void test_one_cycle_turnaround(void) {
+  int i;
+  // two frames a cycle: the status answers the halt after one cycle
+  IN_FRAME = 1;
+  AGE = 1;
+  pv_drive();
+  PIN_BIT("s.enable") = 1;
+  pv_run(10);
+  PIN_BIT("s.enable") = 0;
+  CHECK_EQ(pv_cycle(), 0x010F);
+  CHECK_EQ(pv_cycle(), 0x06);
+  // the input frame late in the cycle that would answer: its inputs are a cycle
+  // older, the halt is held one more
+  pv_drive();
+  PIN_BIT("s.enable") = 1;
+  pv_run(10);
+  PIN_BIT("s.enable") = 0;
+  CHECK_EQ(pv_cycle(), 0x010F);
+  AGE = 2;
+  CHECK_EQ(pv_cycle(), 0x010F);
+  AGE = 1;
+  CHECK_EQ(pv_cycle(), 0x06);
+  // a slave whose inputs are not in the input frame: two cycles as before
+  IN_FRAME = 0;
+  pv_drive();
+  PIN_BIT("s.enable") = 1;
+  pv_run(10);
+  PIN_BIT("s.enable") = 0;
+  for (i = 0; i < 2; i++) CHECK_EQ(pv_cycle(), 0x010F);
+  CHECK_EQ(pv_cycle(), 0x06);
+  AGE = 2;
+}
+
 static void test_pv_halts_on_a_fault(void) {
   int i;
   pv_drive();
@@ -2882,6 +2921,73 @@ static void test_two_axes(void) {
   CHECK_EQ((int32_t)fake_get(S, 0x607A, 0), 500);
 }
 
+/// Cycles from a change until the drive's mode is want (mode change, homing).
+static int cycles_to_mode(int age, int to, int bit, int want) {
+  int i;
+  IN_FRAME = age == 1;
+  AGE = age;
+  mm_drive(3, BIT(bit));
+  mm.home = 4000;
+  PIN_BIT("m.enable") = 1;
+  mm_run(20);
+  if (to == 6) PIN_BIT("m.home") = 1;
+  else PIN_S32("m.opmode-cmd") = to;
+  for (i = 0; i < 30 && (int8_t)fake_get(S, 0x6060, 0) != want; i++) mm_cycle();
+  IN_FRAME = 0;
+  AGE = 2;
+  return i;
+}
+
+/// Cycles from a new velocity until at-speed.
+static int cycles_to_speed(int age) {
+  int i;
+  IN_FRAME = age == 1;
+  AGE = age;
+  pv_drive();
+  pv.ramp = 1000000;
+  PIN_FLOAT("s.velo-scale") = 100;
+  PIN_BIT("s.enable") = 1;
+  pv_run(10);
+  PIN_FLOAT("s.velocity-cmd") = 10;
+  pv_cycle();
+  for (i = 0; i < 30 && !PIN_BIT("s.at-speed"); i++) pv_cycle();
+  IN_FRAME = 0;
+  AGE = 2;
+  return i;
+}
+
+/// Cycles from releasing a halt during a PP move until pp-done, the move's
+/// target reached while halted.
+static int cycles_to_pp_done(int age) {
+  int i, at;
+  IN_FRAME = age == 1;
+  AGE = age;
+  mm_drive(1, BIT(1));
+  PIN_BIT("m.enable") = 1;
+  mm_run(20);
+  at = mm.pos;
+  PIN_FLOAT("m.pp-target") = at + 200;
+  PIN_BIT("m.pp-start") = 1;
+  for (i = 0; i < 60 && mm.pos != at + 200; i++) mm_cycle();
+  PIN_BIT("m.pp-halt") = 1;
+  mm_run(5);
+  PIN_BIT("m.pp-halt") = 0;
+  for (i = 0; i < 30 && !PIN_BIT("m.pp-done"); i++) mm_cycle();
+  IN_FRAME = 0;
+  AGE = 2;
+  return i;
+}
+
+static void test_one_cycle_turnaround_everywhere(void) {
+  CHECK_EQ(cycles_to_pp_done(1), cycles_to_pp_done(2) - 1);
+  CHECK(cycles_to_pp_done(2) < 30);
+  // standing still: a mode change, a homing's start and at-speed come a cycle sooner
+  CHECK_EQ(cycles_to_mode(1, 1, 1, 1), cycles_to_mode(2, 1, 1, 1) - 1);
+  CHECK_EQ(cycles_to_mode(1, 6, 6, 6), cycles_to_mode(2, 6, 6, 6) - 1);
+  CHECK_EQ(cycles_to_speed(1), cycles_to_speed(2) - 1);
+  CHECK(cycles_to_speed(2) < 30);
+}
+
 RUN_TESTS("cia402", test_ff_pins_only_with_the_objects, test_ff_velocity, test_ff_torque, test_ff_never_kicks,
     test_ff_only_in_csp, test_ff_starts_from_rest_while_the_command_moves, test_defaults, test_needs_the_control_and_status_words, test_held_ready_without_enable,
     test_enables_step_by_step, test_target_holds_actual_until_enabled, test_every_enable_waits_for_pos_cmd, test_position_is_clamped,
@@ -2896,7 +3002,7 @@ RUN_TESTS("cia402", test_ff_pins_only_with_the_objects, test_ff_velocity, test_f
     test_homing_not_while_disabled, test_homing_with_stale_result_bits, test_homing_enable_again,
     test_homing_without_enable_again, test_homing_enable_again_timeout, test_homing_speed_tells_a_set_position, test_pv_pins, test_pv_needs_target_velocity,
     test_pv_runs_at_the_command, test_pv_halts_before_switching_off, test_pv_enable_again_while_halting,
-    test_pv_stop_timeout, test_pv_standstill_switches_off_after_the_status_answers, test_pv_halts_on_a_fault,
+    test_pv_stop_timeout, test_pv_standstill_switches_off_after_the_status_answers, test_one_cycle_turnaround, test_one_cycle_turnaround_everywhere, test_pv_halts_on_a_fault,
     test_pv_not_at_speed_in_another_mode, test_pp_pins, test_pp_needs_positions, test_pp_immediate, test_pp_set_point_given_again, test_pp_moves_only_on_start,
     test_pp_done_not_from_an_old_target_reached, test_pp_relative_and_a_new_move, test_pp_start_while_acknowledging, test_pp_halt,
     test_pp_halts_before_switching_off, test_pp_timeouts, test_pp_timeout_paused_while_halted,

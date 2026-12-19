@@ -919,6 +919,11 @@ def check(cfg, series=None):
             err(tr("master.dc.sync0-shift-ns: auto needs master.dc.servo-thread-follows-ref-clock: true"))
     elif shift is not None and (not isinstance(shift, int) or isinstance(shift, bool)):
         err(tr("master.dc.sync0-shift-ns: %r is not a number or auto") % shift)
+    turn = mdc.get("turnaround-cycles", 2)
+    if isinstance(turn, bool) or turn not in (1, 2):
+        err(tr("master.dc.turnaround-cycles: %r is not 1 or 2") % (turn,))
+    elif turn == 1 and shift != "auto":
+        err(tr("master.dc.turnaround-cycles: 1 needs master.dc.sync0-shift-ns: auto"))
     slaves = cfg.get("slaves")
     if not isinstance(slaves, list) or not slaves:
         return errors + [tr("slaves: none")]

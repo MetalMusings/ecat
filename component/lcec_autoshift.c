@@ -37,6 +37,19 @@ void lcec_autoshift_init(lcec_autoshift_t *a, uint32_t period, uint32_t shift) {
   a->out_min = 0;
   a->out_max = 0;
   a->ignored = 0;
+  a->one = 0;
+  a->read_min = 0;
+  a->read_max = 0;
+  a->have_read = 0;
+}
+
+/// The window for one cycle (two frames): SYNC0 after every write's frame,
+/// and early enough for the inputs before the next read's frame.
+static int window_one(const lcec_autoshift_t *a, int64_t *lo, int64_t *hi) {
+  if (!a->have_read) return 0;   // set only with a->one
+  *lo = a->send_max + a->margin;
+  *hi = a->period + a->read_min - a->input_margin;
+  return 1;
 }
 
 /// The window for two cycles: SYNC0 after every frame, and early enough
@@ -56,8 +69,10 @@ static void window_three(const lcec_autoshift_t *a, int64_t *lo, int64_t *hi) {
 static void choose(lcec_autoshift_t *a) {
   int64_t lo, hi, s;
 
-  window_two(a, &lo, &hi);
-  if (lo <= hi) {
+  if (window_one(a, &lo, &hi) && lo <= hi) {
+    a->state = LCEC_AUTOSHIFT_ONE;
+    a->fits = 1;
+  } else if (window_two(a, &lo, &hi), lo <= hi) {
     a->state = LCEC_AUTOSHIFT_TWO;
     a->fits = 1;
   } else {
@@ -76,10 +91,14 @@ static void choose(lcec_autoshift_t *a) {
 /// Whether the chosen position still keeps half the margins to the frames
 /// seen so far.
 static int still_good(const lcec_autoshift_t *a) {
-  int64_t lo, hi;
+  int64_t lo = 0, hi = 0;
 
   if (!a->fits) return 1;  // nothing better to choose until the spread shrinks
-  if (a->state == LCEC_AUTOSHIFT_TWO) {
+  if (a->state == LCEC_AUTOSHIFT_ONE) {
+    window_one(a, &lo, &hi);
+    lo -= a->margin / 2;
+    hi += a->input_margin / 2;
+  } else if (a->state == LCEC_AUTOSHIFT_TWO) {
     window_two(a, &lo, &hi);
     lo -= a->margin / 2;
     hi += a->input_margin / 2;
@@ -92,7 +111,12 @@ static int still_good(const lcec_autoshift_t *a) {
 }
 
 int lcec_autoshift_update(lcec_autoshift_t *a, int ready, int32_t send_offset) {
-  int64_t s = send_offset;
+  return lcec_autoshift_update_read(a, ready, send_offset, LCEC_AUTOSHIFT_NO_READ);
+}
+
+int lcec_autoshift_update_read(lcec_autoshift_t *a, int ready, int32_t send_offset, int32_t read_offset) {
+  int64_t s = send_offset, r = read_offset;
+  int read = read_offset != LCEC_AUTOSHIFT_NO_READ && a->one;
 
   switch (a->state) {
     case LCEC_AUTOSHIFT_WAIT:
@@ -101,11 +125,23 @@ int lcec_autoshift_update(lcec_autoshift_t *a, int ready, int32_t send_offset) {
         a->send_min = s;
         a->send_max = s;
         a->measured = a->period;
+        a->have_read = 0;
+        if (read) {
+          a->read_min = a->read_max = r;
+          a->have_read = 1;
+        }
       }
       return 0;
     case LCEC_AUTOSHIFT_MEASURE:
       if (s < a->send_min) a->send_min = s;
       if (s > a->send_max) a->send_max = s;
+      if (read && !a->have_read) {
+        a->read_min = a->read_max = r;
+        a->have_read = 1;
+      } else if (read) {
+        if (r < a->read_min) a->read_min = r;
+        if (r > a->read_max) a->read_max = r;
+      }
       a->measured += a->period;
       if (a->measured < LCEC_AUTOSHIFT_MEASURE_NS) return 0;
       choose(a);
@@ -116,14 +152,22 @@ int lcec_autoshift_update(lcec_autoshift_t *a, int ready, int32_t send_offset) {
         a->out_ns += a->period;
         if (a->out_ns > LCEC_AUTOSHIFT_OUTLIER_NS) a->outliers = 0;  // they did not repeat
       }
-      if (s >= a->send_min && s <= a->send_max) return 0;
+      // a later input frame only moves it further from SYNC0: only an earlier one counts
+      if (read && !a->have_read) {
+        a->read_min = a->read_max = r;
+        a->have_read = 1;
+      }
+      if (read && r > a->read_max) a->read_max = r;
+      if (s >= a->send_min && s <= a->send_max && (!read || r >= a->read_min)) return 0;
       // what was measured, with this frame
       t = *a;
       if (s < t.send_min) t.send_min = s;
       if (s > t.send_max) t.send_max = s;
+      if (read && r < t.read_min) t.read_min = r;
       if (still_good(&t)) {
         a->send_min = t.send_min;
         a->send_max = t.send_max;
+        a->read_min = t.read_min;
         return 0;
       }
       // a frame that calls for a new choice: only when such frames repeat
@@ -141,6 +185,7 @@ int lcec_autoshift_update(lcec_autoshift_t *a, int ready, int32_t send_offset) {
       }
       if (a->out_min < a->send_min) a->send_min = a->out_min;
       if (a->out_max > a->send_max) a->send_max = a->out_max;
+      if (read && r < a->read_min) a->read_min = r;
       a->outliers = 0;
       choose(a);
       return 1;

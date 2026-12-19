@@ -5190,3 +5190,69 @@ files written and the command line stay English.
   (integrate, the configuration to try and the YAML come out byte for byte
   the same in a made-up language that changes every text). The other tests
   run in English.
+
+## Two frames a cycle (2026-12-19)
+
+Branch `two-frames`. With one frame a cycle, sent at the end of the write,
+the inputs read at the start of the next cycle were taken by the slaves at
+the SYNC0 before that frame's outputs took effect: the answer to an output
+comes two cycles later (`turnaround-cycles` 2). Mesa cards read their inputs
+at the start of the thread instead. `master.dc.turnaround-cycles: 1` does the
+same on EtherCAT: each read first sends a frame that only reads the slaves'
+input sync managers and waits for it; SYNC0 lies between the write's frame and
+that input frame, so the inputs answer the outputs of the cycle before.
+Chosen by the user on the *Master* page (*Turn-around*), 2 by default.
+
+**Measured first** with a frame probe (`ECAT_FRAME_PROBE=1`, a second domain
+with the drives' `0x6061` and `0x6064`, sent at the start of each read, results
+in `/dev/shm/ecat-frameprobe`, `scripts/frame-probe-report`), on this
+machine's bus (EK1100 - ECT60 x3 - EaserCAT 7000, xdp-native, igc), jogging
+X on the workbench:
+
+| Servo period | Probe frames | Not back within a quarter period | Round trip min / mean / max | 99 % under | `0x6064` a cycle sooner while moving |
+|---|---|---|---|---|---|
+| 250 us | 87 827 | 195 (0.22 %, limit 62.5 us) | 26.6 / 36.2 / 55.2 us | 40 us | 909 of 910 cycles |
+| 500 us | 52 026 | 0 (limit 125 us) | 26.8 / 36.6 / 98.3 us | 55 us | 961 of 962 |
+| 1 ms | 21 021 | 0 (limit 250 us) | 27.2 / 37.5 / 98.7 us | 95 us | 1173 of 1174 |
+
+The one cycle without a gain is where a move starts or stops. A change of
+`0x6060` showed in `0x6061` in the probe frame of the next cycle (cycle 1),
+in the normal frame a cycle later. The round trip is about 37 us whatever the
+period, with a tail up to about 100 us that seems to come a few times a second
+(a larger share of the frames at longer periods): the network card or the
+kernel, not the slaves (not proven). So a late input frame is no error: that
+cycle keeps the main frame's inputs, a cycle older.
+
+**Found on the way:** the probe first switched `0x6060` CSP <-> CSV some
+hundred times while X was disabled, to time the mode display. An ECT60 then
+ran the wrong way after its next enable in CSP (another sound, following error,
+ten shutdowns by the workbench) until it was power cycled. The probe refuses
+that now; never switch a drive's mode over and over as a measurement.
+
+**How it works** (component/ecat_inframe.h, lcec_main.c `inframe_*`):
+
+- at load, a second domain with every slave's input sync managers (the first
+  non-gap entry of each registered by position in both domains gives where the
+  sync manager starts in each); a slave whose sync manager cannot be placed
+  keeps two-cycle inputs (`in_frame` 0);
+- at the start of the read, once all slaves are in OP: receive the last write's
+  frame, queue the input domain, send, receive until every frame of that send
+  is back (the master's frame statistics) or `input-frame-wait` (a quarter of
+  the period) has passed; taken only when its working counter is complete;
+- after the main domain's process the input domain's bytes are copied over the
+  same sync managers' bytes, so the read functions are unchanged;
+- each cycle's input age (1 when the frame was back and the automatic shift is
+  in its one-cycle state, else 2) is what the cia402 profile's waits
+  (halt answered, mode changed, at-speed, PP halt) count against;
+- the automatic shift: `send_max + margin <= shift <= period + read_min -
+  input_margin`; a later input frame is further from SYNC0 and does not count,
+  an earlier one that leaves less than half the margins does (repeated, like a
+  late write frame); an empty window falls back to two cycles.
+
+**Costs:** the read waits for the input frame in the servo thread, about 37 us
+(15 % of a 250 us period, under 4 % of 1 ms); one FMMU more per slave with
+inputs; one more frame a cycle on the wire.
+
+**Not yet tried on the bus** (built and unit-tested 2026-12-19): the first run
+should be the workbench, all slaves in OP, `turnaround-cycles` 1 and
+`input-frames-late` low; then a jog; then LinuxCNC.

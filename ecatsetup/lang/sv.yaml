@@ -149,6 +149,8 @@ slave %s: slav %s
 'ecat: format version %r, expected %d': 'ecat: formatversion %r, väntade %d'
 'master: unknown transport %r': 'master: okänd transport %r'
 'master.dc.sync0-shift-ns: auto needs master.dc.servo-thread-follows-ref-clock: true': 'master.dc.sync0-shift-ns: auto behöver master.dc.servo-thread-follows-ref-clock: true'
+'master.dc.turnaround-cycles: %r is not 1 or 2': 'master.dc.turnaround-cycles: %r är inte 1 eller 2'
+'master.dc.turnaround-cycles: 1 needs master.dc.sync0-shift-ns: auto': 'master.dc.turnaround-cycles: 1 kräver master.dc.sync0-shift-ns: auto'
 'slaves: none': 'slaves: inga'
 'linuxcnc.nets: each net must be a mapping': 'linuxcnc.nets: varje net måste vara en mappning'
 'linuxcnc.params: each entry must be a mapping with pin and value': 'linuxcnc.params: varje post måste vara en mappning med pin och value'
@@ -1121,6 +1123,12 @@ Reference clock sync every (cycles): Synk av referensklockan var (cykel)
 SYNC0 where the turn-around from output to status is the same in every cycle (two cycles): SYNC0 där vändningen från utgång till status är lika i varje cykel (två cykler)
 ' ns': ' ns'
 Global shift time: Global förskjutning
+'2 cycles: one frame a cycle': '2 cykler: en ram per cykel'
+'1 cycle: two frames a cycle (trial)': '1 cykel: två ramar per cykel (prov)'
+'Cycles from an output to the slaves'' answer. master.dc: turnaround-cycles': 'Cykler från en utsignal till slavarnas svar. master.dc: turnaround-cycles'
+Turn-around: Vändning
+? '1 cycle: each read sends a frame with the slaves'' inputs first and waits for it (about 40 us, at most a quarter of the period), so that the answer to the last cycle''s outputs is read in this cycle. A frame that is late leaves the inputs one cycle older, as with 2. Needs the automatic SYNC0 shift, and every slave with inputs one FMMU more.'
+: '1 cykel: varje läsning skickar först en ram med slavarnas insignaler och väntar på den (omkring 40 µs, högst en fjärdedel av perioden), så att svaret på förra cykelns utsignaler läses i denna cykel. En ram som kommer sent lämnar insignalerna en cykel äldre, som med 2. Kräver automatisk SYNC0-förskjutning, och varje slav med insignaler ett FMMU till.'
 ? 'The servo period is adjusted a little every cycle to keep its phase to SYNC0 (servo-thread-follows-ref-clock: true). Needed for the automatic SYNC0 shift.'
 : 'Servoperioden justeras lite varje cykel för att hålla fasen mot SYNC0 (servo-thread-follows-ref-clock: true). Krävs för den automatiska SYNC0-förskjutningen.'
 ? 'The servo period stays as it is; the first DC slave''s clock is steered to the PC clock and the other slaves follow it (servo-thread-follows-ref-clock: false). No automatic SYNC0 shift: set it by hand. Measured with ECT60 drives: the slaves'' clock drifted ~20 us/s against the thread, so SYNC0 wandered through the whole period and the turn-around alternated between 2 and 3 cycles. Prefer the other choice when drives count on 2.'
@@ -4587,3 +4595,7 @@ A cable, a connector or a slave's power: En kabel, en kontakt eller en slavs mat
 ? 'Troubleshoot: Examine all reads every slave''s port error counters (rx and lost-link errors point at the cable between two slaves).'
 : 'Troubleshoot: Undersök alla läser alla slavars felräknare per port (rx- och länkförlustfel pekar på kabeln mellan två slavar).'
 Look at the cable and connectors at the port with the errors, and the power of the slave after it.: Titta på kabeln och kontakterna vid porten med felen, och matningen till slaven efter den.
+', turn-around 1 cycle': ', vändning 1 cykel'
+? 'Turn-around 2 cycles, SYNC0 at %d us: SYNC0 does not fit between the write''s frame and the next read''s input frame, not 1 as chosen'
+: 'Vändning 2 cykler, SYNC0 vid %d µs: SYNC0 får inte plats mellan skrivningens ram och nästa läsnings inläsningsram, inte 1 som valt'
+1 cycle: 1 cykel
