@@ -41,9 +41,9 @@ for ax, path in zip(axes, files):
     lag = res.lag / (p_ms / 1000.0)
     y = cmd[a + 6]
     ax.annotate("", xy=(6 + lag, y), xytext=(6, y), arrowprops=dict(arrowstyle="<->", color=TEXT, lw=1))
-    ax.text(6 + lag / 2, y + v * 4, "%.1f cycles (transport %d, drive %.1f)" % (
+    ax.text(0.98, 0.06, "lag %.1f cycles: transport %d, the drive's own %.1f" % (
         lag, round(res.bus / (p_ms / 1000.0)), res.drive_lag / (p_ms / 1000.0)),
-        ha="center", va="bottom", color=TEXT, fontsize=10)
+        transform=ax.transAxes, ha="right", va="bottom", color=TEXT, fontsize=10)
     ax.set_title("EtherCAT, ECT60 X, turn-around %s cycle%s" % (turn, "" if turn == 1 else "s"),
                  loc="left", fontsize=11, color=TEXT)
     ax.set_ylabel("mm", color=TEXT2)
