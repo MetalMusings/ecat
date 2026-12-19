@@ -1,0 +1,60 @@
+#!/bin/bash
+# The turn-around of a Mesa card's own pin, measured with loopdelay the same
+# way as tools/loopdelay-ecat: a GPIO set as an output reads its own state on
+# its .in pin, no wiring. In a halrun of its own, no LinuxCNC.
+#
+#   tools/loopdelay-mesa PERIOD_US SECONDS GPIO [BOARD_IP] [CONFIG]
+#
+# GPIO: the hostmot2 pin number (034 is P3-01 on a 7i76E), one no function and
+# nothing physical uses. BOARD_IP defaults to 10.10.10.10, CONFIG to a 7i76E
+# with a 7i85S (the zx45's). Needs hm2_eth, loopdelay.so in LinuxCNC's module
+# directory (halcompile --install tools/loopdelay.comp) and no HAL running.
+set -e
+period_us=${1:?PERIOD_US}; seconds=${2:?SECONDS}; gpio=${3:?GPIO}
+ip=${4:-10.10.10.10}
+conf=${5:-firmware=hm2/7i76/7i76e_7i76x1_7i85sx1D.bit num_pwmgens=0 num_stepgens=5 num_encoders=6 sserial_port_0=20xxxx}
+if pgrep -x rtapi_app >/dev/null; then
+    echo "a HAL is running already (rtapi_app): stop it first" >&2
+    exit 1
+fi
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+b=hm2_7i76e.0
+p=$b.gpio.$gpio
+cat > "$dir/run.hal" <<EOF
+loadrt hostmot2
+loadrt hm2_eth board_ip="$ip" config="$conf"
+setp $b.watchdog.timeout_ns 5000000
+loadrt threads name1=servo-thread period1=$((period_us * 1000))
+loadrt loopdelay
+setp loopdelay.0.interval 10
+setp loopdelay.0.enable 0
+addf $b.read servo-thread
+addf loopdelay.0 servo-thread
+addf $b.write servo-thread
+setp $p.is_output 1
+net gpio-cmd loopdelay.0.out => $p.out
+net gpio-echo $p.in => loopdelay.0.in
+start
+EOF
+cat > "$dir/measure.sh" <<'EOF'
+#!/bin/bash
+seconds=$1; p=$2
+sleep 2
+halcmd setp loopdelay.0.reset 1
+halcmd setp loopdelay.0.enable 1
+sleep "$seconds"
+halcmd setp loopdelay.0.enable 0
+sleep 0.1
+echo "$p.out $(halcmd getp $p.out) at the end"
+echo "edges $(halcmd getp loopdelay.0.edges)  missed $(halcmd getp loopdelay.0.missed)  max $(halcmd getp loopdelay.0.max)"
+for i in 0 1 2 3 4 5 6 7 8 9; do
+    n=$(halcmd getp loopdelay.0.hist-$i)
+    [ "$((n))" -ne 0 ] && echo "  $i cycles: $((n))"
+done
+halcmd setp $p.is_output 0
+EOF
+chmod +x "$dir/measure.sh"
+echo "Mesa $b gpio.$gpio, $period_us us, $seconds s"
+printf 'loadusr -w %s %s %s\n' "$dir/measure.sh" "$seconds" "$p" >> "$dir/run.hal"
+halrun -f "$dir/run.hal" 2>&1 | grep -v "^Note: Using POSIX\|IO Pin\|hm2/hm2_7i76e.0: "

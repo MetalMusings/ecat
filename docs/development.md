@@ -5285,9 +5285,13 @@ probe), 10 minutes each:
 | 1 ms | 2 | 508 us | 60 001 | all 2 | 0 |
 | 1 ms | 1 | 531 us | 60 001 | all 1 | 0 |
 
-A value written in cycle n is the drive's answer read in cycle n+1 with one
-cycle, as a Mesa card's own pins (written at the end of a cycle, read at the
-start of the next); the Mesa measurement is still to do.
+The same component on a Mesa 7i76E (hm2_eth, LinuxCNC 2.9.4, the zx45;
+`tools/loopdelay-mesa`): gpio.034 (P3-01) as an output, read back on its own
+`.in`, 10 minutes each: 1 ms 60 000 of 60 000 in 1 cycle, 500 us 120 000 of
+120 000 in 1 cycle, none missed. With `turnaround-cycles: 1` a value written
+in cycle n is the drive's answer read in cycle n+1, as with the Mesa card's
+own pins. The 7i76's field I/O (over sserial, needs a wire) is not measured
+yet.
 
 **Checks** (2026-12-19): the Real-time check beside a running HAL reads
 `turnaround-chosen`, `input-frames-late` and the parameters `send-offset-max`,
