@@ -926,6 +926,9 @@ static void *lcec_activator_main(void *arg) {
   }
   master->process_data = ecrt_domain_data(master->domain);
   master->process_data_len = ecrt_domain_size(master->domain);
+#if !defined(__KERNEL__) && defined(EC_HAVE_FRAME_STATS)
+  if (fprobe.master == master && fprobe.domain != NULL) fprobe.data = ecrt_domain_data(fprobe.domain);
+#endif
   rtapi_print_msg(RTAPI_MSG_INFO, ECAT_T(LCEC_MSG_PFX "master %s activated in %lld us (helper thread)\n", LCEC_MSG_PFX "MainDevice %s activated in %lld us (helper thread)\n"), master->name, (rtapi_get_time() - t0) / 1000);
 
   __atomic_store_n(&master->activated, 1, __ATOMIC_RELEASE);
