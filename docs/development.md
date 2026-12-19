@@ -5310,6 +5310,13 @@ sampler added to its running servo thread): 1.0 cycle in the picture, 1.1 as
 the median of the moves: the transport cycle only, the PID's feed-forward
 covers the amplifier and the motor.
 
+In LinuxCNC (2026-12-19, QtPlasma at 250 us with `turnaround-cycles: 1`, a jog
+and a program): `turnaround-cycles` and `input-age` 1 throughout; 194 late
+input frames, all in the first two seconds after SYNC0 was placed (before
+the machine was switched on), none after; no bad cycles. The latest send
+start grew to 136 us with SYNC0 at 158 us: on this computer 250 us leaves
+about 20 us to spare.
+
 ![pos-cmd and pos-fb at constant speed: EtherCAT 2 and 1 cycles, Mesa](images/turnaround-drive.png)
 
 **Checks** (2026-12-19): the Real-time check beside a running HAL reads
