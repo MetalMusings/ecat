@@ -19,7 +19,10 @@
 # ENABLE=1: the drive enabled during the count, standing still: pos-cmd is
 # left unconnected, so the cia402 profile holds the drive at its actual
 # position (waiting-for-cmd) unless that is within 10 counts of 0. Some drives
-# (Rtelligent ECT60) answer the touch probe only in "Operation enabled".
+# (Rtelligent ECT60) answer the touch probe only in "Operation enabled".#
+# SAMPLES=N SAMPLE_FILE=FILE: also N cycles of the output and its echo,
+# one line per servo cycle (halsampler -t: sample number, out, echo), taken
+# right after the count starts: the picture halscope would show.
 set -e
 ini=${1:?INI}; period_us=${2:?PERIOD_US}; seconds=${3:?SECONDS}; slave=${4:-X-drive}
 . "$HOME/src/linuxcnc-2.10/scripts/rip-environment" >/dev/null
@@ -38,16 +41,20 @@ setp loopdelay.0.interval 10
 setp loopdelay.0.enable 0
 addf ecat.read-all servo-thread
 addf loopdelay.0 servo-thread
+loadrt sampler depth=20000 cfg=bb
+setp sampler.0.enable 0
+addf sampler.0 servo-thread
 addf ecat.write-all servo-thread
 net probe-cmd loopdelay.0.out-word => $slave.probe-function
 net probe-echo $slave.probe-status => loopdelay.0.in-word
-net probe-bit loopdelay.0.out
+net probe-bit loopdelay.0.out => sampler.0.pin.0
+net probe-echo-bit loopdelay.0.echo => sampler.0.pin.1
 start
 EOF
 cat > "$dir/measure.sh" <<'EOF'
 #!/bin/bash
 # waits for OP and the turn-around, counts for $1 s, prints the result
-seconds=$1; slave=$2; enable=$3
+seconds=$1; slave=$2; enable=$3; samples=$4; sample_file=$5
 for i in $(seq 1 60); do
     [ "$(halcmd getp ecat.0.all-op 2>/dev/null)" = "TRUE" ] && [ "$(halcmd getp ecat.0.turnaround-cycles)" != "0" ] && break
     sleep 1
@@ -72,6 +79,11 @@ sleep 2
 late0=$(halcmd getp ecat.0.input-frames-late); bad0=$(halcmd getp ecat.0.wc-bad-cycles)
 halcmd setp loopdelay.0.reset 1
 halcmd setp loopdelay.0.enable 1
+if [ "$samples" -gt 0 ]; then
+    halcmd setp sampler.0.enable 1
+    halsampler -t -n "$samples" > "$sample_file"
+    halcmd setp sampler.0.enable 0
+fi
 sleep "$seconds"
 halcmd setp loopdelay.0.enable 0
 if [ "$enable" = 1 ]; then
@@ -93,5 +105,6 @@ EOF
 chmod +x "$dir/measure.sh"
 echo "$(basename "$ini"), $period_us us, $seconds s, $slave"
 # halrun runs the HAL file, then the measurement as a user program, then stops
-printf 'loadusr -w %s %s %s %s\n' "$dir/measure.sh" "$seconds" "$slave" "${ENABLE:-0}" >> "$dir/run.hal"
+printf 'loadusr -w %s %s %s %s %s %s\n' "$dir/measure.sh" "$seconds" "$slave" "${ENABLE:-0}" "${SAMPLES:-0}" \
+    "${SAMPLE_FILE:-/dev/null}" >> "$dir/run.hal"
 halrun -f "$dir/run.hal" 2>&1 | grep -v "^Note: Using POSIX"

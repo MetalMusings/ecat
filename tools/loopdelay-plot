@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+# tools/loopdelay-plot DIR OUT.png: the three SAMPLE_FILEs of tools/loopdelay-ecat (scope-ecat-2.txt,
+# scope-ecat-1.txt) and tools/loopdelay-mesa (scope-mesa.txt) in DIR as stacked step plots.
+import sys
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+T = sys.argv[1]
+runs = [("EtherCAT, ECT60, turn-around 2 cycles", "scope-ecat-2.txt"),
+        ("EtherCAT, ECT60, turn-around 1 cycle", "scope-ecat-1.txt"),
+        ("Mesa 7i76E, its own pin (gpio.034)", "scope-mesa.txt")]
+BLUE, ORANGE, TEXT, TEXT2, GRID = "#257de0", "#f47230", "#191919", "#666666", "#e5e5e5"
+
+def load(path):
+    rows = [l.split() for l in open(path) if l.strip()]
+    return [int(r[1]) for r in rows], [int(r[2]) for r in rows]
+
+fig, axes = plt.subplots(3, 1, figsize=(9, 6.6), sharex=True)
+for ax, (title, f) in zip(axes, runs):
+    out, echo = load("%s/%s" % (T, f))
+    k = next(i for i in range(1, len(out)) if out[i] and not out[i - 1])     # the first switch to 1
+    e = next(i for i in range(k, len(echo)) if echo[i])
+    x = list(range(-3, 24))
+    o = [out[k + i] for i in x]
+    ec = [echo[k + i] for i in x]
+    ax.step(x, [v * 0.8 + 1.4 for v in o], where="post", color=BLUE, lw=2, label="output (written)")
+    ax.step(x, [v * 0.8 for v in ec], where="post", color=ORANGE, lw=2, label="echo (read)")
+    d = e - k
+    ax.annotate("", xy=(d, 0.95), xytext=(0, 0.95), arrowprops=dict(arrowstyle="<->", color=TEXT, lw=1))
+    ax.text(d / 2.0, 1.02, "%d cycle%s" % (d, "" if d == 1 else "s"), ha="center", va="bottom", color=TEXT, fontsize=10)
+    ax.set_title(title, loc="left", fontsize=11, color=TEXT)
+    ax.set_yticks([0.4, 1.8]); ax.set_yticklabels(["echo", "output"], color=TEXT2)
+    ax.set_ylim(-0.3, 2.5)
+    ax.set_xticks(range(-2, 24, 2))
+    ax.grid(axis="x", color=GRID, lw=0.8); ax.set_axisbelow(True)
+    for s in ("top", "right", "left"):
+        ax.spines[s].set_visible(False)
+    ax.spines["bottom"].set_color(TEXT2)
+    ax.tick_params(colors=TEXT2, length=0)
+axes[-1].set_xlabel("servo cycles after the output switched (1 ms period, one sample per cycle)", color=TEXT2)
+axes[0].legend(loc="upper right", frameon=False, fontsize=9, ncol=2, bbox_to_anchor=(1.0, 1.32))
+fig.suptitle("From an output written in a cycle to its echo read back", x=0.01, ha="left", fontsize=13, color=TEXT)
+fig.tight_layout(rect=(0, 0, 1, 0.97))
+fig.savefig(sys.argv[2], dpi=130, facecolor="#ffffff")

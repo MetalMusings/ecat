@@ -5293,6 +5293,11 @@ in cycle n is the drive's answer read in cycle n+1, as with the Mesa card's
 own pins. The 7i76's field I/O (over sserial, needs a wire) is not measured
 yet.
 
+![An output and its echo, cycle by cycle: EtherCAT with 2 and 1 cycles, Mesa](images/turnaround-echo.png)
+
+100 cycles of each at 1 ms (`SAMPLES=100 SAMPLE_FILE=...` to either script,
+drawn by `tools/loopdelay-plot`).
+
 **Checks** (2026-12-19): the Real-time check beside a running HAL reads
 `turnaround-chosen`, `input-frames-late` and the parameters `send-offset-max`,
 `read-offset-min` and the two margins; three rules in `rtrules/network.yaml`

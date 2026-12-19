@@ -26,6 +26,7 @@ pin out bit out "the output: switched every interval cycles";
 pin out u32 out_word "mask while out is 1, else 0 (for a word-wide output)";
 pin in bit in "the echo, when mask is 0";
 pin in u32 in_word "the echo, when mask is not 0: (in-word & mask) != 0";
+pin out bit echo_ "the echo as compared: in, or (in-word & mask) != 0 (for halscope or a sampler)";
 pin in bit enable = 1 "0: out stays 0 and nothing is counted";
 pin io bit reset "1 clears the counts (set back to 0 by the function)";
 pin out u32 hist_#[10] "echoes seen # cycles after the switch (hist-9: 9 or more)";
@@ -76,6 +77,7 @@ FUNCTION(_) {
         return;
     }
     echo = mask ? (in_word & mask) != 0 : in;
+    SET(echo_, echo);
     count++;
     if (waiting && echo == out) {
         i = count > 9 ? 9 : count;

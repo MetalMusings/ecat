@@ -9,6 +9,10 @@
 # nothing physical uses. BOARD_IP defaults to 10.10.10.10, CONFIG to a 7i76E
 # with a 7i85S (the zx45's). Needs hm2_eth, loopdelay.so in LinuxCNC's module
 # directory (halcompile --install tools/loopdelay.comp) and no HAL running.
+#
+# SAMPLES=N SAMPLE_FILE=FILE: also N cycles of the output and its echo,
+# one line per servo cycle (halsampler -t: sample number, out, echo), taken
+# right after the count starts: the picture halscope would show.
 set -e
 period_us=${1:?PERIOD_US}; seconds=${2:?SECONDS}; gpio=${3:?GPIO}
 ip=${4:-10.10.10.10}
@@ -31,18 +35,27 @@ setp loopdelay.0.interval 10
 setp loopdelay.0.enable 0
 addf $b.read servo-thread
 addf loopdelay.0 servo-thread
+loadrt sampler depth=20000 cfg=bb
+setp sampler.0.enable 0
+addf sampler.0 servo-thread
 addf $b.write servo-thread
 setp $p.is_output 1
-net gpio-cmd loopdelay.0.out => $p.out
+net gpio-cmd loopdelay.0.out => $p.out sampler.0.pin.0
 net gpio-echo $p.in => loopdelay.0.in
+net gpio-echo-bit loopdelay.0.echo => sampler.0.pin.1
 start
 EOF
 cat > "$dir/measure.sh" <<'EOF'
 #!/bin/bash
-seconds=$1; p=$2
+seconds=$1; p=$2; samples=$3; sample_file=$4
 sleep 2
 halcmd setp loopdelay.0.reset 1
 halcmd setp loopdelay.0.enable 1
+if [ "$samples" -gt 0 ]; then
+    halcmd setp sampler.0.enable 1
+    halsampler -t -n "$samples" > "$sample_file"
+    halcmd setp sampler.0.enable 0
+fi
 sleep "$seconds"
 halcmd setp loopdelay.0.enable 0
 sleep 0.1
@@ -56,5 +69,6 @@ halcmd setp $p.is_output 0
 EOF
 chmod +x "$dir/measure.sh"
 echo "Mesa $b gpio.$gpio, $period_us us, $seconds s"
-printf 'loadusr -w %s %s %s\n' "$dir/measure.sh" "$seconds" "$p" >> "$dir/run.hal"
+printf 'loadusr -w %s %s %s %s %s\n' "$dir/measure.sh" "$seconds" "$p" "${SAMPLES:-0}" "${SAMPLE_FILE:-/dev/null}" \
+    >> "$dir/run.hal"
 halrun -f "$dir/run.hal" 2>&1 | grep -v "^Note: Using POSIX\|IO Pin\|hm2/hm2_7i76e.0: "
