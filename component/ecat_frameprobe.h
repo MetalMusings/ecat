@@ -28,7 +28,7 @@
 #include <stdint.h>
 
 #define ECAT_FPROBE_MAGIC 0x45465042u     // "BPFE"
-#define ECAT_FPROBE_VERSION 1
+#define ECAT_FPROBE_VERSION 2
 #define ECAT_FPROBE_DRIVES 16
 #define ECAT_FPROBE_BIN_NS 5000           // delta histogram: 5 us bins
 #define ECAT_FPROBE_BINS 100              // ... up to 500 us
@@ -48,7 +48,12 @@ typedef struct {
   uint32_t pending;           // bit 0 probe, bit 1 main: the echo not yet seen
   uint32_t idle;              // cycles left until the next switch
   uint32_t echo[2][ECAT_FPROBE_ECHO_MAX + 1];  // [probe/main][cycles] echoes seen
-  uint32_t pad2;
+  // 0x6064 while it moves (needs motion): the normal frame's value one cycle
+  // later equal to the probe frame's (ahead: the probe gains a cycle), equal
+  // to it in the same cycle already (same: no gain), or neither (other)
+  uint32_t pos_ahead, pos_same, pos_other;
+  int32_t p_new, p_old, m_last;  // probe this/last cycle, normal frame last cycle
+  int32_t have;                  // bit 0 probe, bit 1 main seen
 } ecat_fprobe_drive_t;
 
 typedef struct {
@@ -70,10 +75,13 @@ void ecat_fprobe_frame(ecat_fprobe_shm_t *p, int ok, int64_t delta_ns, int64_t s
 ecat_fprobe_drive_t *ecat_fprobe_add(ecat_fprobe_shm_t *p, int position, int8_t toggle);
 /// Before the send, every cycle: the mode to write over the profile's (its own
 /// mode given), or 0: leave it. Switches only while disabled (status word: not
-/// switched on, bits 1 and 2 clear); back to the profile's mode at once otherwise.
-int8_t ecat_fprobe_command(ecat_fprobe_drive_t *d, int8_t profile_mode, uint16_t status);
+/// switched on, bits 1 and 2 clear) and every slave is in OP (all_op); back to
+/// the profile's mode at once otherwise.
+int8_t ecat_fprobe_command(ecat_fprobe_drive_t *d, int8_t profile_mode, uint16_t status, int all_op);
 /// After each frame read, every cycle: its 0x6061 (which: ECAT_FPROBE_PROBE or _MAIN).
 void ecat_fprobe_seen(ecat_fprobe_drive_t *d, int which, int8_t display);
+/// After each frame read, every cycle: its 0x6064 (the probe frame's first).
+void ecat_fprobe_position(ecat_fprobe_drive_t *d, int which, int32_t value);
 /// Once a cycle, at the start of the read: a cycle passed.
 void ecat_fprobe_cycle(ecat_fprobe_drive_t *d);
 

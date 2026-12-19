@@ -203,6 +203,7 @@ typedef struct {
   ecat_fprobe_drive_t *d;
   unsigned int main_status, main_mode, main_display;   // byte offsets in the domain
   unsigned int probe_display;                           // ... in the probe domain
+  int main_pos, probe_pos;                              // 0x6064's; -1: not mapped
 } fprobe_drive_t;
 
 static struct {
@@ -268,6 +269,12 @@ static void fprobe_setup(lcec_master_t *master) {
     f->main_mode = b;
     f->main_display = c;
     f->probe_display = d;
+    f->main_pos = f->probe_pos = -1;
+    if (fprobe_has(slave->sync_info, EC_DIR_INPUT, 0x6064)) {
+      f->main_pos = ecrt_slave_config_reg_pdo_entry(slave->config, 0x6064, 0, master->domain, NULL);
+      f->probe_pos = ecrt_slave_config_reg_pdo_entry(slave->config, 0x6064, 0, fprobe.domain, NULL);
+      if (f->main_pos < 0 || f->probe_pos < 0) f->main_pos = f->probe_pos = -1;
+    }
     f->d = ecat_fprobe_add(fprobe.shm, slave->index, toggle);
     fprobe.n++;
   }
@@ -283,7 +290,8 @@ static void fprobe_frame(lcec_master_t *master, long long began, long period) {
   long long t0, t1, limit = period / 4;
   int i, ok = 0;
 
-  if (fprobe.master != master || fprobe.data == NULL) return;
+  // only once every slave is in OP: not the slaves coming up
+  if (fprobe.master != master || fprobe.data == NULL || !master->all_op) return;
   fs.size = sizeof(fs);
   ecrt_master_receive(master->master);      // the normal frame, back since the last write
   if (ecrt_master_frame_stats(master->master, &fs) != 0) return;
@@ -309,7 +317,13 @@ static void fprobe_frame(lcec_master_t *master, long long began, long period) {
   ecat_fprobe_frame(fprobe.shm, ok, t1 - t0, t0 - began);
   for (i = 0; i < fprobe.n; i++) {
     ecat_fprobe_cycle(fprobe.drive[i].d);
-    if (ok) ecat_fprobe_seen(fprobe.drive[i].d, ECAT_FPROBE_PROBE, EC_READ_S8(fprobe.data + fprobe.drive[i].probe_display));
+    if (ok) {
+      ecat_fprobe_seen(fprobe.drive[i].d, ECAT_FPROBE_PROBE, EC_READ_S8(fprobe.data + fprobe.drive[i].probe_display));
+      if (fprobe.drive[i].probe_pos >= 0)
+        ecat_fprobe_position(fprobe.drive[i].d, ECAT_FPROBE_PROBE, EC_READ_S32(fprobe.data + fprobe.drive[i].probe_pos));
+    } else {
+      fprobe.drive[i].d->have = 0;    // no probe value this cycle: compare again from the next ones
+    }
   }
 }
 
@@ -317,9 +331,11 @@ static void fprobe_frame(lcec_master_t *master, long long began, long period) {
 static void fprobe_main(lcec_master_t *master) {
   int i;
 
-  if (fprobe.master != master || fprobe.data == NULL) return;
+  if (fprobe.master != master || fprobe.data == NULL || !master->all_op) return;
   for (i = 0; i < fprobe.n; i++) {
     ecat_fprobe_seen(fprobe.drive[i].d, ECAT_FPROBE_MAIN, EC_READ_S8(master->process_data + fprobe.drive[i].main_display));
+    if (fprobe.drive[i].main_pos >= 0)
+      ecat_fprobe_position(fprobe.drive[i].d, ECAT_FPROBE_MAIN, EC_READ_S32(master->process_data + fprobe.drive[i].main_pos));
   }
 }
 
@@ -331,7 +347,7 @@ static void fprobe_command(lcec_master_t *master) {
   for (i = 0; i < fprobe.n; i++) {
     fprobe_drive_t *f = &fprobe.drive[i];
     uint8_t *pd = master->process_data;
-    int8_t m = ecat_fprobe_command(f->d, EC_READ_S8(pd + f->main_mode), EC_READ_U16(pd + f->main_status));
+    int8_t m = ecat_fprobe_command(f->d, EC_READ_S8(pd + f->main_mode), EC_READ_U16(pd + f->main_status), master->all_op);
     if (m) EC_WRITE_S8(pd + f->main_mode, m);
   }
 }

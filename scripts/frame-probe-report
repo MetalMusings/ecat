@@ -18,7 +18,9 @@ class Drive(ctypes.Structure):
                 ("mode_a", ctypes.c_int8), ("mode_b", ctypes.c_int8), ("want", ctypes.c_int8),
                 ("pad", ctypes.c_int8), ("since", ctypes.c_uint32), ("pending", ctypes.c_uint32),
                 ("idle", ctypes.c_uint32), ("echo", (ctypes.c_uint32 * (ECHO_MAX + 1)) * 2),
-                ("pad2", ctypes.c_uint32)]
+                ("pos_ahead", ctypes.c_uint32), ("pos_same", ctypes.c_uint32), ("pos_other", ctypes.c_uint32),
+                ("p_new", ctypes.c_int32), ("p_old", ctypes.c_int32), ("m_last", ctypes.c_int32),
+                ("have", ctypes.c_int32)]
 
 
 class Shm(ctypes.Structure):
@@ -36,7 +38,7 @@ def main():
     if len(data) < ctypes.sizeof(Shm):
         sys.exit("%s: %d bytes, expected %d" % (path, len(data), ctypes.sizeof(Shm)))
     p = Shm.from_buffer_copy(data)
-    if p.magic != 0x45465042 or p.version != 1:
+    if p.magic != 0x45465042 or p.version != 2:
         sys.exit("%s: not a frame probe file of this version" % path)
     us = lambda ns: ns / 1000.0
     print("servo period %.0f us, SYNC0 shift %.0f us" % (us(p.period_ns), us(p.shift_ns)))
@@ -66,6 +68,12 @@ def main():
             seen = ", ".join("%s: %d" % ("cycle %d" % c if c < ECHO_MAX else "later/never", n)
                              for c, n in enumerate(e) if n)
             print("  0x6061 in the %s: %s" % (name, seen or "none yet"))
+        moved = d.pos_ahead + d.pos_same + d.pos_other
+        if moved:
+            print("  0x6064 while moving (%d cycles): the probe frame a cycle ahead %d, no newer %d, neither %d"
+                  % (moved, d.pos_ahead, d.pos_same, d.pos_other))
+        else:
+            print("  0x6064: not moved yet")
 
 
 if __name__ == "__main__":

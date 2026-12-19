@@ -46,18 +46,17 @@ ecat_fprobe_drive_t *ecat_fprobe_add(ecat_fprobe_shm_t *p, int position, int8_t 
 
 static int8_t expected(const ecat_fprobe_drive_t *d) { return d->want ? d->want : d->mode_a; }
 
-int8_t ecat_fprobe_command(ecat_fprobe_drive_t *d, int8_t profile_mode, uint16_t status) {
+int8_t ecat_fprobe_command(ecat_fprobe_drive_t *d, int8_t profile_mode, uint16_t status, int all_op) {
   int disabled = (status & 0x0006) == 0;   // neither switched on nor operation enabled
 
   d->mode_a = profile_mode;   // the profile writes its mode every cycle, before this
   if (d->mode_b == 0 || d->mode_b == d->mode_a) return 0;
-  if (!disabled) {
-    // never while the drive is on: back to the profile's mode at once, not measured
-    if (d->want) {
-      d->want = 0;
-      d->pending = 0;
-      d->idle = ECAT_FPROBE_EVERY;
-    }
+  if (!disabled || !all_op) {
+    // never while the drive is on, nor while slaves come up (the profile's mode not
+    // yet its own): back to the profile's mode at once, not measured
+    d->want = 0;
+    d->pending = 0;
+    d->idle = ECAT_FPROBE_EVERY;
     return 0;
   }
   if (d->idle > 0) {
@@ -91,4 +90,21 @@ void ecat_fprobe_seen(ecat_fprobe_drive_t *d, int which, int8_t display) {
   if (!(d->pending & bit) || display != expected(d)) return;
   d->echo[which][d->since < ECAT_FPROBE_ECHO_MAX ? d->since : ECAT_FPROBE_ECHO_MAX]++;
   d->pending &= ~bit;
+}
+
+void ecat_fprobe_position(ecat_fprobe_drive_t *d, int which, int32_t value) {
+  // have: bit 0 a probe value, bit 1 two of them (p_old valid), bit 2 a normal frame's value
+  if (which == ECAT_FPROBE_PROBE) {
+    d->p_old = d->p_new;
+    d->p_new = value;
+    d->have |= (d->have & 1) ? 3 : 1;
+    return;
+  }
+  if ((d->have & 6) == 6 && value != d->m_last) {
+    if (value == d->p_old) d->pos_ahead++;
+    else if (d->m_last == d->p_old) d->pos_same++;
+    else d->pos_other++;
+  }
+  d->m_last = value;
+  d->have |= 4;
 }
