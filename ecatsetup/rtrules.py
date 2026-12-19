@@ -598,6 +598,39 @@ def evidence(inv, run=None):
                      "napi_prefix": ("napi/%s-" % x["name"])[:15],
                      "irq_on_rt": any(i["on_rt"] for i in irqs if i["nic"] == x["name"])})
     ctx["nics"] = nics
+
+    # two frames a cycle (master.dc.turnaround-cycles: 1): the EtherCAT bus during the run
+    bus = (getattr(run, "bus", None) if run is not None else None) or {}
+    tm = bus.get("timing") or {}
+    chosen = bus.get("chosen") or 2
+    seen = sorted(int(k) for k in (bus.get("turnaround") or {}) if str(k).isdigit())
+    per = ctx.get("period_us")
+    cycles = bus.get("seconds", 0) * 1e6 / per if per else 0
+    late = bus.get("input_late", 0) or 0
+    ctx.update(bus=bool(bus), one_chosen=chosen == 1, turn_seen=seen,
+               turn_seen_text=", ".join(str(x) for x in seen) or "none",
+               input_late=late, input_late_share=late / cycles if cycles else 0.0,
+               input_late_pct="%.2f %%" % (100.0 * late / cycles) if cycles else "0 %")
+    # one cycle's window: SYNC0 after the write's frame (send-offset-max + margin)
+    # and the inputs ready before the next read's input frame (read-offset-min +
+    # period - input margin); with one frame the write comes later by the input
+    # frame's wait: the round trip measured, else 40 µs (four slaves, 2026-12-19)
+    room = wait = None
+    need = ("send-offset-max", "read-offset-min", "auto-shift-margin", "auto-shift-input-margin")
+    if per and all(tm.get(k) for k in need):
+        measured_rt = ctx.get("rtt") and ctx.get("rtt_computer_median_us")
+        wait = 0.0 if chosen == 1 else float(measured_rt or 40.0)
+        room = (per * 1000.0 + tm["read-offset-min"] - tm["send-offset-max"] - tm["auto-shift-margin"]
+                - tm["auto-shift-input-margin"]) / 1000.0 - wait
+    ctx.update(one_room_us=round(room, 1) if room is not None else None,
+               one_wait_us=round(wait, 1) if wait is not None else None,
+               one_wait_text=("" if wait is None or chosen == 1 else
+                              "the input frame's wait taken as the round trip measured, %s µs" % wait
+                              if ctx.get("rtt") and ctx.get("rtt_computer_median_us") else
+                              "the input frame's wait taken as 40 µs (measure the frames' round trip for this bus)"),
+               send_max_us=round(tm["send-offset-max"] / 1000.0, 1) if tm.get("send-offset-max") else None,
+               read_min_us=round(tm["read-offset-min"] / 1000.0, 1) if tm.get("read-offset-min") else None,
+               margins_us=round((tm.get("auto-shift-margin", 0) + tm.get("auto-shift-input-margin", 0)) / 1000.0, 1))
     return ctx
 
 

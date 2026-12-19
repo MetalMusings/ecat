@@ -278,6 +278,47 @@ class TestAnalysis(Base, unittest.TestCase):
         self.assertLess(ids.index("deep-idle-states"), ids.index("unexplained"))
 
 
+class TestOneCycle(Base, unittest.TestCase):
+    """Two frames a cycle (master.dc.turnaround-cycles: 1) in the Real-time check."""
+
+    def test_one_cycle_from_the_bus(self):
+        """Two frames a cycle: one cycle's room, input frames late, a fall-back to two."""
+        run = good_run(self.inv)                     # 1 ms
+        run.bus = {"seconds": 60.0, "chosen": 2, "turnaround": {"2": 60}, "input_late": 0,
+                   "timing": {"send-offset-max": 60000, "read-offset-min": 400, "auto-shift-margin": 50000,
+                              "auto-shift-input-margin": 50000}}
+        ctx = rtrules.evidence(self.inv, run)
+        # 1000 + 0.4 - 60 - 50 - 50 µs, less 40 µs for the input frame (no round trip measured)
+        self.assertEqual(ctx["one_room_us"], 800.4)
+        self.assertEqual(ctx["one_wait_us"], 40.0)
+        self.assertIn("40 µs", ctx["one_wait_text"])
+        ctx["ethercat"] = True
+        ids = lambda c: [f.id for f in rtrules.analyse(c, self.rules) if f.id.startswith("ethercat-")]
+        self.assertIn("ethercat-one-cycle-fits", ids(ctx))
+        # little room: nothing
+        run.bus["timing"]["send-offset-max"] = 880000
+        ctx = dict(rtrules.evidence(self.inv, run), ethercat=True)
+        self.assertEqual(ctx["one_room_us"], -19.6)
+        self.assertNotIn("ethercat-one-cycle-fits", ids(ctx))
+        # chosen, but two measured
+        run.bus.update(chosen=1, turnaround={"2": 30, "1": 30})
+        ctx = dict(rtrules.evidence(self.inv, run), ethercat=True)
+        self.assertEqual(ctx["one_wait_us"], 0.0)
+        self.assertEqual(ctx["turn_seen_text"], "1, 2")
+        self.assertIn("ethercat-one-cycle-fell-back", ids(ctx))
+        self.assertNotIn("ethercat-one-cycle-fits", ids(ctx))
+        # one cycle, input frames late: 120 of 60 000 cycles
+        run.bus.update(turnaround={"1": 60}, input_late=120)
+        ctx = dict(rtrules.evidence(self.inv, run), ethercat=True)
+        self.assertEqual(ctx["input_late_pct"], "0.20 %")
+        self.assertEqual(ids(ctx), ["ethercat-input-frames-late"])
+        run.bus.update(input_late=30)                # 0.05 %: nothing
+        self.assertEqual(ids(dict(rtrules.evidence(self.inv, run), ethercat=True)), [])
+        # no timing parameters (an older component): no room
+        run.bus["timing"] = {}
+        self.assertIsNone(rtrules.evidence(self.inv, run)["one_room_us"])
+
+
 class TestEndToEnd(unittest.TestCase):
     """From a fake tree and a fake run to the finding, as a user's run goes."""
 

@@ -112,6 +112,8 @@ static const lcec_pindesc_t master_pins[] = {
     {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, send_offset), "%s.send-offset"},
     {HAL_UINT, HAL_OUT, offsetof(lcec_master_data_t, shift_time), "%s.shift-time"},
     {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, turnaround_cycles), "%s.turnaround-cycles"},
+    {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, turnaround_chosen), "%s.turnaround-chosen"},
+    {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, read_offset), "%s.read-offset"},
 #endif
 #if defined(EC_USPACE_MASTER) && defined(EC_HAVE_REQUEST_AL_STATE)
     {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, guard_state), "%s.guard-state"},
@@ -132,6 +134,7 @@ static const lcec_paramdesc_t master_params[] = {
     {HAL_UINT, HAL_RW, offsetof(lcec_master_data_t, pll_max_err), "%s.pll-max-err"},
     {HAL_UINT, HAL_RW, offsetof(lcec_master_data_t, dc_phase_max_err), "%s.dc-phase-max-err"},
     {HAL_SINT, HAL_RW, offsetof(lcec_master_data_t, send_offset_max), "%s.send-offset-max"},
+    {HAL_SINT, HAL_RW, offsetof(lcec_master_data_t, read_offset_min), "%s.read-offset-min"},
     {HAL_UINT, HAL_RW, offsetof(lcec_master_data_t, auto_shift_margin), "%s.auto-shift-margin"},
     {HAL_UINT, HAL_RW, offsetof(lcec_master_data_t, auto_shift_input_margin), "%s.auto-shift-input-margin"},
 #endif
@@ -2397,6 +2400,7 @@ int lcec_parse_config(void) {
         master->turnaround = master_conf->turnaround;
         master->input_age = 2;
         master->read_offset = LCEC_AUTOSHIFT_NO_READ;
+        master->began_offset = LCEC_AUTOSHIFT_NO_READ;
         master->start_check = master_conf->startCheck;
         master->irq_cpu = master_conf->irqCpu;
         master->cpu = master_conf->cpu;
@@ -3216,6 +3220,14 @@ void lcec_read_master(void *arg, long period) {
   int check_states;
   int dc_sync_failed;
 
+#ifdef RTAPI_TASK_PLL_SUPPORT
+  {
+    // the read's start from the nominal start: the read-offset pin
+    long long ref = rtapi_task_pll_get_reference();
+    master->began_offset = ref > 0 ? (int32_t)(began - ref) : LCEC_AUTOSHIFT_NO_READ;
+  }
+#endif
+
   // The servo thread's period is the cycle time (see ecat_config.h)
   if (master->app_time_period == 0) {
     master->app_time_period = period;
@@ -3362,12 +3374,19 @@ static void lcec_update_dc_phase(lcec_master_t *master, int dc_time_valid, uint3
   hal_set_sint(hal_data->pll_out, 0);
   hal_set_bool(hal_data->dc_phased, 0);
   hal_set_sint(hal_data->send_offset, (int32_t)send_offset);
+  hal_set_sint(hal_data->turnaround_chosen, master->turnaround);
+  if (master->began_offset != LCEC_AUTOSHIFT_NO_READ) hal_set_sint(hal_data->read_offset, master->began_offset);
 
   // the first read dc_time value seems to be invalid, so wait for two successive successful reads
   if (dc_time_valid && master->dc_time_valid_last && period > 0) {
     // cyclic communication is running; ignore the slow start-up cycles for the max value
     if (hal_get_sint(hal_data->send_offset) > hal_get_sint(hal_data->send_offset_max)) {
       hal_set_sint(hal_data->send_offset_max, hal_get_sint(hal_data->send_offset));
+    }
+    // the read's start: what one cycle's window starts from (two frames a cycle)
+    if (master->began_offset != LCEC_AUTOSHIFT_NO_READ &&
+        (hal_get_sint(hal_data->read_offset_min) == 0 || master->began_offset < hal_get_sint(hal_data->read_offset_min))) {
+      hal_set_sint(hal_data->read_offset_min, master->began_offset);
     }
 
     // Track the 64-bit offset between DC time and app time by unwrapping the

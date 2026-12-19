@@ -1209,19 +1209,26 @@ def halcmd(*args, check=True, run=None):
     return p.stdout
 
 
-BUS_PINS = ("wc-bad-cycles", "frames-lost", "turnaround-cycles")
+BUS_PINS = ("wc-bad-cycles", "frames-lost", "turnaround-cycles", "input-frames-late", "turnaround-chosen")
+# not counters: their value now, not a difference
+BUS_STATES = ("turnaround-cycles", "turnaround-chosen")
+# the parameters one cycle's window is reckoned from (halcmd show param ecat.)
+BUS_PARAMS = ("send-offset-max", "read-offset-min", "auto-shift-margin", "auto-shift-input-margin",
+              "input-frame-wait")
 
 
-def bus_counters(text):
+def bus_counters(text, names=BUS_PINS):
     """halcmd show pin ecat. -> {master: {pin: int}} for ecat's master pins
-    wc-bad-cycles, frames-lost and turnaround-cycles; {} when ecat is not loaded."""
+    wc-bad-cycles, frames-lost, turnaround-cycles, input-frames-late and
+    turnaround-chosen; {} when ecat is not loaded. With names=BUS_PARAMS the
+    same from halcmd show param ecat."""
     out = {}
     for line in (text or "").splitlines():
         # owner type dir value name, then "==> net" or "<== net" when the pin is linked
         f = line.split()
         if len(f) < 5:
             continue
-        m = re.match(r"^ecat\.(\d+)\.(%s)$" % "|".join(BUS_PINS), f[4])
+        m = re.match(r"^ecat\.(\d+)\.(%s)$" % "|".join(names), f[4])
         if not m:
             continue
         try:
@@ -1231,7 +1238,7 @@ def bus_counters(text):
     return out
 
 
-def bus_summary(before, after, turnarounds, seconds):
+def bus_summary(before, after, turnarounds, seconds, params=None):
     """The EtherCAT bus during a run beside the running HAL, all masters
     added: bad cycles (working counter wrong) and frames lost since the
     start, and how often the turn-around was each number of cycles (one
@@ -1246,8 +1253,14 @@ def bus_summary(before, after, turnarounds, seconds):
     turn = {}
     for t in turnarounds:
         turn[str(t)] = turn.get(str(t), 0) + 1
+    late = sum(max(0, a.get("input-frames-late", 0) - (before.get(k) or {}).get("input-frames-late", 0))
+               for k, a in after.items())
+    chosen = max([a.get("turnaround-chosen") or 2 for a in after.values()] or [2])
     return {"wc_bad": bad, "frames_lost": lost, "turnaround": turn, "seconds": seconds,
-            "wc_bad_per_s": bad / seconds if seconds else 0.0}
+            "wc_bad_per_s": bad / seconds if seconds else 0.0,
+            # two frames a cycle (master.dc.turnaround-cycles: 1): its input frames
+            # not back in time, and what one cycle's window is reckoned from
+            "chosen": chosen, "input_late": late, "timing": (params or {}).get("0") or {}}
 
 
 def bus_text(bus):
@@ -1261,7 +1274,10 @@ def bus_detail(bus):
     tt = ", ".join(tr("%s cycles in %d") % (k, v) for k, v in sorted(turn.items()))
     text = tr("%d cycles with a wrong working counter (%s a second), %d frames lost") % (
         bus["wc_bad"], number_text(bus["wc_bad_per_s"]), bus["frames_lost"])
-    return text + (tr("; turn-around %s of %d samples") % (tt, n) if n else "")
+    text += tr("; turn-around %s of %d samples") % (tt, n) if n else ""
+    if bus.get("chosen") == 1:
+        text += tr("; two frames a cycle, %d input frames late") % bus.get("input_late", 0)
+    return text
 
 
 # --------------------------------------------------------------------------
@@ -2313,7 +2329,7 @@ def counters_went_back(before, after):
         a = (after or {}).get(k)
         if a is None:
             return True
-        if any(a.get(p, 0) < v for p, v in b.items() if p != "turnaround-cycles"):
+        if any(a.get(p, 0) < v for p, v in b.items() if p not in BUS_STATES):
             return True
     return False
 
@@ -2416,7 +2432,9 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None, ro
         run.gpe_rates = {g: (n - gpe0.get(g, 0)) / secs for g, n in gpe1.items()
                          if n > gpe0.get(g, 0) and secs > 0}
         if bus0:
-            run.bus = bus_summary(bus0, bus_last if run.hal_stopped is not None else bus_now(), turns, secs)
+            params = bus_counters(halcmd("show", "param", "ecat.", check=False), BUS_PARAMS) \
+                if run.hal_stopped is None else {}
+            run.bus = bus_summary(bus0, bus_last if run.hal_stopped is not None else bus_now(), turns, secs, params)
         run.links = links_lost(links0, link_counts())
 
 

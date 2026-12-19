@@ -212,7 +212,10 @@ typedef struct lcec_master_data {
   hal_sint_t send_offset;          ///< Time from nominal thread start to the app time sample before sending (ns).
   hal_sint_t send_offset_max;        ///< Max of send_offset while DC is running; write 0 to reset.
   hal_uint_t shift_time;           ///< The globalShiftTime in use (ns).
-  hal_sint_t turnaround_cycles;    ///< globalShiftTime="auto": 0 waiting or measuring, 2 or 3 cycles.
+  hal_sint_t turnaround_cycles;    ///< globalShiftTime="auto": 0 waiting or measuring, 1, 2 or 3 cycles.
+  hal_sint_t turnaround_chosen;    ///< master.dc.turnaround-cycles in use: 1 (two frames a cycle) or 2.
+  hal_sint_t read_offset;          ///< Time from nominal thread start to the start of the read (ns).
+  hal_sint_t read_offset_min;      ///< Min of read_offset while DC is running; write 0 to reset.
   hal_uint_t auto_shift_margin;     ///< globalShiftTime="auto": ns kept between a frame and SYNC0.
   hal_uint_t auto_shift_input_margin; ///< globalShiftTime="auto": ns from SYNC0 until the slaves' inputs are ready.
 #endif
@@ -313,6 +316,7 @@ typedef struct lcec_master {
   uint8_t *in_data;                 ///< ... its data, after activation
   ecat_inframe_t *inframe;          ///< ... its sync managers in both domains
   int32_t read_offset;              ///< ... when this cycle's input frame was sent, from the nominal start; LCEC_AUTOSHIFT_NO_READ
+  int32_t began_offset;             ///< when this cycle's read began, from the nominal start; LCEC_AUTOSHIFT_NO_READ
 } lcec_master_t;
 
 typedef struct lcec_pdo_entry_reg {

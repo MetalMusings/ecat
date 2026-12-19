@@ -1342,6 +1342,28 @@ Owner   Type  Dir                 Value  Name
         self.assertEqual(rtcheck.Run.from_json(run.to_json()).bus, bus)
         self.assertIn("EtherCAT frames: 120 cycles", run.text())
 
+    def test_two_frames_a_cycle(self):
+        pins = self.PINS + ("    10  uint  OUT    0x0000000000000005  ecat.0.input-frames-late\n"
+                            "    10  sint  OUT                     1  ecat.0.turnaround-chosen\n")
+        before = rtcheck.bus_counters(pins)
+        self.assertEqual(before["0"]["input-frames-late"], 5)
+        after = {"0": dict(before["0"], **{"input-frames-late": 17})}
+        params = rtcheck.bus_counters(
+            "Parameters:\nOwner   Type  Dir                 Value  Name\n"
+            "    10  sint  RW                 61000  ecat.0.send-offset-max\n"
+            "    10  sint  RW                   400  ecat.0.read-offset-min\n"
+            "    10  uint  RW    0x000000000000C350  ecat.0.auto-shift-margin\n", rtcheck.BUS_PARAMS)
+        bus = rtcheck.bus_summary(before, after, [1, 1], 10.0, params)
+        self.assertEqual((bus["chosen"], bus["input_late"]), (1, 12))
+        self.assertIn("two frames a cycle, 12 input frames late", rtcheck.bus_text(bus))
+        self.assertEqual(bus["timing"], {"send-offset-max": 61000, "read-offset-min": 400,
+                                         "auto-shift-margin": 50000})
+        # the choice is not a counter: a new HAL is not seen in it
+        self.assertFalse(rtcheck.counters_went_back({"0": {"turnaround-chosen": 2}}, {"0": {"turnaround-chosen": 1}}))
+        # an older component: two cycles, nothing late
+        bus = rtcheck.bus_summary(rtcheck.bus_counters(self.PINS), rtcheck.bus_counters(self.PINS), [], 10.0)
+        self.assertEqual((bus["chosen"], bus["input_late"], bus["timing"]), (2, 0, {}))
+
     def test_threads_only_says_not_measured(self):
         inv = rtcheck.Inventory()
         inv.data["io"] = ["EtherCAT (ecat)"]

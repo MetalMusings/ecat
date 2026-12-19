@@ -5259,3 +5259,13 @@ an FMMU), SYNC0 at 290 us, `turnaround-cycles` 1, `input-frames-late` 0,
 `wc-bad-cycles` and `frames-lost` 0, X jogged both ways without a following
 error. Not yet tried: 250 us (where 0.2 % of the probe frames were late), under
 load, and in LinuxCNC.
+
+**Checks** (2026-12-19): the Real-time check beside a running HAL reads
+`turnaround-chosen`, `input-frames-late` and the parameters `send-offset-max`,
+`read-offset-min` and the two margins; three rules in `rtrules/network.yaml`
+say when *1 cycle* would fit (room = period + read_min - send_max - margins
+- the input frame's wait, its measured round trip or 40 us; at least a tenth of
+the period), when input frames are late in more than 0.1 % of the cycles, and
+when 1 was chosen but 2 measured. The Master page warns per slave when its ESC
+(register 0x0004, read with the bus) has fewer FMMUs than the configuration
+needs with one cycle.

@@ -402,6 +402,161 @@
       rtt_wire_max_us: null
       rtt_wire_text: ""
 
+- id: ethercat-one-cycle-fits
+  title: "Turn-around 1 cycle fits ({one_room_us} µs to spare)"
+  when: "ethercat and bus and not one_chosen and 2 in turn_seen and one_room_us is not None and one_room_us >= period_us / 10"
+  evidence: >
+    servo period {period_us} µs: the read began {read_min_us} µs into the cycle at the earliest, the frame
+    was sent {send_max_us} µs into it at the latest, margins {margins_us} µs; {one_wait_text}:
+    {one_room_us} µs left for SYNC0 between the two frames
+  keys: ["ethercat:one-cycle"]
+  gain: medium
+  cause: >
+    With one frame a cycle a drive's answer to a command (its position, its status) is read two
+    cycles after the command. With two frames a cycle each read first sends a frame that only
+    reads the slaves' inputs, and SYNC0 lies between the two frames: the answer comes a cycle
+    sooner. That needs room in the cycle: the write's frame and a margin before SYNC0, and the
+    inputs ready a margin before the next read's input frame, with the read waiting for that
+    frame. The times measured leave that room.
+  action:
+    kind: advice
+    text: >
+      Choose Turn-around "1 cycle: two frames a cycle" on EtherCAT Setup's Master page
+      (master.dc: turnaround-cycles: 1), then restart LinuxCNC or the workbench and measure
+      again: turnaround-cycles should be 1 and input frames late few. Then, for each drive,
+      the Response card: its transport delay should be a period less than with 2.
+    risk: Low (a trial; every slave with inputs needs one FMMU more, the Master page says when one has too few).
+    cost: The read waits for the input frame in the servo thread, about the frames' round trip.
+  effect: A drive's answer read one servo cycle sooner (position loops, following error).
+  check: turnaround-cycles 1 and few input frames late in a new measurement; the Response card per drive.
+  source:
+    - text: ecat's documentation, two frames a cycle
+      url: https://github.com/MetalMusings/ecat/blob/main/docs/development.md#two-frames-a-cycle-2026-12-19
+  seen-here: >
+    here 2026-12-19 at 500 µs (three ECT60 and an EaserCAT 7000): SYNC0 at 290 µs, turn-around
+    1 cycle, no input frame late in a jog on the workbench
+  tests:
+    present:
+      ethercat: true
+      bus: true
+      one_chosen: false
+      turn_seen: [2]
+      period_us: 500
+      one_room_us: 280.0
+      read_min_us: 0.4
+      send_max_us: 60.0
+      margins_us: 100.0
+      one_wait_text: "the input frame's wait taken as 40 µs (measure the frames' round trip for this bus)"
+    absent:
+      ethercat: true
+      bus: true
+      one_chosen: false
+      turn_seen: [2]
+      period_us: 250
+      one_room_us: 10.0
+      read_min_us: 0.4
+      send_max_us: 140.0
+      margins_us: 83.3
+      one_wait_text: ""
+
+- id: ethercat-input-frames-late
+  title: "{input_late} input frames late ({input_late_pct} of the cycles)"
+  when: "ethercat and bus and one_chosen and input_late_share > 0.001"
+  evidence: >
+    turn-around 1 cycle (two frames a cycle): {input_late} input frames were not back within
+    input-frame-wait, {input_late_pct} of the cycles at {period_us} µs
+  keys: ["ethercat:input-late"]
+  gain: medium
+  cause: >
+    Each read sends a frame with the slaves' inputs and waits for it, at most a quarter of the
+    period (ecat.0.input-frame-wait). A frame later than that leaves the cycle's inputs a cycle
+    older, as with one frame a cycle: no error, but the cycle gains nothing, and the drives'
+    waits count it so. The frame is about 40 µs there and back on a short bus; later ones have
+    waited in the computer (the network card's interrupt, the kernel's receive path).
+  action:
+    kind: advice
+    text: >
+      Look at the network card's findings above (its interrupt on the real-time CPU: the
+      master's irq-cpu), and measure the frames' round trip. When the late ones stay, a longer
+      servo period gives the input frame more time; or go back to Turn-around "2 cycles".
+    risk: None (this finding changes nothing).
+    cost: None.
+  effect: The answer a cycle sooner in (nearly) every cycle.
+  check: ecat.0.input-frames-late in a new measurement of the same length.
+  source:
+    - text: ecat's documentation, two frames a cycle
+      url: https://github.com/MetalMusings/ecat/blob/main/docs/development.md#two-frames-a-cycle-2026-12-19
+  seen-here: >
+    here 2026-12-19 with the frame probe at 250 µs: 195 of 87 827 frames later than 62.5 µs
+    (0.22 %); none at 500 µs and 1 ms
+  tests:
+    present:
+      ethercat: true
+      bus: true
+      one_chosen: true
+      period_us: 250
+      input_late: 195
+      input_late_share: 0.0022
+      input_late_pct: "0.22 %"
+    absent:
+      ethercat: true
+      bus: true
+      one_chosen: true
+      period_us: 500
+      input_late: 0
+      input_late_share: 0.0
+      input_late_pct: "0.00 %"
+
+- id: ethercat-one-cycle-fell-back
+  title: "Turn-around 1 cycle chosen, 2 measured"
+  when: "ethercat and bus and one_chosen and 2 in turn_seen"
+  evidence: >
+    turnaround-cycles {turn_seen_text} during the run with turnaround-cycles 1 chosen; the read began
+    {read_min_us} µs into the cycle at the earliest, the frame was sent {send_max_us} µs into it at the
+    latest, margins {margins_us} µs, servo period {period_us} µs
+  keys: ["ethercat:one-cycle"]
+  gain: medium
+  cause: >
+    The automatic SYNC0 shift found no room for SYNC0 between the write's frame and the next
+    read's input frame (with its margins), and placed it for two cycles: the input frame is sent
+    and waited for, but gains nothing. The write's frame comes too late in the cycle: the servo
+    thread's work before it, and the read's wait for the input frame, take too much of the period.
+  action:
+    kind: advice
+    text: >
+      A longer servo period, or a servo thread that is done sooner (its functions' times in
+      this check). Otherwise choose Turn-around "2 cycles" again: the same result without the
+      wait.
+    risk: None (this finding changes nothing).
+    cost: None.
+  effect: SYNC0 between the two frames, turnaround-cycles 1.
+  check: turnaround-cycles in a new measurement; the master's Synchronisation card.
+  source:
+    - text: ecat's documentation, two frames a cycle
+      url: https://github.com/MetalMusings/ecat/blob/main/docs/development.md#two-frames-a-cycle-2026-12-19
+  seen-here: not yet (built 2026-12-19; at 500 µs here SYNC0 fitted between the frames)
+  tests:
+    present:
+      ethercat: true
+      bus: true
+      one_chosen: true
+      turn_seen: [2]
+      turn_seen_text: "2"
+      period_us: 250
+      read_min_us: 0.4
+      send_max_us: 190.0
+      margins_us: 83.3
+    absent:
+      ethercat: true
+      bus: true
+      one_chosen: true
+      turn_seen: [1]
+      turn_seen_text: "1"
+      period_us: 500
+      read_min_us: 0.4
+      send_max_us: 100.0
+      margins_us: 100.0
+
 - id: ethercat-bus-long
   title: "EtherCAT bus time: {rtt_wire_median_us} µs of the {rtt_period_us} µs cycle"
   when: "ethercat and rtt and rtt_wire and rtt_period_us and rtt_wire_median_us > rtt_period_us * 0.4"
