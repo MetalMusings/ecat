@@ -9165,6 +9165,12 @@ class HalPage(QWidget):
                                        "a pin the configuration does not have. Takes a second."))
         self.check_at_start.toggled.connect(self.check_at_start_edited)
         side.addWidget(self.check_at_start)
+        self.ready_box = QCheckBox(tr("Machine off when the bus is not ready"))
+        self.ready_box.setToolTip(tr("ecatsetup.hal connects ecat.0.ready to motion.enable: the machine "
+                                     "goes off, with the cause, when a slave leaves OP or the process "
+                                     "data stops."))
+        self.ready_box.toggled.connect(self.ready_edited)
+        side.addWidget(self.ready_box)
         # ecat's HAL files on their own, without a LinuxCNC configuration
         self.export_button = QPushButton(tr("Export HAL files..."))
         self.export_button.setToolTip(
@@ -9250,6 +9256,10 @@ class HalPage(QWidget):
         self.check_at_start.setChecked(integrate.check_at_start(s.cfg))
         self.check_at_start.setEnabled(s.cfg is not None)
         self.check_at_start.blockSignals(False)
+        self.ready_box.blockSignals(True)
+        self.ready_box.setChecked(integrate.ready_to_motion(s.cfg))
+        self.ready_box.setEnabled(s.cfg is not None)
+        self.ready_box.blockSignals(False)
         for f in (self.lcec_filter, self.pins_filter, self.params_filter):
             f.apply()
 
@@ -9374,6 +9384,19 @@ class HalPage(QWidget):
             lc.pop("check-hal-at-start", None)
             if not lc:
                 cfg.pop("linuxcnc", None)
+        self.win.changed()
+
+    def ready_edited(self, on):
+        cfg = self.win.session.cfg
+        if cfg is None or on == integrate.ready_to_motion(cfg):
+            return
+        lc = cfg.setdefault("linuxcnc", {})
+        if on:
+            lc.pop("ready-to-motion", None)
+            if not lc:
+                cfg.pop("linuxcnc", None)
+        else:
+            lc["ready-to-motion"] = False
         self.win.changed()
 
     def show_check(self):

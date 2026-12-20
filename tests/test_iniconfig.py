@@ -513,6 +513,22 @@ class HalIsTheWiring(unittest.TestCase):
         p = integrate.plan(self.ini, back, "ecat-try.ini")
         self.assertEqual((p.changes, p.edited), ([], []))
 
+    def test_ready_to_motion_off_read_back(self):
+        # ecat.0.ready => motion.enable is ecat's own net, not one of linuxcnc.nets;
+        # left out, the marker line in ecatsetup.hal says so
+        self.assertIn("net ecat-ready ecat.0.ready => motion.enable", self.read(integrate.MAIN_FILE))
+        back = config.load(self.ini)
+        self.assertNotIn("ready-to-motion", back["linuxcnc"])
+        self.assertFalse(any(n["signal"] == "ecat-ready" for n in back["linuxcnc"].get("nets") or []))
+        back["linuxcnc"]["ready-to-motion"] = False
+        plan = integrate.plan(self.ini, back, os.path.basename(self.ini))
+        integrate.apply(plan, overwrite_edited=True)
+        self.assertNotIn("net ecat-ready", self.read(integrate.MAIN_FILE))
+        again = config.load(self.ini)
+        self.assertIs(again["linuxcnc"]["ready-to-motion"], False)
+        p = integrate.plan(self.ini, again, os.path.basename(self.ini))
+        self.assertEqual((p.changes, p.edited), ([], []))
+
     def test_a_pp_drive_s_open_nets(self):
         # d1 in PP: its joint goes, its pins are open nets; read back they are not the
         # configuration's, and a pin added to one by hand makes it a net of it

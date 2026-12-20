@@ -4629,3 +4629,8 @@ SYNC0 between the two frames, turnaround-cycles 1.: SYNC0 between the two frames
 turnaround-cycles in a new measurement; the master's Synchronisation card.: turnaround-cycles in a new measurement; the master's Synchronisation card.
 'slave %d%s: %d FMMUs, %d needed with 1 cycle: it will not reach OP': 'slave %d%s: its chip has %d FMMUs, 1 cycle needs %d: it won''t get to OP'
 ; 1 cycle would fit (%s µs to spare): ; 1 cycle would fit (%s µs left over)
+'linuxcnc.ready-to-motion: must be true or false': 'linuxcnc.ready-to-motion: must be true or false'
+Machine off when the bus is not ready: Turn the machine off when the bus isn't ready
+? 'ecatsetup.hal connects ecat.0.ready to motion.enable: the machine goes off, with the cause, when a slave leaves OP or the process data stops.'
+: 'ecatsetup.hal connects ecat.0.ready to motion.enable: the machine turns off, and you see why, when a device drops out of OP or the data stops.'
+'ecat.0.ready not connected: motion.enable is on net %s of the machine''s HAL files': 'ecat.0.ready not connected: motion.enable is already on signal %s in your HAL files'

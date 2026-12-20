@@ -773,6 +773,16 @@ def joint_checks(ini_path, cfg, max_counts=None):
     return out
 
 
+# ecatsetup.hal's line when linuxcnc.ready-to-motion is false (halwiring reads it back)
+READY_OFF = "# linuxcnc.ready-to-motion: false (ecat.0.ready not connected to motion.enable)"
+
+
+def ready_to_motion(cfg):
+    """linuxcnc.ready-to-motion: ecat.0.ready drives motion.enable (the default;
+    false leaves it out)."""
+    return ((cfg or {}).get("linuxcnc") or {}).get("ready-to-motion", True) is not False
+
+
 def check_at_start(cfg):
     """linuxcnc.check-hal-at-start: run the HAL check when LinuxCNC starts."""
     return ((cfg or {}).get("linuxcnc") or {}).get("check-hal-at-start") is True
@@ -2431,6 +2441,18 @@ def ecat_hal(cfg, ctx, p):
         if t and t[0] == "net" and len(t) > 2:
             for pin in net_pins(t)[1]:
                 pin_sig[pin] = t[1]
+    # the bus as the machine needs it: motion switches the machine off while ecat.0.ready
+    # is false, and does not switch it on (a line of the machine's on motion.enable applies)
+    if ready_to_motion(cfg):
+        theirs = next((sig for sig, pins in ctx.old_sig.items() if "motion.enable" in pins), None)
+        if theirs:
+            p.notes.append(tr("ecat.0.ready not connected: motion.enable is on net %s of the "
+                              "machine's HAL files") % theirs)
+        else:
+            body += [T_("# ecat.0.ready: every slave in OP, the process data valid; false switches the machine off"),
+                     "net ecat-ready ecat.0.ready => motion.enable", ""]
+    else:
+        body += [READY_OFF, ""]
     user_loaded = ctx.user_loaded
     q_loads, q_addf, q_lines = quirk_hal(cfg, pin_sig, user_loaded, p)
     if q_addf:

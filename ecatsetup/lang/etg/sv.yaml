@@ -742,3 +742,5 @@ Low (a trial; every slave with inputs needs one FMMU more, the Master page says 
 : 'Se nätverkskortets fynd ovan (dess avbrott på realtids-CPU:n: MainDevicens irq-cpu), och mät ramarnas tur och retur. Om de sena ramarna finns kvar ger en längre servoperiod indataramen mer tid; eller gå tillbaka till Vändtid "2 cykler".'
 turnaround-cycles in a new measurement; the master's Synchronisation card.: turnaround-cycles i en ny mätning; MainDevicens kort Synchronisation.
 'slave %d%s: %d FMMUs, %d needed with 1 cycle: it will not reach OP': 'SubDevice %d%s: %d FMMU, %d behövs med 1 cykel: den når inte OP'
+? 'ecatsetup.hal connects ecat.0.ready to motion.enable: the machine goes off, with the cause, when a slave leaves OP or the process data stops.'
+: 'ecatsetup.hal kopplar ecat.0.ready till motion.enable: maskinen går av, med orsaken, när en SubDevice lämnar OP eller processdata upphör.'

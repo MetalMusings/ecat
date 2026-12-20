@@ -2325,13 +2325,31 @@ In the folder of the INI file:
 | File | |
 |---|---|
 | `ecatsetup-load.hal` | New. Loads the component: `loadrt ecat config=$(INI_FILE_NAME)` (the INI file, which LinuxCNC names), then sets the values of the configuration: the joints' scales from the INI file, the *Parameters* card's values and the settings' *HAL value* ([Settings set in HAL](#settings-set-in-hal)). They come before your HAL files, so that a line of yours that sets one comes later and applies. |
-| `ecatsetup.hal` | New. Adds `ecat.read-all` first and `ecat.write-all` last to the servo thread, and connects the joints to the drives and the inputs and outputs. |
+| `ecatsetup.hal` | New. Adds `ecat.read-all` first and `ecat.write-all` last to the servo thread, connects the joints to the drives and the inputs and outputs, and `ecat.0.ready` to `motion.enable` ([The bus and the machine](#the-bus-and-the-machine)). |
 | `<machine>.ini` (or the file it `#INCLUDE`s that holds `[HAL]`) | The bus in `[ETHERCAT]`, last in the file ([the lines](reference.md#the-lines)); `HALFILE = ecatsetup-load.hal` before the other HAL files, `HALFILE = ecatsetup.hal` after them; each connected joint's `SCALE` in its `[JOINT_n]` section ([Joints](#joints)); `[EMCMOT]COMM_TIMEOUT` at least 3 s ([LinuxCNC's start and COMM_TIMEOUT](#linuxcncs-start-and-comm_timeout)). |
 | your HAL files | Only what stands in for hardware is commented out: the simulation's lines and lcec's ([Your HAL files](#your-hal-files)). Everything else stays as you wrote it and applies. |
 
 Every file that existed is kept as `.bak` first. `ecatsetup-load.hal` and
 `ecatsetup.hal` are rewritten each time; change the joints in the program,
 not in these files.
+
+#### The bus and the machine
+
+`ecat.0.ready` is true while every slave of the configuration is in OP and
+the process data comes back valid. `ecatsetup.hal` connects it to
+`motion.enable`: when a slave drops out (a cable pulled, a terminal without
+power, a slave leaving OP) or the process data stops, the machine goes off
+and the GUI shows the cause in one line, such as `ecat: ecat.0: slave io
+not responding`. Until the bus is in OP after the start, the machine cannot
+be switched on ("enable input is false"). When the bus is back the machine
+is switched on again as usual; LinuxCNC is not restarted.
+
+A drive's own fault does not count here: it reaches LinuxCNC as the joint's
+amplifier fault, as before. To leave the connection out, clear *Machine off
+when the bus is not ready* on the *LinuxCNC* tab; when the machine's HAL
+files already put `motion.enable` on a net, that line applies and the
+connection is not made (the plan says so). The lines and the pin:
+[reference.md](reference.md#master).
 
 #### LinuxCNC's start and COMM_TIMEOUT
 

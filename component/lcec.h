@@ -198,6 +198,7 @@ typedef struct lcec_master_data {
   hal_bool_t link_up;
   hal_bool_t all_op;
   hal_bool_t dc_sync_failed;       ///< A slave's DC sync check timed out (userspace master only).
+  hal_bool_t ready;                ///< The bus as the machine needs it (ecat_ready_cycle): for motion.enable.
   hal_bool_t take_down;            ///< In: zero all outputs and take the slaves to PREOP (orderly stop).
   hal_sint_t guard_state;          ///< The stop guard: 0 the servo thread runs, 1 taking the slaves to PREOP, 2 done.
   hal_uint_t guard_cycles;         ///< Cycles the stop guard sent because the servo thread was late or stopped.
@@ -308,6 +309,7 @@ typedef struct lcec_master {
   ecat_events_master_t ev_last;     ///< What the recorder last saw of the master.
   ecat_mon_master_t mon;            ///< Long-term monitoring (ecat_monitor_core.h).
   ecat_hold_t hold;                 ///< The single-miss rule (ecat_monitor_core.h).
+  ecat_ready_t ready;               ///< The ready pin's rule (ecat_monitor_core.h).
   int mon_started;                  ///< mon set up after activation
   int ref_clock_index;              ///< Position of the DC reference clock chosen, -1: none
   uint64_t mon_frames_ns;           ///< when the master's frame statistics were last read

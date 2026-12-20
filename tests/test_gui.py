@@ -1768,6 +1768,18 @@ class TestWindow(WindowBase):
             need = row.layout().totalHeightForWidth(row.width())
             self.assertGreaterEqual(lst.item(i).sizeHint().height(), need, "row %d" % i)
 
+    def test_the_ready_box_sets_ready_to_motion(self):
+        from ecatsetup import integrate
+        w = self.window()
+        self.hal(w)
+        box = w.hal_page.ready_box
+        self.assertTrue(box.isChecked())
+        box.setChecked(False)
+        self.assertIs(w.session.cfg["linuxcnc"]["ready-to-motion"], False)
+        box.setChecked(True)
+        self.assertTrue(integrate.ready_to_motion(w.session.cfg))
+        self.assertNotIn("ready-to-motion", w.session.cfg.get("linuxcnc") or {})
+
     def test_hal_check_shows_a_long_message_whole(self):
         from ecatsetup import halcheck
         w = self.window()

@@ -256,6 +256,26 @@ this happened, for example to keep the machine from being switched on.
 They need the userspace master of linuxcnc-ethercat-uspace 0.5 or later;
 with older master headers they stay false.
 
+`ecat.0.ready` is the bus as the machine needs it: the link up, every slave
+of the configuration in OP, no two cycles in a row without valid process data
+(a single one is held, as for the drives) and no slave's DC sync check timed
+out. It is false until all that is there after the start, without holding up
+LinuxCNC's start, and true again by itself when it is back. When it falls the
+component says why in one error line (motion shows it in the GUI):
+
+| Cause | Line |
+|---|---|
+| the link | `ecat: ecat.0: EtherCAT link down` |
+| a slave gone | `ecat: ecat.0: slave X not responding` |
+| a slave out of OP | `ecat: ecat.0: slave X left OP (SAFEOP)` |
+| the process data | `ecat: ecat.0: no valid process data for 2 cycles` |
+| DC | `ecat: ecat.0: slave X: DC sync failed` |
+
+Only the first cause is named (in this order), once per fall; nothing is
+said at the stop. A drive's own fault is not a cause: it goes to the joint's
+`amp-fault-in`, and the drive's fault reset needs the machine on. Write
+connects `ecat.0.ready` to `motion.enable` (`linuxcnc.ready-to-motion`).
+
 #### The start check
 
 When the component is loaded (`loadrt ecat`), before it configures the
@@ -470,6 +490,7 @@ OLD_PIN = lcec.0.E7000.rawData-1
 | Key | Meaning |
 |---|---|
 | `joints` | A list of `joint` (the joint's number) and `slave` (the name of a `cia402` slave in mode `csp`). The joint's scale (`pos-scale`, counts per machine unit) is not here but in the INI file, `[JOINT_n]SCALE`, which `ecatsetup-load.hal` reads ([Joints](ecatsetup.md#joints)); a file written up to 0.29 has `scale` (a number, not 0) beside the joint, which is still read and goes into the INI file at the next write. Optionally `homing: homecomp` for a drive with `hm` in its modes: the joint homes through the homing module cia402_homecomp, a test ([Homing with cia402_homecomp](ecatsetup.md#homing-with-cia402_homecomp-test)); left out, through `index-enable`. Each joint and each slave once. |
+| `ready-to-motion` | `false`: `ecatsetup.hal` does not connect `ecat.0.ready` to `motion.enable` (left out: it does, unless the machine's HAL files put `motion.enable` on a net). Motion switches the machine off while the pin is false and does not let it be switched on. In a machine's INI file, read back from the line `# linuxcnc.ready-to-motion: false ...` in `ecatsetup.hal`. |
 | `check-hal-at-start` | `true`: `ecatsetup-load.hal` runs the HAL check (`ecatsetup --check-hal`) when LinuxCNC starts ([writing into LinuxCNC](ecatsetup.md#checking-the-hal-files)). |
 | `params` | A list of `pin` (a parameter of a slave, of one of its axes or encoder channels, such as `Encoder.enc.pos-scale`) and `value` (a number; `true` or `false` for a bool parameter; a whole number, not negative for a `uint`), each parameter once. Written as `setp` lines in `ecatsetup-load.hal`, before the user's HAL files (a line of theirs that sets one applies). Not the master's parameters, and not the `pos-scale` of a drive a joint sets. |
 | `old-pins` | For a configuration moved from lcec ([from an lcec configuration](ecatsetup.md#from-an-lcec-configuration)): a list of `old` (a pin the HAL files use, of lcec or of the cia402 component) and `new` (the pin or parameter of this configuration that takes its place; left out: the pin is taken out of its lines), each old pin once. |

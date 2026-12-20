@@ -16,7 +16,7 @@ import re
 from . import config
 
 # the configuration's keys that live in the HAL files (linuxcnc.*)
-WIRING = ("joints", "nets", "params", "check-hal-at-start")
+WIRING = ("joints", "nets", "params", "check-hal-at-start", "ready-to-motion")
 
 
 def without_wiring(cfg):
@@ -106,7 +106,9 @@ def read(ini_path, cfg, base=True):
             params.append({"pin": pin, "value": _number(value)})
         # another component's: not the configuration's (lost_lines names it)
 
-    # ecatsetup.hal: the joints, then the inputs' and outputs' nets
+    # ecatsetup.hal: ecat.0.ready to motion.enable left out, the joints, then the inputs' and outputs' nets
+    if any(line.strip() == ig.READY_OFF for line in main.splitlines()):
+        lc["ready-to-motion"] = False
     nets = _nets(main)
     homecomp = {int(m.group(1)) for pin, v in _sets(main)
                 for m in [re.fullmatch(r"joint\.(\d+)\.request-custom-homing", pin)] if m and v == "1"}

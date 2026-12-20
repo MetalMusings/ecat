@@ -12,7 +12,7 @@ from . import config
 MASTER_GLOBAL = [
     ("slaves-responding", "uint", "out"), ("state-init", "bool", "out"),
     ("state-preop", "bool", "out"), ("state-safeop", "bool", "out"), ("state-op", "bool", "out"),
-    ("link-up", "bool", "out"), ("all-op", "bool", "out"), ("dc-sync-failed", "bool", "out"),
+    ("link-up", "bool", "out"), ("all-op", "bool", "out"), ("dc-sync-failed", "bool", "out"), ("ready", "bool", "out"),
     ("take-down", "bool", "in"),
 ]
 MASTER = [

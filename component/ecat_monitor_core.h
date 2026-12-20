@@ -127,6 +127,31 @@ int ecat_hold_cycle(ecat_hold_t *h, unsigned wc_state, int all_op);
 /// in ECAT_HOLD_REPORT_S.
 uint32_t ecat_hold_report(ecat_hold_t *h, uint64_t now_ns);
 
+/// ecat.0.ready: the bus as the machine needs it. True while the link is up,
+/// every slave of the file is in OP, no two cycles in a row went without valid
+/// process data (bus loss; a single one is held, as above) and no slave's DC
+/// sync check timed out. A drive's own fault is not a cause: it reaches motion
+/// through amp-fault-in, and a drive that needs a fault reset gets it only when
+/// enabled, which ready false would prevent.
+enum {
+  ECAT_READY_OK = 0,
+  ECAT_READY_LINK,          ///< the link is down
+  ECAT_READY_NOT_OP,        ///< a slave of the file is not in OP
+  ECAT_READY_BUS_LOST,      ///< two cycles in a row without valid process data
+  ECAT_READY_DC,            ///< a slave's DC sync check timed out
+};
+
+typedef struct {
+  int ready;                ///< this cycle
+  int cause;                ///< ECAT_READY_*: why not ready (OK when ready)
+  int incomplete;           ///< cycles in a row whose working counter was not complete
+} ecat_ready_t;
+
+/// Every cycle, after the receive. Returns 1 when ready fell this cycle (it was
+/// true the cycle before): the caller then reports r->cause, once. Before the
+/// first time ready is true nothing is reported (the start).
+int ecat_ready_cycle(ecat_ready_t *r, int link_up, int all_op, unsigned wc_state, int dc_sync_failed);
+
 /// The code of a counter: kind << 8 | port (port 0 for those of the chip).
 static inline uint32_t ecat_mon_code(int kind, int port) { return ((uint32_t)kind << 8) | (uint32_t)port; }
 

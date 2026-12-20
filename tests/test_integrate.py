@@ -362,11 +362,32 @@ class TestPlan(Folder):
         self.assertIn("\nsetp x.pos-scale [JOINT_0]SCALE\n", machine)
         self.assertIn(integrate.COMMENT + "loadrt lcec\n", machine)
 
+    def test_ready_to_motion_enable(self):
+        # ecat.0.ready switches the machine off: on motion.enable unless the
+        # machine's files use it, or linuxcnc.ready-to-motion is false
+        p = integrate.plan(self.ini, cfg())
+        integrate.apply(p)
+        self.assertIn("\nnet ecat-ready ecat.0.ready => motion.enable\n", self.read("ecatsetup.hal"))
+        c = cfg()
+        c["linuxcnc"] = {"ready-to-motion": False}
+        p = integrate.plan(self.ini, c)
+        main = next(ch.new for ch in p.changes if ch.name == integrate.MAIN_FILE)
+        self.assertNotIn("motion.enable", main.replace(integrate.READY_OFF, ""))
+        self.assertIn(integrate.READY_OFF + "\n", main)
+        with open(os.path.join(self.dir.name, "machine.hal"), "a") as f:
+            f.write("net my-enable and2.0.out => motion.enable\n")
+        p = integrate.plan(self.ini, cfg())
+        main = next(ch.new for ch in p.changes if ch.name == integrate.MAIN_FILE)
+        self.assertNotIn("ecat-ready", main)
+        self.assertTrue(any("motion.enable is on net my-enable" in n for n in p.notes), p.notes)
+
     def test_without_joints(self):
         p = integrate.plan(self.ini, cfg())
         self.assertEqual(p.errors, [])
         integrate.apply(p)
-        self.assertNotIn("net ", self.read("ecatsetup.hal"))
+        main = self.read("ecatsetup.hal")
+        self.assertEqual([x for x in main.splitlines() if x.startswith("net ")],
+                         ["net ecat-ready ecat.0.ready => motion.enable"])
         # the joints' connections in the user's file stay as they were
         self.assertIn("\nnet x-pos-cmd    <= joint.0.motor-pos-cmd\n", self.read("machine.hal"))
 
@@ -730,7 +751,7 @@ class TestNets(Folder):
                      "net x-enable joint.0.amp-enable-out => x.enable",
                      "net x-fault x.drv-fault => joint.0.amp-fault-in"):
             self.assertIn(line + "\n", main)
-        self.assertNotIn("ecat-", main)
+        self.assertNotIn("ecat-", main.replace("net ecat-ready ", ""))
 
     def test_an_added_line_without_its_source_stays(self):
         added = "net home-x <= io.in-1" + integrate.ADDED + "\n"

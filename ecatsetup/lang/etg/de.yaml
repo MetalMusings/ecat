@@ -748,3 +748,5 @@ Low (a trial; every slave with inputs needs one FMMU more, the Master page says 
 : 'Die Befunde zur Netzwerkkarte oben ansehen (ihr Interrupt auf der Echtzeit-CPU: irq-cpu des MainDevice) und die Umlaufzeit der Frames messen. Bleiben die verspäteten, gibt eine längere Servoperiode dem Eingangsframe mehr Zeit; oder zurück zu Antwortverzug "2 Zyklen".'
 turnaround-cycles in a new measurement; the master's Synchronisation card.: turnaround-cycles in einer neuen Messung; die Karte Synchronisation des MainDevice.
 'slave %d%s: %d FMMUs, %d needed with 1 cycle: it will not reach OP': 'SubDevice %d%s: %d FMMUs, %d nötig mit 1 Zyklus: es erreicht OP nicht'
+? 'ecatsetup.hal connects ecat.0.ready to motion.enable: the machine goes off, with the cause, when a slave leaves OP or the process data stops.'
+: 'ecatsetup.hal verbindet ecat.0.ready mit motion.enable: die Maschine geht aus, mit der Ursache, wenn ein SubDevice OP verlässt oder die Prozessdaten ausbleiben.'

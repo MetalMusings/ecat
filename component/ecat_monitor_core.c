@@ -185,6 +185,18 @@ int ecat_hold_cycle(ecat_hold_t *h, unsigned wc_state, int all_op) {
   return h->held;
 }
 
+int ecat_ready_cycle(ecat_ready_t *r, int link_up, int all_op, unsigned wc_state, int dc_sync_failed) {
+  int was = r->ready;
+  r->incomplete = wc_state == 2 ? 0 : r->incomplete + 1;
+  if (!link_up) r->cause = ECAT_READY_LINK;
+  else if (!all_op) r->cause = ECAT_READY_NOT_OP;
+  else if (r->incomplete >= 2) r->cause = ECAT_READY_BUS_LOST;
+  else if (dc_sync_failed) r->cause = ECAT_READY_DC;
+  else r->cause = ECAT_READY_OK;
+  r->ready = r->cause == ECAT_READY_OK;
+  return was && !r->ready;
+}
+
 uint32_t ecat_hold_report(ecat_hold_t *h, uint64_t now_ns) {
   uint32_t n = h->unreported;
   if (!n) return 0;

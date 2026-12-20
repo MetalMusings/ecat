@@ -98,6 +98,7 @@ static const lcec_pindesc_t master_global_pins[] = {
     {HAL_BOOL, HAL_OUT, offsetof(lcec_master_data_t, link_up), "%s.link-up"},
     {HAL_BOOL, HAL_OUT, offsetof(lcec_master_data_t, all_op), "%s.all-op"},
     {HAL_BOOL, HAL_OUT, offsetof(lcec_master_data_t, dc_sync_failed), "%s.dc-sync-failed"},
+    {HAL_BOOL, HAL_OUT, offsetof(lcec_master_data_t, ready), "%s.ready"},
     {HAL_BOOL, HAL_IN, offsetof(lcec_master_data_t, take_down), "%s.take-down"},
     {HAL_TYPE_UNSPECIFIED, HAL_DIR_UNSPECIFIED, -1, NULL},
 };
@@ -511,6 +512,48 @@ static void inframe_take(lcec_master_t *master, int back) {
 #ifdef EC_HAVE_FRAME_STATS
   hal_set_uint(master->hal_data->input_frames_late, (rtapi_u32)master->inframe->late);
 #endif
+}
+
+/// Why ecat.0.ready fell: one line for the operator (motion shows RTAPI_MSG_ERR in the GUI).
+static void ready_report(lcec_master_t *master) {
+  static const char *const states[] = {"none", "INIT", "PREOP", "BOOT", "SAFEOP", "?", "?", "?", "OP"};
+  lcec_slave_t *slave;
+  switch (master->ready.cause) {
+    case ECAT_READY_LINK:
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: EtherCAT link down\n", master->name);
+      return;
+    case ECAT_READY_NOT_OP:
+      for (slave = master->first_slave; slave != NULL; slave = slave->next) {
+        if (slave->state.operational) continue;
+        if (!slave->state.online) {
+          rtapi_print_msg(RTAPI_MSG_ERR, ECAT_T(LCEC_MSG_PFX "%s: slave %s not responding\n",
+                                                LCEC_MSG_PFX "%s: SubDevice %s not responding\n"), master->name, slave->name);
+        } else {
+          unsigned st = slave->state.al_state & 0x0F;
+          rtapi_print_msg(RTAPI_MSG_ERR, ECAT_T(LCEC_MSG_PFX "%s: slave %s left OP (%s)\n",
+                                                LCEC_MSG_PFX "%s: SubDevice %s left OP (%s)\n"), master->name, slave->name,
+                          st <= 8 ? states[st] : "?");
+        }
+        return;
+      }
+      rtapi_print_msg(RTAPI_MSG_ERR, ECAT_T(LCEC_MSG_PFX "%s: slaves not in OP\n", LCEC_MSG_PFX "%s: SubDevices not in OP\n"),
+                      master->name);
+      return;
+    case ECAT_READY_BUS_LOST:
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: no valid process data for 2 cycles\n", master->name);
+      return;
+    case ECAT_READY_DC:
+#ifdef EC_HAVE_DC_SYNC_FAILED
+      for (slave = master->first_slave; slave != NULL; slave = slave->next) {
+        if (!slave->state.dc_sync_failed) continue;
+        rtapi_print_msg(RTAPI_MSG_ERR, ECAT_T(LCEC_MSG_PFX "%s: slave %s: DC sync failed\n",
+                                              LCEC_MSG_PFX "%s: SubDevice %s: DC sync failed\n"), master->name, slave->name);
+        return;
+      }
+#endif
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: DC sync failed\n", master->name);
+      return;
+  }
 }
 
 static int lcec_uspace_initialized = 0;
@@ -3349,6 +3392,13 @@ void lcec_read_master(void *arg, long period) {
     master->dc_sync_failed = dc_sync_failed;
     hal_set_bool(master->hal_data->dc_sync_failed, dc_sync_failed);
   }
+
+  // ready: the bus as the machine needs it; why it fell, once (not while the slaves are taken down at the stop)
+  if (ecat_ready_cycle(&master->ready, master->ms.link_up, master->all_op, master->domain_state.wc_state,
+                       master->dc_sync_failed) && !master->taking_down) {
+    ready_report(master);
+  }
+  hal_set_bool(master->hal_data->ready, master->ready.ready);
 
   ecat_monitor(master);
 }

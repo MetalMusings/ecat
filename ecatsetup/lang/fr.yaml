@@ -4629,3 +4629,8 @@ SYNC0 between the two frames, turnaround-cycles 1.: SYNC0 entre les deux trames,
 turnaround-cycles in a new measurement; the master's Synchronisation card.: turnaround-cycles dans une nouvelle mesure ; la carte Synchronisation du maître.
 'slave %d%s: %d FMMUs, %d needed with 1 cycle: it will not reach OP': 'esclave %d%s : %d FMMU, %d nécessaires avec 1 cycle : il n''atteindra pas OP'
 ; 1 cycle would fit (%s µs to spare): ; 1 cycle serait possible (%s µs de reste)
+'linuxcnc.ready-to-motion: must be true or false': 'linuxcnc.ready-to-motion : doit être true ou false'
+Machine off when the bus is not ready: Machine arrêtée quand le bus n'est pas prêt
+? 'ecatsetup.hal connects ecat.0.ready to motion.enable: the machine goes off, with the cause, when a slave leaves OP or the process data stops.'
+: 'ecatsetup.hal relie ecat.0.ready à motion.enable : la machine s''arrête, avec la cause, quand un esclave quitte OP ou que les données process cessent.'
+'ecat.0.ready not connected: motion.enable is on net %s of the machine''s HAL files': 'ecat.0.ready non connecté : motion.enable est dans le net %s des fichiers HAL de la machine'

@@ -137,7 +137,8 @@ class TestExport(Dir):
         p = integrate.export_hal(c, None)
         texts = {x.name: x.new for x in p.changes}
         self.assertIn("addf ecat.read-all  servo-thread 1", texts[integrate.MAIN_FILE])
-        self.assertNotIn("net ", texts[integrate.MAIN_FILE])
+        self.assertEqual([x for x in texts[integrate.MAIN_FILE].splitlines() if x.startswith("net ")],
+                         ["net ecat-ready ecat.0.ready => motion.enable"])
         self.assertNotIn("[JOINT_", texts[integrate.INI_SNIPPET])
         self.assertEqual(p.notes, [])
 

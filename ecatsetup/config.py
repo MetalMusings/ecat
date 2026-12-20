@@ -1405,6 +1405,8 @@ def check_joints(cfg):
         return [tr("linuxcnc: must be a mapping")]
     if not isinstance(lc.get("check-hal-at-start", False), bool):
         errors.append(tr("linuxcnc.check-hal-at-start: must be true or false"))
+    if not isinstance(lc.get("ready-to-motion", True), bool):
+        errors.append(tr("linuxcnc.ready-to-motion: must be true or false"))
     js = lc.get("joints") or []
     if not isinstance(js, list):
         return [tr("linuxcnc.joints: must be a list")]

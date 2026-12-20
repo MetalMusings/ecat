@@ -270,5 +270,42 @@ static void test_single_miss_rule(void) {
   CHECK_EQ((int)h.held_all, 3);
 }
 
-RUN_TESTS("monitor", test_single_miss_rule, test_monitor_counters, test_monitor_ports, test_monitor_watchdogs_and_sync, test_monitor_dc, test_monitor_wc,
+static void test_ready(void) {
+  ecat_ready_t r;
+  memset(&r, 0, sizeof(r));
+  // the start: not ready, and nothing reported, until everything is there
+  CHECK_EQ(ecat_ready_cycle(&r, 0, 0, 0, 0), 0);
+  CHECK_EQ(r.cause, ECAT_READY_LINK);
+  CHECK_EQ(ecat_ready_cycle(&r, 1, 0, 0, 0), 0);
+  CHECK_EQ(r.cause, ECAT_READY_NOT_OP);
+  CHECK_EQ(ecat_ready_cycle(&r, 1, 1, 0, 0), 0);    // in OP, the working counter not yet complete
+  CHECK_EQ(ecat_ready_cycle(&r, 1, 1, 1, 0), 0);
+  CHECK_EQ(r.cause, ECAT_READY_BUS_LOST);
+  CHECK_EQ(ecat_ready_cycle(&r, 1, 1, 2, 0), 0);
+  CHECK(r.ready);
+  // a single cycle without valid process data is held: still ready
+  CHECK_EQ(ecat_ready_cycle(&r, 1, 1, 0, 0), 0);
+  CHECK(r.ready);
+  CHECK_EQ(ecat_ready_cycle(&r, 1, 1, 2, 0), 0);
+  // two in a row: bus loss, reported once
+  CHECK_EQ(ecat_ready_cycle(&r, 1, 1, 1, 0), 0);
+  CHECK_EQ(ecat_ready_cycle(&r, 1, 1, 0, 0), 1);
+  CHECK_EQ(r.cause, ECAT_READY_BUS_LOST);
+  CHECK_EQ(ecat_ready_cycle(&r, 1, 1, 0, 0), 0);
+  CHECK(!r.ready);
+  // back by itself (motion keeps the machine off until it is switched on again)
+  CHECK_EQ(ecat_ready_cycle(&r, 1, 1, 2, 0), 0);
+  CHECK(r.ready);
+  // a slave out of OP, DC, the link: each its own cause, the link first
+  CHECK_EQ(ecat_ready_cycle(&r, 1, 0, 2, 0), 1);
+  CHECK_EQ(r.cause, ECAT_READY_NOT_OP);
+  ecat_ready_cycle(&r, 1, 1, 2, 0);
+  CHECK_EQ(ecat_ready_cycle(&r, 1, 1, 2, 1), 1);
+  CHECK_EQ(r.cause, ECAT_READY_DC);
+  ecat_ready_cycle(&r, 1, 1, 2, 0);
+  CHECK_EQ(ecat_ready_cycle(&r, 0, 0, 0, 1), 1);
+  CHECK_EQ(r.cause, ECAT_READY_LINK);
+}
+
+RUN_TESTS("monitor", test_ready, test_single_miss_rule, test_monitor_counters, test_monitor_ports, test_monitor_watchdogs_and_sync, test_monitor_dc, test_monitor_wc,
           test_monitor_frames_lost)
