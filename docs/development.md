@@ -2775,6 +2775,7 @@ sends a capture or report (way 1 below), or the device comes here.
 | A setting from a HAL parameter that the drive refuses while running (`param:`; error window, tried again at the next change) | unit-tested; on the ECT60 every value in the type was taken (7000 against the manual's 100-6000 for Peak Current) | a drive that checks a setting's range (StepperOnline A6, Delta) |
 | A setting from a HAL parameter written back after the drive left OP (power or fault while LinuxCNC runs) | unit-tested (the decision); not tried on the bus | a drive switched off and on while LinuxCNC runs, with the user at the machine |
 | Homing by the drive with a switch (ECT60 torque homing 36/37 did not move; a repeatable method needs a switch) | method 35 at the machine; the homing card unit-tested | a home switch wired to the drive's input |
+| FSoE (Safety over EtherCAT): ecat as a black channel, the safety frames copied between a safety logic (such as an EL6910) and safe I/O or STO in drives, the safety entries never written or interpreted | nothing (decided 2026-12-20: not needed now; hard-wired e-stop and STO are what LinuxCNC machines use) | a safety logic terminal, a safe I/O terminal or a drive with FSoE, and the vendor's tool to configure the logic |
 
 ### 1. A capture from the user
 
