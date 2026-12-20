@@ -1209,9 +1209,9 @@ def halcmd(*args, check=True, run=None):
     return p.stdout
 
 
-BUS_PINS = ("wc-bad-cycles", "frames-lost", "turnaround-cycles", "input-frames-late", "turnaround-chosen")
+BUS_PINS = ("wc-bad-cycles", "frames-lost", "turnaround-cycles", "input-frames-late", "turnaround-requested")
 # not counters: their value now, not a difference
-BUS_STATES = ("turnaround-cycles", "turnaround-chosen")
+BUS_STATES = ("turnaround-cycles", "turnaround-requested")
 # the parameters one cycle's window is reckoned from (halcmd show param ecat.)
 BUS_PARAMS = ("send-offset-max", "read-offset-min", "auto-shift-margin", "auto-shift-input-margin",
               "input-frame-wait")
@@ -1220,7 +1220,7 @@ BUS_PARAMS = ("send-offset-max", "read-offset-min", "auto-shift-margin", "auto-s
 def bus_counters(text, names=BUS_PINS):
     """halcmd show pin ecat. -> {master: {pin: int}} for ecat's master pins
     wc-bad-cycles, frames-lost, turnaround-cycles, input-frames-late and
-    turnaround-chosen; {} when ecat is not loaded. With names=BUS_PARAMS the
+    turnaround-requested; {} when ecat is not loaded. With names=BUS_PARAMS the
     same from halcmd show param ecat."""
     out = {}
     for line in (text or "").splitlines():
@@ -1255,7 +1255,7 @@ def bus_summary(before, after, turnarounds, seconds, params=None):
         turn[str(t)] = turn.get(str(t), 0) + 1
     late = sum(max(0, a.get("input-frames-late", 0) - (before.get(k) or {}).get("input-frames-late", 0))
                for k, a in after.items())
-    chosen = max([a.get("turnaround-chosen") or 2 for a in after.values()] or [2])
+    chosen = max([a.get("turnaround-requested") or 2 for a in after.values()] or [2])
     return {"wc_bad": bad, "frames_lost": lost, "turnaround": turn, "seconds": seconds,
             "wc_bad_per_s": bad / seconds if seconds else 0.0,
             # two frames a cycle (master.dc.turnaround-cycles: 1): its input frames

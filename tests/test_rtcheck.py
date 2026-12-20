@@ -1344,7 +1344,7 @@ Owner   Type  Dir                 Value  Name
 
     def test_two_frames_a_cycle(self):
         pins = self.PINS + ("    10  uint  OUT    0x0000000000000005  ecat.0.input-frames-late\n"
-                            "    10  sint  OUT                     1  ecat.0.turnaround-chosen\n")
+                            "    10  sint  OUT                     1  ecat.0.turnaround-requested\n")
         before = rtcheck.bus_counters(pins)
         self.assertEqual(before["0"]["input-frames-late"], 5)
         after = {"0": dict(before["0"], **{"input-frames-late": 17})}
@@ -1359,9 +1359,9 @@ Owner   Type  Dir                 Value  Name
         self.assertEqual(bus["timing"], {"send-offset-max": 61000, "read-offset-min": 400,
                                          "auto-shift-margin": 50000})
         # the choice is not a counter: a new HAL is not seen in it
-        self.assertFalse(rtcheck.counters_went_back({"0": {"turnaround-chosen": 2}}, {"0": {"turnaround-chosen": 1}}))
+        self.assertFalse(rtcheck.counters_went_back({"0": {"turnaround-requested": 2}}, {"0": {"turnaround-requested": 1}}))
         # with 2 chosen: the room for 1 on the line (500 + 0.4 - 61 - 50 - 50 µs, less 40 or the round trip)
-        two = rtcheck.bus_summary(before, {"0": dict(after["0"], **{"turnaround-chosen": 2})}, [2, 2], 10.0,
+        two = rtcheck.bus_summary(before, {"0": dict(after["0"], **{"turnaround-requested": 2})}, [2, 2], 10.0,
                                   {"0": dict(params["0"], **{"auto-shift-input-margin": 50000})})
         self.assertEqual(rtcheck.one_cycle_room(two, 500.0), (299.4, 40.0))
         self.assertEqual(rtcheck.one_cycle_room(two, 500.0, 37), (302.4, 37.0))

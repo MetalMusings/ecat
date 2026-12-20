@@ -18,7 +18,7 @@ MASTER_GLOBAL = [
 MASTER = [
     ("pll-err", "sint", "out"), ("pll-out", "sint", "out"), ("pll-reset-count", "uint", "out"),
     ("dc-phased", "bool", "out"), ("send-offset", "sint", "out"), ("shift-time", "uint", "out"),
-    ("turnaround-cycles", "sint", "out"), ("turnaround-chosen", "sint", "out"),
+    ("turnaround-cycles", "sint", "out"), ("turnaround-requested", "sint", "out"),
     ("read-offset", "sint", "out"), ("guard-state", "sint", "out"),
     ("guard-cycles", "uint", "out"), ("wc-bad-cycles", "uint", "out"), ("input-age", "sint", "out"),
     ("frames-lost", "uint", "out"), ("input-frames-late", "uint", "out"),

@@ -238,8 +238,8 @@ saying why. An input frame that is not back in time leaves the main frame's
 inputs, one cycle older, and is counted in `ecat.0.input-frames-late`; the
 cia402 profile's waits count each cycle's age. It needs the master's frame
 statistics (linuxcnc-ethercat-uspace 1.7 or newer); without them the component
-says so and uses one frame. `ecat.0.turnaround-chosen` is the choice in use
-(1 or 2), `ecat.0.read-offset` when this cycle's read began from the nominal
+says so and uses one frame. `ecat.0.turnaround-requested` is the turn-around asked
+for (1 or 2; `turnaround-cycles` the one reached), `ecat.0.read-offset` when this cycle's read began from the nominal
 start (ns) and the parameter `ecat.0.read-offset-min` its earliest (write 0 to
 reset): the Real-time check reckons one cycle's window from them.
 `ecat.0.input-age` is this cycle's inputs' age: the cycles since the output

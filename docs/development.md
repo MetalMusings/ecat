@@ -5324,7 +5324,7 @@ All of it in one table (`tools/turnaround-table`):
 ![pos-cmd and pos-fb at constant speed: EtherCAT 2 and 1 cycles, Mesa](images/turnaround-drive.png)
 
 **Checks** (2026-12-19): the Real-time check beside a running HAL reads
-`turnaround-chosen`, `input-frames-late` and the parameters `send-offset-max`,
+`turnaround-requested`, `input-frames-late` and the parameters `send-offset-max`,
 `read-offset-min` and the two margins; three rules in `rtrules/network.yaml`
 say when *1 cycle* would fit (room = period + read_min - send_max - margins
 - the input frame's wait, its measured round trip or 40 us; at least a tenth of

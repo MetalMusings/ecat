@@ -112,7 +112,7 @@ static const lcec_pindesc_t master_pins[] = {
     {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, send_offset), "%s.send-offset"},
     {HAL_UINT, HAL_OUT, offsetof(lcec_master_data_t, shift_time), "%s.shift-time"},
     {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, turnaround_cycles), "%s.turnaround-cycles"},
-    {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, turnaround_chosen), "%s.turnaround-chosen"},
+    {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, turnaround_requested), "%s.turnaround-requested"},
     {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, read_offset), "%s.read-offset"},
 #endif
 #if defined(EC_USPACE_MASTER) && defined(EC_HAVE_REQUEST_AL_STATE)
@@ -3376,7 +3376,7 @@ static void lcec_update_dc_phase(lcec_master_t *master, int dc_time_valid, uint3
   hal_set_sint(hal_data->pll_out, 0);
   hal_set_bool(hal_data->dc_phased, 0);
   hal_set_sint(hal_data->send_offset, (int32_t)send_offset);
-  hal_set_sint(hal_data->turnaround_chosen, master->turnaround);
+  hal_set_sint(hal_data->turnaround_requested, master->turnaround);
   if (master->began_offset != LCEC_AUTOSHIFT_NO_READ) hal_set_sint(hal_data->read_offset, master->began_offset);
 
   // the first read dc_time value seems to be invalid, so wait for two successive successful reads

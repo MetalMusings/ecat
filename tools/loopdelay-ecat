@@ -60,7 +60,7 @@ for i in $(seq 1 60); do
     [ "$(halcmd getp ecat.0.all-op 2>/dev/null)" = "TRUE" ] && [ "$(halcmd getp ecat.0.turnaround-cycles)" != "0" ] && break
     sleep 1
 done
-echo "all-op $(halcmd getp ecat.0.all-op)  turnaround-chosen $(halcmd getp ecat.0.turnaround-chosen)" \
+echo "all-op $(halcmd getp ecat.0.all-op)  turnaround-requested $(halcmd getp ecat.0.turnaround-requested)" \
      " turnaround-cycles $(halcmd getp ecat.0.turnaround-cycles)  shift-time $(halcmd getp ecat.0.shift-time)"
 if [ "$enable" = 1 ]; then
     echo "enabling $slave: pos-fb $(halcmd getp $slave.pos-fb)"
