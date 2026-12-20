@@ -11,3 +11,4 @@ component/tests/test_*
 component/tests/serial_sim_port
 component/tests/ini2yaml
 component/tests/config_compare
+tests/no-such-dir/
