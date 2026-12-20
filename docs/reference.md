@@ -123,6 +123,14 @@ their fields; the keys are those of [the keys](#the-keys) below:
 | `OLD_PIN` | old, new | `linuxcnc.old-pins` |
 | `LINUXCNC` | (`key=value` only) | the other keys of `linuxcnc` |
 
+`MAINDEVICE` and `SUBDEVICE` are read as `MASTER` and `SLAVE`; EtherCAT Setup
+writes them with ETG's terms chosen (File menu, *EtherCAT terms*). A file with
+them gives the component ETG's terms in its messages and the slave pins'
+other names as aliases: `<slave>.subdevice-online`, `-oper`, `-state-init`,
+`-preop`, `-safeop`, `-op`, `-dc-sync-failed` beside `<slave>.slave-*`, and
+`ecat.0.subdevices-responding` beside `slaves-responding`. Both names work
+in HAL files.
+
 - A value is YAML: a number, a word, `'a text with blanks'`, `{a: map}` or
   `[a, list]`. A field with blanks is quoted the same way.
 - The lines of a slave come after its `SLAVE` line, an `ENTRY` after its

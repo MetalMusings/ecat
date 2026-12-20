@@ -107,8 +107,8 @@ The **File** menu holds Open the INI file (a machine's, which chooses the
 machine, or one of the bus alone), Import lcec XML, Save (Write into
 LinuxCNC while a machine is chosen), Save as (only without a machine), Read the
 bus, Update the file from the bus, Check, Add ESI files, Start the workbench, Watch
-LinuxCNC that runs, Stop the workbench or the watching, and
-Advanced view.
+LinuxCNC that runs, Stop the workbench or the watching, Advanced view, and
+*EtherCAT terms* ([the window's language](#the-windows-language)).
 Under **Appearance** you choose a **Light** or **Dark** window; it changes
 at once and is kept in `~/.config/ecatsetup/settings.yaml` (`theme: light`
 or `theme: dark`) for the next start. Light is the default, and the
@@ -196,6 +196,15 @@ report, the real-time report and list, the command line and this
 documentation. A text with no translation yet is shown in English. The Help
 tab shows this documentation, in English.
 
+**EtherCAT terms** in the File menu chooses the words for the two ends of the
+bus: *slave/master* (the default, the words of most manuals and of LinuxCNC's
+forum) or *SubDevice/MainDevice* (ETG's newer terms). The window is made
+again at once, in every language. The choice is kept in `settings.yaml`
+(`terms:`); with ETG's terms, *Write* puts `MAINDEVICE` and `SUBDEVICE` lines
+into the INI file and the slaves' pins get their ETG names too (`subdevice-online`
+beside `slave-online`, see [the lines](reference.md#the-lines)); the old names
+keep working.
+
 ### Start
 
 ![Start](images/gui-start.png)
@@ -208,7 +217,7 @@ when they cannot be used yet):
 | Card | Says | Buttons |
 |---|---|---|
 | **Bus** | how many slaves were read, the configuration's errors | *Start the master...* (when none runs), *Read the bus*, *Workbench* |
-| **Configuration** | the machine's INI file (or that none is chosen), drives without a joint, how many of LinuxCNC's pins are still to connect | *Make a configuration to try...* ([a configuration to try the bus in](#a-configuration-to-try-the-bus-in)), *Open the INI file...*, *Joints and pins* |
+| **Configuration** | the machine's INI file (or that none is chosen), drives without a joint | *Make a configuration to try...* ([a configuration to try the bus in](#a-configuration-to-try-the-bus-in)), *Open the INI file...*, *Joints and pins* |
 | **LinuxCNC** | not written yet, written, starting, runs | *Write...*, *Start LinuxCNC* ([Back and forth](#back-and-forth)), *Watch LinuxCNC* (while it runs) |
 
 A card that is done has a green tick; the one to do now has a blue frame,
