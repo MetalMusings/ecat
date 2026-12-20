@@ -197,6 +197,39 @@ int ecat_ready_cycle(ecat_ready_t *r, int link_up, int all_op, unsigned wc_state
   return was && !r->ready;
 }
 
+uint64_t ecat_warn_due(ecat_warn_t *w, uint64_t total, uint64_t now_ns, int active) {
+  uint64_t n;
+  if (!active || !w->started || total < w->base) {
+    w->base = total;
+    w->started = 1;
+    return 0;
+  }
+  n = total - w->base;
+  if (!n) return 0;
+  if (w->reported_ns && now_ns - w->reported_ns < (uint64_t)ECAT_HOLD_REPORT_S * NS_PER_S) return 0;
+  w->reported_ns = now_ns ? now_ns : 1;
+  w->base = total;
+  return n;
+}
+
+int ecat_warn_pick(const uint32_t *now, uint32_t *base, int n, int *others) {
+  int i, best = -1;
+  uint32_t most = 0;
+  *others = 0;
+  for (i = 0; i < n; i++) {
+    uint32_t d = now[i] > base[i] ? now[i] - base[i] : 0;
+    if (d) {
+      if (best >= 0) (*others)++;
+      if (d > most) {
+        most = d;
+        best = i;
+      }
+    }
+    base[i] = now[i];
+  }
+  return best;
+}
+
 uint32_t ecat_hold_report(ecat_hold_t *h, uint64_t now_ns) {
   uint32_t n = h->unreported;
   if (!n) return 0;

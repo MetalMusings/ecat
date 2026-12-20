@@ -2345,7 +2345,10 @@ be switched on ("enable input is false"). When the bus is back the machine
 is switched on again as usual; LinuxCNC is not restarted.
 
 A drive's own fault does not count here: it reaches LinuxCNC as the joint's
-amplifier fault, as before. To leave the connection out, clear *Machine off
+amplifier fault, as before. While the bus is ready, what may lead to a stop
+later comes as a warning line, without stopping: a held cycle, late input
+frames with *Turn-around* 1 cycle, errors counted on the bus (with the slave
+that has most); the first at once, then at most one a minute. To leave the connection out, clear *Machine off
 when the bus is not ready* on the *LinuxCNC* tab; when the machine's HAL
 files already put `motion.enable` on a net, that line applies and the
 connection is not made (the plan says so). The lines and the pin:

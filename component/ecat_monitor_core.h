@@ -152,6 +152,25 @@ typedef struct {
 /// first time ready is true nothing is reported (the start).
 int ecat_ready_cycle(ecat_ready_t *r, int link_up, int all_op, unsigned wc_state, int dc_sync_failed);
 
+/// A warning for the operator: a counter that grows while the bus is ready
+/// (late input frames, errors on the bus). The first growth is told at once,
+/// then at most once in ECAT_HOLD_REPORT_S, with the growth since the last
+/// message. While not active (ecat.0.ready false: its own cause was told) the
+/// growth is not kept for later.
+typedef struct {
+  uint64_t base;                ///< the counter at the last message (or rebase)
+  uint64_t reported_ns;         ///< the last message; 0: none yet
+  int started;                  ///< base taken
+} ecat_warn_t;
+
+/// The growth to tell now, or 0. The first call takes the counter as it is.
+uint64_t ecat_warn_due(ecat_warn_t *w, uint64_t total, uint64_t now_ns, int active);
+
+/// For a message about counters of several slaves: the index of the one that
+/// grew most since base[] (base[] set to now[] for all), -1 when none grew;
+/// *others: how many more grew.
+int ecat_warn_pick(const uint32_t *now, uint32_t *base, int n, int *others);
+
 /// The code of a counter: kind << 8 | port (port 0 for those of the chip).
 static inline uint32_t ecat_mon_code(int kind, int port) { return ((uint32_t)kind << 8) | (uint32_t)port; }
 

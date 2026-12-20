@@ -276,6 +276,19 @@ said at the stop. A drive's own fault is not a cause: it goes to the joint's
 `amp-fault-in`, and the drive's fault reset needs the machine on. Write
 connects `ecat.0.ready` to `motion.enable` (`linuxcnc.ready-to-motion`).
 
+Warnings do not stop anything. They are error lines too (motion passes
+only those to the GUI), with `warning:` after the master's name, and come
+only while `ecat.0.ready` is true: the first at once, then at most one a
+minute of each kind, with the count since the last:
+
+| Warning | Line |
+|---|---|
+| a cycle held (the single-miss rule) | `ecat: ecat.0: warning: 1 cycle without valid process data, held (1 since start)` |
+| input frames late (`turnaround-cycles` 1) | `ecat: ecat.0: warning: 3 input frames late (inputs 2 cycles old)` |
+| the slaves' error counters grew (`<slave>.error-count`: CRC, lost links, missed SM events) | `ecat: ecat.0: warning: 5 bus errors (slave X and 1 more)` |
+
+Frames the master lost are not a line of their own: each is a held cycle.
+
 #### The start check
 
 When the component is loaded (`loadrt ecat`), before it configures the

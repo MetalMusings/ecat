@@ -1547,6 +1547,12 @@ static void ecat_select_ref_clock(lcec_master_t *master) {
 /// is not asked again).
 static void ecat_monitor_setup(lcec_master_t *master) {
   lcec_slave_t *slave;
+  int n = 0;
+
+  for (slave = master->first_slave; slave != NULL; slave = slave->next) n++;
+  master->warn_now = n ? lcec_zalloc(n * sizeof(uint32_t)) : NULL;
+  master->warn_base = n ? lcec_zalloc(n * sizeof(uint32_t)) : NULL;
+  master->n_warn = master->warn_now != NULL && master->warn_base != NULL ? n : 0;
 
   for (slave = master->first_slave; slave != NULL; slave = slave->next) {
     int dc = slave->dc_conf != NULL && slave->dc_conf->assignActivate != 0;
@@ -1648,6 +1654,51 @@ static void ecat_monitor_slave(lcec_master_t *master, lcec_slave_t *slave, uint6
 }
 
 /// Long-term monitoring, every cycle after activation.
+/// Warnings for the operator while the bus is ready: one line, the first at once,
+/// then at most one a minute (ecat_warn_due).
+static void ecat_warnings(lcec_master_t *master, uint64_t now) {
+  int active = master->ready.ready && !master->taking_down;
+  lcec_slave_t *slave;
+  uint64_t n;
+  int i;
+
+  if (master->turnaround == 1 && master->inframe != NULL) {
+    n = ecat_warn_due(&master->warn_late, master->inframe->late, now, active);
+    if (n) {
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: warning: %u input frame%s late (inputs 2 cycles old)\n",
+                      master->name, (unsigned)n, n == 1 ? "" : "s");
+    }
+  }
+  if (master->n_warn > 0) {
+    uint64_t sum = 0;
+    i = 0;
+    for (slave = master->first_slave; slave != NULL && i < master->n_warn; slave = slave->next, i++) {
+      master->warn_now[i] = slave->mon.total;
+      sum += slave->mon.total;
+    }
+    n = ecat_warn_due(&master->warn_errors, sum, now, active);
+    if (!n) {
+      // taken anew (start, not ready): the slaves' bases too
+      if (master->warn_errors.base == sum) memcpy(master->warn_base, master->warn_now, master->n_warn * sizeof(uint32_t));
+    } else {
+      int others, best = ecat_warn_pick(master->warn_now, master->warn_base, master->n_warn, &others);
+      const char *name = "?";
+      for (slave = master->first_slave, i = 0; slave != NULL && i < best; slave = slave->next, i++) {
+      }
+      if (slave != NULL && best >= 0) name = slave->name;
+      if (others) {
+        rtapi_print_msg(RTAPI_MSG_ERR, ECAT_T(LCEC_MSG_PFX "%s: warning: %u bus errors (slave %s and %d more)\n",
+                                              LCEC_MSG_PFX "%s: warning: %u bus errors (SubDevice %s and %d more)\n"),
+                        master->name, (unsigned)n, name, others);
+      } else {
+        rtapi_print_msg(RTAPI_MSG_ERR, ECAT_T(LCEC_MSG_PFX "%s: warning: %u bus errors (slave %s)\n",
+                                              LCEC_MSG_PFX "%s: warning: %u bus errors (SubDevice %s)\n"),
+                        master->name, (unsigned)n, name);
+      }
+    }
+  }
+}
+
 static void ecat_monitor(lcec_master_t *master) {
   lcec_slave_t *slave;
   uint64_t now = ecat_events_now();
@@ -1668,16 +1719,12 @@ static void ecat_monitor(lcec_master_t *master) {
   // the single-miss rule: tell the operator, the first at once, then at most once a minute
   {
     uint32_t n = ecat_hold_report(&master->hold, now);
-    if (n && n == master->hold.held_all) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: a servo cycle without valid process data (its frame came back "
-          "too late); the drives kept running. The servo thread is at times too slow for its period: see the event "
-          "log in EtherCAT Setup.\n", master->name);
-    } else if (n) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: %u more servo cycle%s without valid process data (%u since the "
-          "start); the drives kept running.\n", master->name, (unsigned)n, n == 1 ? "" : "s",
-          (unsigned)master->hold.held_all);
+    if (n) {
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: warning: %u cycle%s without valid process data, held (%u since start)\n",
+          master->name, (unsigned)n, n == 1 ? "" : "s", (unsigned)master->hold.held_all);
     }
   }
+  ecat_warnings(master, now);
   // the cycles whose frame came back incomplete, while every slave of the file is in OP
   // (not during a take-down: the slaves leave OP on request, and the cycles until all_op drops are no fault)
   if (master->all_op && !master->taking_down) {
