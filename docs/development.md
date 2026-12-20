@@ -5317,6 +5317,10 @@ the machine was switched on), none after; no bad cycles. The latest send
 start grew to 136 us with SYNC0 at 158 us: on this computer 250 us leaves
 about 20 us to spare.
 
+All of it in one table (`tools/turnaround-table`):
+
+![The turn-around measurements of 2026-12-19 as tables](images/turnaround-table.png)
+
 ![pos-cmd and pos-fb at constant speed: EtherCAT 2 and 1 cycles, Mesa](images/turnaround-drive.png)
 
 **Checks** (2026-12-19): the Real-time check beside a running HAL reads

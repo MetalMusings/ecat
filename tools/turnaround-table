@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+# tools/turnaround-table OUT.png: the turn-around measurements of 2026-12-19 as one
+# picture of tables (echo through the I/O, position lag, LinuxCNC). The numbers are
+# typed in from the runs (CLAUDE-history / docs/development.md "Two frames a cycle").
+import sys
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+TEXT, TEXT2, RULE, BAND = "#191919", "#666666", "#d0d0d0", "#f3f6fb"
+
+SECTIONS = [
+    ("Echo through the I/O: an output switched, cycles until its input follows (tools/loopdelay)",
+     ["I/O", "Period", "Turn-around", "Echoes", "Cycles", "Missed / late / bad"],
+     [["EtherCAT, ECT60 touch probe", "500 µs", "2 cycles", "120 003 (10 min)", "2", "0 / 0 / 0"],
+      ["EtherCAT, ECT60 touch probe", "500 µs", "1 cycle", "120 003 (10 min)", "1", "0 / 0 / 0"],
+      ["EtherCAT, ECT60 touch probe", "1 ms", "2 cycles", "60 001 (10 min)", "2", "0 / 0 / 0"],
+      ["EtherCAT, ECT60 touch probe", "1 ms", "1 cycle", "60 001 (10 min)", "1", "0 / 0 / 0"],
+      ["Mesa 7i76E, own GPIO pin", "500 µs", "-", "120 000 (10 min)", "1", "0 / - / -"],
+      ["Mesa 7i76E, own GPIO pin", "1 ms", "-", "60 000 (10 min)", "1", "0 / - / -"]]),
+    ("ecat.0.input-age, sampled every cycle",
+     ["I/O", "Period", "Turn-around", "Cycles sampled", "input-age", "Echo"],
+     [["EtherCAT, ECT60", "500 µs", "2 cycles", "2 000", "2 in all", "2 cycles, 1 203 of 1 203"],
+      ["EtherCAT, ECT60", "500 µs", "1 cycle", "2 000", "1 in all", "1 cycle, 1 204 of 1 204"]]),
+    ("Commanded position to position fed back, at 20 mm/s (cycles of lag)",
+     ["Axis", "Period", "Turn-around", "Lag", "Transport", "The rest"],
+     [["EtherCAT, ECT60 X (CSP)", "1 ms", "2 cycles", "5.1", "2", "3.1 in the drive"],
+      ["EtherCAT, ECT60 X (CSP)", "1 ms", "1 cycle", "4.1", "1", "3.1 in the drive"],
+      ["Mesa 7i83, analog servo X", "1 ms", "-", "1.0-1.1", "1", "~0 (PID with FF1)"]]),
+    ("In LinuxCNC: QtPlasma, jog and a program (torch off)",
+     ["Machine", "Period", "Turn-around", "Input frames late", "Bad cycles", "Room"],
+     [["EtherCAT, 3 ECT60 + I/O", "250 µs", "1 cycle", "194 in the first 2 s, then 0", "0",
+       "send at 136 µs, SYNC0 at 158 µs"]]),
+]
+COLS = [0.0, 0.25, 0.34, 0.45, 0.66, 0.76]   # column starts, as fractions of the width
+
+rows = sum(len(r) + 3 for _, _, r in SECTIONS)
+fig = plt.figure(figsize=(11, 0.27 * rows + 1.0))
+ax = fig.add_axes((0.02, 0.02, 0.96, 0.9))
+ax.axis("off")
+ax.set_xlim(0, 1)
+ax.set_ylim(rows, 0)
+fig.text(0.02, 0.965, "Turn-around: 2 cycles, 1 cycle and Mesa, as measured (2026-12-19, N100, IgH userspace master)",
+         fontsize=13, color=TEXT, ha="left", va="top")
+y = 0.3
+for title, head, body in SECTIONS:
+    ax.text(0, y, title, fontsize=10.5, color=TEXT, weight="bold", va="center")
+    y += 1
+    for x, h in zip(COLS, head):
+        ax.text(x, y, h, fontsize=9, color=TEXT2, va="center")
+    ax.plot([0, 1], [y + 0.5, y + 0.5], color=RULE, lw=0.8)
+    y += 1
+    for i, r in enumerate(body):
+        if i % 2:
+            ax.add_patch(plt.Rectangle((0, y - 0.5), 1, 1, color=BAND, lw=0))
+        for x, v in zip(COLS, r):
+            ax.text(x, y, v, fontsize=9.5, color=TEXT, va="center")
+        y += 1
+    y += 1
+fig.savefig(sys.argv[1], dpi=130, facecolor="#ffffff")
