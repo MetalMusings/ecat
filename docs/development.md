@@ -5333,3 +5333,34 @@ the period), when input frames are late in more than 0.1 % of the cycles, and
 when 1 was chosen but 2 measured. The Master page warns per slave when its ESC
 (register 0x0004, read with the bus) has fewer FMMUs than the configuration
 needs with one cycle.
+
+## The servo thread woken from DC (tried 2026-12-21, dropped)
+
+With `syncToRefClock`, the PLL steers the servo thread: `pll-out` is
+±`pll-step` (0.1 % of the period) a cycle, so the thread moves half a period in
+about 0.13 s. The trial replaced it with the thread's next start given each
+cycle on the grid SYNC0 − shift, from DC time. That needed a changed LinuxCNC:
+`rtapi_task_set_next_start()` in uspace rtapi_app (POSIX backend, 58 lines in 8
+files, a local branch from 412091e3c2) and a weak symbol in ecat.
+
+Measured on the bus here (three ECT60 and an EaserCAT 7000, 250 µs,
+turn-around 1, no enables; `pll-err` and `send-offset` sampled every cycle,
+20 s each way):
+
+| | DC wake | PLL |
+|---|---|---|
+| `pll-err`, median | 157 ns | 237 ns |
+| `pll-err`, 99 % | 2.0 µs | 1.4 µs |
+| `pll-err`, 99.9 % / max | 9.4 / 13 µs | 9.3 / 13 µs |
+| start moved per cycle, 99 % | 7.6 µs | 1.8 µs |
+| `send-offset` | the same | the same |
+
+The DC wake has no ±250 ns hunting, but it passes the noise of the DC
+measurement (the time from app time to the frame on the wire varies with
+the computer: kernel, driver, XDP) straight into the next start, where the
+PLL's small step filters it; it is more sensitive to the computer's jitter,
+not less. The thread's own wake latency counts in neither (both reckon from
+the nominal start), and start-up gains nothing. Dropped: no gain worth a
+LinuxCNC of our own. A proportional PLL in ecat (the existing
+`rtapi_task_pll_set_correction()`, ±1 %) would give the same small gain in
+the median without one.
