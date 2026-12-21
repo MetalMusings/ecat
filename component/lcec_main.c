@@ -160,6 +160,8 @@ static const lcec_pindesc_t slave_pins[] = {
     {HAL_SINT, HAL_OUT, offsetof(lcec_slave_state_t, dc_diff), "%s.dc-diff-ns"},
     {HAL_UINT, HAL_OUT, offsetof(lcec_slave_state_t, dc_diff_max), "%s.dc-diff-max-ns"},
     {HAL_UINT, HAL_OUT, offsetof(lcec_slave_state_t, error_count), "%s.error-count"},
+    {HAL_SINT, HAL_OUT, offsetof(lcec_slave_state_t, inputs_after_sync0), "%s.inputs-after-sync0-ns"},
+    {HAL_SINT, HAL_OUT, offsetof(lcec_slave_state_t, outputs_before_sync0), "%s.outputs-before-sync0-ns"},
     {HAL_TYPE_UNSPECIFIED, HAL_DIR_UNSPECIFIED, -1, NULL},
 };
 
@@ -1553,6 +1555,22 @@ static void ecat_monitor_setup(lcec_master_t *master) {
   for (slave = master->first_slave; slave != NULL; slave = slave->next) {
     int dc = slave->dc_conf != NULL && slave->dc_conf->assignActivate != 0;
     slave->mon_reg = ecrt_slave_config_create_reg_request(slave->config, 0x14);
+    hal_set_sint(slave->hal_state_data->inputs_after_sync0, -1);
+    hal_set_sint(slave->hal_state_data->outputs_before_sync0, -1);
+#ifdef RTAPI_TASK_PLL_SUPPORT
+    // its timing around SYNC0: a slave with SYNC0 (0x0981 bit 1) and process data
+    ecat_slavetime_init(&slave->st);
+    slave->st_sm[ECAT_ST_IN] = slave->st_sm[ECAT_ST_OUT] = -1;
+    if (dc && (slave->dc_conf->assignActivate & 0x0200) != 0) {
+      const ec_sync_info_t *si;
+      for (si = slave->sync_info; si != NULL && si->index != 0xff; si++) {
+        int side = si->dir == EC_DIR_INPUT ? ECAT_ST_IN : si->dir == EC_DIR_OUTPUT ? ECAT_ST_OUT : -1;
+        if (side >= 0 && si->n_pdos > 0 && slave->st_sm[side] < 0) slave->st_sm[side] = si->index;
+      }
+      if (slave->st_sm[ECAT_ST_IN] >= 0 || slave->st_sm[ECAT_ST_OUT] >= 0)
+        slave->st_reg = ecrt_slave_config_create_reg_request(slave->config, 16);
+    }
+#endif
     if (dc) {
       slave->mon_sdo[0] = ecrt_slave_config_create_sdo_request(slave->config, 0x1C32, 0x0B, 2);
       slave->mon_sdo[1] = ecrt_slave_config_create_sdo_request(slave->config, 0x1C32, 0x0C, 2);
@@ -1650,6 +1668,120 @@ static void ecat_monitor_slave(lcec_master_t *master, lcec_slave_t *slave, uint6
 }
 
 /// Long-term monitoring, every cycle after activation.
+#ifdef RTAPI_TASK_PLL_SUPPORT
+/// A slave's timing around SYNC0 (ecat_slavetime.h), one side at a time: the
+/// latch bits set in the side's sync manager's Activate register, then 0x0920
+/// and 0x09F0..0x09FF read until the side has its samples, and the register
+/// put back; the other side a second later. A slave whose ESC latches nothing
+/// is not asked again. Called every cycle, like ecat_monitor_slave.
+static void ecat_slavetime_step(lcec_master_t *master, lcec_slave_t *slave, uint64_t now) {
+  ec_reg_request_t *reg = slave->st_reg;
+  ec_request_state_t st = EC_REQUEST_SUCCESS;
+  uint8_t *data;
+  uint16_t act;
+  int64_t period;
+
+  if (reg == NULL || slave->st_step == 9) return;
+  if (slave->st_step != 0) {
+    st = ecrt_reg_request_state(reg);
+    if (st == EC_REQUEST_BUSY) return;
+  }
+  data = ecrt_reg_request_data(reg);
+  if (slave->st_step == 0) {
+    // the slave in OP, the DC phase settled; the side it has
+    if (now < slave->st_next_ns || !slave->state.operational || !master->dc_app_offset_valid ||
+        !hal_get_bool(master->hal_data->dc_phased))
+      return;
+    if (slave->st_sm[slave->st_side] < 0) slave->st_side ^= 1;
+  }
+  act = 0x0806 + 8 * slave->st_sm[slave->st_side];
+  switch (slave->st_step) {
+    case 0:
+      if (ecrt_reg_request_read(reg, act, 1) == 0) slave->st_step = 1;
+      return;
+    case 1:  // its Activate register: the latch bits on
+      if (st != EC_REQUEST_SUCCESS) break;
+      slave->st_activate = EC_READ_U8(data) & 0x3F;
+      EC_WRITE_U8(data, slave->st_activate | ecat_slavetime_latch_bits(slave->st_side));
+      if (ecrt_reg_request_write(reg, act, 1) == 0) slave->st_step = 2;
+      return;
+    case 2:  // the system time offset
+      if (st != EC_REQUEST_SUCCESS) {
+        slave->st.unmeasurable = 1;
+        slave->st_step = 5;
+        return;
+      }
+      ecrt_reg_request_read(reg, 0x0920, 4);
+      slave->st_step = 3;
+      return;
+    case 3:
+      if (st != EC_REQUEST_SUCCESS) {
+        slave->st_step = 5;
+        return;
+      }
+      slave->st_offset = EC_READ_U32(data);
+      ecrt_reg_request_read(reg, 0x09F0, 16);
+      slave->st_step = 4;
+      return;
+    case 4:  // the event times
+      period = slave->dc_conf->sync0Cycle > 0 ? slave->dc_conf->sync0Cycle : master->app_time_period;
+      if (st == EC_REQUEST_SUCCESS && slave->state.operational &&
+          ecat_slavetime_sample(&slave->st, slave->st_side, data, slave->st_offset,
+                                master->app_time_last + master->dc_app_offset,
+                                master->app_start_time + slave->dc_conf->sync0Shift, period) < 2 &&
+          !slave->st.unmeasurable) {
+        ecrt_reg_request_read(reg, 0x09F0, 16);
+        return;
+      }
+      slave->st_step = 5;
+      return;
+    case 5:  // the register put back
+      EC_WRITE_U8(data, slave->st_activate);
+      ecrt_reg_request_write(reg, act, 1);
+      slave->st_step = 6;
+      return;
+    default:
+      hal_set_sint(slave->hal_state_data->inputs_after_sync0, slave->st.in_time);
+      hal_set_sint(slave->hal_state_data->outputs_before_sync0, slave->st.out_time);
+      if (slave->st.unmeasurable) {
+        slave->st_step = 9;
+        return;
+      }
+      slave->st_side ^= 1;
+      break;
+  }
+  slave->st_step = 0;
+  slave->st_next_ns = now + 1000000000ull;
+}
+
+/// The auto-shift margins from the slaves' measured timing: for each side the
+/// largest need (ecat_slavetime_margin), the default for a slave not (yet)
+/// measured. Written into the margin pins unless they were set by hand (their
+/// value is not the one ecat put there).
+static void ecat_slavetime_margins(lcec_master_t *master) {
+  int64_t def = lcec_autoshift_default_margin(master->app_time_period), need[2] = {-1, -1};
+  hal_uint_t *pins[2] = {&master->hal_data->auto_shift_margin, &master->hal_data->auto_shift_input_margin};
+  lcec_slave_t *slave;
+  int k;
+
+  for (slave = master->first_slave; slave != NULL; slave = slave->next) {
+    if (slave->st_reg == NULL) continue;
+    for (k = 0; k < 2; k++) {
+      int side = k == 0 ? ECAT_ST_OUT : ECAT_ST_IN;
+      int32_t t = side == ECAT_ST_OUT ? slave->st.out_time : slave->st.in_time;
+      int64_t m = t >= 0 ? ecat_slavetime_margin(t) : def;
+      if (slave->st_sm[side] >= 0 && m > need[k]) need[k] = m;
+    }
+  }
+  for (k = 0; k < 2; k++) {
+    if (need[k] < 0 || need[k] == master->margins_set[k]) continue;
+    if ((int64_t)hal_get_uint(*pins[k]) != master->margins_set[k]) continue;  // set by hand
+    hal_set_uint(*pins[k], (rtapi_u32)need[k]);
+    master->margins_set[k] = need[k];
+  }
+}
+#endif
+
 static void ecat_monitor(lcec_master_t *master) {
   lcec_slave_t *slave;
   uint64_t now = ecat_events_now();
@@ -1703,8 +1835,16 @@ static void ecat_monitor(lcec_master_t *master) {
 #endif
   ecat_mon_master_period(master->events, &master->mon, now);
   rtapi_mutex_get(&master->mutex);
-  for (slave = master->first_slave; slave != NULL; slave = slave->next) ecat_monitor_slave(master, slave, now);
+  for (slave = master->first_slave; slave != NULL; slave = slave->next) {
+    ecat_monitor_slave(master, slave, now);
+#ifdef RTAPI_TASK_PLL_SUPPORT
+    ecat_slavetime_step(master, slave, now);
+#endif
+  }
   rtapi_mutex_give(&master->mutex);
+#ifdef RTAPI_TASK_PLL_SUPPORT
+  if (master->auto_shift) ecat_slavetime_margins(master);
+#endif
 }
 
 /// Queues the slave's SDOs (init-cmds and settings, in their order) with the master: written
@@ -1981,6 +2121,7 @@ static void ecat_config_dc(lcec_master_t *master) {
   hal_set_uint(master->hal_data->dc_phase_max_err, master->app_time_period / 10);
   hal_set_uint(master->hal_data->auto_shift_margin, lcec_autoshift_default_margin(master->app_time_period));
   hal_set_uint(master->hal_data->auto_shift_input_margin, lcec_autoshift_default_margin(master->app_time_period));
+  master->margins_set[0] = master->margins_set[1] = lcec_autoshift_default_margin(master->app_time_period);
 #ifdef EC_HAVE_FRAME_STATS
   // two frames a cycle: measured 2026-12-19, 37 us there and back, 0.2 % over 62 us
   hal_set_uint(master->hal_data->input_frame_wait, master->app_time_period / 4);
@@ -3496,10 +3637,13 @@ static void lcec_update_dc_phase(lcec_master_t *master, int dc_time_valid, uint3
     // globalShiftTime="auto": a new shift moves the thread against SYNC0
     // through the PLL below, pll-step per cycle, as at start-up
     if (master->auto_shift) {
-      master->autoshift.margin = hal_get_uint(hal_data->auto_shift_margin);
-      master->autoshift.input_margin = hal_get_uint(hal_data->auto_shift_input_margin);
+      // margins from the pins: the slaves' measured needs (ecat_slavetime_margins) unless set by hand
+      int chosen = lcec_autoshift_margins(&master->autoshift, hal_get_uint(hal_data->auto_shift_margin),
+                                          hal_get_uint(hal_data->auto_shift_input_margin));
       if (lcec_autoshift_update_read(&master->autoshift, hal_get_bool(hal_data->dc_phased) && hal_get_bool(hal_data->all_op), hal_get_sint(hal_data->send_offset),
-                                     master->read_offset)) {
+                                     master->read_offset))
+        chosen = 1;
+      if (chosen) {
         int cycles = lcec_autoshift_cycles(master->autoshift.state);
         int aim = master->turnaround == 1 ? 1 : 2;
         master->global_shift_time = master->autoshift.shift;

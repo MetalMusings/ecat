@@ -250,7 +250,7 @@ static void test_autoshift_a_single_late_frame(void) {
   int32_t usual[] = {50000};
   int cycles_10s = (int)(LCEC_AUTOSHIFT_OUTLIER_NS / 125000);
 
-  // 125 us, frames 8..51 us: two cycles at 92 us (as test_autoshift_margins_follow_a_short_period, test_autoshift_a_single_late_frame, test_autoshift_one_cycle_between_the_frames, test_autoshift_one_cycle_does_not_fit)
+  // 125 us, frames 8..51 us: two cycles at 92 us (as test_autoshift_margins_follow_a_short_period, test_autoshift_a_single_late_frame, test_autoshift_one_cycle_between_the_frames, test_autoshift_one_cycle_does_not_fit, test_autoshift_measured_margins)
   lcec_autoshift_init(&a, 125000, 70000);
   measure(&a, 125000, 8000, 51000);
   CHECK_EQ(a.state, LCEC_AUTOSHIFT_TWO);
@@ -348,8 +348,48 @@ static void test_autoshift_one_cycle_does_not_fit(void) {
     feed_read(&a, s1, r1, 1, 4001);
   }
   CHECK_EQ(a.state, LCEC_AUTOSHIFT_TWO);
+  // an input frame comes later and one cycle would fit: not chosen for the same margins
+  {
+    int32_t s1[] = {50000}, r1[] = {2000};
+    CHECK_EQ(feed_read(&a, s1, r1, 1, 1), 0);
+    CHECK_EQ(lcec_autoshift_margins(&a, a.margin, a.input_margin), 0);
+    CHECK_EQ(a.state, LCEC_AUTOSHIFT_TWO);
+  }
   CHECK_EQ(lcec_autoshift_cycles(LCEC_AUTOSHIFT_MEASURE), 0);
   CHECK_EQ(lcec_autoshift_cycles(LCEC_AUTOSHIFT_THREE), 3);
+}
+
+static void test_autoshift_measured_margins(void) {
+  lcec_autoshift_t a;
+  int32_t send[] = {180000, 170000}, read[] = {5000, 5000};
+
+  // before the first choice: only taken
+  lcec_autoshift_init(&a, 250000, 125000);
+  a.one = 1;
+  CHECK_EQ(lcec_autoshift_margins(&a, 20000, 20000), 0);
+  CHECK_EQ((int)a.margin, 20000);
+  // 250 us, default margins: one cycle does not fit, two do (221.7 .. 378.3 us)
+  lcec_autoshift_init(&a, 250000, 125000);
+  a.one = 1;
+  feed_read(&a, send, read, 2, 8001);
+  CHECK_EQ(a.state, LCEC_AUTOSHIFT_TWO);
+  CHECK_EQ((int)a.pos, 300000);
+  // the same margins: nothing
+  CHECK_EQ(lcec_autoshift_margins(&a, a.margin, a.input_margin), 0);
+  // larger, the place still inside (230 .. 370 us): SYNC0 stays
+  CHECK_EQ(lcec_autoshift_margins(&a, 50000, 50000), 0);
+  CHECK_EQ((int)a.pos, 300000);
+  // a large output margin puts it outside (320 .. 400 us): a new choice
+  CHECK_EQ(lcec_autoshift_margins(&a, 140000, 20000), 1);
+  CHECK_EQ(a.state, LCEC_AUTOSHIFT_TWO);
+  CHECK_EQ((int)a.pos, 360000);
+  // the slaves need little (10 us): one cycle fits, 190 .. 245 us
+  CHECK_EQ(lcec_autoshift_margins(&a, 10000, 10000), 1);
+  CHECK_EQ(a.state, LCEC_AUTOSHIFT_ONE);
+  CHECK_EQ((int)a.shift, 217500);
+  // smaller still: one cycle stays where it is
+  CHECK_EQ(lcec_autoshift_margins(&a, 8000, 8000), 0);
+  CHECK_EQ((int)a.shift, 217500);
 }
 
 static void test_sync0_lead(void) {
@@ -369,4 +409,4 @@ static void test_sync0_lead(void) {
   CHECK_EQ(lcec_sync0_lead(a, a + 5, 0), 0);
 }
 
-RUN_TESTS("autoshift", test_sync0_lead, test_autoshift_waits_for_the_bus, test_autoshift_two_cycles_in_the_middle, test_autoshift_wraps_into_the_period, test_autoshift_three_cycles_when_two_do_not_fit, test_autoshift_nothing_fits, test_autoshift_follows_later_frames, test_autoshift_input_side, test_autoshift_two_to_three, test_autoshift_keeps_half_the_margins, test_autoshift_margins_follow_a_short_period, test_autoshift_a_single_late_frame, test_autoshift_one_cycle_between_the_frames, test_autoshift_one_cycle_does_not_fit)
+RUN_TESTS("autoshift", test_sync0_lead, test_autoshift_waits_for_the_bus, test_autoshift_two_cycles_in_the_middle, test_autoshift_wraps_into_the_period, test_autoshift_three_cycles_when_two_do_not_fit, test_autoshift_nothing_fits, test_autoshift_follows_later_frames, test_autoshift_input_side, test_autoshift_two_to_three, test_autoshift_keeps_half_the_margins, test_autoshift_margins_follow_a_short_period, test_autoshift_a_single_late_frame, test_autoshift_one_cycle_between_the_frames, test_autoshift_one_cycle_does_not_fit, test_autoshift_measured_margins)

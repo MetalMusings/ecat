@@ -33,6 +33,7 @@ extern "C" {
 #include "ecat_events.h"
 #include "ecat_sdoparam.h"
 #include "ecat_monitor_core.h"
+#include "ecat_slavetime.h"
 #include "ecat_inframe.h"
 
 /// HAL component name, the same as the module file (ecat.so) and the prefix of
@@ -242,6 +243,8 @@ typedef struct lcec_slave_state {
   hal_sint_t dc_diff;       ///< Long-term monitoring: the last system time difference (0x092C), ns.
   hal_uint_t dc_diff_max;   ///< ... its largest absolute value since loading, ns.
   hal_uint_t error_count;   ///< ... growth of the monitored error counters since loading.
+  hal_sint_t inputs_after_sync0;   ///< ns after SYNC0 until the slave's inputs are ready, measured; -1: not measured
+  hal_sint_t outputs_before_sync0; ///< ns before SYNC0 the frame must pass it for its outputs, measured; -1: not measured
 } lcec_slave_state_t;
 
 typedef struct lcec_master {
@@ -306,6 +309,7 @@ typedef struct lcec_master {
   int dc_app_offset_valid;          ///< dc_app_offset has been initialized.
   int dc_time_valid_last;
   lcec_autoshift_t autoshift;       ///< globalShiftTime="auto"
+  int64_t margins_set[2];           ///< the auto-shift margins ecat last put in their pins (output, input)
 #endif
   ecat_events_t *events;            ///< The flight recorder, or NULL (ecat_events.h).
   ecat_events_master_t ev_last;     ///< What the recorder last saw of the master.
@@ -441,6 +445,14 @@ typedef struct lcec_slave {
   uint64_t mon_round_ns;                     ///< ... when the last round started
   unsigned mon_rounds;
   int in_frame;                              ///< turnaround-cycles 1: every input sync manager in the input frame
+  ec_reg_request_t *st_reg;                  ///< Its timing around SYNC0 (ecat_slavetime.h): register reads, or NULL
+  ecat_slavetime_t st;
+  int st_sm[2];                              ///< ... the input and output sync manager, -1: none
+  int st_step;
+  int st_side;                               ///< ... ECAT_ST_IN or ECAT_ST_OUT
+  uint8_t st_activate;                       ///< ... the Activate register before the latch bits
+  uint32_t st_offset;                        ///< ... its system time offset (0x0920)
+  uint64_t st_next_ns;                       ///< ... when the next side starts
 } lcec_slave_t;
 
 /// Record an event of a slave in its master's flight recorder (ecat_events.h).

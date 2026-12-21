@@ -32,6 +32,7 @@ SLAVE = [
     ("slave-state-safeop", "bool", "out"), ("slave-state-op", "bool", "out"),
     ("slave-dc-sync-failed", "bool", "out"),
     ("dc-diff-ns", "sint", "out"), ("dc-diff-max-ns", "uint", "out"), ("error-count", "uint", "out"),
+    ("inputs-after-sync0-ns", "sint", "out"), ("outputs-before-sync0-ns", "sint", "out"),
 ]
 CIA402 = [
     ("enable", "bool", "in"), ("pos-cmd", "real", "in"), ("velocity-cmd", "real", "in"),

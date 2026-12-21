@@ -3329,8 +3329,13 @@ What to expect from it:
   not move SYNC0 any more; only repeated ones do.
 - **The automatic SYNC0 shift keeps two cycles of turn-around** only while the
   period has room: the two margins and the spread of the frames' send time have to
-  fit. The margins are 50 us, and a sixth of the period when that is less, so 125 us
-  keeps 83 us for the spread. The *Synchronisation* card shows the room.
+  fit. The margins start at 50 us, and a sixth of the period when that is less, so 125 us
+  keeps 83 us for the spread. Once the bus is in OP, ecat measures what each drive
+  with SYNC0 needs (its own chip's clock: when its inputs are ready after SYNC0, how
+  long before SYNC0 it must have the frame) and uses that instead, plus a tenth and
+  5 us; the pins `<slave>.inputs-after-sync0-ns` and `<slave>.outputs-before-sync0-ns`
+  show it (-1: not measured). An ECT60 needs about 40 us on each side, so 125 us is
+  too short for it to keep the turn-around. The *Synchronisation* card shows the room.
 - Serial channels and EoE share the bus frames; neither was measured at short
   periods.
 

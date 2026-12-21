@@ -218,7 +218,26 @@ and SYNC0) and `ecat.0.auto-shift-input-margin` (time from SYNC0 until
 the inputs are ready) are 50000 ns by default, and a sixth of the servo
 period when that is less (20833 ns at 125 us: with 50 us each, a 125 us period had 25 us
 left for the spread of the frames' send time, and one late frame put SYNC0 in the
-three-cycle position). This is the same code as
+three-cycle position). Once the slaves are in OP the component measures what
+each slave with SYNC0 needs, with its ESC's own clock: it sets the latch bits of
+the slave's input or output sync manager's Activate register (0x0806 + 8n, bits
+6 and 7; one side at a time, put back after 16 readings), reads the event times
+in 0x09F0..0x09FF, and gives `<slave>.inputs-after-sync0-ns` (from SYNC0 until
+the slave's processor has written its inputs) and `<slave>.outputs-before-sync0-ns`
+(how long before SYNC0 the frame must pass the slave for it to take the outputs:
+the longest time from the frame to the end of its read, or 0 when every read
+began after SYNC0, the slave then taking them at SYNC0; whether a read is timed
+from the frame or from SYNC0 cannot be told otherwise, as the frame keeps nearly
+the same place against SYNC0);
+-1 until measured, and for a slave whose ESC latches nothing. The margins are
+then each side's largest need plus a tenth and 5 us (the default for a slave not
+measured), written into the two parameters unless they were set by hand; a new
+margin makes a new choice when the shift in use is outside the window it gives
+or one cycle fits where two were chosen. Measured on three Rtelligent ECT60
+(2026-12-21): inputs 39 us after SYNC0, output reads begin 17 us after the frame
+and end 35..45 us after it: margins of 48 and 50 us, a little more than the
+default 41.7 us at 250 us and far more than a 125 us period's 20.8 us.
+This is the same code as
 lcec's `globalShiftTime="auto"` (see linuxcnc-ethercat's
 `documentation/distributed-clocks.md`). The cia402 profile counts on two cycles
 (see [the cia402 profile](ecatsetup.md#cia-402-drives)); three is reported as an error.

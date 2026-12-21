@@ -8736,7 +8736,8 @@ def status_pin(pin):
     if last == "drv-fault":
         return False
     return (last in STATUS_PINS or last.startswith(("stat-", "drv-", "opmode-", "slave-", "subdevice-"))
-            or last in ("dc-diff-ns", "dc-diff-max-ns", "error-count")) and last != "opmode-cmd"
+            or last in ("dc-diff-ns", "dc-diff-max-ns", "error-count", "inputs-after-sync0-ns",
+                        "outputs-before-sync0-ns")) and last != "opmode-cmd"
 
 
 class JointRow(QWidget):

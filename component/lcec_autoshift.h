@@ -135,6 +135,12 @@ int lcec_autoshift_update(lcec_autoshift_t *a, int ready, int32_t send_offset);
 /// input frame was sent, from the nominal start (LCEC_AUTOSHIFT_NO_READ: none).
 int lcec_autoshift_update_read(lcec_autoshift_t *a, int ready, int32_t send_offset, int32_t read_offset);
 
+/// New margins (measured from the slaves, or the pins changed). After the
+/// first choice, a new one is made when the chosen place is outside the window
+/// the margins give, or when they let fewer cycles fit (one instead of two);
+/// otherwise SYNC0 stays. Returns 1 when a new shift was chosen.
+int lcec_autoshift_margins(lcec_autoshift_t *a, int64_t margin, int64_t input_margin);
+
 /// The main frame's lead on SYNC0 (ns): from when it passed the reference
 /// clock (frame_dc, its DC time in 64 bits) to the next SYNC0, the SYNC0s
 /// being sync0_anchor + n * period in DC time. Signed, in (-period/2,

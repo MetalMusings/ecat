@@ -110,6 +110,30 @@ static int still_good(const lcec_autoshift_t *a) {
   return a->pos >= lo && a->pos <= hi;
 }
 
+int lcec_autoshift_margins(lcec_autoshift_t *a, int64_t margin, int64_t input_margin) {
+  lcec_autoshift_t t;
+  int64_t lo = 0, hi = 0;
+  int inside;
+
+  if (margin == a->margin && input_margin == a->input_margin) return 0;
+  a->margin = margin;
+  a->input_margin = input_margin;
+  if (a->state == LCEC_AUTOSHIFT_WAIT || a->state == LCEC_AUTOSHIFT_MEASURE) return 0;
+  if (a->state == LCEC_AUTOSHIFT_ONE)
+    window_one(a, &lo, &hi);
+  else if (a->state == LCEC_AUTOSHIFT_TWO)
+    window_two(a, &lo, &hi);
+  else
+    window_three(a, &lo, &hi);
+  inside = lo <= hi && a->pos >= lo && a->pos <= hi;
+  t = *a;
+  choose(&t);
+  if (inside && lcec_autoshift_cycles(t.state) >= lcec_autoshift_cycles(a->state)) return 0;
+  *a = t;
+  a->outliers = 0;
+  return 1;
+}
+
 int lcec_autoshift_update(lcec_autoshift_t *a, int ready, int32_t send_offset) {
   return lcec_autoshift_update_read(a, ready, send_offset, LCEC_AUTOSHIFT_NO_READ);
 }
