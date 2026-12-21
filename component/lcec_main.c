@@ -115,6 +115,7 @@ static const lcec_pindesc_t master_pins[] = {
     {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, turnaround_cycles), "%s.turnaround-cycles"},
     {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, turnaround_requested), "%s.turnaround-requested"},
     {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, read_offset), "%s.read-offset"},
+    {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, sync0_lead), "%s.sync0-lead"},
 #endif
 #if defined(EC_USPACE_MASTER) && defined(EC_HAVE_REQUEST_AL_STATE)
     {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, guard_state), "%s.guard-state"},
@@ -137,6 +138,7 @@ static const lcec_paramdesc_t master_params[] = {
     {HAL_UINT, HAL_RW, offsetof(lcec_master_data_t, dc_phase_max_err), "%s.dc-phase-max-err"},
     {HAL_SINT, HAL_RW, offsetof(lcec_master_data_t, send_offset_max), "%s.send-offset-max"},
     {HAL_SINT, HAL_RW, offsetof(lcec_master_data_t, read_offset_min), "%s.read-offset-min"},
+    {HAL_SINT, HAL_RW, offsetof(lcec_master_data_t, sync0_lead_min), "%s.sync0-lead-min"},
     {HAL_UINT, HAL_RW, offsetof(lcec_master_data_t, auto_shift_margin), "%s.auto-shift-margin"},
     {HAL_UINT, HAL_RW, offsetof(lcec_master_data_t, auto_shift_input_margin), "%s.auto-shift-input-margin"},
 #endif
@@ -3476,6 +3478,19 @@ static void lcec_update_dc_phase(lcec_master_t *master, int dc_time_valid, uint3
 
     if (phase_valid && (uint32_t)abs(hal_get_sint(hal_data->pll_err)) < hal_get_uint(hal_data->dc_phase_max_err)) {
       hal_set_bool(hal_data->dc_phased, 1);
+    }
+
+    // the main frame's lead on SYNC0, both in DC time: when it passed the
+    // reference clock (dc_time, unwrapped) and the SYNC0 grid IgH wrote from
+    // app_start_time (fsm_slave_config.c); the master's transmit delay is in
+    // neither's offset, so this is the real time from the frame to SYNC0
+    if (phase_valid) {
+      int32_t lead = lcec_sync0_lead(master->app_start_time, master->app_time_last + master->dc_app_offset, period);
+      hal_set_sint(hal_data->sync0_lead, lead);
+      if (hal_get_bool(hal_data->dc_phased) && master->all_op &&
+          (hal_get_sint(hal_data->sync0_lead_min) == 0 || lead < hal_get_sint(hal_data->sync0_lead_min))) {
+        hal_set_sint(hal_data->sync0_lead_min, lead);
+      }
     }
 
     // globalShiftTime="auto": a new shift moves the thread against SYNC0

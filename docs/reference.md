@@ -242,6 +242,11 @@ says so and uses one frame. `ecat.0.turnaround-requested` is the turn-around ask
 for (1 or 2; `turnaround-cycles` the one reached), `ecat.0.read-offset` when this cycle's read began from the nominal
 start (ns) and the parameter `ecat.0.read-offset-min` its earliest (write 0 to
 reset): the Real-time check reckons one cycle's window from them.
+`ecat.0.sync0-lead` is the main frame's lead on SYNC0 (ns): from when it
+passed the reference clock to the next SYNC0, both in DC time, so the
+master's transmit delay is in it; negative when the frame passed after a
+SYNC0. The parameter `ecat.0.sync0-lead-min` is its smallest while the
+phase is settled and every slave is in OP (write 0 to reset).
 `ecat.0.input-age` is this cycle's inputs' age: the cycles since the output
 they answer, 1 when this cycle's input frame came back in time with
 `turnaround-cycles` 1, else 2 (in halscope a late input frame shows as a step

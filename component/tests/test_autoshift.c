@@ -352,4 +352,21 @@ static void test_autoshift_one_cycle_does_not_fit(void) {
   CHECK_EQ(lcec_autoshift_cycles(LCEC_AUTOSHIFT_THREE), 3);
 }
 
-RUN_TESTS("autoshift", test_autoshift_waits_for_the_bus, test_autoshift_two_cycles_in_the_middle, test_autoshift_wraps_into_the_period, test_autoshift_three_cycles_when_two_do_not_fit, test_autoshift_nothing_fits, test_autoshift_follows_later_frames, test_autoshift_input_side, test_autoshift_two_to_three, test_autoshift_keeps_half_the_margins, test_autoshift_margins_follow_a_short_period, test_autoshift_a_single_late_frame, test_autoshift_one_cycle_between_the_frames, test_autoshift_one_cycle_does_not_fit)
+static void test_sync0_lead(void) {
+  const int64_t p = 250000;
+  const uint64_t a = 1000000000000ull;   // a SYNC0
+  // a frame 40 us before a SYNC0, after the anchor and before it
+  CHECK_EQ(lcec_sync0_lead(a, a + 10 * p - 40000, p), 40000);
+  CHECK_EQ(lcec_sync0_lead(a, a - 3 * p - 40000, p), 40000);
+  // just after a SYNC0: negative
+  CHECK_EQ(lcec_sync0_lead(a, a + 2 * p + 5000, p), -5000);
+  CHECK_EQ(lcec_sync0_lead(a, a - p + 5000, p), -5000);
+  // at SYNC0, and the half period either way
+  CHECK_EQ(lcec_sync0_lead(a, a + 7 * p, p), 0);
+  CHECK_EQ(lcec_sync0_lead(a, a + p / 2, p), 125000);
+  CHECK_EQ(lcec_sync0_lead(a, a + p / 2 - 1, p), -124999);
+  CHECK_EQ(lcec_sync0_lead(a, a - p / 2 + 1, p), 124999);
+  CHECK_EQ(lcec_sync0_lead(a, a + 5, 0), 0);
+}
+
+RUN_TESTS("autoshift", test_sync0_lead, test_autoshift_waits_for_the_bus, test_autoshift_two_cycles_in_the_middle, test_autoshift_wraps_into_the_period, test_autoshift_three_cycles_when_two_do_not_fit, test_autoshift_nothing_fits, test_autoshift_follows_later_frames, test_autoshift_input_side, test_autoshift_two_to_three, test_autoshift_keeps_half_the_margins, test_autoshift_margins_follow_a_short_period, test_autoshift_a_single_late_frame, test_autoshift_one_cycle_between_the_frames, test_autoshift_one_cycle_does_not_fit)

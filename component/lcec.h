@@ -217,6 +217,8 @@ typedef struct lcec_master_data {
   hal_sint_t turnaround_requested;  ///< master.dc.turnaround-cycles asked for: 1 (two frames a cycle) or 2.
   hal_sint_t read_offset;          ///< Time from nominal thread start to the start of the read (ns).
   hal_sint_t read_offset_min;      ///< Min of read_offset while DC is running; write 0 to reset.
+  hal_sint_t sync0_lead;           ///< The main frame's lead on SYNC0 at the reference clock (ns, lcec_sync0_lead).
+  hal_sint_t sync0_lead_min;       ///< Min of sync0_lead while phased and all in OP; write 0 to reset.
   hal_uint_t auto_shift_margin;     ///< globalShiftTime="auto": ns kept between a frame and SYNC0.
   hal_uint_t auto_shift_input_margin; ///< globalShiftTime="auto": ns from SYNC0 until the slaves' inputs are ready.
 #endif

@@ -192,3 +192,14 @@ int lcec_autoshift_update_read(lcec_autoshift_t *a, int ready, int32_t send_offs
     }
   }
 }
+
+int32_t lcec_sync0_lead(uint64_t sync0_anchor, uint64_t frame_dc, int64_t period) {
+  int64_t since, lead;
+  if (period <= 0) return 0;
+  // time since the last SYNC0 before the frame, 0 <= since < period
+  since = (int64_t)((frame_dc - sync0_anchor) % (uint64_t)period);
+  if (frame_dc < sync0_anchor) since = (period - (int64_t)((sync0_anchor - frame_dc) % (uint64_t)period)) % period;
+  lead = period - since;
+  if (lead > period / 2) lead -= period;
+  return (int32_t)lead;
+}

@@ -135,6 +135,12 @@ int lcec_autoshift_update(lcec_autoshift_t *a, int ready, int32_t send_offset);
 /// input frame was sent, from the nominal start (LCEC_AUTOSHIFT_NO_READ: none).
 int lcec_autoshift_update_read(lcec_autoshift_t *a, int ready, int32_t send_offset, int32_t read_offset);
 
+/// The main frame's lead on SYNC0 (ns): from when it passed the reference
+/// clock (frame_dc, its DC time in 64 bits) to the next SYNC0, the SYNC0s
+/// being sync0_anchor + n * period in DC time. Signed, in (-period/2,
+/// period/2]: a negative lead is a frame that passed after a SYNC0.
+int32_t lcec_sync0_lead(uint64_t sync0_anchor, uint64_t frame_dc, int64_t period);
+
 #ifdef __cplusplus
 }
 #endif
