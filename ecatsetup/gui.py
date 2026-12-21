@@ -7683,6 +7683,18 @@ def monitor_rows(cfg, pins, seen):
                      tr("DC clocks against the reference clock (%s): %s; at most %d ns since the bus "
                      "started, %d ns since watching began") % (ref, ", ".join(diffs), worst,
                                                                max(seen.values() or [0]))))
+    times = []
+    for s in (cfg or {}).get("slaves") or []:
+        try:
+            i = int(pins.get("%s.inputs-after-sync0-ns" % s.get("name")), 0)
+            o = int(pins.get("%s.outputs-before-sync0-ns" % s.get("name")), 0)
+        except (TypeError, ValueError):
+            continue
+        if i >= 0 or o >= 0:
+            times.append(tr("%s %s / %s µs") % (s["name"], "%.1f" % (i / 1000.0) if i >= 0 else "–",
+                                                 "%.1f" % (o / 1000.0) if o >= 0 else "–"))
+    if times:
+        rows.append((True, tr("Slaves around SYNC0, inputs ready after / outputs taken before: %s") % ", ".join(times)))
     errors = []
     for s in (cfg or {}).get("slaves") or []:
         try:

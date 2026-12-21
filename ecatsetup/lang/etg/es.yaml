@@ -751,3 +751,11 @@ turnaround-cycles in a new measurement; the master's Synchronisation card.: turn
 'slave %d%s: %d FMMUs, %d needed with 1 cycle: it will not reach OP': 'SubDevice %d%s: %d FMMU, %d necesarias con 1 ciclo: no llegará a OP'
 ? 'ecatsetup.hal connects ecat.0.ready to motion.enable: the machine goes off, with the cause, when a slave leaves OP or the process data stops.'
 : 'ecatsetup.hal conecta ecat.0.ready a motion.enable: la máquina se apaga, con la causa, cuando un SubDevice sale de OP o cesan los datos de proceso.'
+'Slaves around SYNC0, inputs ready after / outputs taken before: %s': 'SubDevices alrededor de SYNC0, entradas listas después / salidas tomadas antes: %s'
+Slaves need {slave_need_us} µs of the {period_us} µs cycle: Los SubDevices necesitan {slave_need_us} µs del ciclo de {period_us} µs
+? 'measured by the slaves'' own clocks: {slave_out_name} takes its outputs {slave_out_us} µs before SYNC0, {slave_in_name} has its inputs ready {slave_in_us} µs after it'
+: 'medido con los relojes propios de los SubDevices: {slave_out_name} toma sus salidas {slave_out_us} µs antes de SYNC0, {slave_in_name} tiene sus entradas listas {slave_in_us} µs después'
+? The frame must reach the slaves that long before SYNC0, and the next read must come that long after it. More than half the cycle is then taken; the servo thread and the frames share the rest, and a late frame costs a cycle of turn-around.
+: La trama debe llegar a los SubDevices ese tiempo antes de SYNC0, y la lectura siguiente venir ese tiempo después. Más de la mitad del ciclo queda ocupada; el hilo servo y las tramas comparten el resto, y una trama tardía cuesta un ciclo de turn-around.
+A servo period of at least {slave_period_us} µs for these slaves, or Turn-around "2 cycles".: Un periodo servo de al menos {slave_period_us} µs para estos SubDevices, o Turn-around "2 cycles".
+the slaves' times on the master's Synchronisation card; turnaround-cycles in a new measurement.: los tiempos de los SubDevices en la tarjeta Synchronisation del MainDevice; turnaround-cycles en una nueva medición.

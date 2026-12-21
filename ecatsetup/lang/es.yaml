@@ -4634,3 +4634,13 @@ Machine off when the bus is not ready: Máquina apagada cuando el bus no está l
 ? 'ecatsetup.hal connects ecat.0.ready to motion.enable: the machine goes off, with the cause, when a slave leaves OP or the process data stops.'
 : 'ecatsetup.hal conecta ecat.0.ready a motion.enable: la máquina se apaga, con la causa, cuando un esclavo sale de OP o cesan los datos de proceso.'
 'ecat.0.ready not connected: motion.enable is on net %s of the machine''s HAL files': 'ecat.0.ready no conectado: motion.enable está en el net %s de los archivos HAL de la máquina'
+'%s %s / %s µs': '%s %s / %s µs'
+'Slaves around SYNC0, inputs ready after / outputs taken before: %s': 'Esclavos alrededor de SYNC0, entradas listas después / salidas tomadas antes: %s'
+Slaves need {slave_need_us} µs of the {period_us} µs cycle: Los esclavos necesitan {slave_need_us} µs del ciclo de {period_us} µs
+? 'measured by the slaves'' own clocks: {slave_out_name} takes its outputs {slave_out_us} µs before SYNC0, {slave_in_name} has its inputs ready {slave_in_us} µs after it'
+: 'medido con los relojes propios de los esclavos: {slave_out_name} toma sus salidas {slave_out_us} µs antes de SYNC0, {slave_in_name} tiene sus entradas listas {slave_in_us} µs después'
+? The frame must reach the slaves that long before SYNC0, and the next read must come that long after it. More than half the cycle is then taken; the servo thread and the frames share the rest, and a late frame costs a cycle of turn-around.
+: La trama debe llegar a los esclavos ese tiempo antes de SYNC0, y la lectura siguiente venir ese tiempo después. Más de la mitad del ciclo queda ocupada; el hilo servo y las tramas comparten el resto, y una trama tardía cuesta un ciclo de turn-around.
+A servo period of at least {slave_period_us} µs for these slaves, or Turn-around "2 cycles".: Un periodo servo de al menos {slave_period_us} µs para estos esclavos, o Turn-around "2 cycles".
+Room around SYNC0, the turn-around kept.: Espacio alrededor de SYNC0, el turn-around se mantiene.
+the slaves' times on the master's Synchronisation card; turnaround-cycles in a new measurement.: los tiempos de los esclavos en la tarjeta Synchronisation del maestro; turnaround-cycles en una nueva medición.

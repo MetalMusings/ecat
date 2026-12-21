@@ -751,3 +751,11 @@ turnaround-cycles in a new measurement; the master's Synchronisation card.: turn
 'slave %d%s: %d FMMUs, %d needed with 1 cycle: it will not reach OP': 'SubDevice %d%s: %d FMMU, %d necessarie con 1 ciclo: non raggiungerà OP'
 ? 'ecatsetup.hal connects ecat.0.ready to motion.enable: the machine goes off, with the cause, when a slave leaves OP or the process data stops.'
 : 'ecatsetup.hal collega ecat.0.ready a motion.enable: la macchina si spegne, con la causa, quando un SubDevice lascia OP o i dati di processo si fermano.'
+'Slaves around SYNC0, inputs ready after / outputs taken before: %s': 'SubDevice attorno a SYNC0, ingressi pronti dopo / uscite prese prima: %s'
+Slaves need {slave_need_us} µs of the {period_us} µs cycle: I SubDevice richiedono {slave_need_us} µs del ciclo di {period_us} µs
+? 'measured by the slaves'' own clocks: {slave_out_name} takes its outputs {slave_out_us} µs before SYNC0, {slave_in_name} has its inputs ready {slave_in_us} µs after it'
+: 'misurato con gli orologi propri dei SubDevice: {slave_out_name} prende le sue uscite {slave_out_us} µs prima di SYNC0, {slave_in_name} ha gli ingressi pronti {slave_in_us} µs dopo'
+? The frame must reach the slaves that long before SYNC0, and the next read must come that long after it. More than half the cycle is then taken; the servo thread and the frames share the rest, and a late frame costs a cycle of turn-around.
+: Il frame deve raggiungere i SubDevice tanto prima di SYNC0, e la lettura successiva arrivare tanto dopo. Più di metà ciclo è allora occupata; il thread servo e i frame si dividono il resto, e un frame in ritardo costa un ciclo di turn-around.
+A servo period of at least {slave_period_us} µs for these slaves, or Turn-around "2 cycles".: Un periodo servo di almeno {slave_period_us} µs per questi SubDevice, oppure Turn-around "2 cycles".
+the slaves' times on the master's Synchronisation card; turnaround-cycles in a new measurement.: i tempi dei SubDevice sulla scheda Synchronisation del MainDevice; turnaround-cycles in una nuova misura.

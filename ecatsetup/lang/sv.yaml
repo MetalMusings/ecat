@@ -4635,3 +4635,13 @@ Machine off when the bus is not ready: Maskinen av när bussen inte är redo
 ? 'ecatsetup.hal connects ecat.0.ready to motion.enable: the machine goes off, with the cause, when a slave leaves OP or the process data stops.'
 : 'ecatsetup.hal kopplar ecat.0.ready till motion.enable: maskinen går av, med orsaken, när en slav lämnar OP eller processdata upphör.'
 'ecat.0.ready not connected: motion.enable is on net %s of the machine''s HAL files': 'ecat.0.ready inte kopplad: motion.enable finns i nät %s i maskinens HAL-filer'
+'%s %s / %s µs': '%s %s / %s µs'
+'Slaves around SYNC0, inputs ready after / outputs taken before: %s': 'Slavar kring SYNC0, ingångar klara efter / utgångar tagna före: %s'
+Slaves need {slave_need_us} µs of the {period_us} µs cycle: Slavarna behöver {slave_need_us} µs av cykeln på {period_us} µs
+? 'measured by the slaves'' own clocks: {slave_out_name} takes its outputs {slave_out_us} µs before SYNC0, {slave_in_name} has its inputs ready {slave_in_us} µs after it'
+: 'mätt med slavarnas egna klockor: {slave_out_name} tar sina utgångar {slave_out_us} µs före SYNC0, {slave_in_name} har sina ingångar klara {slave_in_us} µs efter'
+? The frame must reach the slaves that long before SYNC0, and the next read must come that long after it. More than half the cycle is then taken; the servo thread and the frames share the rest, and a late frame costs a cycle of turn-around.
+: Ramen måste nå slavarna så långt före SYNC0, och nästa läsning måste komma så långt efter. Då går mer än halva cykeln åt; servotråden och ramarna delar på resten, och en sen ram kostar en cykel turn-around.
+A servo period of at least {slave_period_us} µs for these slaves, or Turn-around "2 cycles".: En servoperiod på minst {slave_period_us} µs för de här slavarna, eller Turn-around "2 cycles".
+Room around SYNC0, the turn-around kept.: Utrymme kring SYNC0, turn-around behålls.
+the slaves' times on the master's Synchronisation card; turnaround-cycles in a new measurement.: slavarnas tider på masterns kort Synchronisation; turnaround-cycles i en ny mätning.

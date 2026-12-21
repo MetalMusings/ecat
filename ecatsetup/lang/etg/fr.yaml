@@ -751,3 +751,11 @@ turnaround-cycles in a new measurement; the master's Synchronisation card.: turn
 'slave %d%s: %d FMMUs, %d needed with 1 cycle: it will not reach OP': 'SubDevice %d%s : %d FMMU, %d nécessaires avec 1 cycle : il n''atteindra pas OP'
 ? 'ecatsetup.hal connects ecat.0.ready to motion.enable: the machine goes off, with the cause, when a slave leaves OP or the process data stops.'
 : 'ecatsetup.hal relie ecat.0.ready à motion.enable : la machine s''arrête, avec la cause, quand un SubDevice quitte OP ou que les données process cessent.'
+'Slaves around SYNC0, inputs ready after / outputs taken before: %s': 'SubDevices autour de SYNC0, entrées prêtes après / sorties prises avant : %s'
+Slaves need {slave_need_us} µs of the {period_us} µs cycle: Les SubDevices prennent {slave_need_us} µs du cycle de {period_us} µs
+? 'measured by the slaves'' own clocks: {slave_out_name} takes its outputs {slave_out_us} µs before SYNC0, {slave_in_name} has its inputs ready {slave_in_us} µs after it'
+: 'mesuré par les horloges propres des SubDevices : {slave_out_name} prend ses sorties {slave_out_us} µs avant SYNC0, {slave_in_name} a ses entrées prêtes {slave_in_us} µs après'
+? The frame must reach the slaves that long before SYNC0, and the next read must come that long after it. More than half the cycle is then taken; the servo thread and the frames share the rest, and a late frame costs a cycle of turn-around.
+: La trame doit atteindre les SubDevices aussi longtemps avant SYNC0, et la lecture suivante venir aussi longtemps après. Plus de la moitié du cycle est alors prise ; le thread servo et les trames se partagent le reste, et une trame en retard coûte un cycle de turn-around.
+A servo period of at least {slave_period_us} µs for these slaves, or Turn-around "2 cycles".: Une période servo dau moins {slave_period_us} µs pour ces SubDevices, ou Turn-around "2 cycles".
+the slaves' times on the master's Synchronisation card; turnaround-cycles in a new measurement.: les temps des SubDevices sur la carte Synchronisation du MainDevice ; turnaround-cycles dans une nouvelle mesure.

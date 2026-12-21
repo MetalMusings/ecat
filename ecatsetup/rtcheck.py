@@ -1263,6 +1263,27 @@ def bus_summary(before, after, turnarounds, seconds, params=None):
             "chosen": chosen, "input_late": late, "timing": (params or {}).get("0") or {}}
 
 
+def slave_times(text):
+    """halcmd show pin *-sync0-ns -> {slave: {"in": ns, "out": ns}}: each SYNC0
+    slave's own timing as ecat measured it (inputs after SYNC0, outputs before
+    it); -1 (not measured) left out."""
+    out = {}
+    for line in (text or "").splitlines():
+        f = line.split()
+        if len(f) < 5:
+            continue
+        m = re.match(r"^(.+)\.(inputs-after|outputs-before)-sync0-ns$", f[4])
+        if not m:
+            continue
+        try:
+            v = int(f[3], 0)
+        except ValueError:
+            continue
+        if v >= 0:
+            out.setdefault(m.group(1), {})["in" if m.group(2) == "inputs-after" else "out"] = v
+    return out
+
+
 # when no round trip was measured: the input frame's wait on a short bus (four slaves, 2026-12-19)
 INPUT_FRAME_WAIT_US = 40.0
 
@@ -2480,6 +2501,8 @@ def _measure(run, rec, threads, seconds, load, progress, folder, cancel=None, ro
             params = bus_counters(halcmd("show", "param", "ecat.", check=False), BUS_PARAMS) \
                 if run.hal_stopped is None else {}
             run.bus = bus_summary(bus0, bus_last if run.hal_stopped is not None else bus_now(), turns, secs, params)
+            if run.bus is not None and run.hal_stopped is None:
+                run.bus["slaves"] = slave_times(halcmd("show", "pin", "*-sync0-ns", check=False))
         run.links = links_lost(links0, link_counts())
 
 

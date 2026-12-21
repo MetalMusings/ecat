@@ -624,6 +624,17 @@ def evidence(inv, run=None):
                send_max_us=round(tm["send-offset-max"] / 1000.0, 1) if tm.get("send-offset-max") else None,
                read_min_us=round(tm["read-offset-min"] / 1000.0, 1) if tm.get("read-offset-min") else None,
                margins_us=round((tm.get("auto-shift-margin", 0) + tm.get("auto-shift-input-margin", 0)) / 1000.0, 1))
+    # the slaves' own times around SYNC0 (their ESCs' clocks): the slowest on each side
+    st = bus.get("slaves") or {}
+    ins = [(v["in"], k) for k, v in st.items() if "in" in v]
+    outs = [(v["out"], k) for k, v in st.items() if "out" in v]
+    need = (max(ins)[0] if ins else 0) + (max(outs)[0] if outs else 0)
+    ctx.update(slave_in_us=round(max(ins)[0] / 1000.0, 1) if ins else None,
+               slave_in_name=max(ins)[1] if ins else "",
+               slave_out_us=round(max(outs)[0] / 1000.0, 1) if outs else None,
+               slave_out_name=max(outs)[1] if outs else "",
+               slave_need_us=round(need / 1000.0, 1) if ins or outs else None,
+               slave_period_us=int(-(-2 * need // 1000)) if ins or outs else None)
     return ctx
 
 

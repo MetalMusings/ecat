@@ -1388,6 +1388,16 @@ Owner   Type  Dir                 Value  Name
         bus = rtcheck.bus_summary(rtcheck.bus_counters(self.PINS), rtcheck.bus_counters(self.PINS), [], 10.0)
         self.assertEqual((bus["chosen"], bus["input_late"], bus["timing"]), (2, 0, {}))
 
+
+    def test_slave_times(self):
+        text = ("Component Pins:\nOwner   Type  Dir         Value  Name\n"
+                "     6  sint  OUT        -1  E7000.inputs-after-sync0-ns\n"
+                "     6  sint  OUT     39077  X-drive.inputs-after-sync0-ns\n"
+                "     6  sint  OUT     40900  X-drive.outputs-before-sync0-ns\n"
+                "     6  sint  OUT     36820  Y-drive.outputs-before-sync0-ns\n")
+        self.assertEqual(rtcheck.slave_times(text), {"X-drive": {"in": 39077, "out": 40900},
+                                                     "Y-drive": {"out": 36820}})
+        self.assertEqual(rtcheck.slave_times(""), {})
     def test_threads_only_says_not_measured(self):
         inv = rtcheck.Inventory()
         inv.data["io"] = ["EtherCAT (ecat)"]

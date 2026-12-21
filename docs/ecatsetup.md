@@ -3334,8 +3334,10 @@ What to expect from it:
   with SYNC0 needs (its own chip's clock: when its inputs are ready after SYNC0, how
   long before SYNC0 it must have the frame) and uses that instead, plus a tenth and
   5 us; the pins `<slave>.inputs-after-sync0-ns` and `<slave>.outputs-before-sync0-ns`
-  show it (-1: not measured). An ECT60 needs about 40 us on each side, so 125 us is
-  too short for it to keep the turn-around. The *Synchronisation* card shows the room.
+  show it (-1: not measured), and so does the *Synchronisation* card (inputs ready
+  after / outputs taken before, per slave). An ECT60 needs about 40 us on each side,
+  so 125 us is too short for it to keep the turn-around; the Real-time check says so.
+  The *Synchronisation* card shows the room.
 - Serial channels and EoE share the bus frames; neither was measured at short
   periods.
 
@@ -4940,7 +4942,7 @@ on its evidence: what the computer is, or what came with the late cycles.
 | Kernel | PREEMPT_RT, a virtual machine; isolated CPUs (`isolcpus`): none, one isolated but used by no real-time thread and not sharing its core (`isolcpus=1,2,3` with the threads on 3 and 1 its sibling: `isolcpus=1,3` frees CPU 2 for the rest), the `managed_irq` flag; `irqaffinity`, irqbalance; `nohz_full`, `rcu_nocbs`; memory statistics, timer migration, transparent huge pages; signals between CPUs (RES, CAL, TLB, IWI) that came with late cycles |
 | Processor | hyperthread sibling not isolated, deep idle states, frequency governor, turbo, heat throttling, battery, SMIs (as root); the caches the real-time CPU shares with the other CPUs and whether the processor can divide them (CAT) or limit the others' memory bandwidth (MBA), as a finding at a servo period of 250 us or less or with more than half of the period used (see [Servo period check](#servo-period-check)) |
 | Devices | interrupts on the real-time CPU (USB, wireless, any other), ACPI GPE storms, Intel graphics power states, sound card and NVMe power saving, PCIe ASPM |
-| Network | the I/O card's interrupt on the real-time CPU (EtherCAT: *Network card's interrupts*; Mesa: moved at run time), EtherCAT's card handling its frames at normal priority (its interrupt without a thread, no isolated CPU), the frames' round trip (frames back later than a cycle while the bus itself is quick: the computer held them; a bus that takes much of the cycle on the wire), the I/O card losing its link during the run, the turn-around (beside a running HAL with ecat: *1 cycle* would fit, from when the read began, the frame was sent and the margins; with *1 cycle* chosen, input frames late in more than 0.1 % of the cycles, or 2 cycles measured), coalescing (`rx-usecs`) on a Mesa card, EEE on the I/O card, the I/O card also carrying the LAN, NetworkManager on the Mesa card, Realtek r8169 with Mesa, ethtool missing |
+| Network | the I/O card's interrupt on the real-time CPU (EtherCAT: *Network card's interrupts*; Mesa: moved at run time), EtherCAT's card handling its frames at normal priority (its interrupt without a thread, no isolated CPU), the frames' round trip (frames back later than a cycle while the bus itself is quick: the computer held them; a bus that takes much of the cycle on the wire), the I/O card losing its link during the run, the turn-around (beside a running HAL with ecat: *1 cycle* would fit, from when the read began, the frame was sent and the margins; with *1 cycle* chosen, input frames late in more than 0.1 % of the cycles, or 2 cycles measured), the slaves' own times around SYNC0 taking more than half the cycle, coalescing (`rx-usecs`) on a Mesa card, EEE on the I/O card, the I/O card also carrying the LAN, NetworkManager on the Mesa card, Realtek r8169 with Mesa, ethtool missing |
 | LinuxCNC | too little of the period left, a HAL function taking much of it, a tight base thread, measured without load |
 
 The same from a terminal: `ecatsetup --rt-check <machine>.ini --improve`

@@ -863,3 +863,11 @@ turnaround-cycles in a new measurement; the master's Synchronisation card.: turn
 ? 'ecatsetup.hal connects ecat.0.ready to motion.enable: the machine goes off, with the cause, when a slave leaves OP or the process data stops.'
 : 'ecatsetup.hal connects ecat.0.ready to motion.enable: the machine goes off, with the cause, when a SubDevice leaves OP or the process data stops.'
 '# ecat.0.ready: every slave in OP, the process data valid; false switches the machine off': '# ecat.0.ready: every SubDevice in OP, the process data valid; false switches the machine off'
+'Slaves around SYNC0, inputs ready after / outputs taken before: %s': 'SubDevices around SYNC0, inputs ready after / outputs taken before: %s'
+Slaves need {slave_need_us} µs of the {period_us} µs cycle: SubDevices need {slave_need_us} µs of the {period_us} µs cycle
+? 'measured by the slaves'' own clocks: {slave_out_name} takes its outputs {slave_out_us} µs before SYNC0, {slave_in_name} has its inputs ready {slave_in_us} µs after it'
+: 'measured by the SubDevices'' own clocks: {slave_out_name} takes its outputs {slave_out_us} µs before SYNC0, {slave_in_name} has its inputs ready {slave_in_us} µs after it'
+? The frame must reach the slaves that long before SYNC0, and the next read must come that long after it. More than half the cycle is then taken; the servo thread and the frames share the rest, and a late frame costs a cycle of turn-around.
+: The frame must reach the SubDevices that long before SYNC0, and the next read must come that long after it. More than half the cycle is then taken; the servo thread and the frames share the rest, and a late frame costs a cycle of turn-around.
+A servo period of at least {slave_period_us} µs for these slaves, or Turn-around "2 cycles".: A servo period of at least {slave_period_us} µs for these SubDevices, or Turn-around "2 cycles".
+the slaves' times on the master's Synchronisation card; turnaround-cycles in a new measurement.: the SubDevices' times on the MainDevice's Synchronisation card; turnaround-cycles in a new measurement.

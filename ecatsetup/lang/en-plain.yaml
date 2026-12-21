@@ -4634,3 +4634,13 @@ Machine off when the bus is not ready: Turn the machine off when the bus isn't r
 ? 'ecatsetup.hal connects ecat.0.ready to motion.enable: the machine goes off, with the cause, when a slave leaves OP or the process data stops.'
 : 'ecatsetup.hal connects ecat.0.ready to motion.enable: the machine turns off, and you see why, when a device drops out of OP or the data stops.'
 'ecat.0.ready not connected: motion.enable is on net %s of the machine''s HAL files': 'ecat.0.ready not connected: motion.enable is already on signal %s in your HAL files'
+'%s %s / %s µs': '%s %s / %s µs'
+'Slaves around SYNC0, inputs ready after / outputs taken before: %s': 'Devices around SYNC0, inputs ready after / outputs taken before: %s'
+Slaves need {slave_need_us} µs of the {period_us} µs cycle: The devices need {slave_need_us} µs of the {period_us} µs cycle
+? 'measured by the slaves'' own clocks: {slave_out_name} takes its outputs {slave_out_us} µs before SYNC0, {slave_in_name} has its inputs ready {slave_in_us} µs after it'
+: 'measured by the devices'' own clocks: {slave_out_name} takes its outputs {slave_out_us} µs before SYNC0, {slave_in_name} has its inputs ready {slave_in_us} µs after it'
+? The frame must reach the slaves that long before SYNC0, and the next read must come that long after it. More than half the cycle is then taken; the servo thread and the frames share the rest, and a late frame costs a cycle of turn-around.
+: The frame has to reach the devices that long before SYNC0, and the next read has to come that long after it. That takes more than half the cycle; the servo thread and the frames share what is left, and one late frame costs a cycle of turn-around.
+A servo period of at least {slave_period_us} µs for these slaves, or Turn-around "2 cycles".: A servo period of at least {slave_period_us} µs for these devices, or Turn-around "2 cycles".
+Room around SYNC0, the turn-around kept.: Room around SYNC0, and the turn-around stays.
+the slaves' times on the master's Synchronisation card; turnaround-cycles in a new measurement.: the devices' times on the Synchronisation card; turnaround-cycles in a new measurement.

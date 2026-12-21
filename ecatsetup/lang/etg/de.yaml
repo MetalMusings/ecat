@@ -750,3 +750,11 @@ turnaround-cycles in a new measurement; the master's Synchronisation card.: turn
 'slave %d%s: %d FMMUs, %d needed with 1 cycle: it will not reach OP': 'SubDevice %d%s: %d FMMUs, %d nötig mit 1 Zyklus: es erreicht OP nicht'
 ? 'ecatsetup.hal connects ecat.0.ready to motion.enable: the machine goes off, with the cause, when a slave leaves OP or the process data stops.'
 : 'ecatsetup.hal verbindet ecat.0.ready mit motion.enable: die Maschine geht aus, mit der Ursache, wenn ein SubDevice OP verlässt oder die Prozessdaten ausbleiben.'
+'Slaves around SYNC0, inputs ready after / outputs taken before: %s': 'SubDevices um SYNC0, Eingänge bereit nach / Ausgänge übernommen vor: %s'
+Slaves need {slave_need_us} µs of the {period_us} µs cycle: Die SubDevices brauchen {slave_need_us} µs des Zyklus von {period_us} µs
+? 'measured by the slaves'' own clocks: {slave_out_name} takes its outputs {slave_out_us} µs before SYNC0, {slave_in_name} has its inputs ready {slave_in_us} µs after it'
+: 'gemessen mit den eigenen Uhren der SubDevices: {slave_out_name} übernimmt seine Ausgänge {slave_out_us} µs vor SYNC0, {slave_in_name} hat seine Eingänge {slave_in_us} µs danach bereit'
+? The frame must reach the slaves that long before SYNC0, and the next read must come that long after it. More than half the cycle is then taken; the servo thread and the frames share the rest, and a late frame costs a cycle of turn-around.
+: Der Frame muss die SubDevices so lange vor SYNC0 erreichen, und das nächste Lesen muss so lange danach kommen. Mehr als der halbe Zyklus ist dann belegt; der Servo-Thread und die Frames teilen sich den Rest, und ein später Frame kostet einen Zyklus Turn-around.
+A servo period of at least {slave_period_us} µs for these slaves, or Turn-around "2 cycles".: Eine Servoperiode von mindestens {slave_period_us} µs für diese SubDevices, oder Turn-around "2 cycles".
+the slaves' times on the master's Synchronisation card; turnaround-cycles in a new measurement.: die Zeiten der SubDevices auf der Karte Synchronisation des MainDevice; turnaround-cycles in einer neuen Messung.

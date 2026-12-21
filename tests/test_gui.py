@@ -3161,6 +3161,15 @@ class TestMonitorRows(unittest.TestCase):
         self.assertEqual(gui.monitor_rows(self.CFG, {"ecat.0.frames-lost": "0"}, {}),
                          [(True, "0 frames lost since the bus started (sent, never came back)")])
         self.assertFalse(gui.monitor_rows(self.CFG, {"ecat.0.frames-lost": "3"}, {})[0][0])
+        # the slaves' times around SYNC0; -1: not measured
+        self.assertEqual(gui.monitor_rows(self.CFG, {"drive-0.inputs-after-sync0-ns": "39150",
+                                                     "drive-0.outputs-before-sync0-ns": "40900",
+                                                     "drive-1.inputs-after-sync0-ns": "39000",
+                                                     "drive-1.outputs-before-sync0-ns": "-1",
+                                                     "io.inputs-after-sync0-ns": "-1",
+                                                     "io.outputs-before-sync0-ns": "-1"}, {}),
+                         [(True, "Slaves around SYNC0, inputs ready after / outputs taken before: "
+                                 "drive-0 39.1 / 40.9 µs, drive-1 39.0 / – µs")])
 
 
 @unittest.skipIf(gui is None, "PyQt5 is not installed")

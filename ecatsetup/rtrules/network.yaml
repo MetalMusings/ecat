@@ -557,6 +557,54 @@
       send_max_us: 100.0
       margins_us: 100.0
 
+- id: ethercat-slaves-slow
+  title: "Slaves need {slave_need_us} µs of the {period_us} µs cycle"
+  when: "ethercat and bus and slave_need_us is not None and slave_need_us > period_us / 2"
+  evidence: >
+    measured by the slaves' own clocks: {slave_out_name} takes its outputs {slave_out_us} µs
+    before SYNC0, {slave_in_name} has its inputs ready {slave_in_us} µs after it
+  keys: ["ethercat:slave-times"]
+  gain: medium
+  cause: >
+    The frame must reach the slaves that long before SYNC0, and the next read must come that
+    long after it. More than half the cycle is then taken; the servo thread and the frames
+    share the rest, and a late frame costs a cycle of turn-around.
+  action:
+    kind: advice
+    text: >
+      A servo period of at least {slave_period_us} µs for these slaves, or Turn-around "2 cycles".
+    risk: None (this finding changes nothing).
+    cost: None.
+  effect: Room around SYNC0, the turn-around kept.
+  check: the slaves' times on the master's Synchronisation card; turnaround-cycles in a new measurement.
+  source:
+    - text: ecat's documentation, the automatic SYNC0 shift
+      url: https://github.com/MetalMusings/ecat/blob/main/docs/reference.md
+  seen-here: >
+    here 2026-12-21 at 250 µs (three ECT60): outputs 41 µs before SYNC0, inputs 39 µs after it,
+    80 µs of 250
+  tests:
+    present:
+      ethercat: true
+      bus: true
+      period_us: 125
+      slave_need_us: 80.1
+      slave_out_us: 40.9
+      slave_out_name: X-drive
+      slave_in_us: 39.2
+      slave_in_name: Y-drive
+      slave_period_us: 161
+    absent:
+      ethercat: true
+      bus: true
+      period_us: 250
+      slave_need_us: 80.1
+      slave_out_us: 40.9
+      slave_out_name: X-drive
+      slave_in_us: 39.2
+      slave_in_name: Y-drive
+      slave_period_us: 161
+
 - id: ethercat-bus-long
   title: "EtherCAT bus time: {rtt_wire_median_us} µs of the {rtt_period_us} µs cycle"
   when: "ethercat and rtt and rtt_wire and rtt_period_us and rtt_wire_median_us > rtt_period_us * 0.4"

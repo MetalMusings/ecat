@@ -318,6 +318,27 @@ class TestOneCycle(Base, unittest.TestCase):
         run.bus["timing"] = {}
         self.assertIsNone(rtrules.evidence(self.inv, run)["one_room_us"])
 
+    def test_slaves_times_around_sync0(self):
+        """The slaves' own times around SYNC0: more than half the cycle is a finding."""
+        run = good_run(self.inv)                     # 1 ms
+        run.bus = {"seconds": 60.0, "chosen": 2, "turnaround": {"2": 60}, "input_late": 0, "timing": {},
+                   "slaves": {"X-drive": {"in": 39000, "out": 40900}, "Y-drive": {"in": 39200}}}
+        ids = lambda c: [f.id for f in rtrules.analyse(c, self.rules) if f.id == "ethercat-slaves-slow"]
+        ctx = dict(rtrules.evidence(self.inv, run), ethercat=True)
+        self.assertEqual((ctx["slave_out_name"], ctx["slave_out_us"]), ("X-drive", 40.9))
+        self.assertEqual((ctx["slave_in_name"], ctx["slave_in_us"]), ("Y-drive", 39.2))
+        self.assertEqual(ctx["slave_need_us"], 80.1)
+        self.assertEqual(ids(ctx), [])
+        run.bus["slaves"]["X-drive"]["out"] = 470900
+        ctx = dict(rtrules.evidence(self.inv, run), ethercat=True)
+        self.assertEqual(ctx["slave_period_us"], 1021)
+        self.assertEqual(ids(ctx), ["ethercat-slaves-slow"])
+        # not measured: nothing
+        run.bus["slaves"] = {}
+        ctx = dict(rtrules.evidence(self.inv, run), ethercat=True)
+        self.assertIsNone(ctx["slave_need_us"])
+        self.assertEqual(ids(ctx), [])
+
 
 class TestEndToEnd(unittest.TestCase):
     """From a fake tree and a fake run to the finding, as a user's run goes."""
