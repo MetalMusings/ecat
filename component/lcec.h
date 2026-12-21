@@ -310,10 +310,6 @@ typedef struct lcec_master {
   ecat_mon_master_t mon;            ///< Long-term monitoring (ecat_monitor_core.h).
   ecat_hold_t hold;                 ///< The single-miss rule (ecat_monitor_core.h).
   ecat_ready_t ready;               ///< The ready pin's rule (ecat_monitor_core.h).
-  ecat_warn_t warn_late;            ///< Warning: input frames late (turnaround-cycles 1).
-  ecat_warn_t warn_errors;          ///< Warning: the slaves' error counters grew.
-  int n_warn;                       ///< slaves in warn_now/warn_base
-  uint32_t *warn_now, *warn_base;   ///< each slave's error count, now and at the last warning
   int mon_started;                  ///< mon set up after activation
   int ref_clock_index;              ///< Position of the DC reference clock chosen, -1: none
   uint64_t mon_frames_ns;           ///< when the master's frame statistics were last read

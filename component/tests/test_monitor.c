@@ -307,45 +307,5 @@ static void test_ready(void) {
   CHECK_EQ(r.cause, ECAT_READY_LINK);
 }
 
-static void test_warnings(void) {
-  ecat_warn_t w;
-  uint64_t s = 1000000000ull;
-  uint32_t now[3] = {5, 7, 0}, base[3] = {5, 7, 0};
-  int others = -1;
-  memset(&w, 0, sizeof(w));
-  // the first call takes the counter as it is: what came before is not told
-  CHECK_EQ((int)ecat_warn_due(&w, 40, 1 * s, 1), 0);
-  CHECK_EQ((int)ecat_warn_due(&w, 40, 2 * s, 1), 0);
-  // the first growth at once, then at most once a minute with all since the last message
-  CHECK_EQ((int)ecat_warn_due(&w, 43, 3 * s, 1), 3);
-  CHECK_EQ((int)ecat_warn_due(&w, 44, 4 * s, 1), 0);
-  CHECK_EQ((int)ecat_warn_due(&w, 46, 62 * s, 1), 0);
-  CHECK_EQ((int)ecat_warn_due(&w, 46, 63 * s, 1), 3);
-  // not ready: the growth is not kept for later
-  CHECK_EQ((int)ecat_warn_due(&w, 90, 200 * s, 0), 0);
-  CHECK_EQ((int)ecat_warn_due(&w, 90, 201 * s, 1), 0);
-  CHECK_EQ((int)ecat_warn_due(&w, 91, 202 * s, 1), 1);
-  // a counter that went back (reloaded) is taken anew
-  CHECK_EQ((int)ecat_warn_due(&w, 2, 300 * s, 1), 0);
-  CHECK_EQ((int)ecat_warn_due(&w, 4, 301 * s, 1), 2);
-  // the slave that grew most is named, with how many more grew
-  CHECK_EQ(ecat_warn_pick(now, base, 3, &others), -1);
-  CHECK_EQ(others, 0);
-  now[0] = 6;
-  now[2] = 9;
-  CHECK_EQ(ecat_warn_pick(now, base, 3, &others), 2);
-  CHECK_EQ(others, 1);
-  CHECK_EQ((int)base[0], 6);
-  CHECK_EQ((int)base[2], 9);
-  now[0] = 10;
-  CHECK_EQ(ecat_warn_pick(now, base, 3, &others), 0);
-  CHECK_EQ(others, 0);
-  // a tie: the first
-  now[0] = 13;
-  now[1] = 10;
-  CHECK_EQ(ecat_warn_pick(now, base, 3, &others), 0);
-  CHECK_EQ(others, 1);
-}
-
-RUN_TESTS("monitor", test_warnings, test_ready, test_single_miss_rule, test_monitor_counters, test_monitor_ports, test_monitor_watchdogs_and_sync, test_monitor_dc, test_monitor_wc,
+RUN_TESTS("monitor", test_ready, test_single_miss_rule, test_monitor_counters, test_monitor_ports, test_monitor_watchdogs_and_sync, test_monitor_dc, test_monitor_wc,
           test_monitor_frames_lost)
