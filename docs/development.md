@@ -5364,3 +5364,71 @@ the nominal start), and start-up gains nothing. Dropped: no gain worth a
 LinuxCNC of our own. A proportional PLL in ecat (the existing
 `rtapi_task_pll_set_correction()`, ±1 %) would give the same small gain in
 the median without one.
+
+## Where a frame's round trip goes (2026-12-23)
+
+Measured on this machine (N100, Intel i226 `igc`, four slaves, three of them ECT60 drives),
+250 us cycle, the measuring thread at FIFO 98 on the isolated CPU 3, the card's
+interrupts on CPU 3 at FIFO 99. Programs and results in the user's
+`~/ecat-presentation/rtt-2026-12-23` (local).
+
+**Coalescing.** The `igc` driver's default receive coalescing (`rx-usecs 3`, dynamic) held each
+answer: median round trip 108 us, a third of the frames later than 187 us. With `rx-usecs 0`:
+36 us. The setting is lost when the driver is reloaded; the master (1.12) switches it off when it
+opens the card and puts it back when it closes.
+
+**The parts of one frame**, with the card's own time stamps (raw socket, one 86-byte frame a
+cycle, 240 000 frames; median / 99.99 % / max, us):
+
+| Part | median | 99.99 % | max |
+|---|---|---|---|
+| program's send to the kernel's transmit stamp | 2.0 | 7.5 | 16.6 |
+| kernel to the card sending (descriptor and data fetched over PCIe) | 8.3 | 14.6 | 15.4 |
+| cables and slaves (card's send to the answer's first bit) | 5.3 | 5.4 | 5.4 |
+| answer arriving (6.9 us for 86 bytes at 100 Mb/s), DMA, interrupt, interrupt thread, NAPI | 14.0 | 27.0 | 44.4 |
+| the kernel to the program | 2.7 | 13.9 | 18.6 |
+| total | 32.5 | 52.5 | 68.9 |
+
+The send is nearly constant; cables and slaves do not vary at all. The tail is on the receive
+side: the interrupt and the wake-up of its thread.
+
+**Busy polling: tried, no gain for ecat, not offered.** The userspace master can poll the card
+itself in the XDP receive (`ecrt_lib_set_busy_poll()`, master 02b613bd, 2026-12-23): when the
+answer is not there yet, the receive runs the card's NAPI poll in the calling thread, and the
+card's interrupts are deferred meanwhile (`napi_defer_hard_irqs 2`, `gro_flush_timeout 2 ms`,
+put back at close). The master's test program (one frame a cycle, waited for; XDP, 60 s at
+250 us, time until the thread has the frame, us):
+
+| | min | median | 99 % | 99.99 % | max |
+|---|---|---|---|---|---|
+| interrupt | 27.9 | 35.8 | 40.8 | 45.1 | 48.3 |
+| busy polling | 26.6 | 31.2 | 34.3 | 38.9 | 42.7 |
+
+The kernel IgH master's own `ec_igc` driver, which polls the card, had 28.9 / 36.4 (median /
+99.99 %) on the same bus.
+
+In ecat (turn-around one cycle: the input frame waited for in read-all, the main frame sent at
+write-all and its answer taken at the next read) it gained nothing. ecat alone in `halrun`, the
+QtPlasma2 bus at 250 us, `ecat.read-all.time` (us):
+
+| | min | median | 99 % | 99.99 % | max |
+|---|---|---|---|---|---|
+| interrupt | 30 | 34 | 44 | 60 | 67 |
+| busy polling | 34 | 38 | 46 | 62 | 68 |
+| busy polling, polling only while a frame is out | 30 | 34 | 42 | 58 | 73 |
+| the same with the interrupts on | 32 | 36 | 42 | 60 | 65 |
+
+In LinuxCNC (QtPlasmaC) the same: 34 us median with interrupts, 38 with busy polling. The kernel
+did see the input frame sooner (median 28 us from the send, the master's round-trip
+measurement), but the main frame's answer, which the interrupt thread takes in the idle part of
+the cycle, waited in the card until the next read's first receive ran the NAPI poll; and ecat's
+read calls `ecrt_master_receive()` once more after the input frame is back, which with busy
+polling was an empty NAPI pass every cycle. Polling only while a frame is out removed that loss
+and left the interrupt figures: the time busy polling saves on the round trip it spends in the
+cycle on the NAPI work the interrupt thread did before. ecat therefore has no busy-poll option
+(the user, 2026-12-24); it was built (c23874c) and reverted.
+
+In LinuxCNC (QtPlasmaC, 250 us, one-cycle turn-around) the servo thread's
+own work was short: `motion-controller` 2 us median, 39 us at most over 680 000 cycles; the
+thread's 44 us median is mostly the wait for the input frame. The frame's send (`send-offset`)
+reached 114 us at worst, leaving 57 us to SYNC0.
