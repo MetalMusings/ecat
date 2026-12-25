@@ -715,8 +715,130 @@ class CpuBox(QuietCombo):
         self.setCurrentIndex(i)
 
 
+class Label(QLabel):
+    """A QLabel that tells its CompactForm when its text changes, so that a
+    hint row without text takes no room."""
+
+    text_changed = None
+
+    def setText(self, text):
+        super().setText(text)
+        if self.text_changed is not None:
+            self.text_changed()
+
+
+class CompactForm(QFormLayout):
+    """A QFormLayout whose hidden rows, and hint rows (no name) without
+    text, take no room: Qt5's QFormLayout keeps a hidden row's spacing and an
+    empty label's line. Rows are taken out of the layout and put back in
+    their place; a field's own show()/hide() says whether its row is wanted."""
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self._rows = []
+        self._busy = False
+        self._queued = False
+
+    def addRow(self, *args):
+        if len(args) == 1:
+            name, field = None, args[0]
+            super().addRow(field)
+        else:
+            name, field = args
+            if isinstance(name, str):
+                name = QLabel(name)
+            super().addRow(name, field)
+            name.installEventFilter(self)
+        row = {"name": name, "field": field, "want": True, "in": True}
+        if isinstance(field, QWidget):
+            row["want"] = not field.isHidden()
+            field.installEventFilter(self)
+            if isinstance(field, Label):
+                field.text_changed = self._later
+        else:
+            # a layout: its row is wanted while one of its widgets is
+            row["widgets"] = [w for w in (field.itemAt(i).widget() for i in range(field.count())) if w is not None]
+            for w in row["widgets"]:
+                w.installEventFilter(self)
+        self._rows.append(row)
+        self._later()
+
+    def eventFilter(self, obj, event):
+        if not self._busy and event.type() in (QEvent.ShowToParent, QEvent.HideToParent):
+            shown = event.type() == QEvent.ShowToParent
+            for r in self._rows:
+                if r["field"] is obj:
+                    r["want"] = shown
+                elif r["name"] is obj and not r["in"]:
+                    # a name shown while its row is out of the layout: kept for the row's return
+                    r["name_hidden"] = not shown
+                    if shown:
+                        self._busy = True
+                        obj.hide()
+                        self._busy = False
+            self._later()
+        return False
+
+    def _later(self):
+        if not self._queued:
+            self._queued = True
+            QTimer.singleShot(0, self.compact)
+
+    def labelForField(self, field):
+        for r in self._rows:
+            if r["field"] is field:
+                return r["name"]
+        return super().labelForField(field)
+
+    @staticmethod
+    def _empty_hint(r):
+        f = r["field"]
+        return (isinstance(f, QLabel) and not f.text()
+                and (r["name"] is None or (isinstance(r["name"], QLabel) and not r["name"].text())))
+
+    def compact(self):
+        """Put the rows that are wanted, and only those, into the layout."""
+        self._queued = False
+        try:
+            self.count()
+        except RuntimeError:            # the window is gone
+            return
+        self._busy = True
+        try:
+            pos = 0
+            for r in self._rows:
+                f, name = r["field"], r["name"]
+                if "widgets" in r:
+                    show = not r["widgets"] or any(not w.isHidden() for w in r["widgets"])
+                else:
+                    show = r["want"] and not self._empty_hint(r)
+                if show and not r["in"]:
+                    if name is None:
+                        self.insertRow(pos, f)
+                    else:
+                        self.insertRow(pos, name, f)
+                        name.setVisible(not r.get("name_hidden"))
+                    if isinstance(f, QWidget):
+                        f.show()
+                    r["in"] = True
+                elif not show and r["in"]:
+                    row = (self.getWidgetPosition(f) if isinstance(f, QWidget) else self.getLayoutPosition(f))[0]
+                    if row >= 0:
+                        self.takeRow(row)
+                    if name is not None:
+                        r["name_hidden"] = name.isHidden()
+                        name.hide()
+                    if isinstance(f, QWidget):
+                        f.hide()
+                    r["in"] = False
+                if r["in"]:
+                    pos += 1
+        finally:
+            self._busy = False
+
+
 def label(text="", name=None, wrap=False):
-    lab = QLabel(text)
+    lab = Label(text)
     if name:
         lab.setObjectName(name)
     lab.setWordWrap(wrap)
@@ -1454,7 +1576,7 @@ class MasterView(QWidget):
         lay.setSpacing(16)
         lay.addWidget(label(tr("Master"), "bigTitle"))
         card = Card(N_("Master"), tr("The network card and how frames are sent."))
-        form = QFormLayout()
+        form = CompactForm()
         self.form = form
         # which master: only when both are installed (masterkind.choosable)
         self.variant = QuietCombo()
@@ -1463,12 +1585,10 @@ class MasterView(QWidget):
         self.variant.setToolTip(tr("The master ecat uses with this configuration. master: variant"))
         self.variant.currentIndexChanged.connect(self.variant_edited)
         form.addRow(tr("EtherCAT master"), self.variant)
-        self.variant_hint = label("", "hint", wrap=True)
-        form.addRow("", self.variant_hint)
         # the kernel master's card and driver, from its own configuration
         self.kernel_info = label("", "hint", wrap=True)
         self.kernel_info.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        form.addRow("", self.kernel_info)
+        form.addRow(tr("Network card"), self.kernel_info)
         self.interface = QuietCombo()
         self.interface.setEditable(True)
         self.interface.addItems(netif.interfaces())
@@ -1531,7 +1651,7 @@ class MasterView(QWidget):
         # the name on the left and the box in the column of the other rows' fields
         self.dc_on = QCheckBox()
         self.dc_on.toggled.connect(self.edited)
-        dform = QFormLayout()
+        dform = CompactForm()
         dform.addRow(tr("Use distributed clocks"), self.dc_on)
         self.ref_cycles = QSpinBox()
         self.ref_cycles.setRange(0, 1000000)
@@ -1636,49 +1756,26 @@ class MasterView(QWidget):
         self.fmmu_warn.setVisible(bool(short))
 
     def set_row(self, field, visible):
-        """Show or hide a row of the card's form, its name with it."""
-        name = self.form.labelForField(field)
-        if name is not None:
-            name.setVisible(visible)
+        """Show or hide a row of the card's form (CompactForm: its name with it)."""
         field.setVisible(visible)
 
     def kernel_text(self):
-        """The kernel master's card and driver, as its configuration and the
-        loaded modules say."""
+        """The kernel master's card and driver, from its configuration and
+        the loaded modules: "MASTER0_DEVICE <mac>, <driver>"."""
         path, device = kernelmaster.main_device()
-        drivers = kernelmaster.loaded_drivers()
-        parts = []
         if path is None:
-            parts.append(tr("The kernel master's configuration (/etc/ethercat.conf) cannot be read."))
-        elif device:
-            parts.append(tr("The kernel master takes the network card %s (MASTER0_DEVICE in %s).") % (device, path))
-        else:
-            parts.append(tr("%s names no card (MASTER0_DEVICE): the kernel master takes none.") % path)
-        native = kernelmaster.native(drivers)
-        if native is None:
-            parts.append(tr("Its card driver is not loaded: the kernel master is not running."))
-        elif native:
-            parts.append(tr("Driver %s: the master sends and receives the frames itself, without the "
-                            "card's interrupt.") % ", ".join(drivers))
-        else:
-            parts.append(tr("Driver %s: the frames go through the card's own driver and its interrupt.")
-                         % ", ".join(drivers))
-        return " ".join(parts)
+            return tr("/etc/ethercat.conf cannot be read")
+        drivers = kernelmaster.loaded_drivers()
+        return "MASTER0_DEVICE %s, %s" % (device or tr("not set"),
+                                          ", ".join(drivers) if drivers else tr("no driver loaded"))
 
     def _show_variant(self):
         """The choice of master, and the rows that belong to the one in use."""
         s = self.win.session
-        m = (s.cfg or {}).get("master") or {}
         both = masterkind.choosable()
         kernel = masterkind.is_kernel()
         self.set_row(self.variant, both)
         self.variant.setCurrentIndex(1 if kernel else 0)
-        hint = ""
-        if both and m.get("variant") not in masterkind.VARIANTS:
-            hint = (tr("Not chosen in the configuration: the master that runs is used, now the %s.")
-                     % (tr("IgH kernel master") if kernel else tr("userspace master")))
-        self.variant_hint.setText(hint)
-        self.set_row(self.variant_hint, bool(hint))
         self.kernel_info.setText(self.kernel_text() if kernel else "")
         self.set_row(self.kernel_info, kernel)
         for w in (self.interface, self.transport, self.irq_cpu, self.cpu):
@@ -2613,7 +2710,7 @@ class SlaveView(QWidget):
                       tr("The drive's own homing (0x6098), used by the workbench's Home button "
                       "and by LinuxCNC when the joint homes through the drive. The "
                       "choice is written to Settings."))
-        hform = QFormLayout()
+        hform = CompactForm()
         hform.setContentsMargins(0, 0, 0, 0)
         self.home_axis = QuietCombo()
         self.home_axis.activated.connect(lambda *_: self.show_homing(
@@ -2717,7 +2814,7 @@ class SlaveView(QWidget):
         self.eoe_on = QCheckBox(tr("Give the slave an IP address"))
         self.eoe_on.toggled.connect(self.eoe_toggled)
         self.eoe_card.add(self.eoe_on)
-        self.eoe_form = QFormLayout()
+        self.eoe_form = CompactForm()
         self.eoe_form.setContentsMargins(0, 0, 0, 0)
         self.eoe_fields = {}
         for key, text, example, tip in self.EOE_FIELDS:
@@ -7080,7 +7177,7 @@ class ResponseCard(Card):
         self.last = None        # the last Recording, for the next one's grey line
         self.for_drive = None
         top = QHBoxLayout()
-        form = QFormLayout()
+        form = CompactForm()
         self.fields = {}
         for key, text, lo, hi, dec in self.FIELDS:
             text = tr(text)
@@ -10603,7 +10700,7 @@ class TimingPage(QWidget):
         self.answer.setTextFormat(Qt.RichText)
         self.period_card.add(self.answer)
         # laid out as the Measure card below: a form, then the blue Measure, Stop and the progress
-        pform = QFormLayout()
+        pform = CompactForm()
         self.period_target = label("", "hint", wrap=True)
         self.period_target.setTextFormat(Qt.RichText)
         loads = QVBoxLayout()
@@ -10702,7 +10799,7 @@ class TimingPage(QWidget):
                                  tr("Start latency of each real-time thread, every cycle, with system events at "
                                  "the spikes. For a period that does not hold, a short period, or I/O other "
                                  "than ecat (Mesa, parport)."))
-        form = QFormLayout()
+        form = CompactForm()
         self.way = QuietCombo()
         for key, text in RT_WAYS:
             text = tr(text)
@@ -13024,7 +13121,7 @@ class MainWindow(QMainWindow):
             box = QMessageBox(self)
             box.setWindowTitle(TITLE)
             box.setIcon(QMessageBox.Information)
-            box.setText(tr("The other master has the network card. To switch, run these commands in a terminal:"))
+            box.setText(tr("The other master has the network card. To switch, in a terminal:"))
             box.setInformativeText("\n".join(p.notes + ([""] if p.notes else []) + [masterstart.text(p)]))
             box.setTextInteractionFlags(Qt.TextSelectableByMouse)
             box.setStandardButtons(QMessageBox.Close)

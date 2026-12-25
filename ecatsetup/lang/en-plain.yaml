@@ -4646,29 +4646,22 @@ the slaves' times on the master's Synchronisation card; turnaround-cycles in a n
 kernel master: kernel's EtherCAT master
 the kernel master runs; its messages come from the kernel log: the kernel's EtherCAT master runs; its messages come from the kernel log
 the kernel master runs; %s: the kernel's EtherCAT master runs; %s
-'%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s names no network card (MASTER0_DEVICE): the kernel''s master takes none.'
 '%s gives the kernel master %s, not %s.': '%s gives the kernel''s master %s, not %s.'
 'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'The EtherCAT master inside the Linux kernel is not running: start it (sudo systemctl start ethercat).'
 ? 'The kernel master makes the network device %s but does not give it the computer''s address: the system does, with these lines in /etc/network/interfaces (as root). Then: ping %s.'
 : 'The kernel''s EtherCAT master makes the network device %s but does not give it this computer''s address: the system does, with these lines in /etc/network/interfaces (as root). Then: ping %s.'
 'master.variant: %r is not uspace or kernel': 'master.variant: %r must be uspace or kernel'
 Master (kernel): Master (in the kernel)
-? 'IgH''s kernel master runs: the slaves wait in PREOP. The bus is read, slaves are examined and SDOs read and written; the workbench and LinuxCNC use it, and it keeps the bus when they stop.'
-: 'The EtherCAT master inside the Linux kernel runs: the slaves wait in PREOP. The bus can be read, slaves looked at and SDOs read and written; the workbench and LinuxCNC use it, and it keeps the bus when they stop.'
 Userspace master (linuxcnc-ethercat-uspace): The usual master (linuxcnc-ethercat-uspace)
 IgH kernel master: The master inside the Linux kernel (IgH)
 'The master ecat uses with this configuration. master: variant': 'Which EtherCAT master ecat uses with this configuration. master: variant'
 EtherCAT master: EtherCAT master
-The kernel master's configuration (/etc/ethercat.conf) cannot be read.: The kernel master's settings (/etc/ethercat.conf) cannot be read.
-'Its card driver is not loaded: the kernel master is not running.': 'Its network card driver is not loaded: the kernel master is not running.'
-'Not chosen in the configuration: the master that runs is used, now the %s.': 'Not chosen in the configuration: the master that runs is used, now the %s.'
-'The other master has the network card. To switch, run these commands in a terminal:': 'The other master has the network card. To switch, run these commands in a terminal:'
-userspace master: usual master
-The kernel master takes the network card %s (MASTER0_DEVICE in %s).: The kernel master takes the network card %s (MASTER0_DEVICE in %s).
-'Driver %s: the master sends and receives the frames itself, without the card''s interrupt.': 'Driver %s: the master sends and receives the frames itself, without the card''s interrupt.'
-'Driver %s: the frames go through the card''s own driver and its interrupt.': 'Driver %s: the frames go through the card''s own driver and its interrupt.'
-'The userspace master runs: these commands give the network card to the kernel master.': 'The usual master runs: these commands give the network card to the kernel master.'
-'%s These commands give the network card to the userspace master.': '%s These commands give the network card to the usual master.'
 'A switch between the masters is not run from here:': 'A switch between the masters is not run from here:'
-? 'The kernel master has the network card; this configuration uses the userspace master (master: variant). Start the master shows the commands for the switch.'
-: 'The kernel master has the network card, but this configuration uses the usual master (master: variant). Start the master shows the commands to switch.'
+'%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s names no network card (MASTER0_DEVICE): the kernel''s master takes none.'
+/etc/ethercat.conf cannot be read: /etc/ethercat.conf cannot be read
+Network card: Network card
+no driver loaded: no driver loaded
+'IgH''s kernel master runs: slaves in PREOP. It keeps the bus when the workbench or LinuxCNC stops.': 'The kernel master runs: slaves in PREOP. It keeps the bus when the workbench or LinuxCNC stops.'
+The userspace master has the network card.: The usual master has the network card.
+'The other master has the network card. To switch, in a terminal:': 'The other master has the network card. To switch, in a terminal:'
+'The kernel master has the network card (master: variant is uspace).': 'The kernel master has the network card (master: variant is uspace).'

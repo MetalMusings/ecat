@@ -4646,29 +4646,22 @@ the slaves' times on the master's Synchronisation card; turnaround-cycles in a n
 kernel master: maestro de kernel
 the kernel master runs; its messages come from the kernel log: el maestro de kernel funciona; sus mensajes vienen del registro del kernel
 the kernel master runs; %s: el maestro de kernel funciona; %s
-'%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s no nombra ninguna tarjeta (MASTER0_DEVICE): el maestro de kernel no toma ninguna.'
 '%s gives the kernel master %s, not %s.': '%s da al maestro de kernel %s, no %s.'
 'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'El maestro EtherCAT del kernel no funciona: arrancarlo (sudo systemctl start ethercat).'
 ? 'The kernel master makes the network device %s but does not give it the computer''s address: the system does, with these lines in /etc/network/interfaces (as root). Then: ping %s.'
 : 'El maestro de kernel crea el dispositivo de red %s pero no le da la dirección del ordenador: lo hace el sistema, con estas líneas en /etc/network/interfaces (como root). Después: ping %s.'
 'master.variant: %r is not uspace or kernel': 'master.variant: %r no es uspace ni kernel'
 Master (kernel): Maestro (kernel)
-? 'IgH''s kernel master runs: the slaves wait in PREOP. The bus is read, slaves are examined and SDOs read and written; the workbench and LinuxCNC use it, and it keeps the bus when they stop.'
-: 'El maestro de kernel IgH funciona: los esclavos esperan en PREOP. Se lee el bus, se examinan los esclavos y se leen y escriben SDO; el Workbench y LinuxCNC lo usan, y conserva el bus cuando se detienen.'
 Userspace master (linuxcnc-ethercat-uspace): Maestro en espacio de usuario (linuxcnc-ethercat-uspace)
 IgH kernel master: Maestro de kernel IgH
 'The master ecat uses with this configuration. master: variant': 'El maestro que ecat usa con esta configuración. master: variant'
 EtherCAT master: Maestro EtherCAT
-The kernel master's configuration (/etc/ethercat.conf) cannot be read.: La configuración del maestro de kernel (/etc/ethercat.conf) no se puede leer.
-'Its card driver is not loaded: the kernel master is not running.': 'Su controlador de tarjeta no está cargado: el maestro de kernel no funciona.'
-'Not chosen in the configuration: the master that runs is used, now the %s.': 'No elegido en la configuración: se usa el maestro que funciona, ahora el %s.'
-'The other master has the network card. To switch, run these commands in a terminal:': 'El otro maestro tiene la tarjeta de red. Para cambiar, ejecute estos comandos en un terminal:'
-userspace master: maestro en espacio de usuario
-The kernel master takes the network card %s (MASTER0_DEVICE in %s).: El maestro de kernel toma la tarjeta de red %s (MASTER0_DEVICE en %s).
-'Driver %s: the master sends and receives the frames itself, without the card''s interrupt.': 'Controlador %s: el maestro envía y recibe las tramas él mismo, sin la interrupción de la tarjeta.'
-'Driver %s: the frames go through the card''s own driver and its interrupt.': 'Controlador %s: las tramas pasan por el controlador propio de la tarjeta y su interrupción.'
-'The userspace master runs: these commands give the network card to the kernel master.': 'El maestro en espacio de usuario funciona: estos comandos dan la tarjeta de red al maestro de kernel.'
-'%s These commands give the network card to the userspace master.': '%s Estos comandos dan la tarjeta de red al maestro en espacio de usuario.'
 'A switch between the masters is not run from here:': 'Un cambio entre los maestros no se ejecuta desde aquí:'
-? 'The kernel master has the network card; this configuration uses the userspace master (master: variant). Start the master shows the commands for the switch.'
-: 'El maestro de kernel tiene la tarjeta de red; esta configuración usa el maestro en espacio de usuario (master: variant). Iniciar el maestro muestra los comandos del cambio.'
+'%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s no nombra ninguna tarjeta (MASTER0_DEVICE): el maestro de kernel no toma ninguna.'
+/etc/ethercat.conf cannot be read: /etc/ethercat.conf no se puede leer
+Network card: Tarjeta de red
+no driver loaded: ningún controlador cargado
+'IgH''s kernel master runs: slaves in PREOP. It keeps the bus when the workbench or LinuxCNC stops.': 'El maestro de kernel IgH funciona: esclavos en PREOP. Conserva el bus cuando el Workbench o LinuxCNC se detiene.'
+The userspace master has the network card.: El maestro en espacio de usuario tiene la tarjeta de red.
+'The other master has the network card. To switch, in a terminal:': 'El otro maestro tiene la tarjeta de red. Para cambiar, en un terminal:'
+'The kernel master has the network card (master: variant is uspace).': 'El maestro de kernel tiene la tarjeta de red (master: variant es uspace).'

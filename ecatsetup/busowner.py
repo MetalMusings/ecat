@@ -31,9 +31,8 @@ LABELS = {
 
 # IgH's kernel master in place of the idle master (masterkind.py)
 KERNEL_LABEL = N_("Master (kernel)")
-KERNEL_EXPLAIN = N_("IgH's kernel master runs: the slaves wait in PREOP. The bus is read, slaves are "
-                    "examined and SDOs read and written; the workbench and LinuxCNC use it, and it "
-                    "keeps the bus when they stop.")
+KERNEL_EXPLAIN = N_("IgH's kernel master runs: slaves in PREOP. It keeps the bus when the workbench "
+                    "or LinuxCNC stops.")
 
 # one sentence per state: what it means for the user
 EXPLAIN = {

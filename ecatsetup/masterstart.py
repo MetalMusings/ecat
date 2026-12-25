@@ -132,7 +132,7 @@ def kernel_plan(cfg=None, sys_net=SYS_NET, interface=None, kernel_confs=kernelma
     switch = uspace_master_running(proc)
     if switch:
         commands.append([os.path.abspath(shutil.which("ethercat-uspace") or "ethercat-uspace"), "stop"])
-        notes.append(tr("The userspace master runs: these commands give the network card to the kernel master."))
+        notes.append(tr("The userspace master has the network card."))
     commands.append(["systemctl", "start", "ethercat"])
     path, device = kernelmaster.main_device(kernel_confs)
     if path and not device:
@@ -193,7 +193,7 @@ def plan(cfg=None, sys_net=SYS_NET, kernel_device=KERNEL_MASTER_DEVICE, interfac
     if in_way:
         # a switch from the kernel master: shown, not run (it may be in use on purpose)
         commands[:0] = from_kernel_commands(passed or conf_interface(conf), kernel_confs)
-        notes.append(tr("%s These commands give the network card to the userspace master.") % in_way)
+        notes.append(in_way)
     needs = passed is None and not conf_interface(conf)
     return Plan(commands, notes, passed, needs, switch=bool(in_way))
 

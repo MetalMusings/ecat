@@ -2524,9 +2524,7 @@ class TestWindow(WindowBase):
             self.assertFalse(shown(m.interface))
             self.assertFalse(shown(m.irq_cpu))
             self.assertTrue(shown(m.kernel_info))
-            self.assertIn("c4:62:37:06:66:54", m.kernel_info.text())
-            self.assertIn("ec_igc", m.kernel_info.text())
-            self.assertIn("without the card's interrupt", m.kernel_info.text())
+            self.assertEqual(m.kernel_info.text(), "MASTER0_DEVICE c4:62:37:06:66:54, ec_igc")
             self.assertEqual(busowner.label(busowner.MASTER, "", masterkind.is_kernel()), "● Master (kernel)")
         # both: the choice, written into the configuration
         with mock.patch.object(masterkind, "installed", lambda: ["uspace", "kernel"]), nodev, \
@@ -2535,15 +2533,13 @@ class TestWindow(WindowBase):
             m.show_config()
             self.assertTrue(shown(m.variant))
             self.assertEqual(m.variant.currentData(), "uspace")
-            self.assertIn("Not chosen", m.variant_hint.text())
             self.assertNotIn("variant", w.session.cfg["master"])
             m.variant.setCurrentIndex(1)
             self.assertEqual(w.session.cfg["master"]["variant"], "kernel")
             self.assertTrue(masterkind.is_kernel())
             self.assertFalse(shown(m.transport))
-            self.assertIn("not running", m.kernel_info.text())
+            self.assertIn("no driver loaded", m.kernel_info.text())
             self.assertIn("kernel master", w.header.info.text())
-            self.assertFalse(shown(m.variant_hint))
             m.variant.setCurrentIndex(0)
             self.assertEqual(w.session.cfg["master"]["variant"], "uspace")
             self.assertTrue(shown(m.transport))
@@ -3205,6 +3201,70 @@ class TestWindow(WindowBase):
 
 
 @unittest.skipIf(gui is None, "PyQt5 is not installed")
+class TestCompactForm(unittest.TestCase):
+    """Hidden rows and hint rows without text take no room (Qt5's QFormLayout
+    keeps their spacing)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = gui.QApplication.instance() or gui.QApplication([])
+
+    def settle(self):
+        for _ in range(4):
+            self.app.processEvents()
+
+    def test_rows_go_and_come_back(self):
+        w = gui.QWidget()
+        f = gui.CompactForm(w)
+        a, b = gui.QLineEdit(), gui.QLineEdit()
+        hint = gui.label("", "hint")
+        hidden = gui.QLineEdit()
+        box = gui.QHBoxLayout()
+        button = gui.QPushButton("x")
+        box.addWidget(button)
+        f.addRow("A", a)
+        f.addRow("", hint)
+        f.addRow("H", hidden)
+        f.addRow("", box)
+        f.addRow("B", b)
+        w.show()
+        self.settle()
+        full = w.sizeHint().height()
+        hidden.hide()
+        button.hide()
+        self.settle()
+        self.assertEqual(f.rowCount(), 2)                     # A, B: the empty hint too is out
+        short = w.sizeHint().height()
+        self.assertLess(short, full)
+        button.show()                                         # back between A and B, not after B
+        self.settle()
+        self.assertEqual(f.getLayoutPosition(box)[0], 1)
+        hint.setText("a hint")                                # a text alone brings the hint back
+        self.settle()
+        self.assertEqual(f.getWidgetPosition(hint)[0], 1)
+        hidden.show()
+        self.settle()
+        self.assertEqual(f.rowCount(), 5)
+        self.assertEqual(f.getWidgetPosition(hidden)[0], 2)   # back in its place
+        self.assertTrue(f.labelForField(hidden).isVisible())
+        # a name hidden by its owner stays hidden when its row comes back
+        f.labelForField(hidden).hide()
+        hidden.hide()
+        self.settle()
+        f.labelForField(hidden).show()                        # while out: kept for later, not shown
+        self.assertFalse(f.labelForField(hidden).isVisible())
+        hidden.show()
+        self.settle()
+        self.assertTrue(f.labelForField(hidden).isVisible())
+        f.labelForField(hidden).hide()                        # hidden by its owner, then the row goes
+        hidden.hide()
+        self.settle()
+        hidden.show()
+        self.settle()
+        self.assertFalse(f.labelForField(hidden).isVisible())
+        w.deleteLater()
+
+
 class TestMonitorRows(unittest.TestCase):
     """The Synchronization card's rows from the long-term monitoring pins."""
 

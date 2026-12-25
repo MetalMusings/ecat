@@ -201,7 +201,8 @@ class TestModeTest(Dirs):
             self.assertIn("systemctl start ethercat", testmode.interface_problem(cfg))
             self.file("EtherCAT0", "")
             self.assertIsNone(testmode.interface_problem(cfg))
-        with mock.patch.dict(os.environ, USPACE):
+        with mock.patch.dict(os.environ, USPACE), \
+                mock.patch.object(testmode, "KERNEL_MASTER", os.path.join(self.dir, "none")):
             self.assertIn("nosuchcard", testmode.interface_problem(cfg))
 
 

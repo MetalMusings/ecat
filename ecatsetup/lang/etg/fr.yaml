@@ -762,29 +762,19 @@ the slaves' times on the master's Synchronisation card; turnaround-cycles in a n
 kernel master: MainDevice noyau
 the kernel master runs; its messages come from the kernel log: le MainDevice noyau tourne ; ses messages viennent du journal du noyau
 the kernel master runs; %s: le MainDevice noyau tourne ; %s
-'%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s ne nomme aucune carte (MASTER0_DEVICE) : le MainDevice noyau n''en prend aucune.'
 '%s gives the kernel master %s, not %s.': '%s donne au MainDevice noyau %s, pas %s.'
 'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'Le MainDevice EtherCAT du noyau ne tourne pas : le démarrer (sudo systemctl start ethercat).'
 ? 'The kernel master makes the network device %s but does not give it the computer''s address: the system does, with these lines in /etc/network/interfaces (as root). Then: ping %s.'
 : 'Le MainDevice noyau crée le périphérique réseau %s mais ne lui donne pas l''adresse de l''ordinateur : le système le fait, avec ces lignes dans /etc/network/interfaces (en root). Ensuite : ping %s.'
 'master.variant: %r is not uspace or kernel': 'maindevice.variant : %r n''est ni uspace ni kernel'
 Master (kernel): MainDevice (noyau)
-? 'IgH''s kernel master runs: the slaves wait in PREOP. The bus is read, slaves are examined and SDOs read and written; the workbench and LinuxCNC use it, and it keeps the bus when they stop.'
-: 'Le MainDevice noyau IgH tourne : les SubDevices attendent en PREOP. Le bus est lu, les SubDevices examinés et les SDO lus et écrits ; le Workbench et LinuxCNC l''utilisent, et il garde le bus quand ils s''arrêtent.'
 Userspace master (linuxcnc-ethercat-uspace): MainDevice en espace utilisateur (linuxcnc-ethercat-uspace)
 IgH kernel master: MainDevice noyau IgH
 'The master ecat uses with this configuration. master: variant': 'Le MainDevice qu''ecat utilise avec cette configuration. maindevice: variant'
 EtherCAT master: MainDevice EtherCAT
-The kernel master's configuration (/etc/ethercat.conf) cannot be read.: La configuration du MainDevice noyau (/etc/ethercat.conf) ne peut pas être lue.
-'Its card driver is not loaded: the kernel master is not running.': 'Son pilote de carte n''est pas chargé : le MainDevice noyau ne tourne pas.'
-'Not chosen in the configuration: the master that runs is used, now the %s.': 'Non choisi dans la configuration : le MainDevice qui tourne est utilisé, maintenant le %s.'
-'The other master has the network card. To switch, run these commands in a terminal:': 'L''autre MainDevice a la carte réseau. Pour changer, exécuter ces commandes dans un terminal :'
-userspace master: MainDevice en espace utilisateur
-The kernel master takes the network card %s (MASTER0_DEVICE in %s).: Le MainDevice noyau prend la carte réseau %s (MASTER0_DEVICE dans %s).
-'Driver %s: the master sends and receives the frames itself, without the card''s interrupt.': 'Pilote %s : le MainDevice envoie et reçoit les trames lui-même, sans l''interruption de la carte.'
-'Driver %s: the frames go through the card''s own driver and its interrupt.': 'Pilote %s : les trames passent par le pilote propre de la carte et son interruption.'
-'The userspace master runs: these commands give the network card to the kernel master.': 'Le MainDevice en espace utilisateur tourne : ces commandes donnent la carte réseau au MainDevice noyau.'
-'%s These commands give the network card to the userspace master.': '%s Ces commandes donnent la carte réseau au MainDevice en espace utilisateur.'
 'A switch between the masters is not run from here:': 'Un changement entre les MainDevices n''est pas exécuté d''ici :'
-? 'The kernel master has the network card; this configuration uses the userspace master (master: variant). Start the master shows the commands for the switch.'
-: 'Le MainDevice noyau a la carte réseau ; cette configuration utilise le MainDevice en espace utilisateur (maindevice: variant). Démarrer le MainDevice montre les commandes du changement.'
+'%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s ne nomme aucune carte (MASTER0_DEVICE) : le MainDevice noyau n''en prend aucune.'
+'IgH''s kernel master runs: slaves in PREOP. It keeps the bus when the workbench or LinuxCNC stops.': 'Le MainDevice noyau IgH tourne : SubDevices en PREOP. Il garde le bus quand le Workbench ou LinuxCNC s''arrête.'
+The userspace master has the network card.: Le MainDevice en espace utilisateur a la carte réseau.
+'The other master has the network card. To switch, in a terminal:': 'L''autre MainDevice a la carte réseau. Pour changer, dans un terminal :'
+'The kernel master has the network card (master: variant is uspace).': 'Le MainDevice noyau a la carte réseau (maindevice: variant vaut uspace).'
