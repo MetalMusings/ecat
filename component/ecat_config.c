@@ -1245,6 +1245,10 @@ static void eoe(ctx_t *c, buf_t *b, yaml_node_t *e) {
       error(c, ECAT_T("eoe.host-ip: \"%s\" is not in the slave's subnet", "eoe.host-ip: \"%s\" is not in the SubDevice's subnet"), v);
     } else {
       ec->given |= LCEC_EOE_HOST_IP;
+      if (!(ec->given & LCEC_EOE_GATEWAY)) {  // the computer is the slave's only way out
+        ec->gateway = ec->host_ip;
+        ec->given |= LCEC_EOE_GATEWAY;
+      }
     }
   }
 }

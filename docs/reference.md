@@ -452,7 +452,8 @@ SLAVE = 2 x eoe={ip: 192.168.10.21/24, host-ip: 192.168.10.1, hostname: drive-x}
 |---|---|
 | `ip` | The slave's IPv4 address, required, with the prefix length (`192.168.10.21/24`) or without. |
 | `mask` | The subnet mask (`255.255.255.0`), instead of the prefix length. Not both. |
-| `gateway`, `dns` | IPv4 addresses. |
+| `gateway` | IPv4 address. Left out: `host-ip`, when given. |
+| `dns` | IPv4 address. |
 | `hostname` | At most 31 characters. |
 | `mac` | The slave's MAC address (`02:00:00:00:10:21`); the slave's own if left out. |
 | `host-ip` | The PC's own address in the slave's subnet (`192.168.10.1`, no prefix length), see below. Needs the subnet (`ip` with a prefix length, or `mask`). |

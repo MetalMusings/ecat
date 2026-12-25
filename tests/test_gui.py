@@ -1952,6 +1952,18 @@ class TestWindow(WindowBase):
             self.assertEqual(page.eoe_fields["ip"].text(), "192.168.12.2/24")
             self.assertTrue(page.eoe_fields["ip"].isEnabled())
             self.assertTrue(page.eoe_fields["mask"].isHidden())
+            self.assertTrue(page.eoe_fields["gateway"].isHidden())     # the computer's address is sent
+            self.assertEqual(page.eoe_form.indexOf(page.eoe_fields["gateway"]), -1)
+            # a gateway in the file: its row, after the computer's address
+            s["eoe"]["gateway"] = "192.168.12.254"
+            page.show_eoe(s)
+            self.assertFalse(page.eoe_fields["gateway"].isHidden())
+            self.assertEqual(page.eoe_fields["gateway"].text(), "192.168.12.254")
+            self.assertEqual(page.eoe_form.getWidgetPosition(page.eoe_fields["gateway"])[0],
+                             page.eoe_form.getWidgetPosition(page.eoe_fields["host-ip"])[0] + 1)
+            del s["eoe"]["gateway"]
+            page.show_eoe(s)
+            self.assertEqual(page.eoe_form.indexOf(page.eoe_fields["gateway"]), -1)
             self.assertIn("eoe0s0", page.eoe_hint.text())
             self.assertIn("ping 192.168.12.2,", page.eoe_hint.text())
             # with IgH's kernel master the system gives the device its address

@@ -2818,6 +2818,7 @@ class SlaveView(QWidget):
         self.eoe_form = CompactForm()
         self.eoe_form.setContentsMargins(0, 0, 0, 0)
         self.eoe_fields = {}
+        self.eoe_extra_labels = {}
         for key, text, example, tip in self.EOE_FIELDS:
             text, tip = tr(text), tr(tip)
             box = QLineEdit()
@@ -2827,9 +2828,9 @@ class SlaveView(QWidget):
             box.setMaximumWidth(280)
             box.editingFinished.connect(lambda key=key: self.eoe_edited(key))
             self.eoe_fields[key] = box
-            if key == "mask":       # a row only where the file has a mask (show_eoe)
-                self.eoe_mask_label = label(text)
-                self.eoe_mask_label.hide()
+            if key in self.EOE_ONLY_IN_FILE:    # a row only where the file has it (show_eoe)
+                self.eoe_extra_labels[key] = label(text)
+                self.eoe_extra_labels[key].hide()
                 box.hide()
             else:
                 self.eoe_form.addRow(text, box)
@@ -3169,6 +3170,7 @@ class SlaveView(QWidget):
     # -- Ethernet over EtherCAT
 
     # key, label, example (shown in the empty field), tooltip
+    EOE_ONLY_IN_FILE = ("mask", "gateway")
     EOE_FIELDS = (
         ("ip", N_("The slave's address"), "",
          N_("IPv4 address with the prefix length, such as /24")),
@@ -3177,7 +3179,7 @@ class SlaveView(QWidget):
         ("host-ip", N_("The computer's address"), "",
          N_("This computer's address in the slave's subnet, set on the slave's network device. "
          "Empty: set it by hand")),
-        ("gateway", N_("Gateway"), "none", N_("An IPv4 address, sent to the slave")),
+        ("gateway", N_("Gateway"), "", N_("An IPv4 address, sent to the slave")),
         ("dns", N_("DNS server"), "none", N_("An IPv4 address, sent to the slave")),
         ("hostname", N_("Host name"), "none", N_("At most 31 characters, sent to the slave")),
         ("mac", N_("MAC address"), N_("the slave's own"), N_("Such as 02:00:00:00:10:21")),
@@ -3196,16 +3198,20 @@ class SlaveView(QWidget):
         for key, box in self.eoe_fields.items():
             box.setText(str(eoe[key]) if on and key in eoe else "")
             box.setEnabled(on)
-        # the mask is another way to write the prefix length: shown where the file has it
-        mask = self.eoe_fields["mask"]
-        show_mask = on and "mask" in eoe
-        if show_mask != (self.eoe_form.indexOf(mask) >= 0):
-            if show_mask:
-                self.eoe_form.insertRow(1, self.eoe_mask_label, mask)
-            else:
-                self.eoe_form.takeRow(mask)     # a hidden row would leave a gap
-            mask.setVisible(show_mask)
-            self.eoe_mask_label.setVisible(show_mask)
+        # the mask (another way to write the prefix length) and the gateway (the computer's
+        # address when not given): rows only where the file has them
+        for key in self.EOE_ONLY_IN_FILE:
+            box = self.eoe_fields[key]
+            show = on and key in eoe
+            if show != (self.eoe_form.indexOf(box) >= 0):
+                if show:
+                    keys = [k for k, *_ in self.EOE_FIELDS]
+                    row = sum(1 for k in keys[:keys.index(key)] if self.eoe_form.indexOf(self.eoe_fields[k]) >= 0)
+                    self.eoe_form.insertRow(row, self.eoe_extra_labels[key], box)
+                else:
+                    self.eoe_form.takeRow(box)     # a hidden row would leave a gap
+                box.setVisible(show)
+                self.eoe_extra_labels[key].setVisible(show)
         self.show_eoe_messages(s)
 
     def show_eoe_messages(self, s):

@@ -476,10 +476,11 @@ Choosing a slave shows:
   computer's own networks is in (the slave `.2`, the computer `.1`); switching
   it off removes the block. The fields are the slave's address with its prefix
   length, the computer's address (`host-ip`; empty leaves the network device
-  down), gateway, DNS server, host name and MAC address; an emptied field is
-  taken out of the file. Under them: the name of the slave's network device on
-  the computer (`eoe0s4`) and what to try (`ping`, the web page), and the errors
-  and warnings of the check for this slave;
+  down), DNS server, host name and MAC address; an emptied field is taken out
+  of the file. The slave gets the computer's address as its gateway. A gateway
+  or mask in the file has its own row. Under them: the name of the slave's
+  network device on the computer (`eoe0s4`) and what to try (`ping`, the web
+  page), and the errors and warnings of the check for this slave;
 - **Process data**: every PDO entry with its pin name and HAL type.
   - The first column gives the direction and the PDO (`out 0x1600`).
   - The columns Scale, Offset, Bit pins and Invert are shown only where an entry

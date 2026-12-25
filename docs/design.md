@@ -577,7 +577,8 @@ frame or a baud rate the terminals do not have.
 makes an EoE record and `lcec_main.c` calls `ecrt_slave_config_eoe_*` beside
 the DC configuration. The master's library runs inside `ecat.so`, so these
 calls only fill the slave configuration's request; the master sends it in the
-slave's configuration. No HAL pins.
+slave's configuration. No HAL pins. Without `gateway`, `host-ip` is sent as the
+gateway: only the computer reaches the slave.
 
 - **Userspace master**: without application callbacks (ecat's case), the
   master's EoE thread only runs the EoE state machines; its datagrams ride in
