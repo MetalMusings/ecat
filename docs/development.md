@@ -2418,6 +2418,8 @@ The 2.10-only decision below was replaced on 2026-11-17, because users on
 - **How long:** 2.9 is supported until some time after 2.10's release
   (to be set then), after that bug fixes only, then not at all.
 - `0.11.x` is closed when the first 2.9 build from `main` is released.
+  Closed 2026-12-25 (the user): it never took a fix, so it is ecat-v0.11 as it
+  was; 2.9 is built from `main` since ecat-v0.22.
 
 Where the two series behave differently (decided on 2.9's terms, as
 ecat 0.11 did):
