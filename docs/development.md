@@ -5474,8 +5474,15 @@ Two differences were found and fixed the same day:
   714 (500 us) and 1620 (250 us) unmatched datagrams, as many "Failed to get
   reference clock time" lines from libethercat, and timed-out register
   requests. Both masters now hand the activation to the helper thread (which
-  also tells the master the send interval): one unmatched datagram is left,
-  when the kernel master changes from its idle to its operation thread.
+  also tells the master the send interval). The one unmatched datagram that
+  was left, printed when the kernel master changes from its idle to its
+  operation thread, came from the stop before: the stop guard's last frame
+  was still out when the master was released, its answer reached the idle
+  thread (which counts but never prints its counters), and the operation
+  thread of the next activation printed it. The guard now takes that answer
+  in before it ends (`lcec_guard_drain()`, half a period, 500 us at most):
+  three workbench runs in a row, no unmatched datagram after the first
+  (whose one was the stop before it, with the old build).
 - **Stop.** When the servo thread stopped, nothing was sent until the release,
   and the slaves went to SAFEOP+ERROR (0x001A synchronisation error on the
   drives, 0x001B sync manager watchdog on the E7000). The stop guard now runs

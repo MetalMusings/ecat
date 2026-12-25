@@ -90,6 +90,7 @@ extern "C" {
 #define LCEC_GUARD_DONE 2     ///< the slaves are in PREOP, or the guard gave up
 #define LCEC_GUARD_STOP_CYCLES 10    ///< cycles in a row without the servo thread before the guard stops the bus
 #define LCEC_GUARD_TIMEOUT 1000000000LL  ///< longest take-over (ns)
+#define LCEC_GUARD_DRAIN_MAX_NS 500000LL  ///< longest wait for the guard's last frame (ns)
 
 // IDN builder
 #define LCEC_IDN_TYPE_P 0x8000

@@ -1250,6 +1250,28 @@ static void lcec_guard_request(lcec_master_t *master, ec_al_state_t state) {
 /// PREOP (or after LCEC_GUARD_TIMEOUT). rtapi_app_exit() waits for it. If
 /// the servo thread runs again ("halcmd start"), lcec_guard_resumed() takes
 /// the slaves back to OP.
+/// The guard's last frame: take its answer in before the guard stops
+/// sending. Left out, it comes back after the master is released, and the
+/// kernel master's idle thread counts it as an unmatched datagram ("1
+/// datagram UNMATCHED!" at the next activation, when the operation thread
+/// prints its counters). Called before LCEC_GUARD_DONE is stored: the
+/// guard's deletion pauses it as soon as it sees DONE.
+static void lcec_guard_drain(lcec_master_t *master) {
+  long long wait = master->app_time_period / 2;
+  struct timespec ts;
+
+  if (wait > LCEC_GUARD_DRAIN_MAX_NS) wait = LCEC_GUARD_DRAIN_MAX_NS;
+  ts.tv_sec = 0;
+  ts.tv_nsec = (long)wait;
+  nanosleep(&ts, NULL);
+  rtapi_mutex_get(&master->mutex);
+  if (__atomic_load_n(&master->activated, __ATOMIC_ACQUIRE)) {
+    ecrt_master_receive(master->master);
+    ecrt_domain_process(master->domain);
+  }
+  rtapi_mutex_give(&master->mutex);
+}
+
 static void lcec_guard_tick(lcec_master_t *master) {
   long long period = master->app_time_period;
   long long now, last;
@@ -1305,6 +1327,7 @@ static void lcec_guard_tick(lcec_master_t *master) {
   }
 
   if (state == LCEC_GUARD_TAKING && ((ms.al_states & 0x0C) == 0 || now - master->guard_start > LCEC_GUARD_TIMEOUT)) {
+    lcec_guard_drain(master);
     __atomic_store_n(&master->guard_state, LCEC_GUARD_DONE, __ATOMIC_RELEASE);
     lcec_guard_event(master, LCEC_GUARD_DONE, ms.al_states);
     rtapi_print_msg((ms.al_states & 0x0C) == 0 ? RTAPI_MSG_INFO : RTAPI_MSG_ERR,
