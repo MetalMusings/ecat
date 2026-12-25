@@ -455,7 +455,8 @@ class Session:
             return {}
         have = s.get("state-timeouts-ms") if isinstance(s.get("state-timeouts-ms"), dict) else {}
         out = {k: v for k, v in (getattr(b.proposal, "state_timeouts", None) or {}).items() if k not in have}
-        if getattr(b.proposal, "sdo_timeout", None) and "sdo-timeout-ms" not in s:
+        if getattr(b.proposal, "sdo_timeout", None) and "sdo-timeout-ms" not in s \
+                and not masterkind.is_kernel(self.cfg):     # IgH 1.6: no SDO timeout per slave
             out["sdo"] = b.proposal.sdo_timeout       # sdo-timeout-ms
         return out
 

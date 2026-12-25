@@ -1151,12 +1151,13 @@ What only the userspace master has is left out by the `EC_HAVE_*` flags its
 
 | Userspace master | With IgH's kernel master |
 |---|---|
-| frame statistics (`frames-lost`, the input frame's wait) | `frames-lost` stays 0; the input frame is known to be back when the sync monitor datagram queued after it (`ecrt_master_sync_monitor_queue()`, a read of 0x092C) has an answer |
+| frame statistics (`frames-lost`, the input frame's wait) | `frames-lost` stays 0 (the window leaves its row out); the input frame is known to be back when the sync monitor datagram queued after it (`ecrt_master_sync_monitor_queue()`, a read of 0x092C) has an answer |
 | `dc_sync_failed` per slave | ecat applies the same rule from the monitor's reads of 0x092C, once a second for every DC slave but the reference clock: no read within 10 us in the 5 s after the slave is online sets `slave-dc-sync-failed` and `dc-sync-failed`, shuts the drive down and drops `ecat.0.ready`, until the slave is offline (`ecat_dcsync_*`) |
 | `ecrt_master_request_al_state()` (stop guard, take-down) | the tool's `EC_IOCTL_SLAVE_STATE` on a device file of ecat's own, from the guard task |
 | the master's messages in the event log | the kernel log (`journalctl --dmesg`), in the window and the report |
 | IRQ thread priority, coalescing at open | not ecat's: the native drivers poll the card |
-| SDO timeout, complete access from subindex 1 | not available; a warning |
+| the frames' round trip (`ethercat-uspace roundtrip`) | not measured; the Timing tab says so |
+| SDO timeout, complete access from subindex 1 | not available; a warning, and the SDO timeout is not offered |
 | EoE host address | the system's network configuration; the lines shown |
 
 Auto shift needs nothing from the master: `send-offset` and `read-offset` are

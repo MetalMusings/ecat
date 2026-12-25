@@ -4677,3 +4677,4 @@ ec_master is loaded, but %s is missing.: ec_master est chargé, mais %s manque.
 IgH's kernel module (ec_master) is not built for the running kernel %s.: Le module noyau d'IgH (ec_master) n'est pas compilé pour le noyau en cours %s.
 The kernel master's network card has no link.: La carte réseau du maître noyau n'a pas de lien.
 The kernel master sees no slaves.: Le maître noyau ne voit aucun esclave.
+IgH's kernel master cannot measure it: le maître noyau d'IgH ne peut pas le mesurer

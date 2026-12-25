@@ -1241,6 +1241,10 @@ class TestRoundtrip(TestAttach):
         run = rtcheck.measure_attach(0.3, inventory=rtcheck.Inventory(), progress=lambda t: None,
                                      roundtrip=True)
         self.assertIn("1.8 or newer", run.roundtrip["error"])
+        from ecatsetup import masterkind
+        with mock.patch.object(masterkind, "is_kernel", lambda cfg=None: True):     # IgH's tool has no roundtrip
+            self.assertEqual(rtcheck.roundtrip_why("ethercat: Unknown command 'roundtrip'"),
+                             "IgH's kernel master cannot measure it")
         self.assertIn("Frames' round trip: not measured: the master cannot measure it", run.text())
         self.assertEqual(self.calls(), ["roundtrip start"])
 

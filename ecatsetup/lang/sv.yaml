@@ -4678,3 +4678,4 @@ ec_master is loaded, but %s is missing.: ec_master är laddad, men %s saknas.
 IgH's kernel module (ec_master) is not built for the running kernel %s.: IgH:s kärnmodul (ec_master) är inte byggd för den kärna som körs, %s.
 The kernel master's network card has no link.: Kärnmasterns nätverkskort har ingen länk.
 The kernel master sees no slaves.: Kärnmastern ser inga slavar.
+IgH's kernel master cannot measure it: IgH:s kärnmaster kan inte mäta det

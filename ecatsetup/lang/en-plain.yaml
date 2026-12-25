@@ -4677,3 +4677,4 @@ ec_master is loaded, but %s is missing.: ec_master is loaded, but %s is missing.
 IgH's kernel module (ec_master) is not built for the running kernel %s.: IgH's kernel module (ec_master) has not been built for the kernel that runs now, %s.
 The kernel master's network card has no link.: The kernel master's network card has no link (no cable signal).
 The kernel master sees no slaves.: The kernel master sees no slaves.
+IgH's kernel master cannot measure it: IgH's kernel master cannot measure this

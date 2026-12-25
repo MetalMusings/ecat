@@ -529,7 +529,7 @@ The master that runs %s. Restart it?: The MainDevice that runs %s. Restart it?
 : 'The MainDevice''s DC sync check timed out for a SubDevice: its clock was not within 10 us when SYNC0 started (Troubleshoot, Event log)'
 ? 'The received frame then waits for another CPU. Set master: irq-cpu to {rt_cpus_text} in ethercat.yaml (the Master page); the Computer tab has the rule.'
 : 'The received frame then waits for another CPU. Set maindevice: irq-cpu to {rt_cpus_text} in ethercat.yaml (the MainDevice page); the Computer tab has the rule.'
-'The running master (`ethercat-uspace master`):': 'The running MainDevice (`ethercat-uspace MainDevice`):'
+'The running master (%s):': 'The running MainDevice (%s):'
 ? 'The servo period stays as it is; the first DC slave''s clock is steered to the PC clock and the other slaves follow it (servo-thread-follows-ref-clock: false). No automatic SYNC0 shift: set it by hand. Measured with ECT60 drives: the slaves'' clock drifted ~20 us/s against the thread, so SYNC0 wandered through the whole period and the turn-around alternated between 2 and 3 cycles. Prefer the other choice when drives count on 2.'
 : 'The servo period stays as it is; the first DC SubDevice''s clock is steered to the PC clock and the other SubDevices follow it (servo-thread-follows-ref-clock: false). No automatic SYNC0 shift: set it by hand. Measured with ECT60 drives: the SubDevices'' clock drifted ~20 us/s against the thread, so SYNC0 wandered through the whole period and the turn-around alternated between 2 and 3 cycles. Prefer the other choice when drives count on 2.'
 The servo thread follows the slaves (reference clock is the master): The servo thread follows the SubDevices (reference clock is the MainDevice)
@@ -896,3 +896,4 @@ The kernel master sees no slaves.: The kernel MainDevice sees no SubDevices.
 'Cannot reach a master: %s': 'Cannot reach a MainDevice: %s'
 The kernel master's checks: The kernel MainDevice's checks
 'No master could be reached (%s): the kernel master must run for this part (`sudo systemctl start ethercat`).': 'No MainDevice could be reached (%s): the kernel MainDevice must run for this part (`sudo systemctl start ethercat`).'
+IgH's kernel master cannot measure it: IgH's kernel MainDevice cannot measure it

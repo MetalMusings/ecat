@@ -769,3 +769,4 @@ The kernel master is not running.: Kärn-MainDevicen körs inte.
 'Setting up the kernel master: IgH''s documentation, %s': 'Att sätta upp kärn-MainDevicen: IgH:s dokumentation, %s'
 The kernel master's network card has no link.: Kärn-MainDevicens nätverkskort har ingen länk.
 The kernel master sees no slaves.: Kärn-MainDevicen ser inga SubDevices.
+IgH's kernel master cannot measure it: IgH:s kärn-MainDevice kan inte mäta det

@@ -7901,7 +7901,7 @@ def monitor_rows(cfg, pins, seen):
         lost = int(pins.get("ecat.0.frames-lost"), 0)
     except (TypeError, ValueError):
         lost = None     # a master before 1.7 has no frame statistics
-    if lost is not None:
+    if lost is not None and not masterkind.is_kernel():     # the kernel master does not count them (0)
         rows.append((lost == 0, tr("%d frames lost since the bus started (sent, never came back)") % lost))
     return rows
 

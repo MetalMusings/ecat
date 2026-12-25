@@ -1478,6 +1478,9 @@ def roundtrip_why(err):
     if "transport cannot" in err:
         return N_("the master's transport cannot measure it")
     if "nknown command" in err or "version 1.8" in err or "No such command" in err:
+        from . import masterkind
+        if masterkind.is_kernel():
+            return N_("IgH's kernel master cannot measure it")
         return N_("the master cannot measure it (linuxcnc-ethercat-uspace 1.8 or newer is needed)")
     return err.split(": ", 1)[-1] if ": " in err else err
 

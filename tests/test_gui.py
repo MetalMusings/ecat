@@ -3344,6 +3344,8 @@ class TestMonitorRows(unittest.TestCase):
         self.assertEqual(gui.monitor_rows(self.CFG, {"ecat.0.frames-lost": "0"}, {}),
                          [(True, "0 frames lost since the bus started (sent, never came back)")])
         self.assertFalse(gui.monitor_rows(self.CFG, {"ecat.0.frames-lost": "3"}, {})[0][0])
+        with mock.patch.object(gui.masterkind, "is_kernel", lambda cfg=None: True):     # it does not count them
+            self.assertEqual(gui.monitor_rows(self.CFG, {"ecat.0.frames-lost": "0"}, {}), [])
         # the slaves' times around SYNC0; -1: not measured
         self.assertEqual(gui.monitor_rows(self.CFG, {"drive-0.inputs-after-sync0-ns": "39150",
                                                      "drive-0.outputs-before-sync0-ns": "40900",

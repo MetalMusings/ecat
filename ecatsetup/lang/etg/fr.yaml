@@ -780,3 +780,4 @@ The kernel master is not running.: Le MainDevice noyau ne tourne pas.
 'Setting up the kernel master: IgH''s documentation, %s': 'Mise en place du MainDevice noyau : la documentation d''IgH, %s'
 The kernel master's network card has no link.: La carte réseau du MainDevice noyau n'a pas de lien.
 The kernel master sees no slaves.: Le MainDevice noyau ne voit aucun SubDevice.
+IgH's kernel master cannot measure it: le MainDevice noyau d'IgH ne peut pas le mesurer

@@ -492,6 +492,9 @@ class TestReport(unittest.TestCase):
         self.assertIn("## Configuration %s" % os.path.join(d, "ethercat.yaml"), text)
         self.assertIn("Check: no errors", text)
         self.assertRegex(text, r"(?m)^Interface lo: driver .*; transport raw$")
+        # with the kernel master: its card and drivers, not the configuration's interface
+        self.assertNotIn("Interface lo:", lost)
+        self.assertRegex(lost, r"(?m)^Network card: MASTER0_DEVICE .*; drivers ")
         self.assertIn("[EMCMOT]SERVO_PERIOD = 1000000", text)
         self.assertIn("[JOINT_0]SCALE = 100", text)
         self.assertNotIn("TWOPASS", text)

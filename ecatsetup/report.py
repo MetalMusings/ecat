@@ -25,7 +25,8 @@ import time
 from . import config, diagnose, events, integrate, kernelmaster, masterkind, masterstart, netif, quirks, tool
 from .i18n import T_
 
-PACKAGES = ["linuxcnc-ecat", "linuxcnc-ethercat-uspace", "linuxcnc-uspace", "linuxcnc"]
+PACKAGES = ["linuxcnc-ecat", "linuxcnc-ethercat-uspace", "ethercat-master", "ethercat-dkms", "libethercat",
+            "linuxcnc-uspace", "linuxcnc"]
 INI_KEYS = {
     "EMCMOT": ["SERVO_PERIOD", "BASE_PERIOD"],
     "ETHERCAT": None,
@@ -290,7 +291,12 @@ def build(cfg_path=None, ini_path=None, bus=True, seconds=2.0):
             out += ["- " + x for x in errs]
             master = cfg.get("master") or {}
             iface = master.get("interface")
-            if iface:
+            if masterkind.is_kernel(cfg):
+                path, device = kernelmaster.main_device()
+                out.append("Network card: MASTER0_DEVICE %s (%s); drivers %s" % (
+                    device or "not set", path or "no configuration file",
+                    " ".join(kernelmaster.loaded_drivers()) or "none loaded"))
+            elif iface:
                 out.append("Interface %s: driver %s, xdp-native %s; transport %s" % (
                     iface, netif.driver(iface) or "?", "yes" if netif.xdp_native(iface) else "no",
                     master.get("transport") or "raw (the default)"))
@@ -321,7 +327,7 @@ def build(cfg_path=None, ini_path=None, bus=True, seconds=2.0):
         status = master_status()
         if status:
             out.append("")
-            out.append(T_("The running master (`ethercat-uspace master`):"))
+            out.append(T_("The running master (%s):") % ("`%s master`" % tool.name()))
             out.append("```")
             out.append(status)
             out.append("```")

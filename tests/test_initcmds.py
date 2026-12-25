@@ -324,6 +324,9 @@ class TestRecommendedOnUpdate(unittest.TestCase):
 
     def test_timeouts_recommended_and_added(self):
         self.assertEqual(self.sess.missing_state_timeouts(1), {"preop": 6000, "back-to-safeop": 1000, "sdo": 2000})
+        from ecatsetup import masterkind
+        with mock.patch.object(masterkind, "is_kernel", lambda cfg=None: True):     # IgH: no SDO timeout
+            self.assertEqual(self.sess.missing_state_timeouts(1), {"preop": 6000, "back-to-safeop": 1000})
         notes = self.sess.update_from_bus()
         self.assertNotIn("state-timeouts-ms", self.sess.slave(1))
         self.assertTrue(any("recommended timeouts" in n and "preop 6000 ms" in n for n in notes))

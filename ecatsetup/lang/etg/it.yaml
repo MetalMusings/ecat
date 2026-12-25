@@ -780,3 +780,4 @@ The kernel master is not running.: Il MainDevice del kernel non è attivo.
 'Setting up the kernel master: IgH''s documentation, %s': 'Configurazione del MainDevice del kernel: la documentazione di IgH, %s'
 The kernel master's network card has no link.: La scheda di rete del MainDevice del kernel non ha link.
 The kernel master sees no slaves.: Il MainDevice del kernel non vede SubDevice.
+IgH's kernel master cannot measure it: il MainDevice del kernel di IgH non può misurarlo
