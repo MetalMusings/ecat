@@ -1,8 +1,7 @@
 # Developing ecat
 
-For whoever works on ecat itself: how to build and test it, the design
-draft, what the prototype found on a real bus, and the plan for tests at
-a machine.
+For whoever works on ecat itself: how to build and test it, the design draft,
+what the prototype found on a real bus, and the plan for tests at a machine.
 
 ## Build and test
 
@@ -16,132 +15,163 @@ scripts/check-component-2.9                # the same against LinuxCNC 2.9 (in a
 scripts/build-deb.sh -w -o <dir>           # package from the working tree
 ```
 
-- The component needs LinuxCNC 2.10 (`linuxcnc-uspace-dev`, or a run-in-place
-  build: `. <linuxcnc>/scripts/rip-environment` in the shell first, so that
-  `halcompile` is on the PATH), `libyaml-dev` (and `libmodbus-dev` for the
-  C tests: the serial channels' Modbus RTU test), and the master
-  package's headers in `/opt/linuxcnc-ethercat-uspace/include`. Set
-  `USPACE_ETHERCAT=` to use another master install. To install it from
-  the checkout: `make -C component install`.
-- `make check` runs the cia402 profile's and the encoder function's read
-  and write functions cycle by cycle against a fake of HAL and the master
-  (`component/tests/fake.c`), without a bus, and reads configuration
-  files into the records the component is set up from, checking the
-  records and the errors.
-- The window's tests run offscreen against a fake bus and are skipped
-  without PyQt5.
-- `scripts/run-tests` runs each test module in a process of its own, as many
-  at a time as there are CPUs (`-j`), and lists every module with its time
-  and test count: about 30 s on an N100, against 45 s in one process. A
-  module that runs no tests counts as failed (two modules had tests that
-  never ran: one in pytest style, one with a block that cut its class).
-- The *HAL & LinuxCNC* page is built only while it is shown (its pin table
-  is the slowest part of the window to fill): a window test that reads it
-  shows it first (`WindowBase.hal(w)`).
+- The component needs:
+  - LinuxCNC 2.10 or 2.9 with `halcompile` on the PATH: `linuxcnc-uspace-dev`,
+    or a run-in-place build (`. <linuxcnc>/scripts/rip-environment` first).
+    `component/ecat_hal.h` is the only place with `#if HAL_API_VERSION`; it
+    gives 2.10's HAL API on 2.9's pointers. `scripts/check-component-2.9` builds
+    and tests a copy against the installed 2.9;
+  - `libyaml-dev`, and `libmodbus-dev` for the C tests (the serial channels'
+    Modbus RTU test);
+  - one master's headers or both. `ecat_uspace.so` is built against the
+    userspace master in `/opt/linuxcnc-ethercat-uspace` (`USPACE_ETHERCAT=` for
+    another install), `ecat_kernel.so` against IgH's kernel master 1.6 or newer
+    (`ecrt.h` from `libethercat-dev`, `IGH_INCLUDE=` for another place). `make`
+    builds every part whose headers are there; `ETHERCAT_MASTER=uspace` or
+    `kernel` builds one only.
+- `ecat.so` is a loader: it opens `ecat_uspace.so` or `ecat_kernel.so` from its
+  own directory (`master.variant`, else the only part installed, else the kernel
+  part when `/dev/EtherCAT0` exists). `make -C component install` puts all of
+  them in that LinuxCNC's module directory.
+- `make check` runs the cia402 profile's and the encoder function's read and
+  write functions cycle by cycle against a fake of HAL and the master
+  (`component/tests/fake.c`), without a bus, and reads configuration files into
+  the records the component is set up from, checking the records and the errors.
+- The window's tests run offscreen against a fake bus and are skipped without
+  PyQt5.
+- `scripts/run-tests` runs each test module in a process of its own, as many at
+  a time as there are CPUs (`-j`), and lists every module with its time and test
+  count: about 30 s on an N100, against 45 s in one process. A module that runs
+  no tests counts as failed (two modules had tests that never ran: one in pytest
+  style, one with a block that cut its class).
+- The *HAL & LinuxCNC* page is built only while it is shown (its pin table is
+  the slowest part of the window to fill): a window test that reads it shows it
+  first (`WindowBase.hal(w)`).
 - **The simple and the advanced view** (`MainWindow.expert`, `expert:` in
-  `settings.yaml`): a card only experts need is added as
-  `expert_only(win, card, flagged)`, an `ExpertBox` shown when the view is
-  expert and the card itself is not hidden (the page keeps showing and hiding
-  the card by its data; the box follows, so no empty box is left). `flagged()`
-  says whether the card holds an error or a warning now (a red or amber tone
-  by default); a page's `ExpertNote` names such cards in the simple view and
-  leads there. A new user starts simple; the window's tests do too, and
-  `ECATSETUP_EXPERT=1` is the default for `scripts/docs-screenshots`, whose
-  pictures show every card (except `gui-simple-slave` and `gui-guide`).
-- **The way to a running machine**: `PATH` (six steps), `path_steps` (done /
-  now / later), `guide_step` (each step's text and one action) and `GuideBar`
-  (the guide under the tabs); the header's step and the Start page use them. The
-  Start page groups the steps in three cards, `STAGES` (`stage_texts`, `stage_button`);
-  the button of `next_step` is the blue one.
+  `settings.yaml`): a card only experts need is added as `expert_only(win, card,
+  flagged)`, an `ExpertBox` shown when the view is expert and the card itself is
+  not hidden (the page keeps showing and hiding the card by its data; the box
+  follows, so no empty box is left). `flagged()` says whether the card holds an
+  error or a warning now (a red or amber tone by default); a page's `ExpertNote`
+  names such cards in the simple view and leads there. A new user starts simple;
+  the window's tests do too, and `ECATSETUP_EXPERT=1` is the default for
+  `scripts/docs-screenshots`, whose pictures show every card (except
+  `gui-simple-slave` and `gui-guide`).
+- **The way to a running machine**: `PATH` (six steps), `path_steps` (done / now
+  / later), `guide_step` (each step's text and one action) and `GuideBar` (the
+  guide under the tabs); the header's step and the Start page use them. The
+  Start page groups the steps in three cards, `STAGES` (`stage_texts`,
+  `stage_button`); the button of `next_step` is the blue one.
 - `scripts/docs-screenshots [NAME ...]` takes the window's screenshots in
   `docs/images` again, offscreen against the same fake bus (no event log,
-  English messages, only the quirk files that come with the program; the
-  HAL pages with a three-joint machine "mill" in a temporary folder;
-  `gui-response` from two recordings of the simulated drive on the bus in
-  `tests/data/response-simdrive-*.samples`, which `tests/test_response.py`
-  also analyses). Take
-  them again when the window changes, look at them, and keep an unchanged
-  picture out of the commit (`gui-hal-apply` shows the temporary folder's
-  name).
+  English messages, only the quirk files that come with the program; the HAL
+  pages with a three-joint machine "mill" in a temporary folder; `gui-response`
+  from two recordings of the simulated drive on the bus in
+  `tests/data/response-simdrive-*.samples`, which `tests/test_response.py` also
+  analyses). Take them again when the window changes, look at them, and keep an
+  unchanged picture out of the commit (`gui-hal-apply` shows the temporary
+  folder's name).
 - **Fake slaves from a capture** ([A capture of the
-  bus](ecatsetup.md#a-capture-of-the-bus)). In Python, `capture.Replay`
-  answers the ethercat tool's calls from a capture
-  (`tests/test_capture.py`). For C, `ecatsetup --capture-c CAPTURE --c-name
-  NAME > component/tests/captured_NAME.h` writes each slave's identity, its
-  process data entries as assigned on the bus (from `pdos`, outputs first,
-  gaps left out) as `fake_entry_t` lists, and a `fake_capture_slave_t`
-  table. If the capture has frames of a bus in SAFEOP or OP, it adds the
-  values of every entry for each cycle (at most 1000; 32 bits kept),
-  read from the returned LRW/LRD/LWR datagrams through the slave's FMMU and
-  sync manager registers (`--c-cycles N` keeps fewer). `fake_capture_slave()` makes the slave, and
+  bus](ecatsetup.md#a-capture-of-the-bus)). In Python, `capture.Replay` answers
+  the ethercat tool's calls from a capture (`tests/test_capture.py`). For C,
+  `ecatsetup --capture-c CAPTURE --c-name NAME >
+  component/tests/captured_NAME.h` writes each slave's identity, its process
+  data entries as assigned on the bus (from `pdos`, outputs first, gaps left
+  out) as `fake_entry_t` lists, and a `fake_capture_slave_t` table. If the
+  capture has frames of a bus in SAFEOP or OP, it adds the values of every entry
+  for each cycle (at most 1000; 32 bits kept), read from the returned
+  LRW/LRD/LWR datagrams through the slave's FMMU and sync manager registers
+  (`--c-cycles N` keeps fewer). `fake_capture_slave()` makes the slave, and
   `fake_capture_inputs()` puts a cycle's inputs into the process data.
   `fake_capture_output()` gives what the master sent, to compare with what a
-  profile writes. `component/tests/test_captured.c` runs the cia402
-  profile on the ECT60's own layout from `captured_plasma.h`, which comes
-  from `tests/data/capture-ect60-easercat.tar.gz` (PREOP: no cycles), and
-  on the cycles of `captured_plasma_op.h` (`tests/data/capture-plasma-op.tar.gz`:
-  the plasma cutter in OP under ecat in halrun, drives not enabled, the
-  frames cut to 200; 20 cycles): fed the inputs the drives sent, the profile
-  writes the control word, mode and target position that were on the bus.
+  profile writes. `component/tests/test_captured.c` runs the cia402 profile on
+  the ECT60's own layout from `captured_plasma.h`, which comes from
+  `tests/data/capture-ect60-easercat.tar.gz` (PREOP: no cycles), and on the
+  cycles of `captured_plasma_op.h` (`tests/data/capture-plasma-op.tar.gz`: the
+  plasma cutter in OP under ecat in halrun, drives not enabled, the frames cut
+  to 200; 20 cycles): fed the inputs the drives sent, the profile writes the
+  control word, mode and target position that were on the bus.
   `tests/test_capturec.py` checks that both headers are current.
 - **The archive for a run-in-place LinuxCNC** (`scripts/build-rip-archive`, run
   after `. <linuxcnc>/scripts/rip-environment`; `-w` for the working tree):
-  `ecat-rip-<version>-<distro>.tar.gz` with `ecat.so` (libyaml linked in,
-  `make YAML_STATIC=1`), EtherCAT Setup, `install` (`packaging/install-rip`)
-  and `ecat-abi.sha256`: the checksums of the LinuxCNC headers `ecat.so`
-  includes (from the compiler's `.d` files), with `BUILD-INFO` naming the
-  LinuxCNC commit. `install` runs `sha256sum -c` over the user's
-  `<tree>/include` and refuses on any difference: ecat.so is tied to the HAL
-  API it was built with, and 2.10 is a pre-release whose API changed as late as
-  October 2026. The CI builds the archive at the pinned LinuxCNC commit
-  (`LINUXCNC_COMMIT` in `deb.yml`); moving that commit moves what the release
-  supports. A user on another commit builds from source (`. rip-environment`,
-  `make -C component install`, EtherCAT Setup from the checkout with
-  `linuxcnc: <tree>` in `~/.config/ecatsetup/settings.yaml`). The tests of the
-  installer are `tests/test_install_rip.py`.
+  `ecat-rip-<version>-<distro>.tar.gz` with `ecat.so`, `ecat_uspace.so`,
+  `ecat_kernel.so` and `ecat_rtprobe.so` (libyaml linked in, `make
+  YAML_STATIC=1`), EtherCAT Setup, `install` (`packaging/install-rip`) and
+  `ecat-abi.sha256`: the checksums of the LinuxCNC headers `ecat.so` includes
+  (from the compiler's `.d` files), with `BUILD-INFO` naming the LinuxCNC
+  commit. `install` runs `sha256sum -c` over the user's `<tree>/include` and
+  refuses on any difference: ecat.so is tied to the HAL API it was built with,
+  and 2.10 is a pre-release whose API changed as late as October 2026. The CI
+  builds the archive at the pinned LinuxCNC commit (`LINUXCNC_COMMIT` in
+  `deb.yml`); moving that commit moves what the release supports. A user on
+  another commit builds from source (`. rip-environment`, `make -C component
+  install`, EtherCAT Setup from the checkout with `linuxcnc: <tree>` in
+  `~/.config/ecatsetup/settings.yaml`). The tests of the installer are
+  `tests/test_install_rip.py`.
 - EtherCAT Setup works with the LinuxCNC named in `settings.yaml` (`linuxcnc:`),
   in `$ECATSETUP_LINUXCNC`, or the one the shell is in (`$EMC2_HOME`), else the
   installed one (`ecatsetup/lcnc_env.py`): it reads that tree's
-  `scripts/rip-environment` for `halrun`, `halcmd` and `tclsh` and takes the
-  HAL library (`hallib`) from it. The window shows which one in its status bar.
+  `scripts/rip-environment` for `halrun`, `halcmd` and `tclsh` and takes the HAL
+  library (`hallib`) from it. The window shows which one in its status bar.
   `lcnc_env.series()` is that LinuxCNC's series ((2, 9) or (2, 10); the tree's
   `VERSION`, else `linuxcnc_var LINUXCNCVERSION`; unknown is (2, 10));
   `$ECATSETUP_LINUXCNC_SERIES` overrides it, and every test module sets it to
   2.10 unless a test says otherwise (`tests/test_series.py`).
-- `scripts/build-deb.sh` runs both test suites and builds the package for
-  Debian 12 and 13 (`.github/workflows/deb.yml` does so for releases).
-- A release (tag `ecat-v*`) gets its notes from `release-notes/<tag>.md`,
-  a short summary of what is new, written with the release commit, followed
-  by the workflow's text on what to install.
+- `scripts/build-deb.sh` runs both test suites and builds the package for Debian
+  12 and 13 (`.github/workflows/deb.yml` does so for releases): for LinuxCNC 2.9
+  (`+lcnc2.9` in the version, 2.9.4 or newer) or 2.10, with both parts. The
+  package depends on no master (Recommends `linuxcnc-ethercat-uspace (>= 1.7) |
+  libethercat (>= 1.6)`), and the build checks that `ecat_kernel.so` needs only
+  `LIBETHERCAT_1.5`/`1.6` symbols. CI takes `libethercat-dev` from EtherLab's
+  repository (science:EtherLab on download.opensuse.org).
+- A release (tag `ecat-v*`) gets its notes from `release-notes/<tag>.md`, a
+  short summary of what is new, written with the release commit, followed by the
+  workflow's text on what to install.
 
 ## Design draft
 
-Status: **draft for discussion**, 2026-11-08; status of the plan
-updated 2026-11-09 (see [Plan](#plan)). Directions will change as parts
-are tried on real machines.
+Status: **draft for discussion**, 2026-11-08; status of the plan updated
+2026-11-09 (see [Plan](#plan)). Directions will change as parts are tried on
+real machines.
+
+The draft is kept as written; these parts of it have been replaced since:
+
+- **Both masters** (2026-12-25): IgH's kernel master (1.6 or newer) as well as
+  the userspace master; `master.variant` chooses, see [The IgH kernel
+  master](#the-igh-kernel-master-experiment-2026-12-25).
+- **The configuration is in the INI file** (`[ETHERCAT]`, 2026-12-14), not in
+  `ethercat.yaml`, which is still read during a transition; see [The
+  configuration in the INI
+  file](#the-configuration-in-the-ini-file-decided-2026-12-14-branch-ini-config).
+  ecat's HAL files are `ecatsetup-load.hal` and `ecatsetup.hal`.
+- **Test mode reads and sets pins with `halcmd`**, not LinuxCNC's Python `hal`
+  module (halrun's `unload all` would stop the window).
+- **LinuxCNC 2.9 and 2.10** from one code base (2026-11-17), see [LinuxCNC
+  2.10](#linuxcnc-210).
 
 ### Summary
 
 Today an EtherCAT bus for LinuxCNC is set up by writing an XML file
-(`ethercat-conf.xml`) and HAL lines by hand. Many users find this hard to
-get right, and when a slave does not work, finding out why takes
-knowledge of EtherCAT that most users do not have.
+(`ethercat-conf.xml`) and HAL lines by hand. Many users find this hard to get
+right, and when a slave does not work, finding out why takes knowledge of
+EtherCAT that most users do not have.
 
 This draft proposes:
 
-- **EtherCAT Setup**, an interactive program that shows the slaves on the
-  bus, configures them from the slave's own data and its ESI file, helps
-  bring up and troubleshoot a slave that does not work, tests it (I/O,
-  SDOs, CiA 402 drives, sync modes), connects it to HAL, and writes the
-  result into the LinuxCNC configuration;
-- a **configuration file written by that program** instead of the
-  hand-written XML file, read directly by `ecat`, a new HAL component;
-- **device support from data** (ESI, slave data, device profiles)
-  instead of one C driver per product.
+- **EtherCAT Setup**, an interactive program that shows the slaves on the bus,
+  configures them from the slave's own data and its ESI file, helps bring up and
+  troubleshoot a slave that does not work, tests it (I/O, SDOs, CiA 402 drives,
+  sync modes), connects it to HAL, and writes the result into the LinuxCNC
+  configuration;
+- a **configuration file written by that program** instead of the hand-written
+  XML file, read directly by `ecat`, a new HAL component;
+- **device support from data** (ESI, slave data, device profiles) instead of one
+  C driver per product.
 
-It is built only for the userspace IgH EtherCAT master. `ecat` grows out
-of `lcec_uspace`, linuxcnc-ethercat built against that master, and is
-developed in steps, each of which is useful on its own.
+It was built for the userspace IgH EtherCAT master only (IgH's kernel master too
+since 2026-12-25). `ecat` grows out of `lcec_uspace`, linuxcnc-ethercat built
+against that master, and is developed in steps, each of which is useful on its
+own.
 
 ![The bus and one slave](images/setup-bus.png)
 
@@ -159,39 +189,37 @@ What a user has to know today:
 | `appTimePeriod` | XML | Must match the servo period in the INI file |
 | Connections to HAL | HAL file | Pin names must be looked up with `halcmd show` |
 
-Almost all of this can be read from the slave (SII, CoE object
-dictionary, 0x1C12/0x1C13, 0x6502), taken from the ESI file (PDO
-alternatives, DC modes, init commands), or taken from the INI file (the
-servo period). The difficulty is not the XML syntax but that the user
-must know what to write.
+Almost all of this can be read from the slave (SII, CoE object dictionary,
+0x1C12/0x1C13, 0x6502), taken from the ESI file (PDO alternatives, DC modes,
+init commands), or taken from the INI file (the servo period). The difficulty is
+not the XML syntax but that the user must know what to write.
 
-Many users already use the `generic` device type instead of the
-product-specific drivers, because most slaves only need process data and
-start-up settings, not product-specific code. What makes `generic` hard is
-writing the mapping by hand.
+Many users already use the `generic` device type instead of the product-specific
+drivers, because most slaves only need process data and start-up settings, not
+product-specific code. What makes `generic` hard is writing the mapping by hand.
 
 ### Goals
 
-- No hand-written bus configuration. The user picks and confirms; the
-  program writes the files.
+- No hand-written bus configuration. The user picks and confirms; the program
+  writes the files.
 - Bring up a slave that "does not want to": show where it stops, what it
   reports, the likely cause, and what to do.
 - Test a slave before it is used in a machine: read and write I/O, read and
-  write SDOs, put a CiA 402 drive into operation and move it safely, try
-  sync modes.
+  write SDOs, put a CiA 402 drive into operation and move it safely, try sync
+  modes.
 - Connect slaves to HAL from the program, with readable pin names.
-- Move the result into a LinuxCNC configuration without the user editing
-  files.
+- Move the result into a LinuxCNC configuration without the user editing files.
 - Let existing lcec XML configurations be imported.
 
 ### Non-goals
 
-- The kernel-mode master. Only the userspace master is supported.
-- Machine configuration (axes, kinematics, limits, GUI). That remains the
-  job of the LinuxCNC configuration and its tools. EtherCAT Setup only
-  connects EtherCAT devices to the joints and signals that exist.
-- Replacing HAL. The program writes ordinary HAL lines that the user can
-  read.
+- The kernel-mode master. Only the userspace master is supported. (Replaced
+  2026-12-25: both masters, see [The IgH kernel
+  master](#the-igh-kernel-master-experiment-2026-12-25).)
+- Machine configuration (axes, kinematics, limits, GUI). That remains the job of
+  the LinuxCNC configuration and its tools. EtherCAT Setup only connects
+  EtherCAT devices to the joints and signals that exist.
+- Replacing HAL. The program writes ordinary HAL lines that the user can read.
 
 ### Overview
 
@@ -217,32 +245,35 @@ writing the mapping by hand.
 
 The program uses two parts that already exist, depending on the task:
 
-- **Scan, inspect, SDOs and diagnosis**: a idle master
-  (`ethercat-uspace start`), reached over its IPC socket with the
-  `ethercat-uspace` tool's interface. The same works against the master
-  inside a running LinuxCNC, for diagnosis while the machine runs.
-- **Cyclic tests (I/O, CiA 402, DC)**: `halrun` with `ecat`, the
-  generated configuration and a servo thread, without motion. The program
-  reads and writes HAL pins through LinuxCNC's Python `hal` module, as
-  qtvcp does. What is tested is the same code that runs the machine.
+- **Scan, inspect, SDOs and diagnosis**: a idle master (`ethercat-uspace
+  start`), reached over its IPC socket with the `ethercat-uspace` tool's
+  interface. The same works against the master inside a running LinuxCNC, for
+  diagnosis while the machine runs.
+- **Cyclic tests (I/O, CiA 402, DC)**: `halrun` with `ecat`, the generated
+  configuration and a servo thread, without motion. The program reads and writes
+  HAL pins through LinuxCNC's Python `hal` module, as qtvcp does. What is tested
+  is the same code that runs the machine.
 
-A master built into the program itself would be a third way to the bus,
-with its own behaviour to maintain. It is only worth adding if something
-turns out to be impossible through the two above.
+A master built into the program itself would be a third way to the bus, with its
+own behaviour to maintain. It is only worth adding if something turns out to be
+impossible through the two above.
 
 ### The configuration file
 
-`ethercat.yaml` in the machine configuration's folder (format to be
-settled; YAML is the working assumption). It is written by EtherCAT Setup
-and is not meant to be edited by hand, but it stays a readable text file:
-it can be kept under version control, compared, and posted to the forum
-when asking for help, and LinuxCNC can start without EtherCAT Setup
-installed.
+(Replaced 2026-12-14: the configuration is in the INI file's `[ETHERCAT]`,
+`loadrt ecat config=$(INI_FILE_NAME)`; see [The configuration in the INI
+file](#the-configuration-in-the-ini-file-decided-2026-12-14-branch-ini-config).)
 
-It holds, per slave: position and identity (vendor, product, revision,
-serial if the slave has one), the profile and options, the PDO selection,
-start-up SDOs, the sync mode, pin aliases and scaling. The servo period is
-not repeated; it comes from the INI file.
+`ethercat.yaml` in the machine configuration's folder (format to be settled;
+YAML is the working assumption). It is written by EtherCAT Setup and is not
+meant to be edited by hand, but it stays a readable text file: it can be kept
+under version control, compared, and posted to the forum when asking for help,
+and LinuxCNC can start without EtherCAT Setup installed.
+
+It holds, per slave: position and identity (vendor, product, revision, serial if
+the slave has one), the profile and options, the PDO selection, start-up SDOs,
+the sync mode, pin aliases and scaling. The servo period is not repeated; it
+comes from the INI file.
 
 `ecat` reads the file itself:
 
@@ -250,19 +281,18 @@ not repeated; it comes from the INI file.
 loadrt ecat config=ethercat.yaml
 ```
 
-This removes lcec's `loadusr -W lcec_conf ethercat-conf.xml`, and with it
-the need for `lcec_conf` and the HAL module to agree on a shared-memory
-layout. Existing XML files can be imported (see [Relation to lcec and its
-XML files](#relation-to-lcec-and-its-xml-files)).
+This removes lcec's `loadusr -W lcec_conf ethercat-conf.xml`, and with it the
+need for `lcec_conf` and the HAL module to agree on a shared-memory layout.
+Existing XML files can be imported (see [Relation to lcec and its XML
+files](#relation-to-lcec-and-its-xml-files)).
 
-**Pin aliases**: `ecat` creates pins with names chosen in the
-program, such as `x-drive.pos-fb`, instead of `lcec.0.0.actual-position`,
-so that HAL files are readable.
+**Pin aliases**: `ecat` creates pins with names chosen in the program, such as
+`x-drive.pos-fb`, instead of `lcec.0.0.actual-position`, so that HAL files are
+readable.
 
 ### Device support from data
 
-Today's drivers do three different things, which should be handled
-differently:
+Today's drivers do three different things, which should be handled differently:
 
 | What a driver does | Examples | Proposal |
 |---|---|---|
@@ -274,89 +304,87 @@ differently:
 
 - **CiA 402 (ETG.6010)** for drives: one profile that reads 0x6502 and the
   mapping covers most drives.
-- **Modular Device Profile (ETG.5001)**, which Beckhoff and many others
-  follow: inputs in 0x6000, outputs in 0x7000, settings in 0x8000. Digital
-  I/O, analog I/O and encoder profiles build on this layout.
-- **Quirks as data**: a small table per vendor and product for devices that
-  need something special (an SDO in PREOP, a known SII error).
+- **Modular Device Profile (ETG.5001)**, which Beckhoff and many others follow:
+  inputs in 0x6000, outputs in 0x7000, settings in 0x8000. Digital I/O, analog
+  I/O and encoder profiles build on this layout.
+- **Quirks as data**: a small table per vendor and product for devices that need
+  something special (an SDO in PREOP, a known SII error).
 
 lcec's product drivers are not carried over, not even as a fallback; see
 [Decision: profiles with quirks, no product
 drivers](#decision-profiles-with-quirks-no-product-drivers).
 
-**Data sources**, in order: the slave itself (SII, CoE dictionary), which
-says what it is; the ESI file, which says what is possible and what it
-means; and the user's choices. Without an ESI file the slave's own data
-often goes a long way; with one, names are better and the alternatives
-are known.
+**Data sources**, in order: the slave itself (SII, CoE dictionary), which says
+what it is; the ESI file, which says what is possible and what it means; and the
+user's choices. Without an ESI file the slave's own data often goes a long way;
+with one, names are better and the alternatives are known.
 
-**ESI files**: many vendors do not allow redistribution, so the program
-uses files the user has downloaded (a folder, or one file per device),
-with links to where to download them. ESI files vary in quality, one file
-may cover several revisions, and modular devices (bus couplers with
-slots) need to know which modules are fitted.
+**ESI files**: many vendors do not allow redistribution, so the program uses
+files the user has downloaded (a folder, or one file per device), with links to
+where to download them. ESI files vary in quality, one file may cover several
+revisions, and modular devices (bus couplers with slots) need to know which
+modules are fitted.
 
-**Later**: user comments per device ("works in CSP, needs 0x2010 set"),
-shown next to the device, and a shared list of download links.
+**Later**: user comments per device ("works in CSP, needs 0x2010 set"), shown
+next to the device, and a shared list of download links.
 
 ### Bringing up and troubleshooting a slave
 
-Much of what is needed exists in the master but is shown in a way only
-experts understand. The program shows it in plain language:
+Much of what is needed exists in the master but is shown in a way only experts
+understand. The program shows it in plain language:
 
-- **State by state**: INIT → PREOP → SAFEOP → OP, one step at a time.
-  Where it stops, the AL status code is explained with its likely causes
-  and actions, for example 0x001D/0x001E (process data mapping), 0x0035
-  (cycle time), 0x002C/0x0032 (DC sync).
-- **The slave's own messages**: the diagnosis history 0x10F3 (ETG.1020),
-  where many slaves say exactly what they do not accept.
-- **CiA 402**: the status word and error code 0x603F in plain language,
-  and what is missing to reach "Operation enabled".
-- **Cable and link**: error counters per port (CRC errors, lost link),
-  which point at bad cables and connectors.
-- **Comparison**: the bus against the configuration, and the slave against
-  the ESI file, so a wrong revision or position shows.
+- **State by state**: INIT → PREOP → SAFEOP → OP, one step at a time. Where it
+  stops, the AL status code is explained with its likely causes and actions, for
+  example 0x001D/0x001E (process data mapping), 0x0035 (cycle time),
+  0x002C/0x0032 (DC sync).
+- **The slave's own messages**: the diagnosis history 0x10F3 (ETG.1020), where
+  many slaves say exactly what they do not accept.
+- **CiA 402**: the status word and error code 0x603F in plain language, and what
+  is missing to reach "Operation enabled".
+- **Cable and link**: error counters per port (CRC errors, lost link), which
+  point at bad cables and connectors.
+- **Comparison**: the bus against the configuration, and the slave against the
+  ESI file, so a wrong revision or position shows.
 
 ![Troubleshooting a slave](images/setup-troubleshoot.png)
 
 ### Test mode and safety
 
-Test mode runs `ecat` in `halrun` as described above, so I/O,
-SDOs, CiA 402 drives and sync modes are tested with the same code as in
-the machine. LinuxCNC must not run at the same time; diagnosis without
-motion also works against a running LinuxCNC.
+Test mode runs `ecat` in `halrun` as described above, so I/O, SDOs, CiA 402
+drives and sync modes are tested with the same code as in the machine. LinuxCNC
+must not run at the same time; diagnosis without motion also works against a
+running LinuxCNC.
 
 Moving a CiA 402 drive from a test program needs care:
 
-- **No motion without a deliberate act**: the drive stays in "Switched
-  on" until the user enables it, with a hold-to-enable button.
+- **No motion without a deliberate act**: the drive stays in "Switched on" until
+  the user enables it, with a hold-to-enable button.
 - **Heartbeat**: the GUI writes a heartbeat to a HAL pin; if it stops, for
-  example because the GUI hangs, the HAL thread disables the drive.
-  Safety must not depend on the GUI being alive.
-- **Limits written to the drive**: low maximum velocity and torque
-  (0x6080, 0x6072), software position limits (0x607D) and a tight
-  following-error window (0x6065), set in the drive, not only in the
-  program.
+  example because the GUI hangs, the HAL thread disables the drive. Safety must
+  not depend on the GUI being alive.
+- **Limits written to the drive**: low maximum velocity and torque (0x6080,
+  0x6072), software position limits (0x607D) and a tight following-error window
+  (0x6065), set in the drive, not only in the program.
 - **Careful motion**: jog in small steps or at low velocity, not free
   positioning.
-- **Emergency stop**: if the machine's E-stop is wired through EtherCAT
-  I/O, test mode can use it.
+- **Emergency stop**: if the machine's E-stop is wired through EtherCAT I/O,
+  test mode can use it.
 
-Built so far (CSP only, see [the workbench](ecatsetup.md#the-workbench)): hold-to-enable
-and jog buttons, the heartbeat through the drive's `watchdog` pin, limits
-written to the drive where it has the objects, and velocity,
-acceleration and travel limited in HAL by a `limit3`. The ECT60 has no
-0x6080, 0x6072 or 0x6065 and ignores 0x607D in CSP, so on it only the
-following error (its 0x2022) is set in the drive. The E-stop is not used
-yet.
+Built so far (CSP only, see [the workbench](ecatsetup.md#the-workbench)):
+hold-to-enable and jog buttons, the heartbeat through the drive's `watchdog`
+pin, limits written to the drive where it has the objects, and velocity,
+acceleration and travel limited in HAL by a `limit3`. The ECT60 has no 0x6080,
+0x6072 or 0x6065 and ignores 0x607D in CSP, so on it only the following error
+(its 0x2022) is set in the drive. The E-stop is not used yet.
 
 ![Testing a CiA 402 drive](images/setup-test.png)
 
 ### CiA 402 drives and their modes
 
-The `cia402` profile runs CSP and CSV so far. Machines also need profile
-position (PP), profile velocity (PV) and the drive's own homing (HM).
-What each mode is for in LinuxCNC decides how it is done:
+The `cia402` profile runs CSP, CSV, PV, PP and the drive's own homing (HM), with
+`opmode-cmd` to change among the file's `mode` and `modes` (the profile's
+summary at the top of `component/devices/ecat_cia402.c`). CST is not built. What
+each mode is for in LinuxCNC decides how it is done:
 
 | Mode | Used for | Who plans the motion |
 |---|---|---|
@@ -369,27 +397,27 @@ What each mode is for in LinuxCNC decides how it is done:
 
 **Principles**
 
-- **A joint stays in a cyclic mode.** LinuxCNC must be the only one that
-  plans a joint's motion. PP and PV are for drives that are not joints.
-  The exception is homing, below.
-- **The modes are in the file.** `cia402: {mode: csp, modes: [hm]}`:
-  `mode` is the mode when the drive is enabled, `modes` the others it may
-  switch to. The generator checks them against 0x6502 and the mapping;
-  the component refuses any other mode.
-- **One way to change mode.** The component changes mode in steps: stop
-  (halt bit in PP and PV, wait for standstill), write 0x6060, wait for
-  0x6061 to follow (a timeout is a fault), take the targets from the
-  actual values, run in the new mode. Going back is the same. The drive
-  does not jump, and a mode is never changed during a move.
-- **The same safety in every mode.** Enable, the shut-down reasons and the
-  latch until enable goes false are as for CSP. Added:
-  - PP and PV move only after a deliberate act: a rising edge of the start
-    pin, or a non-zero velocity command after enable.
-  - When enable goes false, a moving drive is halted (control word
-    bit 8) and then shut down.
+- **A joint stays in a cyclic mode.** LinuxCNC must be the only one that plans a
+  joint's motion. PP and PV are for drives that are not joints. The exception is
+  homing, below.
+- **The modes are in the file.** `cia402: {mode: csp, modes: [hm]}`: `mode` is
+  the mode when the drive is enabled, `modes` the others it may switch to. The
+  generator checks them against 0x6502 and the mapping; the component refuses
+  any other mode.
+- **One way to change mode.** The component changes mode in steps: stop (halt
+  bit in PP and PV, wait for standstill), write 0x6060, wait for 0x6061 to
+  follow (a timeout is a fault), take the targets from the actual values, run in
+  the new mode. Going back is the same. The drive does not jump, and a mode is
+  never changed during a move.
+- **The same safety in every mode.** Enable, the shut-down reasons and the latch
+  until enable goes false are as for CSP. Added:
+  - PP and PV move only after a deliberate act: a rising edge of the start pin,
+    or a non-zero velocity command after enable.
+  - When enable goes false, a moving drive is halted (control word bit 8) and
+    then shut down.
   - Homing and positioning have timeouts.
-  - A PP drive gets software limits (0x607D) and a maximum profile
-    velocity (0x607F) written to it. The generator proposes them.
+  - A PP drive gets software limits (0x607D) and a maximum profile velocity
+    (0x607F) written to it. The generator proposes them.
 
 **What each mode needs**
 
@@ -399,13 +427,12 @@ What each mode is for in LinuxCNC decides how it is done:
 | PV | 0x60FF target velocity; 0x606C actual velocity | 0x6083/0x6084 | cw 8 halt; sw 10 target reached (at speed), 12 speed zero |
 | HM | none beyond control and status words | 0x6098 method, 0x6099:01/02 speeds, 0x609A acceleration, 0x607C home offset | cw 4 start; sw 10 target reached, 12 homing attained, 13 homing error |
 
-0x6060 and 0x6061 are required when a drive has more than one mode. The
-settings are ordinary `settings` in the file. EtherCAT Setup shows them
-with their names, and the homing methods the drive supports (0x60E3)
-when it has that object.
+0x6060 and 0x6061 are required when a drive has more than one mode. The settings
+are ordinary `settings` in the file. EtherCAT Setup shows them with their names,
+and the homing methods the drive supports (0x60E3) when it has that object.
 
-**Pins** (proposal; position and velocity in machine units through
-`pos-scale` and `velo-scale`):
+**Pins** (proposal; position and velocity in machine units through `pos-scale`
+and `velo-scale`):
 
 | Mode | Pins |
 |---|---|
@@ -420,30 +447,31 @@ example from an M-code, `motion.analog-out` or a tool-changer component.
 
 **Homing a joint with the drive's method** can be done in two ways:
 
-1. **Index-enable**, as the cia402 component does. The joint is set up to
-   home on an index pulse with zero search velocity. When motion sets
-   `index-enable`, the profile switches the drive to HM and starts it.
-   When the drive reports homing attained, the profile switches back to
-   CSP with the target at the actual position and clears `index-enable`.
-   Motion then takes the position as home. This works with existing
-   configurations. To check: motion moves the joint at the latch velocity
-   while the drive homes, so the following error must not trip.
-2. **A LinuxCNC homing module** (`[EMCMOT]HOMEMOD`, LinuxCNC 2.9 and
-   later) that hands homing of chosen joints to the drive and waits for
-   the profile's `stat-homed` or `home-error`. There is no fake index
-   pulse, and `HOME_SEQUENCE` keeps working. It is more work, and it would
-   ship with ecat.
+1. **Index-enable**, as the cia402 component does. The joint is set up to home
+   on an index pulse with zero search velocity. When motion sets `index-enable`,
+   the profile switches the drive to HM and starts it. When the drive reports
+   homing attained, the profile switches back to CSP with the target at the
+   actual position and clears `index-enable`. Motion then takes the position as
+   home. This works with existing configurations. To check: motion moves the
+   joint at the latch velocity while the drive homes, so the following error
+   must not trip.
+2. **A LinuxCNC homing module** (`[EMCMOT]HOMEMOD`, LinuxCNC 2.9 and later) that
+   hands homing of chosen joints to the drive and waits for the profile's
+   `stat-homed` or `home-error`. There is no fake index pulse, and
+   `HOME_SEQUENCE` keeps working. It is more work, and it would ship with ecat.
 
-The proposal is the first way first, and the second when the first shows
-its limits. In both, the drive's actual position after homing is the
-home offset, and the profile returns to CSP without a jump.
+The proposal is the first way first, and the second when the first shows its
+limits. In both, the drive's actual position after homing is the home offset,
+and the profile returns to CSP without a jump.
 
 **Test mode** uses PP and PV to move a drive. The drive plans the ramp, so
-EtherCAT Setup can do "move 1 mm at 5 mm/s" or jog slowly without a
-trajectory planner in `halrun`, and can try homing methods with HM. It
-uses the same pins as a machine.
+EtherCAT Setup can do "move 1 mm at 5 mm/s" or jog slowly without a trajectory
+planner in `halrun`, and can try homing methods with HM. It uses the same pins
+as a machine.
 
-**Order of work**:
+**Order of work** (1-4 built; 5 tried as `cia402_homecomp` with `home-hold`, see
+[Homing through
+cia402_homecomp](#homing-through-cia402_homecomp-test-2026-11-25)):
 
 1. HM with index-enable.
 2. PV.
@@ -451,11 +479,15 @@ uses the same pins as a machine.
 4. `opmode-cmd`.
 5. The homing module.
 
-In the component, each mode is an entry in a table: its number, the
-objects it needs, how it is entered, what it writes every cycle and when
-it is done. The mode change is then the same code for all modes.
+In the component, each mode is an entry in a table: its number, the objects it
+needs, how it is entered, what it writes every cycle and when it is done. The
+mode change is then the same code for all modes.
 
 ### Integration with LinuxCNC
+
+(The first idea, kept below; what is built is the two paragraphs after it, with
+the bus in `[ETHERCAT]` itself since 2026-12-14: [The configuration in the INI
+file](#the-configuration-in-the-ini-file-decided-2026-12-14-branch-ini-config).)
 
 The program writes, after showing the change and keeping a backup:
 
@@ -468,57 +500,59 @@ HALFILE = ethercat.hal      ; before the user's own HAL files
 HALFILE = my-machine.hal
 ```
 
-`ethercat.hal` holds `loadrt ecat config=...`, the `addf` lines and
-the connections made in the program. The user's own HAL files are not
-changed. When an existing `lcec` configuration is moved over, the old
-`lcec_conf` and `lcec` lines in the user's HAL file are shown, and removed
-only if the user agrees.
+`ethercat.hal` holds `loadrt ecat config=...`, the `addf` lines and the
+connections made in the program. The user's own HAL files are not changed. When
+an existing `lcec` configuration is moved over, the old `lcec_conf` and `lcec`
+lines in the user's HAL file are shown, and removed only if the user agrees.
 
-As built (step 5, [writing into LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc)): two files, since the
-servo thread exists only once `motmod` is loaded in the user's first HAL
-file. `ethercat-load.hal`, the first HALFILE, loads the component;
-`ethercat.hal`, the last, adds its functions and connects the joints.
-Lines in the user's HAL files that would clash are commented out, shown
-first, with a `.bak` copy; their signal names are kept.
+As built (step 5, [writing into
+LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc)): two files,
+since the servo thread exists only once `motmod` is loaded in the user's first
+HAL file. `ecatsetup-load.hal` (until 2026-11-29 `ethercat-load.hal`), the first
+HALFILE, loads the component with `loadrt ecat config=$(INI_FILE_NAME)`;
+`ecatsetup.hal` (was `ethercat.hal`), the last, adds its functions and connects
+the joints. Joints' scales are in the INI file's `[JOINT_n]SCALE` only (since
+2026-12-06). How the user's lines are treated is the decision below.
 
-Decided 2026-12-07 (the user): **EtherCAT Setup writes only its own files
-and writes them again each time; the user's files are changed only where
-the plan shows it, and what the user writes there applies before the
-window.** The window replaces only what stands in for hardware: lcec's lines
-and the simulation's (a line whose signal the simulation writes, or
-LinuxCNC's own output looped back to a pin the window gives a real writer).
-Every other line stays: the window's pins join its signal, or the window's
-connection is left out and named when the signal has a writer already. The
-configuration's values (scales from the INI file, parameters, `hal-value`)
-are set in `ecatsetup-load.hal` right after `loadrt`, before the user's
-files, so that HAL's own order lets a `setp` of the user's apply. A line
-not known to stand in counts as the user's: the harmless mistake. Weighed
-and left: one HAL file only (no YAML), a block of the window's inside the
-user's file, a three-way merge of hand edits in the window's files, and a
-run-time check in the component of what the user's HAL set (the same
-effect, less clear). Up to 0.29 (and on `main` until this) the user's
-clashing lines were commented out and made in `ecatsetup.hal`.
+Decided 2026-12-07 (the user): **EtherCAT Setup writes only its own files and
+writes them again each time; the user's files are changed only where the plan
+shows it, and what the user writes there applies before the window.** The window
+replaces only what stands in for hardware: lcec's lines and the simulation's (a
+line whose signal the simulation writes, or LinuxCNC's own output looped back to
+a pin the window gives a real writer). Every other line stays: the window's pins
+join its signal, or the window's connection is left out and named when the
+signal has a writer already. The configuration's values (scales from the INI
+file, parameters, `hal-value`) are set in `ecatsetup-load.hal` right after
+`loadrt`, before the user's files, so that HAL's own order lets a `setp` of the
+user's apply. A line not known to stand in counts as the user's: the harmless
+mistake. Weighed and left: one HAL file only (no YAML), a block of the window's
+inside the user's file, a three-way merge of hand edits in the window's files,
+and a run-time check in the component of what the user's HAL set (the same
+effect, less clear). Up to 0.29 (and on `main` until this) the user's clashing
+lines were commented out and made in `ecatsetup.hal`. Since 2026-12-14 the
+window's wiring is read back from its own HAL files (`halwiring.py`), without a
+checksum.
 
-At start, `ecat` compares the bus with the file and stops with a
-clear message if they differ, such as "slave 2 is an EL2008, the
-configuration expects an EL1008; run EtherCAT Setup".
+At start, `ecat` compares the bus with the file and stops with a clear message
+if they differ, such as "slave 2 is an EL2008, the configuration expects an
+EL1008; run EtherCAT Setup".
 
 ![HAL and LinuxCNC](images/setup-hal.png)
 
 ### Relation to lcec and its XML files
 
 **Decided**: the new system is called `ecat`, also the name of its HAL
-component, not `lcec_uspace`. It no longer reads lcec's XML files, so the
-name should make clear that forum answers, examples and documentation
-about lcec and its XML do not apply to it as they are. Its HAL pins are
-named by the aliases chosen in the program anyway.
+component, not `lcec_uspace`. It no longer reads lcec's XML files, so the name
+should make clear that forum answers, examples and documentation about lcec and
+its XML do not apply to it as they are. Its HAL pins are named by the aliases
+chosen in the program anyway.
 
-**Decided** (built as `--import`): the new component reads only its own file at run time.
-Existing XML files are converted once, by an import in EtherCAT Setup,
-which shows what could not be carried over. Generic slaves convert
-directly (PDOs, SDOs, DC); slaves with product drivers and `modParam`
-options need a translation per driver. The kernel-mode `lcec` and its XML
-files are left as they are, for those who do not move.
+**Decided** (built as `--import`): the new component reads only its own file at
+run time. Existing XML files are converted once, by an import in EtherCAT Setup,
+which shows what could not be carried over. Generic slaves convert directly
+(PDOs, SDOs, DC); slaves with product drivers and `modParam` options need a
+translation per driver. The kernel-mode `lcec` and its XML files are left as
+they are, for those who do not move.
 
 | Way | Cost | For the user |
 |---|---|---|
@@ -526,60 +560,57 @@ files are left as they are, for those who do not move.
 | **Only the new file at run time; XML import in the program** | The import, and a translation per driver for `modParam` | Converts once and sees what was not carried over |
 | Only the new file, no import | Least | Redoes everything by hand, against the goal of making it easier |
 
-**Devices without a profile** (decided 2026-11-10, see [Decision:
-profiles with quirks, no product
-drivers](#decision-profiles-with-quirks-no-product-drivers)). The break
-with XML mattered less than what happens to today's product drivers. The
-two ways that were weighed:
+**Devices without a profile** (decided 2026-11-10, see [Decision: profiles with
+quirks, no product drivers](#decision-profiles-with-quirks-no-product-drivers)).
+The break with XML mattered less than what happens to today's product drivers.
+The two ways that were weighed:
 
-- **Keep the C drivers as a fallback** in the new component. Every device
-  that works with lcec today keeps working (EL7041 stepper, encoder
-  terminals, AX5000 with SoE and so on). But their options must be
-  expressible in the new file, so part of the XML structure moves over
-  into the new format, and the old driver interface must be kept.
-- **Support only devices covered by profiles**, at least at first:
-  CiA 402 drives, MDP I/O, and slaves configured from their own data and
-  ESI. The component and its file stay clean, but devices that need
-  product-specific logic are not supported until a profile covers them,
-  and the import must say so for those slaves.
+- **Keep the C drivers as a fallback** in the new component. Every device that
+  works with lcec today keeps working (EL7041 stepper, encoder terminals, AX5000
+  with SoE and so on). But their options must be expressible in the new file, so
+  part of the XML structure moves over into the new format, and the old driver
+  interface must be kept.
+- **Support only devices covered by profiles**, at least at first: CiA 402
+  drives, MDP I/O, and slaves configured from their own data and ESI. The
+  component and its file stay clean, but devices that need product-specific
+  logic are not supported until a profile covers them, and the import must say
+  so for those slaves.
 
 A middle way was also possible: start with profiles only, and bring over
-individual drivers, as profiles or fallback drivers, when users need
-them. The choice was profiles only, with quirks as data.
+individual drivers, as profiles or fallback drivers, when users need them. The
+choice was profiles only, with quirks as data.
 
 ### Decision: profiles with quirks, no product drivers
 
-Decided 2026-11-10. The question was asked for all kinds of devices and
-many users, not for the test machines (both of which the existing
-profiles already cover).
+Decided 2026-11-10. The question was asked for all kinds of devices and many
+users, not for the test machines (both of which the existing profiles already
+cover).
 
-**Decision.** Devices are supported through profiles that follow
-standards, plus quirks kept as data. lcec's per-product C drivers are not
-brought over, not even as a fallback. A device that needs logic in every
-cycle that no profile covers is not supported until a profile does. The
-XML import says so for each such slave. Users who need such a device keep
-lcec.
+**Decision.** Devices are supported through profiles that follow standards, plus
+quirks kept as data. lcec's per-product C drivers are not brought over, not even
+as a fallback. A device that needs logic in every cycle that no profile covers
+is not supported until a profile does. The XML import says so for each such
+slave. Users who need such a device keep lcec.
 
 **Why:**
 
-- **Most drivers repeat a standard.** About ten of lcec's 57 drivers
-  implement CiA 402 for one vendor each (`rtec`, `rtdrv`,
-  `leadshine_stepper`, `deasda`, `dems300`, `omrg5`, `omr1s`, `ommx2`,
-  `basic_cia402`, `class_cia402`). Most Beckhoff I/O drivers do what the
-  Modular Device Profile layout and the slave's own data already say. One
-  profile per standard covers devices whose product nobody has written
-  code for.
-- **A new device should not need C code and a release.** With product
-  drivers, every new product waits for someone to write, test and
-  release a driver. With profiles, a device that follows the standard
-  works directly, and a quirk is a table entry that a user can propose.
-- **Predictable.** The configuration file holds everything that is
-  written to a slave: process data, settings and DC. Nothing is added by
-  hidden code at start. What the program shows is what happens, and the
-  file can be posted when asking for help.
+- **Most drivers repeat a standard.** About ten of lcec's 57 drivers implement
+  CiA 402 for one vendor each (`rtec`, `rtdrv`, `leadshine_stepper`, `deasda`,
+  `dems300`, `omrg5`, `omr1s`, `ommx2`, `basic_cia402`, `class_cia402`). Most
+  Beckhoff I/O drivers do what the Modular Device Profile layout and the slave's
+  own data already say. One profile per standard covers devices whose product
+  nobody has written code for.
+- **A new device should not need C code and a release.** With product drivers,
+  every new product waits for someone to write, test and release a driver. With
+  profiles, a device that follows the standard works directly, and a quirk is a
+  table entry that a user can propose.
+- **Predictable.** The configuration file holds everything that is written to a
+  slave: process data, settings and DC. Nothing is added by hidden code at
+  start. What the program shows is what happens, and the file can be posted when
+  asking for help.
 - **`modParam` was the drivers' interface, and its content fits better
-  elsewhere.** Going through the `modParam`s of the 17 drivers that have
-  them gives three groups:
+  elsewhere.** Going through the `modParam`s of the 17 drivers that have them
+  gives three groups:
 
   | Group | Examples | Replacement |
   |---|---|---|
@@ -587,16 +618,15 @@ lcec.
   | Which PDOs and pins exist | `enableCSV`, `ciaChannels`, `digitalInChannels`, `enableFB2`, `encoder`, `probe1Positive`, `opmode` | The process data chosen in the program, and the profile's options (`cia402.mode`, `modes`, `encoders`) |
   | Logic in every cycle | FSoE (`fsoeSlaveIdx`), SoE drives (AX5000) | None. Not supported. |
 
-  Keeping the C drivers as a fallback would have meant bringing group 2
-  and 3 options into the new file format and keeping the old driver
-  interface, for little gain over group 1 settings.
+  Keeping the C drivers as a fallback would have meant bringing group 2 and 3
+  options into the new file format and keeping the old driver interface, for
+  little gain over group 1 settings.
 
-**Cost, accepted:** SoE drives (`ax5100`, `ax5200`, `class_ax5`), safety
-devices (`el6900`, `el1918_logic`, `el1904`, `el2904`, `ax5805`) and
-special cases (`el6090` display, `el3403` power measurement, `stmds5k`,
-`ph3lm2rm`) are not supported. Until a profile covers them, the stepper
-and analog terminals work only as `generic` slaves, without the
-convenience lcec's drivers give.
+**Cost, accepted:** SoE drives (`ax5100`, `ax5200`, `class_ax5`), safety devices
+(`el6900`, `el1918_logic`, `el1904`, `el2904`, `ax5805`) and special cases
+(`el6090` display, `el3403` power measurement, `stmds5k`, `ph3lm2rm`) are not
+supported. Until a profile covers them, the stepper and analog terminals work
+only as `generic` slaves, without the convenience lcec's drivers give.
 
 **Profiles:**
 
@@ -610,14 +640,13 @@ convenience lcec's drivers give.
 | Stepper and DC motor terminals | `el7041`, `el70x1`, `el7342` | `generic` slaves; the EL7041's pin names, velocity scale and error reset (HAL lines) are a quirk file, lcec's modParams a translation file (`ecatsetup/lcec`) ([stepper terminals](ecatsetup.md#stepper-and-dc-motor-terminals), [quirk files](ecatsetup.md#quirk-files)). Not tried on a terminal. `el2521` (pulse train) not yet. |
 | Absolute encoders (SSI, EnDat) | `el5002`, `el5032` | Check first whether `generic` plus settings is enough. |
 
-The order is set by what users run; analog I/O and the EL7041 are
-probably the most common among LinuxCNC users with Beckhoff terminals.
+The order is set by what users run; analog I/O and the EL7041 are probably the
+most common among LinuxCNC users with Beckhoff terminals.
 
-**Quirks** are YAML files per vendor and product, which users can write
-and share ([quirk files](ecatsetup.md#quirk-files), decided 2026-11-10: a small product
-such as the EL7041 gets a quirk file, not code). EtherCAT Setup uses them
-when it proposes, imports and writes a configuration. An entry can
-hold:
+**Quirks** are YAML files per vendor and product, which users can write and
+share ([quirk files](ecatsetup.md#quirk-files), decided 2026-11-10: a small
+product such as the EL7041 gets a quirk file, not code). EtherCAT Setup uses
+them when it proposes, imports and writes a configuration. An entry can hold:
 
 - settings a device needs at start;
 - labels, units and value names for vendor objects;
@@ -625,458 +654,456 @@ hold:
 - limits a device ignores. For example, the ECT60 ignores 0x607D in CSP,
   `LIMIT_QUIRKS` in `drivetest.py`.
 
-Quirks act through what they put into `ethercat.yaml`, so the component
-needs no quirk table. The configuration stays complete and predictable.
+Quirks act through what they put into the configuration (`[ETHERCAT]` in the INI
+file; `ethercat.yaml` before 2026-12-14), so the component needs no quirk table.
+The configuration stays complete and predictable.
 
-**Importing lcec XML** translates group 1 `modParam`s into settings rows,
-and group 2 into process data and profile options, driver by driver. It
-starts with the common drivers (`rtec`, `rtdrv`, `leadshine_stepper`,
-`el7041`, `class_cia402`). Group 3 gets a note.
+**Importing lcec XML** translates group 1 `modParam`s into settings rows, and
+group 2 into process data and profile options, driver by driver. It starts with
+the common drivers (`rtec`, `rtdrv`, `leadshine_stepper`, `el7041`,
+`class_cia402`). Group 3 gets a note.
 
 ### Technology
 
-- **Python and PyQt5**: present in every LinuxCNC installation, known in
-  the community, and LinuxCNC's `hal` module is available.
-- **EtherCAT access** through the userspace master's IPC socket and HAL.
-  No new C bindings at first.
-- **`ecat`**, the HAL component, starts from `lcec_uspace`'s code (moved
-  with its git history) and gains reading of `ethercat.yaml`, pin aliases
-  and profile-based device support.
+- **Python and PyQt5**: present in every LinuxCNC installation and known in the
+  community. HAL is reached with `halcmd` (test mode, the HAL check), not
+  LinuxCNC's `hal` module.
+- **EtherCAT access** through the master's command-line tool (`ethercat-uspace`
+  over the userspace master's IPC socket, or IgH's `ethercat` on
+  `/dev/EtherCAT0`; `ecatsetup/tool.py`, `masterkind.py`) and HAL. No new C
+  bindings.
+- **`ecat`**, the HAL component, starts from `lcec_uspace`'s code (moved with
+  its git history) and gains reading of its own configuration (the INI file's
+  `[ETHERCAT]`, turned into the same YAML text; `ethercat.yaml` during the
+  transition), pin aliases and profile-based device support.
 
 ### Decided questions
 
 Questions that were open in this draft, with the answer and where it is
 described.
 
-- **Upstream** (2026-11-10): ecat breaks with linuxcnc-ethercat (lcec).
-  It keeps no backward compatibility with lcec, and future upstream
-  changes to lcec are not pulled in: the code taken from lcec is ecat's
-  own and changes as ecat needs. lcec configurations reach ecat through
-  the one-time XML import. The userspace IgH master
-  ([MetalMusings/ethercat](https://github.com/MetalMusings/ethercat)) is
-  not part of this break: it is developed actively as part of the
-  project, and ecat is built on it.
-- **Several masters** (2026-11-10): one master and one bus. A
-  configuration has one `master`; the component's pins are `ecat.0.*`.
-- **Identifying slaves** (2026-11-10): by position and type, and checked
-  in test mode (jog X and see which motor moves). Some slaves report
-  serial number 0 (the ECT60 drives on the test machine), so nothing
-  better is known; swapped drives of the same type are not noticed
-  automatically.
-- **File format**: YAML, `ethercat.yaml`
-  ([file format](reference.md#the-configuration)).
-- **Scaling**: in HAL, as today. `ethercat.hal` sets each joint's
-  `pos-scale` from `linuxcnc.joints` ([writing into LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc)).
-- **INI keys**: `[ETHERCAT]CONFIG`, and `HALFILE = ethercat-load.hal`
-  first and `HALFILE = ethercat.hal` last ([writing into LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc)).
-- **Joints and gantries**, for now: EtherCAT Setup connects joints to
-  CiA 402 drives in CSP. Gantries, CSV drives, home and limit switches,
-  and I/O such as an E-stop are connected in the user's HAL files
-  ([writing into LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc)).
-- **CiA 402 homing**: `index-enable` with the drive's own homing
-  (`modes: [hm]`); no homing module. Tried on the plasma cutter's X axis
+- **Upstream** (2026-11-10): ecat breaks with linuxcnc-ethercat (lcec). It keeps
+  no backward compatibility with lcec, and future upstream changes to lcec are
+  not pulled in: the code taken from lcec is ecat's own and changes as ecat
+  needs. lcec configurations reach ecat through the one-time XML import. The
+  userspace IgH master
+  ([MetalMusings/ethercat](https://github.com/MetalMusings/ethercat)) is not
+  part of this break: it is developed actively as part of the project, and ecat
+  is built on it.
+- **Several masters** (2026-11-10): one master and one bus. A configuration has
+  one `master`; the component's pins are `ecat.0.*`.
+- **Identifying slaves** (2026-11-10): by position and type, and checked in test
+  mode (jog X and see which motor moves). Some slaves report serial number 0
+  (the ECT60 drives on the test machine), so nothing better is known; swapped
+  drives of the same type are not noticed automatically.
+- **File format**: YAML, `ethercat.yaml`; replaced 2026-12-14 by lines in the
+  INI file's `[ETHERCAT]` ([The configuration in the INI
+  file](#the-configuration-in-the-ini-file-decided-2026-12-14-branch-ini-config),
+  [file format](reference.md#the-configuration)).
+- **Scaling**: in HAL, as today. Each joint's `pos-scale` is set from the INI
+  file's `[JOINT_n]SCALE` (since 2026-12-06; before, `ethercat.hal` had the
+  number), in `ecatsetup-load.hal` ([writing into
+  LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc)).
+- **INI keys**: the bus in `[ETHERCAT]`, `HALFILE = ecatsetup-load.hal` first
+  and `HALFILE = ecatsetup.hal` last (until 2026-11-29 `ethercat-load.hal` and
+  `ethercat.hal`, with `[ETHERCAT]CONFIG` naming `ethercat.yaml`) ([writing into
+  LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc)).
+- **Joints and gantries**, for now: EtherCAT Setup connects joints to CiA 402
+  drives in CSP. LinuxCNC's other machine pins (home and limit switches, E-stop
+  and other I/O) are offered on the HAL page's *Still to connect* (`wiring.py`).
+  Gantries with their own components and CSV drives are connected in the user's
+  HAL files; a gantry joint gets a warning to home it through LinuxCNC ([writing
+  into LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc)).
+- **CiA 402 homing**: `index-enable` with the drive's own homing (`modes:
+  [hm]`); no homing module. Tried on the plasma cutter's X axis
   ([cia402](ecatsetup.md#cia-402-drives)). PP and PV were tried on the plasma
-  cutter's three ECT60 drives on 2026-11-10 ([test mode](ecatsetup.md#pp-pv-and-homing-at-the-machine)):
-  the ECT60 sometimes acknowledges a set-point without starting (the
-  profile gives it again), and torque homing (method 36) ends only with an integral gain in
-  the drive's speed loop (`0x2030:06`).
-  How drives differ in PP mode (the set-point handshake, profile velocity
-  as process data or a setting) is handled as quirks ([Decision: profiles with quirks, no product
+  cutter's three ECT60 drives on 2026-11-10 ([test
+  mode](ecatsetup.md#pp-pv-and-homing-at-the-machine)): the ECT60 sometimes
+  acknowledges a set-point without starting (the profile gives it again), and
+  torque homing (method 36) ends only with an integral gain in the drive's speed
+  loop (`0x2030:06`). How drives differ in PP mode (the set-point handshake,
+  profile velocity as process data or a setting) is handled as quirks
+  ([Decision: profiles with quirks, no product
   drivers](#decision-profiles-with-quirks-no-product-drivers)).
-- **Devices without a profile**: profiles with quirks, no product
-  drivers ([Decision: profiles with quirks, no product
+- **Devices without a profile**: profiles with quirks, no product drivers
+  ([Decision: profiles with quirks, no product
   drivers](#decision-profiles-with-quirks-no-product-drivers)).
 
-- **0x6061 wanted with one mode** (2026-12-15, the user): without the mode display
-  the profile cannot see a drive that is not in the mode (start value ignored, a
-  mode of its own). `pdoreq.fit_cia402` first looks for a way that also has 0x6061
-  (placed after the needed entries in an own mapping) and keeps the old choice
-  where none has it; the proposal recommends it with that reason (applied only when
-  chosen, as before), and the bring-up's Mode row and the process data card warn.
-  Of 238 CSP drives in the ESI files here only the StepperOnline A6 changes (its
-  default assignment has neither 0x6060 nor 0x6061); 94 have no way with 0x6061.
-  A vendor's predefined set is kept even without 0x6061 (the user, same day: the
-  profile does not need it with one mode; the vendor's set is the one tried in the
-  mode): only the warning. Over 1242 CSP drives in the larger ESI collection, 242
-  get a recommendation (from the default assignment), 24 Beckhoff CSP sets stay.
-- **`drv-controlword` and `drv-opmode`** (2026-12-14, the user): the cia402 profile's
-  copies of 0x6040 and 0x6060 were `controlword` and `opmode`, names that read like
-  pins to drive the drive with (a forum user tried `setp` on it). The `drv-` prefix
-  says it is what the profile writes to the drive, as `drv-target-position` does;
-  `statusword` keeps its name (read only anyway). A machine's HAL line on the old
-  names is named by the HAL check.
-- **Every enable in CSP waits for `pos-cmd`** (2026-12-14, the user, from a forum
-  user's report): the cia402 profile used to follow `pos-cmd` as soon as the drive
-  was in "Operation enabled". A drive that is not a joint has `pos-cmd` 0, so
-  enabling it gave a target jump to position 0 in one cycle: the drive ran there
-  or tripped on its following error, and then stayed shut down until `enable`
-  dropped ("enable works one time and not the next"). Now every enable in CSP
-  holds the drive's position until `pos-cmd` is within `SYNC_COUNTS` (10 counts)
-  of it, the rule a mode change and a homing already had; `waiting-for-cmd` shows
-  it. A LinuxCNC joint is not affected: motion keeps `pos_cmd = pos_fb` while
-  disabled. Not yet tried on the bus.
-- **The window's wording** (2026-12-10, 2026-12-14, the user): the window is used by
-  technicians. Headings, buttons, labels and texts are as exact as possible (the
-  right technical term, µs for microseconds) and still short and concise: no
-  explanation a technician does not need, a formula rather than a sentence where
-  it says the same. Headings and card titles are neutral noun phrases (third
-  person, no "you", no questions, no "-ing" titles), status lines say what is next
-  ("Next: ..."), buttons keep the verb. One word means one thing in the window.
-  The md documents may address the reader.
+- **0x6061 wanted with one mode** (2026-12-15, the user): without the mode
+  display the profile cannot see a drive that is not in the mode (start value
+  ignored, a mode of its own). `pdoreq.fit_cia402` first looks for a way that
+  also has 0x6061 (placed after the needed entries in an own mapping) and keeps
+  the old choice where none has it; the proposal recommends it with that reason
+  (applied only when chosen, as before), and the bring-up's Mode row and the
+  process data card warn. Of 238 CSP drives in the ESI files here only the
+  StepperOnline A6 changes (its default assignment has neither 0x6060 nor
+  0x6061); 94 have no way with 0x6061. A vendor's predefined set is kept even
+  without 0x6061 (the user, same day: the profile does not need it with one
+  mode; the vendor's set is the one tried in the mode): only the warning. Over
+  1242 CSP drives in the larger ESI collection, 242 get a recommendation (from
+  the default assignment), 24 Beckhoff CSP sets stay.
+- **`drv-controlword` and `drv-opmode`** (2026-12-14, the user): the cia402
+  profile's copies of 0x6040 and 0x6060 were `controlword` and `opmode`, names
+  that read like pins to drive the drive with (a forum user tried `setp` on it).
+  The `drv-` prefix says it is what the profile writes to the drive, as
+  `drv-target-position` does; `statusword` keeps its name (read only anyway). A
+  machine's HAL line on the old names is named by the HAL check.
+- **Every enable in CSP waits for `pos-cmd`** (2026-12-14, the user, from a
+  forum user's report): the cia402 profile used to follow `pos-cmd` as soon as
+  the drive was in "Operation enabled". A drive that is not a joint has
+  `pos-cmd` 0, so enabling it gave a target jump to position 0 in one cycle: the
+  drive ran there or tripped on its following error, and then stayed shut down
+  until `enable` dropped ("enable works one time and not the next"). Now every
+  enable in CSP holds the drive's position until `pos-cmd` is within
+  `SYNC_COUNTS` (10 counts) of it, the rule a mode change and a homing already
+  had; `waiting-for-cmd` shows it. A LinuxCNC joint is not affected: motion
+  keeps `pos_cmd = pos_fb` while disabled. Tried on the bus 2026-12-15 (released
+  in 0.34).
+- **The window's wording** (2026-12-10, 2026-12-14, the user): the window is
+  used by technicians. Headings, buttons, labels and texts are as exact as
+  possible (the right technical term, µs for microseconds) and still short and
+  concise: no explanation a technician does not need, a formula rather than a
+  sentence where it says the same. Headings and card titles are neutral noun
+  phrases (third person, no "you", no questions, no "-ing" titles), status lines
+  say what is next ("Next: ..."), buttons keep the verb. One word means one
+  thing in the window. The md documents may address the reader.
 
 ### Use cases
 
-Agreed with the user on 2026-11-10. These are the main things people do
-with EtherCAT Setup; the window should lead into each of them, and the
-plan below is ordered by them.
+Agreed with the user on 2026-11-10. These are the main things people do with
+EtherCAT Setup; the window should lead into each of them, and the plan below is
+ordered by them.
 
 #### a. A new machine, from a simulated configuration
 
-A user tries LinuxCNC's simulator and picks a configuration. The
-starting point is a folder in `~/linuxcnc/configs/` holding that
-configuration: a copy from LinuxCNC, whose repository (and installation)
-has all the simulated configurations under `configs/sim/`. The copy has
-the configuration's own files, but lines such as `LIB:core_sim.hal`,
-`LIB:sim_spindle_encoder.hal` and `LIB:simulated_home.hal` may still
-point into LinuxCNC's `hallib`, where much of the simulation is.
+A user tries LinuxCNC's simulator and picks a configuration. The starting point
+is a folder in `~/linuxcnc/configs/` holding that configuration: a copy from
+LinuxCNC, whose repository (and installation) has all the simulated
+configurations under `configs/sim/`. The copy has the configuration's own files,
+but lines such as `LIB:core_sim.hal`, `LIB:sim_spindle_encoder.hal` and
+`LIB:simulated_home.hal` may still point into LinuxCNC's `hallib`, where much of
+the simulation is.
 
-- EtherCAT Setup starts from the copy's INI file and recognises the
-  simulated parts: a joint's `motor-pos-cmd` looped back to
-  `motor-pos-fb`, `sim_home_switch`, `sim_spindle`, simulated limit
-  switches.
-- A library file that must change is copied into the configuration
-  folder first, with a note (today the program stops with an error).
-  LinuxCNC's own files are never changed.
-- Step by step: joints (the loop-back replaced by a drive), home and
-  limit switches (the simulated ones replaced by inputs), spindle (a PV
-  drive or an output), the scale (from the drive's counts per revolution
-  and the screw's lead), then a test of each axis, writing, and the start.
+- EtherCAT Setup starts from the copy's INI file and recognises the simulated
+  parts: a joint's `motor-pos-cmd` looped back to `motor-pos-fb`,
+  `sim_home_switch`, `sim_spindle`, simulated limit switches.
+- A library file that must change is copied into the configuration folder first,
+  with a note (today the program stops with an error). LinuxCNC's own files are
+  never changed.
+- Step by step: joints (the loop-back replaced by a drive), home and limit
+  switches (the simulated ones replaced by inputs), spindle (a PV drive or an
+  output), the scale (from the drive's counts per revolution and the screw's
+  lead), then a test of each axis, writing, and the start.
 - The INI file is checked against the bus: `SERVO_PERIOD` against DC,
   `MAX_VELOCITY` against the drive's maximum speed, `FERROR` values.
 - Everything else in the copy stays as it was.
 
 #### b. Changing a configuration that runs
 
-New I/O, another scale, modules added or moved. Users often edit their
-HAL files by hand, and those then drift from `ethercat.yaml`. That is
-the main problem here; it cannot be prevented, so the program finds it.
+New I/O, another scale, modules added or moved. Users often edit their HAL files
+by hand, and those then drift from `ethercat.yaml`. That is the main problem
+here; it cannot be prevented, so the program finds it.
 
-- **One place per connection.** What the program connects is in
-  `ethercat.hal`, which the user never has to edit; what the user
-  connects is in their own files. The program reads both and shows,
-  for each pin, where it is connected.
-- **Hand edits of `ethercat.hal` are noticed** (a checksum in its
-  header): the user can take the change into the program or move it to
-  a file of their own, instead of it being overwritten.
-- **A HAL check**, when writing, with `--check` and in the window: pins
-  in HAL files that the configuration does not have (after a rename or a
-  removed PDO), pins connected twice, signals nothing writes, inputs
-  nothing drives. Optionally also at LinuxCNC's start (`loadusr -w` in
-  `ethercat-load.hal`), for a clear message instead of halcmd's "pin not
-  found"; it costs a second or two, so it is a choice.
+- **One place per connection.** What the program connects is in `ethercat.hal`,
+  which the user never has to edit; what the user connects is in their own
+  files. The program reads both and shows, for each pin, where it is connected.
+- **Hand edits of `ethercat.hal` are noticed** (a checksum in its header): the
+  user can take the change into the program or move it to a file of their own,
+  instead of it being overwritten.
+- **A HAL check**, when writing, with `--check` and in the window: pins in HAL
+  files that the configuration does not have (after a rename or a removed PDO),
+  pins connected twice, signals nothing writes, inputs nothing drives.
+  Optionally also at LinuxCNC's start (`loadusr -w` in `ethercat-load.hal`), for
+  a clear message instead of halcmd's "pin not found"; it costs a second or two,
+  so it is a choice.
 - **A rename follows into the user's HAL files** too, if they want (with
-  `.bak`); today only `ethercat.hal` follows. This is probably the most
-  common cause of drift.
-- **Taking over from the HAL files** (joints and I/O, built) also works
-  after hand edits: edit freely, then let the program take over.
-- **The bus changed**: the bus is matched to the file by type and order,
-  showing slaves added, removed and moved. Moved slaves keep their names
-  and pins, so HAL files keep working (today a slave inserted in the
-  middle shifts every position after it).
+  `.bak`); today only `ethercat.hal` follows. This is probably the most common
+  cause of drift.
+- **Taking over from the HAL files** (joints and I/O, built) also works after
+  hand edits: edit freely, then let the program take over.
+- **The bus changed**: the bus is matched to the file by type and order, showing
+  slaves added, removed and moved. Moved slaves keep their names and pins, so
+  HAL files keep working (today a slave inserted in the middle shifts every
+  position after it).
 
 **Modular devices**, best effort until users report back. A coupler with
-terminals (EK1100) already works: each terminal is a slave of its own.
-The hard case is one slave with modules in slots, whose process data
-depends on the modules:
+terminals (EK1100) already works: each terminal is a slave of its own. The hard
+case is one slave with modules in slots, whose process data depends on the
+modules:
 
-- read the modules the slave reports (`0xF050`) and take the process data
-  the coupler has mapped, as it is; compare with the configured modules
-  (`0xF030`) and say so clearly when they differ;
-- with an ESI file, build the process data per slot from its modules and
-  slots, and write `0xF030` as a setting;
+- read the modules the slave reports (`0xF050`) and take the process data the
+  coupler has mapped, as it is; compare with the configured modules (`0xF030`)
+  and say so clearly when they differ;
+- with an ESI file, build the process data per slot from its modules and slots,
+  and write `0xF030` as a setting;
 - the start check compares the modules as it compares the slaves.
 
 #### c. Bringing up a new slave
 
-Getting it to work with the master: process data, DC and
-synchronisation, settings.
+Getting it to work with the master: process data, DC and synchronisation,
+settings.
 
-- **ESI files**: for now the user provides the file, or there is none.
-  The program remembers the folder, shows which device and revision a
-  file matched, and warns when the revision differs. Without an ESI file
-  it works from the SII and the CoE dictionary, as today, and says what
-  is missing (names and units of settings, predefined PDO sets,
-  sometimes DC modes) and that an ESI file gives them.
-- **Where each proposal comes from** (ESI, SII, CoE, quirk file) is
-  shown, so that it is clear what is known and what is guessed.
-- **A sync card** in test mode: DC state, the shift chosen,
-  `turnaround-cycles` (should be 2), the spread of `send-offset`, whether
-  SYNC0 synced. All of it is pins already; it needs showing and
-  explaining.
-- **Save as quirk file**: the pin names, scales and settings chosen for
-  a product become a quirk file, to share and to ship.
+- **ESI files**: for now the user provides the file, or there is none. The
+  program remembers the folder, shows which device and revision a file matched,
+  and warns when the revision differs. Without an ESI file it works from the SII
+  and the CoE dictionary, as today, and says what is missing (names and units of
+  settings, predefined PDO sets, sometimes DC modes) and that an ESI file gives
+  them.
+- **Where each proposal comes from** (ESI, SII, CoE, quirk file) is shown, so
+  that it is clear what is known and what is guessed.
+- **A sync card** in test mode: DC state, the shift chosen, `turnaround-cycles`
+  (should be 2), the spread of `send-offset`, whether SYNC0 synced. All of it is
+  pins already; it needs showing and explaining.
+- **Save as quirk file**: the pin names, scales and settings chosen for a
+  product become a quirk file, to share and to ship.
 
 #### d. Using a slave by hand
 
-Reading and setting I/O, moving to positions, trying homing: testing a
-slave's functions on their own. Test mode does this (I/O, SDOs, CSP, PP,
-PV, homing, with its safety layers).
+Reading and setting I/O, moving to positions, trying homing: testing a slave's
+functions on their own. Test mode does this (I/O, SDOs, CSP, PP, PV, homing,
+with its safety layers).
 
-- A small plot in the Move card: position, following error and velocity
-  over the last seconds.
+- A small plot in the Move card: position, following error and velocity over the
+  last seconds.
 - PP, PV and homing to be tried on the plasma cutter.
 
 #### e. Troubleshooting while LinuxCNC runs
 
-Something unexpected happens in LinuxCNC that the user thinks may come
-from a slave. The Troubleshoot page reads the master and the slaves over
-IPC while LinuxCNC runs (AL states, error codes, port error counters),
-but by the time the user looks, the fault has often passed.
+Something unexpected happens in LinuxCNC that the user thinks may come from a
+slave. The Troubleshoot page reads the master and the slaves over IPC while
+LinuxCNC runs (AL states, error codes, port error counters), but by the time the
+user looks, the fault has often passed.
 
-- **A flight recorder in the component**: a ring buffer of time-stamped
-  events (AL state changes, working counter drops, drive faults with
-  `0x603F`, DC sync, late cycles, the stop guard stepping in), read
-  afterwards by the window and `ecatsetup --diagnose`. Since version 2 of
-  its file (2026-11-14) it also keeps the master's own messages: `ecat`
-  gives `ecrt_lib_init()` a log callback (`lcec_uspace_log` in
-  `lcec_main.c`) that copies each message up to level info into a second
-  ring (`ecat_events_text()`, lock-free like the events, since the library
-  calls it from the servo thread too) and prints it with `rtapi_print`.
+- **A flight recorder in the component**: a ring buffer of time-stamped events
+  (AL state changes, working counter drops, drive faults with `0x603F`, DC sync,
+  late cycles, the stop guard stepping in), read afterwards by the window and
+  `ecatsetup --diagnose`. Since version 2 of its file (2026-11-14) it also keeps
+  the master's own messages: `ecat` gives `ecrt_lib_init()` a log callback
+  (`lcec_uspace_log` in `lcec_main.c`) that copies each message up to level info
+  into a second ring (`ecat_events_text()`, lock-free like the events, since the
+  library calls it from the servo thread too) and prints it with `rtapi_print`.
   The pointer to the recorder is set when it opens and cleared after
-  `ecrt_lib_cleanup()`, with a count of callbacks inside it, so that no
-  callback writes into an unmapped file. Before, the library printed the
-  messages on stderr only, where LinuxCNC's start script loses them (a
-  temporary file removed at exit).
-- **Save report**: one file with `ethercat.yaml`, the diagnosis, the
-  event log, versions and the relevant INI lines, to attach to a forum
-  post.
-- **Watching while LinuxCNC runs**: the pins live, read only, the same
-  view as test mode without changing anything.
-- **A symptom guide** on the Troubleshoot page, from what has been
-  learnt: following error at enable (scale sign, FERROR against the
-  drive's lag; with lcec a drive that kept its position), a varying
-  turn-around (`sync0-shift-ns`), working counter drops (cables, port
-  error counters).
+  `ecrt_lib_cleanup()`, with a count of callbacks inside it, so that no callback
+  writes into an unmapped file. Before, the library printed the messages on
+  stderr only, where LinuxCNC's start script loses them (a temporary file
+  removed at exit).
+- **Save report**: one file with `ethercat.yaml`, the diagnosis, the event log,
+  versions and the relevant INI lines, to attach to a forum post.
+- **Watching while LinuxCNC runs**: the pins live, read only, the same view as
+  test mode without changing anything.
+- **A symptom guide** on the Troubleshoot page, from what has been learnt:
+  following error at enable (scale sign, FERROR against the drive's lag; with
+  lcec a drive that kept its position), a varying turn-around
+  (`sync0-shift-ns`), working counter drops (cables, port error counters).
 
 #### For all of them
 
-A start page in the window with the five tasks (six since 2026-11-16:
-tuning a servo drive, see "Tuning a drive"), leading to the pages and the
-order for each. The pages exist; what is missing is the way in
-for someone who does not know where to begin.
+A start page in the window with the five tasks (six since 2026-11-16: tuning a
+servo drive, see "Tuning a drive"), leading to the pages and the order for each.
+The pages exist; what is missing is the way in for someone who does not know
+where to begin.
 
 ### Open questions
 
-- **Modular devices**: how slots and modules are detected and chosen;
-  best effort for now (see [use case b](#b-changing-a-configuration-that-runs)),
+- **Modular devices**: how slots and modules are detected and chosen; best
+  effort for now (see [use case b](#b-changing-a-configuration-that-runs)),
   waiting for users' reports.
-- **ESI files**: licensing, finding the right file and revision. For now
-  the user provides the file, or works without one.
+- **ESI files**: licensing, finding the right file and revision. For now the
+  user provides the file, or works without one.
 
 ### Plan
 
 Each step is useful on its own; the order may change as parts are tried.
 
 1. **Prototype the core idea**: read ESI files, SII and the CoE dictionary
-   (Python, no GUI) and propose PDO mapping, DC mode and pins for the
-   slaves on a real bus. Compare with a hand-written XML configuration
-   known to work.
-2. **Data model and file**: `ethercat.yaml`, `ecat config=...`,
-   pin aliases, import of XML files.
-3. **Generator without GUI**: scan, match profiles, write the file (a
-   successor to `lcec_configgen`).
+   (Python, no GUI) and propose PDO mapping, DC mode and pins for the slaves on
+   a real bus. Compare with a hand-written XML configuration known to work.
+2. **Data model and file**: `ethercat.yaml`, `ecat config=...`, pin aliases,
+   import of XML files.
+3. **Generator without GUI**: scan, match profiles, write the file (a successor
+   to `lcec_configgen`).
 4. **Test mode and troubleshooting**: the GUI on top of `halrun` and the
-   master's IPC. The CiA 402 modes PP, PV and HM come before or with it,
-   since test mode moves drives with them.
+   master's IPC. The CiA 402 modes PP, PV and HM come before or with it, since
+   test mode moves drives with them.
 5. **HAL and LinuxCNC integration**: `ethercat.hal`, INI changes, the start
    check.
-6. **Later**: ESI download links, user comments per device; optional: a
-   test plan generated for each configuration (a Test page card or
-   `--test-plan`), the steps of "Trying the configuration in LinuxCNC"
-   ([ecatsetup.md](ecatsetup.md)) with the file's own slave names, scales
-   and pins, and only the parts the configuration has.
-   Built 2026-11-13: a "Suggest following-error window" button on the Settings
-   card for a CiA 402 drive (`integrate.following_error_suggestion`): the
-   object from its quirk file (`limits: following-error`, such as the
-   ECT60's `0x2022`) or `0x6065`, and twice the joint's `FERROR` in the
-   joint's counts, written as an ordinary setting. Removed 2026-11-27 (the
-   user: the drive's own window had not been used; LinuxCNC's FERROR and the
-   workbench's own check watch the error): the Settings card asks instead
-   for the maximum velocity a PP or PV drive needs (`config.velocity_limits_missing`).
+6. **Later**: ESI download links, user comments per device; optional: a test
+   plan generated for each configuration (a Test page card or `--test-plan`),
+   the steps of "Trying the configuration in LinuxCNC"
+   ([ecatsetup.md](ecatsetup.md)) with the file's own slave names, scales and
+   pins, and only the parts the configuration has. Built 2026-11-13: a "Suggest
+   following-error window" button on the Settings card for a CiA 402 drive
+   (`integrate.following_error_suggestion`): the object from its quirk file
+   (`limits: following-error`, such as the ECT60's `0x2022`) or `0x6065`, and
+   twice the joint's `FERROR` in the joint's counts, written as an ordinary
+   setting. Removed 2026-11-27 (the user: the drive's own window had not been
+   used; LinuxCNC's FERROR and the workbench's own check watch the error): the
+   Settings card asks instead for the maximum velocity a PP or PV drive needs
+   (`config.velocity_limits_missing`).
 
-Where it stands (2026-11-09): steps 1-3 are done (`ecatsetup` on the
-command line, `ethercat.yaml`, the `ecat` component, which runs the
-plasma cutter). Of step 4, the window has the Bus, Troubleshoot, Test
-and HAL & LinuxCNC pages; test mode covers I/O, SDOs and moving a CSP
-drive, tried on three axes. Moving a drive in PP, PV or HM from the
-window is not built; the profile has those modes. Of step 5, writing the
-file, `ethercat-load.hal`, `ethercat.hal` (joints connected to CSP drives)
-and the INI changes is built and tried on a copy of the plasma cutter's
-configuration and run in LinuxCNC; connecting I/O pins from the program
-and the start check are not built.
+Where it stands (2026-11-09): steps 1-3 are done (`ecatsetup` on the command
+line, `ethercat.yaml`, the `ecat` component, which runs the plasma cutter). Of
+step 4, the window has the Bus, Troubleshoot, Test and HAL & LinuxCNC pages;
+test mode covers I/O, SDOs and moving a CSP drive, tried on three axes. Moving a
+drive in PP, PV or HM from the window is not built; the profile has those modes.
+Of step 5, writing the file, `ethercat-load.hal`, `ethercat.hal` (joints
+connected to CSP drives) and the INI changes is built and tried on a copy of the
+plasma cutter's configuration and run in LinuxCNC; connecting I/O pins from the
+program and the start check are not built.
 
-Where it stands (2026-11-10): connecting I/O pins from the program and
-the start check are built; test mode also moves drives in PP and PV and
-homes them; quirk files, several axes per drive, analog and stepper
-terminals as generic slaves. The next steps follow the use cases above,
-in this order:
+Where it stands (2026-11-10): connecting I/O pins from the program and the start
+check are built; test mode also moves drives in PP and PV and homes them; quirk
+files, several axes per drive, analog and stepper terminals as generic slaves.
+The next steps follow the use cases above, in this order:
 
-1. **Flight recorder and Save report** (e): helps users who ask for help
-   the most, and is useful in a-d too. Built 2026-11-10
-   ([event log](ecatsetup.md#event-log-and-report)).
-2. **HAL check and drift** (b): the check, hand edits of `ethercat.hal`
-   noticed, renames into the user's files, where each pin is connected.
-   Built 2026-11-10 ([writing into LinuxCNC](ecatsetup.md#checking-the-hal-files)).
-3. **The bus changed**, matched by type and order (b); modular devices
-   best effort. Built 2026-11-10: *Update from bus* shows the changes and
-   what depends on missing slaves first; connections of missing slaves
-   are removed; modules recorded and compared ([modular devices](ecatsetup.md#modular-devices)).
+1. **Flight recorder and Save report** (e): helps users who ask for help the
+   most, and is useful in a-d too. Built 2026-11-10 ([event
+   log](ecatsetup.md#event-log-and-report)).
+2. **HAL check and drift** (b): the check, hand edits of `ethercat.hal` noticed,
+   renames into the user's files, where each pin is connected. Built 2026-11-10
+   ([writing into LinuxCNC](ecatsetup.md#checking-the-hal-files)).
+3. **The bus changed**, matched by type and order (b); modular devices best
+   effort. Built 2026-11-10: *Update from bus* shows the changes and what
+   depends on missing slaves first; connections of missing slaves are removed;
+   modules recorded and compared ([modular
+   devices](ecatsetup.md#modular-devices)).
 4. **From a simulated configuration** (a): recognising and replacing the
-   simulation, copying library files, the scale, the INI check. Built
-   2026-11-10 ([writing into LinuxCNC](ecatsetup.md#from-a-simulated-configuration)).
-5. **Bringing up a slave** (c): the sync card, where proposals come
-   from, ESI file handling, Save as quirk file. Built 2026-11-10
-   ([bringing up a slave](ecatsetup.md#bringing-up-a-new-slave)).
-6. **Watching while LinuxCNC runs and the plot** (d, e). Built
-   2026-11-10 ([test mode](ecatsetup.md#watching-linuxcnc)); the
-   watching is tried against a fake HAL, not a running LinuxCNC.
+   simulation, copying library files, the scale, the INI check. Built 2026-11-10
+   ([writing into LinuxCNC](ecatsetup.md#from-a-simulated-configuration)).
+5. **Bringing up a slave** (c): the sync card, where proposals come from, ESI
+   file handling, Save as quirk file. Built 2026-11-10 ([bringing up a
+   slave](ecatsetup.md#bringing-up-a-new-slave)).
+6. **Watching while LinuxCNC runs and the plot** (d, e). Built 2026-11-10 ([test
+   mode](ecatsetup.md#watching-linuxcnc)); the watching is tried against a fake
+   HAL, not a running LinuxCNC.
 7. **The start page**, once the parts exist. Built 2026-11-10: the *Start* tab
-   (`ecatsetup/tasks.py`) lists the five tasks with their steps and a button
-   for each; it opens first when nothing is loaded. A sixth, *Tuning a servo
-   drive*, added 2026-11-16 (the Response card's way in).
+   (`ecatsetup/tasks.py`) lists the five tasks with their steps and a button for
+   each; it opens first when nothing is loaded. A sixth, *Tuning a servo drive*,
+   added 2026-11-16 (the Response card's way in).
 
 ### Mockups
 
-The screens in this document are mockups without function, made to show
-the idea. Slave identities and PDOs are read from the test machine's bus;
-messages, limits and values are examples.
+The screens in this document are mockups without function, made to show the
+idea. Slave identities and PDOs are read from the test machine's bus; messages,
+limits and values are examples.
 
 ## Prototype: can slaves be configured from their own data?
 
-Status: done, 2026-11-08. Step 1 of the plan in the
-[design draft](#design-draft).
+Status: done, 2026-11-08. Step 1 of the plan in the [design
+draft](#design-draft).
 
 ### The question
 
-Can a slave's process data, distributed clocks and HAL pins be proposed
-from what can be read (the slave's SII, its CoE dictionary, a few CoE
-objects, and an ESI file if one matches), without a hand-written mapping?
+Can a slave's process data, distributed clocks and HAL pins be proposed from
+what can be read (the slave's SII, its CoE dictionary, a few CoE objects, and an
+ESI file if one matches), without a hand-written mapping?
 
 ### How it was tried
 
-The prototype, `ecatsetup` (Python, no GUI), reads the bus through the
-userspace master's `ethercat` tool. It only reads: the slave list, SII
-contents, the CoE dictionary and single SDO uploads (0x1000 device type,
-0x6502 supported drive modes). It proposes a configuration per slave and
-compares it with an lcec XML file:
+The prototype, `ecatsetup` (Python, no GUI), reads the bus through the userspace
+master's `ethercat` tool. It only reads: the slave list, SII contents, the CoE
+dictionary and single SDO uploads (0x1000 device type, 0x6502 supported drive
+modes). It proposes a configuration per slave and compares it with an lcec XML
+file:
 
 ```
 python3 -m ecatsetup --esi <ESI folder> --ini <machine>.ini --compare ethercat-conf.xml
 ```
 
-It was run against a plasma cutter's bus while LinuxCNC was running on it
-(the tool reached the master inside LinuxCNC), and compared with the
-machine's hand-written `ethercat-conf.xml`, which is known to work:
+It was run against a plasma cutter's bus while LinuxCNC was running on it (the
+tool reached the master inside LinuxCNC), and compared with the machine's
+hand-written `ethercat-conf.xml`, which is known to work:
 
 | Pos | Slave | Profile found |
 |---|---|---|
 | 0–2 | ECT60V202 closed-loop stepper drives | CiA 402 (0x1000 = 0x00040192) |
 | 3 | MetalMusings EaserCAT 7000, THC and I/O | Modular device, ETG.5001 (0x1000 = 5001) |
 
-There was no matching ESI file for any of them: none for the ECT60, and
-the EaserCAT 7000's firmware folder holds the ESI file of the EaserCAT
-6000 (another product code). The proposals below come from the slaves'
-own data alone.
+There was no matching ESI file for any of them: none for the ECT60, and the
+EaserCAT 7000's firmware folder holds the ESI file of the EaserCAT 6000 (another
+product code). The proposals below come from the slaves' own data alone.
 
 ### Results
 
 **Process data: derived.**
 
-- ECT60: the SII's default assignment is 0x1600 (control word, mode,
-  target position) and 0x1A00 (status word, mode display, actual
-  position, digital inputs). That is what CSP needs; the drive reports
-  CSP in 0x6502. The hand-written file maps the same plus velocity and
-  torque, and leaves out the digital inputs.
-- EaserCAT 7000: the proposal has exactly the same entries as the
-  hand-written file.
+- ECT60: the SII's default assignment is 0x1600 (control word, mode, target
+  position) and 0x1A00 (status word, mode display, actual position, digital
+  inputs). That is what CSP needs; the drive reports CSP in 0x6502. The
+  hand-written file maps the same plus velocity and torque, and leaves out the
+  digital inputs.
+- EaserCAT 7000: the proposal has exactly the same entries as the hand-written
+  file.
 
-**Distributed clocks: derived.** The ECT60's SII describes a DC mode
-"DC" with AssignActivate 0x0300 and SYNC0 = 1 × cycle, which is what the
-hand-written file has. The EaserCAT 7000 has no DC mode, and the
-hand-written file uses none.
+**Distributed clocks: derived.** The ECT60's SII describes a DC mode "DC" with
+AssignActivate 0x0300 and SYNC0 = 1 × cycle, which is what the hand-written file
+has. The EaserCAT 7000 has no DC mode, and the hand-written file uses none.
 
-**Profile: derived.** CoE 0x1000 identified both kinds of slave. For the
-drives, the CiA 402 objects (control word, status word, mode) are left to
-the drive profile, and the rest become pins with fixed names (`pos-cmd`,
-`pos-fb`).
+**Profile: derived.** CoE 0x1000 identified both kinds of slave. For the drives,
+the CiA 402 objects (control word, status word, mode) are left to the drive
+profile, and the rest become pins with fixed names (`pos-cmd`, `pos-fb`).
 
-**Pins: derived, but naming needs the user.** Every entry gets a pin with
-a type from the data type (`float` for REAL, `s32`, `u32`) and a name from
-the entry, prefixed by the PDO's name when names repeat
-(`out-unit1.calculated-voltage`). The hand-written names differ
-(`calculatedVoltage-1`), as names will; aliases chosen in the program are
-needed.
+**Pins: derived, but naming needs the user.** Every entry gets a pin with a type
+from the data type (`float` for REAL, `s32`, `u32`) and a name from the entry,
+prefixed by the PDO's name when names repeat (`out-unit1.calculated-voltage`).
+The hand-written names differ (`calculatedVoltage-1`), as names will; aliases
+chosen in the program are needed.
 
 ### What could not be derived
 
 These are choices, not data. The program must ask for them:
 
-- **Bit fields.** The hand-written file splits `Input12` (32 bit) into 12
-  bit pins, `Output4` (8 bit) into 4, and uses bit 0 of three 8-bit flags.
-  Nothing in the SII or CoE dictionary says that these are bit fields or
-  how many bits are used. An ESI file may say so; otherwise the user
-  chooses "split into bits" in the program.
-- **Settings.** The hand-written file writes 4–5 vendor objects per drive
-  (peak current, idle current, motor direction, closed loop, position
-  loop gain) and 10 on the EaserCAT (ADC type, I2C address, filter, ohmic
-  sensing times). They are machine-specific. The CoE dictionary gives them
-  names, so the program can show "0x2000 Peak Current = 4000" instead of
-  `<sdoDataRaw data="a0 0f"/>`, and offer the writable vendor objects (69
-  on the ECT60) as a settings list.
+- **Bit fields.** The hand-written file splits `Input12` (32 bit) into 12 bit
+  pins, `Output4` (8 bit) into 4, and uses bit 0 of three 8-bit flags. Nothing
+  in the SII or CoE dictionary says that these are bit fields or how many bits
+  are used. An ESI file may say so; otherwise the user chooses "split into bits"
+  in the program.
+- **Settings.** The hand-written file writes 4–5 vendor objects per drive (peak
+  current, idle current, motor direction, closed loop, position loop gain) and
+  10 on the EaserCAT (ADC type, I2C address, filter, ohmic sensing times). They
+  are machine-specific. The CoE dictionary gives them names, so the program can
+  show "0x2000 Peak Current = 4000" instead of `<sdoDataRaw data="a0 0f"/>`, and
+  offer the writable vendor objects (69 on the ECT60) as a settings list.
 - **Cyclic mode** (CSP or CSV) for drives that support several.
 
 ### Found on the way
 
-- **The SII can be wrong.** The EaserCAT 7000's SII gives subindex 0 for
-  every entry of its record objects (0x6001, 0x7001, ...); its CoE
-  dictionary has the right ones (1–6). The prototype takes them from the
-  CoE dictionary, matched by order, and says so. Sources must be
-  cross-checked, not trusted one by one.
-- **Data types differ between sources.** The ECT60's SII says USINT for
-  0x6060 (modes of operation), its CoE dictionary SINT, as CiA 402 has
-  it. The master's own `ethercat xml` output gives UINT32 for 0x607A,
-  which is a DINT.
+- **The SII can be wrong.** The EaserCAT 7000's SII gives subindex 0 for every
+  entry of its record objects (0x6001, 0x7001, ...); its CoE dictionary has the
+  right ones (1–6). The prototype takes them from the CoE dictionary, matched by
+  order, and says so. Sources must be cross-checked, not trusted one by one.
+- **Data types differ between sources.** The ECT60's SII says USINT for 0x6060
+  (modes of operation), its CoE dictionary SINT, as CiA 402 has it. The master's
+  own `ethercat xml` output gives UINT32 for 0x607A, which is a DINT.
 - **"#" is not a comment in XML.** The hand-written file has lines like
-  `#<pdoEntry idx="60FF" .../>`, meant to be commented out. The XML
-  parser still reads the element, and the running master maps 0x60FF,
-  0x606C and 0x6077. Harmless here, but an example of why hand-written XML
-  is hard to get right.
-- **No serial numbers.** All four slaves report serial number 0, so they
-  can only be told apart by position and identity. Two swapped drives of
-  the same type would not be noticed by the configuration.
-- **ESI files are hard to match** even for one's own device (the 7000
-  folder holds the 6000's file). Matching must be by vendor, product code
-  and revision, never by file name, and the program must work without
-  one.
+  `#<pdoEntry idx="60FF" .../>`, meant to be commented out. The XML parser still
+  reads the element, and the running master maps 0x60FF, 0x606C and 0x6077.
+  Harmless here, but an example of why hand-written XML is hard to get right.
+- **No serial numbers.** All four slaves report serial number 0, so they can
+  only be told apart by position and identity. Two swapped drives of the same
+  type would not be noticed by the configuration.
+- **ESI files are hard to match** even for one's own device (the 7000 folder
+  holds the 6000's file). Matching must be by vendor, product code and revision,
+  never by file name, and the program must work without one.
 
 ### Conclusion
 
-For these slaves the core idea holds: process data, distributed clocks,
-profile and pins can be proposed from the slaves' own data, without an
-ESI file. What remains are real choices (settings, bit fields, cyclic
-mode, pin names), which is what the program's screens are for.
+For these slaves the core idea holds: process data, distributed clocks, profile
+and pins can be proposed from the slaves' own data, without an ESI file. What
+remains are real choices (settings, bit fields, cyclic mode, pin names), which
+is what the program's screens are for.
 
-The bus had only two kinds of slave, both with a CoE dictionary and a
-correct default mapping. Still to try: slaves without CoE, slaves whose
-default mapping does not fit, modular devices with slots, and ESI files
-from vendors such as Beckhoff.
+The bus had only two kinds of slave, both with a CoE dictionary and a correct
+default mapping. Still to try: slaves without CoE, slaves whose default mapping
+does not fit, modular devices with slots, and ESI files from vendors such as
+Beckhoff.
 
 ### Next
 
-Step 2 of the plan: settle the data model and file (`ethercat.yaml`) from
-these proposals, and let the component read it. The proposal objects in
-`ecatsetup/propose.py` are a first draft of what the file holds per
-slave.
+Step 2 of the plan: settle the data model and file (`ethercat.yaml`) from these
+proposals, and let the component read it. The proposal objects in
+`ecatsetup/propose.py` are a first draft of what the file holds per slave. (Done
+2026-11-09; the file is the INI file's `[ETHERCAT]` since 2026-12-14.)
 
 ## Fault tests at the machine
 
@@ -1088,7 +1115,8 @@ Watch shows them live. Results are at the end.
 ### Before
 
 - LinuxCNC runs with `ecat` (the machine can stay switched off, no motion
-  is needed for most rows). The kernel master is stopped.
+  is needed for most rows). The tests were made with the userspace master,
+  the kernel master stopped.
 - In a terminal: `scripts/ecat-events-follow`. It prints each event as the
   component records it.
 - In the window: *Troubleshoot* page, *Watch LinuxCNC (read only)*.
@@ -1413,14 +1441,16 @@ Passed. Two findings:
 
 ## Serial channels (EL6001, EL6002, EL6021, EL6022)
 
-Being built (2026-11-15). Decided with the user: Modbus RTU to a VFD through
-mb2hal is a must, other serial use too; the channel shows up as a serial
-port (a pty with a stable name), so mb2hal and other programs need no
-changes; the baud rate follows the program (`tcsetattr`), parity and data
-bits come from `ethercat.yaml` (a pty does not pass them on: the Linux pty
-driver forces CS8 without parity; the terminal makes the parity on the wire
-itself); CUSE, which would pass them, is kept as a later swap. IgH's tty
-module is for the kernel master only.
+Built 2026-11-15/16, released in ecat-v0.19. Decided with the user: Modbus
+RTU to a VFD through mb2hal is a must, other serial use too; the channel
+shows up as a serial port (a pty with a stable name), so mb2hal and other
+programs need no changes; the baud rate follows the program (`tcsetattr`),
+parity and data bits come from the configuration's `serial:` (a pty does not
+pass them on: the Linux pty driver forces CS8 without parity; the terminal
+makes the parity on the wire itself); CUSE, which would pass them, is kept as
+a later swap. IgH's own tty module is not used: the channel is ecat's, in the
+component's process data and SDO requests, so it does not depend on which
+master runs (with IgH's kernel master: not tried).
 
 Sources, since we have no terminal: the ESI file (process data, CoE 0x8000
 "COM Settings" with its baud rate and data frame values), IgH's
@@ -1624,6 +1654,8 @@ the 250 us run.
   counts on two cycles from output to status (`STATUS_CYCLES`), and nothing went wrong in the
   minutes that followed, but at this period the window for two cycles is narrow: the frame
   (about 160 bytes through four slaves) and the PLL's jitter use a good part of 125 us.
+  (Since ecat-v0.37 a turn-around of one cycle can be chosen too, with two frames a cycle:
+  [Two frames a cycle](#two-frames-a-cycle-2026-12-19).)
 - **125 us again, with the auto-shift margins a sixth of the period** (20.8 us instead of 50 us;
   `lcec_autoshift_default_margin()`, unit test `test_autoshift_margins_follow_a_short_period`,
   from 300 us up unchanged): the same 10 minutes under load, the machine on, jogs and a cut.
@@ -1747,8 +1779,9 @@ file that hides a shipped one, results without a revision. Tested in tests/test_
 Not built: a guided way to write a quirk file from scratch (today: *Save as quirk file...*
 and by hand), one place for both kinds, sharing results between users (a pull request on
 the shipped files is the way now), checking by running that a shipped result still holds
-(needs the device). The guided writing and the sharing are now an assignment:
-[Shared device data](#shared-device-data-assignment-2026-11-26).
+(needs the device). The guided writing and the sharing became an assignment,
+[Shared device data](#shared-device-data-assignment-2026-11-26), closed by the user
+on 2026-11-29 without being taken further (the prototype stays).
 
 ## Tuning a drive (2026-11-16)
 
@@ -1764,14 +1797,16 @@ acceleration. The plan, agreed with the user:
 1. **Measure** without changing the drive (part 1, built): the *Response* card
    (`ecatsetup/response.py`, docs/ecatsetup.md "Measuring a drive's
    response").
-2. **Change the drive's gains** (part 2, not built): the originals read and kept
+2. **Change the drive's gains** (part 2; trying a setting, *Keep as setting* and
+   *Undo* were built the same day, see below; the vendor gain groups as
+   described here were not): the originals read and kept
    first; a quirk key `tuning:` with the vendor's gain objects, their units
    where known (raw values else), which are changed only at standstill, and
    groups chosen by a mode object (ECT60: `0x2011` 1 -> `0x2023`, 2 (FOC) ->
    `0x2026`, 0 is open loop with nothing to tune; A6: `Cgg.xx` = `0x20gg:(xx+1)`,
    a guide of inertia, speed loop, Kp, velocity and torque feedforward);
-   before/after on the same move; the result kept as settings in
-   `ethercat.yaml` (written at every start), storing in the drive (ECT60
+   before/after on the same move; the result kept as settings in the
+   configuration (written at every start), storing in the drive (ECT60
    `0x1010:01` = 1; the A6 has no `0x1010` in its ESI and seems to write SDOs
    to its EEPROM itself: alarm ALF1.3 "too frequent writing") a separate step.
 3. **Feedforward from LinuxCNC** through `0x60B1` / `0x60B2` (built
@@ -1849,7 +1884,8 @@ every recording carries the values being tried (`meta.trials`), and
 `response.compare()` puts "since the last measurement: what changed, and how the
 numbers moved" first. Put back at test stop, window close, and offered after a
 crash. Tested against fakes (tests/test_tuning.py, tests/test_response.py,
-mutation-checked); not yet tried at the machine.
+mutation-checked); not tried at the machine at the time. Released in
+ecat-v0.21.
 
 How it was found, which the window now does (`tuning.py`): the drive's own error
 small but the lag large, so the delay is before its loop; its target 15 cycles
@@ -2143,12 +2179,16 @@ measurements at F90): not a fault.
 ## EoE
 
 Use case (the user, 2026-11-15): web pages for a drive's settings through
-the bus; 0.5 MB/s is fast enough. The test slave will be an EaserCAT board
-(SOES) with EoE and lwIP.
+the bus; 0.5 MB/s is fast enough. The test slave is an EaserCAT board
+(SOES) with EoE and lwIP. Released in ecat-v0.19 with master uspace-v1.4. With
+IgH's kernel master the master's own EoE carries the frames, and the computer's
+address comes from the system, not from ecat: see
+[The IgH kernel master](#the-igh-kernel-master-experiment-2026-12-25).
 
 ### Done: the ecat side (2026-11-15)
 
-`eoe:` per slave in `ethercat.yaml` ([reference](reference.md#eoe)):
+`eoe` per slave in the configuration (`ethercat.yaml` then, the INI file's
+`[ETHERCAT]` since ecat-v0.33; [reference](reference.md#eoe)):
 `ecat_config.c` writes an `LCEC_CONF_EOE_T` record, `lcec_main.c` calls
 `ecrt_slave_config_eoe_*` beside `ecrt_slave_config_dc`. These calls need no
 IPC: the master's library runs inside `ecat.so`, so they only fill the slave
@@ -2177,13 +2217,13 @@ mailbox. Design and handover table: the fork's
 `docs/design/userspace-master.md`, "EoE After Activation". Test:
 `tests/test_sim_eoe_cyclic.c` (multi-fragment frames, no frame outside the
 cycle, process data complete, link loss with EoE in flight), mutation-checked.
-Needs a master release (uspace-v1.4) to reach the package. ecat itself
-needed no change.
+Released in uspace-v1.4. ecat itself needed no change. This is the userspace
+master only; IgH's kernel master runs EoE in its own thread.
 
 ### Done: one mailbox, several protocols
 
-Found 2026-11-15, fixed the same day in the fork (c7585ee9, not pushed, not
-released). The master read a slave's mailbox for whichever protocol asked
+Found 2026-11-15, fixed the same day in the fork (c7585ee9; released in
+uspace-v1.4). The master read a slave's mailbox for whichever protocol asked
 first and gave up on a mail of another protocol. The EoE handler polls the
 mailbox all the time (in userspace the TAP device counts as open from its
 creation), so it dropped CoE responses ("Other mailbox protocol response for
@@ -2289,7 +2329,7 @@ mails never met them; an Ethernet frame in a 512 byte mailbox does.
 
 Built 2026-11-15. The TAP device is made anew at every scan and handover, so
 the address has to be set by whoever makes it: the master fork got
-`ecrt_slave_config_eoe_host_address()` (79e91fc1, not released; test
+`ecrt_slave_config_eoe_host_address()` (79e91fc1, released in uspace-v1.4; test
 `tests/test_sim_eoe_host.c`), which keeps the address in the slave's
 configuration and sets it on the device when the slave is configured and at
 the end of every scan. `ecat` passes `eoe.host-ip` and the slave's mask to
@@ -2298,6 +2338,11 @@ the same rules in `ecat_config.c` and `config.eoe_errors()`; the window
 also warns about a subnet the PC already has (`config.host_networks()`,
 from `ip -j -4 addr`). Routing and bridging are documented, not configured,
 and the idle master sets nothing ([reference](reference.md#eoe)).
+
+IgH's kernel master has no such call: with it the component names the device
+in a warning at load, and the *Network (EoE)* card shows the
+`/etc/network/interfaces` lines that give the device the address (2026-12-25,
+16cfc21; not tried: there is no EoE slave on the bus here now).
 
 Tried on the EaserCAT 3000 in halrun, no `ip` command by hand: the device
 down and without an address under the idle master; all five slaves in OP
@@ -2349,6 +2394,9 @@ every 7 s only; the largest sample was 3.9 mm on Y in a jog, limit 10).
 
 ## Start time: the XDP program stays on the card
 
+This is about the userspace master's XDP transport; IgH's kernel master
+keeps the card itself and is not restarted by ecat.
+
 Measured 2026-11-15 on this machine (N100, igc, `xdp-native`, three ECT60
 and the EaserCAT 7000, `ecat` in halrun, no motion). Before, from the event
 log: `ecat` loaded to OP 4.4 s, of which 3.0 s was the link going down and
@@ -2391,6 +2439,12 @@ and unit-tested (C and Python); the new keys `extend` and `raw`, the 64-bit
 integer pins for LINT/ULINT and the hal-type names are in
 [What the slaves give in LinuxCNC](ecatsetup.md#what-the-slaves-give-in-linuxcnc). Not done: 10 and 11 (need halrun against the
 bus), steps 3-6 of the order of work below.
+
+All of it was done and released: ecat-v0.12 (2026-11-12) was the first 2.10
+release; since ecat-v0.22 (2026-11-17) the same code is built for 2.9 too
+(below). Both machines run 2.10 run-in-place from `~/src/linuxcnc-2.10`
+(turner since 2026-11-14); here 2.9.4 stays installed, with ecat's 2.9
+package, as the way back.
 
 ### Decision (2026-11-17): one code base for 2.9 and 2.10
 
@@ -2436,8 +2490,9 @@ ecat 0.11 did):
   each such pin for the series (`config.check_name_lengths`; found in
   LinuxCNC 2.9 with 0.22 on the plasma cutter's EaserCAT 7000, whose
   `in-unit1.low-pass-filter-threshold-voltage` makes 48).
-- The same `ethercat.yaml` works on both (the old type names are read
-  already), names of at most 47 characters given.
+- The same configuration works on both (the old type names are read
+  already), names of at most 47 characters given. (Then `ethercat.yaml`; since
+  ecat-v0.33 the INI file's `[ETHERCAT]`, the same on both.)
 - EtherCAT Setup finds the series at run time (`lcnc_env`, else halcmd's
   output): type names in `halpins`/`halcheck`/`testmode`, INI keys
   (`HOME_SEARCH_DIST`/`HOME_LATCH_DIST` only on 2.10), component names
@@ -2516,8 +2571,8 @@ Done (2026-11-17):
   pins and params `halpins` predicts there with its type, nothing more but
   HAL's function times; stop clean.
 - (5) README and getting-started name the three ways (2.9 package, 2.10
-  run-in-place archive, 2.10 package). Release, and closing `0.11.x`, wait for
-  the user's word (after the real-time check).
+  run-in-place archive, 2.10 package). Released as ecat-v0.22 (2026-11-17);
+  `0.11.x` closed 2026-12-25.
 
 ### Old decision (2026-11-11, replaced): ecat moves to 2.10 only
 
@@ -2674,10 +2729,13 @@ Packaging and docs:
 13. `.github/workflows/deb.yml`: there are no 2.10 packages for Debian 12 or
     13 (buildbot.linuxcnc.org is gone), so the job builds LinuxCNC from
     source at the pinned commit without GUIs and manual pages (cached) and
-    runs `build-deb.sh` with its `rip-environment`. Not yet run on GitHub:
-    try it with "Run workflow" before tagging.
+    runs `build-deb.sh` with its `rip-environment`. Runs on GitHub at every
+    `ecat-v*` tag (ecat-v0.37: green, six assets). Since
+    2026-12-25 it also installs IgH's `libethercat-dev` from EtherLab's
+    repository for the kernel master's part (not yet run on GitHub).
 14. DONE: README, getting-started.md and the release text: 2.10 or newer;
-    2.9 users take 0.11. Nobody can `apt install linuxcnc-uspace` 2.10 yet:
+    2.9 users take 0.11 (replaced 2026-11-17: 2.9 is built from `main` too).
+    Nobody can `apt install linuxcnc-uspace` 2.10 yet:
     the package's `Depends` cannot be met until 2.10 is released, or built
     as packages from source (`dpkg-buildpackage`).
 
@@ -2709,6 +2767,10 @@ Packaging and docs:
 5. Branch `0.11.x` from ecat-v0.11; packaging and docs (12-14); release.
 6. turner to 2.10 when the above is stable.
 
+All done. Step 4 became run-in-place, not packages (2.10 has none yet); turner
+moved on 2026-11-14 (2.10 run-in-place only, 2.9 removed); `0.11.x` never took
+a fix and was closed on 2026-12-25.
+
 ## Devices we do not have
 
 Plan (2026-11-14); the capture (way 1) is built, the rest is not. New functions (EL6021 serial, EoE)
@@ -2725,7 +2787,9 @@ A6: DC only (SAFEOP without SYNC0 refused with AL 0x0027), no SDO
 information, CSP only, fault Er74.0 (0x603F 0x6320) when SYNC0 is not a
 multiple of 250 us. Not the A6's own parameters (C01.13 and the rest) yet.
 How it is made and flashed: the work copy's README, "The A6 personality"
-(~/src/easercat-3000-eoe, Firmware tag a6-sim-1).
+(~/src/easercat-3000-eoe, Firmware tag a6-sim-1; local only, never published).
+Later versions (a6-sim-3, 2026-12-10) add a servo model, used for the DJR A6
+Autotune chain ("An external tuning program").
 
 What it found, on its first run:
 
@@ -2738,10 +2802,10 @@ What it found, on its first run:
 - The cia402 profile enabled the drive in no mode: the default PDOs
   0x1701/0x1B01 have neither 0x6060 nor 0x6061, the profile wrote the mode
   only into the process data and checked 0x6061 only when mapped, and the
-  drive came up with 0x6060 = 0. Now the mode is written by SDO at load and
-  read back when 0x6060 is not mapped, and the master writes it again at
-  each configuration (docs/ecatsetup.md, CiA 402 drives). The A6's ESI asks for the
-  same with an InitCmd (0x6060 = 8 at PS), which ecat does not read.
+  drive came up with 0x6060 = 0. The fix then: the profile wrote the mode by
+  SDO at load. Replaced 2026-11-21: the mode is a setting 0x6060:00 or the
+  ESI's InitCmd (0x6060 = 8 at PS, `from: profile`), which ecat now reads
+  ("ESI InitCmds kept apart: init-cmds" below).
 - The ESI file's dictionary has other entries for 0x1702 and 0x1B04 than
   its PDO definitions of the same index (0x60B8 twice in 0x1702, no 0x60F4 in
   0x1B04). What a real A6 answers is not known; a master that compares the
@@ -2756,6 +2820,9 @@ drive cannot be enabled.
 
 ### Waiting for equipment (list, 2026-11-16)
 
+(The switch inputs row was removed 2026-11-27: the switch layer was dropped,
+see "Device facts" below.)
+
 Built and tested as far as possible here, but the last try needs a device or
 wiring we do not have. Each moves off the list when a user with the device
 sends a capture or report (way 1 below), or the device comes here.
@@ -2763,15 +2830,14 @@ sends a capture or report (way 1 below), or the device comes here.
 | What | Built and tried so far | Needs |
 |---|---|---|
 | Feedforward from LinuxCNC (`cia402.feedforward`, 0x60B1 / 0x60B2) on a real drive | unit tests; a simulated drive on the bus (an EaserCAT 3000 acting as a CiA 402 drive), the Response card, LinuxCNC 2.10 | a servo drive with velocity and torque offset in its PDOs, and a setting to use them (StepperOnline A6: C01.13 / C01.16 = 5; Leadshine, Delta and others) |
-| The Response card's *Look for settings* / *Try it* on another drive than the ECT60 | the ECT60 (filter, Kp, Ki) at the machine; dictionary search unit-tested | any other CiA 402 drive, ideally a real servo (A6: the quirk file's `tuning:` is not filled in) |
+| The Response card's *Look for settings* / *Try it* on another drive than the ECT60 | the ECT60 (filter, Kp, Ki) at the machine; dictionary search unit-tested | any other CiA 402 drive, ideally a real servo (A6: its notes name no tuning objects yet) |
 | Handing a drive to DJR A6 Autotune (Response card, `externaltune.py`) | unit tests with a stand-in program; the whole chain on a simulated A6-EC (the EaserCAT 3000), see "An external tuning program" | a real StepperOnline A6-EC with a motor, and the program's window run from the card |
 | `cia402.axes`: several axes in one slave | unit tests, objects 0x800 apart | a two-axis drive (ECT60x2, ECR60x2) or an EL72xx with channels |
 | Serial channels (`serial:`, EL6021 / EL6022) on a Beckhoff terminal | the EL6021 protocol emulated by the EaserCAT 3000 over a real wire, 2400-115200 baud, mb2hal | an EL6021 or EL6022 (and, for RS-485, a Modbus device on it) |
-| Home and limit switch inputs set from the homing card (quirk `homing: inputs`) on the A6-EC and the GeRui EC1 | the ECT60 (IN5, normally open) at the plasma cutter; A6 and EC1 data from their manuals, unit-tested | an A6-EC and an EC1 drive with a switch on an input |
 | EoE on a bought device, and two EoE slaves on one bus | one EaserCAT 3000 with our own SOES/lwIP firmware, in LinuxCNC | a device with a web page over EoE (a drive, an IO-Link master, a gateway), and a second EoE slave |
 | Analog terminals (EL3xxx, EL4xxx) | the proposal (scaling from the range in the name, status bits) | an analog input and an output terminal |
 | Stepper and DC motor terminals (EL7041, EL70x1, EL7342) | a quirk file for the EL7041; `generic` slaves | an EL7041 (or EL70x1 / EL7342) with a motor |
-| Modular devices (modules in slots, 0xF030 / 0xF050) | a coupler with terminals works (each a slave); slots not built | a slave with modules in slots |
+| Modular devices (modules in slots, 0xF030 / 0xF050) | a coupler with terminals works (each a slave); slots from the ESI built 2026-11-21 ("Slots and Modules"), unit-tested | a slave with modules in slots |
 | Absolute encoders (EL5002, EL5032) | nothing yet (check whether `generic` plus settings is enough) | an SSI or EnDat terminal with an encoder |
 | Oversampling: an object several times in one PDO (MO1008, MO2008, EL5101-0011 "4 Samples Counter value", EL5031) | the proposal from the ESI files (a pin per sample), the check, the component's place for each sample (the master gives every occurrence the first one's; `lcec_generic_repeat`/`lcec_generic_shift` move them), unit-tested for inputs and outputs; on the bus an ECT60 took 0x60FD twice in 0x1A00 and the repeat's pin read its own bytes (a drive gives the same value twice, so different samples are not shown) | a terminal with such PDOs (here and on turner the EL5101 is revision 0x03FF0000, which has none) |
 | A setting from a HAL parameter that the drive refuses while running (`param:`; error window, tried again at the next change) | unit-tested; on the ECT60 every value in the type was taken (7000 against the manual's 100-6000 for Peak Current) | a drive that checks a setting's range (StepperOnline A6, Delta) |
@@ -2805,22 +2871,20 @@ folders or other files.
 #### When a capture comes in
 
 1. **Look at it**: `ecatsetup --capture-info FILE.tar.gz` lists the slaves,
-   their states, whether there are frames, and the notes on what is
-   missing.
-2. **Read the report**: `tar xzf FILE.tar.gz report.md`. It has the
-   versions, the user's `ethercat.yaml` with its check, the diagnosis and
-   the event log with the master's messages. The fault often shows there
-   already.
-3. **See it as the user does**: `ecatsetup --from-capture FILE.tar.gz -p N`
-   (the proposal for the slave), with `--diagnose`, or `--check theirs.yaml`
-   for their file; `--gui` opens the window on it (no writes, no test
-   mode).
-4. **If settings or a quirk file are enough**: correct them in the window,
-   save a quirk file and send it, or their corrected `ethercat.yaml`, back.
-   No code.
+   their states, whether there are frames, and the notes on what is missing.
+2. **Read the report**: `tar xzf FILE.tar.gz report.md`. It has the versions,
+   the user's configuration (the INI file's `[ETHERCAT]`, or an older
+   `ethercat.yaml`) with its check, the diagnosis and the event log with the
+   master's messages (with IgH's kernel master: its kernel log). The fault often
+   shows there already.
+3. **See it as the user does**: `ecatsetup --from-capture FILE.tar.gz -p N` (the
+   proposal for the slave), with `--diagnose`, or `--check theirs.ini` for their
+   file; `--gui` opens the window on it (no writes, no test mode).
+4. **If settings or a quirk file are enough**: correct them in the window, save
+   a quirk file and send it, or their corrected INI file, back. No code.
 5. **If code is needed**:
-   - Python (proposal, check, window): put the capture, without the
-     vendor's ESI file, in `tests/data/` and write tests with
+   - Python (proposal, check, window): put the capture, without the vendor's ESI
+     file, in `tests/data/` and write tests with
      `capture.Replay(...).install()`, as `TestRecordedBus` in
      `tests/test_capture.py` does;
    - C (a profile): `ecatsetup --capture-c FILE --c-name NAME --c-cycles 20
@@ -2829,13 +2893,13 @@ folders or other files.
      `fake_capture_output()`, and the header added to
      `test_checked_in_headers_are_current` in `tests/test_capturec.py`;
    - mutation-check the new tests, as always.
-6. **Frames missing, or only from PREOP**: ask for a new capture taken
-   while the I/O test runs, so that the bus is in OP.
-7. **The try**: the user runs the new version and sends a new capture or
-   report. Remote access (way 3) only if that is not enough.
-8. **Privacy**: the capture holds the user's `ethercat.yaml` and INI lines.
-   Do not commit their configuration, and take the vendor's ESI file out
-   before anything goes into the repository.
+6. **Frames missing, or only from PREOP**: ask for a new capture taken while the
+   I/O test runs, so that the bus is in OP.
+7. **The try**: the user runs the new version and sends a new capture or report.
+   Remote access (way 3) only if that is not enough.
+8. **Privacy**: the capture holds the user's configuration and INI lines. Do not
+   commit their configuration, and take the vendor's ESI file out before
+   anything goes into the repository.
 
 ### 2. The device is sent here
 
@@ -2926,13 +2990,16 @@ Rules for a session:
 
 ## Real-time check: where jitter comes from (design, 2026-11-17)
 
-Agreed with the user (2026-11-17), not built. A page in the window and a
-command line that measure a LinuxCNC computer's timing, say where a delay
-comes from, and suggest and try changes one at a time, with the evidence
-beside each. **It is for a user with a computer we know nothing about and
-cannot reach**: everything we did by hand on turner and here has to be in the
-program, as data that can be read and checked, so that the user can go from
-measuring to a better computer with the window alone.
+Agreed with the user (2026-11-17); built the same day in steps 1-7 below and
+released in ecat-v0.23. Today it is the window's *Real-time* tab
+(`gui.TimingPage`; *Timing* until the window review of 2026-12-01) and
+`ecatsetup --rt-check`. A page in the window and a command line that measure a
+LinuxCNC computer's timing, say where a delay comes from, and suggest and try
+changes one at a time, with the evidence beside each. **It is for a user with a
+computer we know nothing about and cannot reach**: everything we did by hand on
+turner and here has to be in the program, as data that can be read and checked,
+so that the user can go from measuring to a better computer with the window
+alone.
 
 ### Why
 
@@ -3154,15 +3221,23 @@ hardware (the same question as device data, memory `todo-device-data-upkeep`).
 
 ### Window and command line
 
-A start page task "Check the computer's timing" and a page with: inventory,
-Measure (way, load, length with its bound), the budget, the findings and the
-rules that explain them, Try / Keep / Undo in Improve mode, the change log
-with undo commands, Save report. Command line: `ecatsetup --rt-check` (Look,
-prints the same), `--rt-check --improve` (asks before every change),
-`--from-run FILE`. Modules without Qt (session pattern): `rtcheck.py`
-(inventory, measurement, analysis), `rtrules.py` (the catalogue), with roots
-for `/proc` and `/sys` that tests point at fake trees. It runs on 2.9 and
-2.10 (halrun is in both; `ecat_rtprobe` is built for both).
+As designed (2026-11-17); what the tab has today is in docs/ecatsetup.md. Later
+additions: Look / Improve became *Measure only* / *Measure and change (sudo)*,
+a switch beside the tab's title (2026-12-14, 0.34); the measuring state as three
+columns beside it (`rtstate.py`, 2026-12-16: no master, master + NIC, slaves in
+OP with a servo cycle; the window starts only what a state lacks and it may
+start itself, never LinuxCNC); `--fastest-period` (2026-12-05); rules for
+one-cycle turn-around (2026-12-19) and slow slaves (2026-12-21).
+
+The design: a start page task "Check the computer's timing" and a page with:
+inventory, Measure (way, load, length with its bound), the budget, the findings
+and the rules that explain them, Try / Keep / Undo in Improve mode, the change
+log with undo commands, Save report. Command line: `ecatsetup --rt-check` (Look,
+prints the same), `--rt-check --improve` (asks before every change), `--from-run
+FILE`. Modules without Qt (session pattern): `rtcheck.py` (inventory,
+measurement, analysis), `rtrules.py` (the catalogue), with roots for `/proc` and
+`/sys` that tests point at fake trees. It runs on 2.9 and 2.10 (halrun is in
+both; `ecat_rtprobe` is built for both).
 
 ### Order of work
 
@@ -3288,7 +3363,12 @@ findings are ranked (gain, then run-time before restart; BIOS and advice last).
 EtherCAT is the exception to "interrupts off the real-time CPU": the userspace
 master reads the frame back in the servo thread, so its card's interrupts
 belong on that CPU (`master: irq-cpu`); the rule `ethercat-nic-irq-cpu` says so
-and the general rule leaves that card alone.
+and the general rule leaves that card alone. IgH's kernel master
+(2026-12-25, `rtcheck.kernel_master_nics`): its card counts as EtherCAT's only
+with `ec_generic` (the card keeps its driver and interrupt); a native driver
+(`ec_igc`, `ec_r8169`, ...) takes the card from the system and polls it, so
+there is no interrupt for the rules. `MASTER0_DEVICE` may be a MAC address or
+an interface name.
 
 **Tests**: tests/test_rtrules.py applies every rule's own `tests: present /
 absent` to "a good computer" built as a real run is (fake tree, measured run),
@@ -3327,12 +3407,12 @@ the user says when they ran them (the window never asks for a password). A
 command that fails undoes the ones before it; nothing is logged then.
 Only run-time changes are made; kernel parameters wait for step 5.
 
-The window's *Timing* tab (`gui.TimingPage`, `FindingView`) and a start page
-task; the measurement runs in the page's own worker, so the rest of the
-window stays usable, and *Stop* (or closing the window) ends it cleanly
-(`cancel` in `rtcheck._measure`). `ecatsetup --rt-check --improve
-[--rt-report FILE]` does the same on a terminal. Runs are saved under
-unique names (two in one second overwrote each other before).
+The window's *Timing* tab (`gui.TimingPage`, `FindingView`; now *Real-time*) and
+a start page task; the measurement runs in the page's own worker, so the rest of
+the window stays usable, and *Stop* (or closing the window) ends it cleanly
+(`cancel` in `rtcheck._measure`). `ecatsetup --rt-check --improve [--rt-report
+FILE]` does the same on a terminal. Runs are saved under unique names (two in
+one second overwrote each other before).
 
 "Done" is advice, not a stop: with half the period left and nothing of high
 gain, the check says no more changes are needed, and still offers the rest.
@@ -3379,11 +3459,12 @@ that each group is one edit:
 
 The change log keeps each change's `keep` (an older entry without it: its
 commands at each start). The Timing tab's *To do by hand: the lasting
-changes...* (`TodoDialog`: Save..., Copy) and `ecatsetup --rt-todo [FILE]`.
-Tests: tests/test_rttodo.py (groups, GRUB line, the unit, every form, every
-run-time rule has a lasting form, keep validation, the log), TestTimingPage
-(the dialog and Save); mutation-checked. Not built: the flow across a
-restart (the next measurement after a restart is an ordinary one).
+changes...* (`TodoDialog`: Save..., Copy; the button is now *Manual changes...*)
+and `ecatsetup --rt-todo [FILE]`. Tests: tests/test_rttodo.py (groups, GRUB
+line, the unit, every form, every run-time rule has a lasting form, keep
+validation, the log), TestTimingPage (the dialog and Save); mutation-checked.
+Not built: the flow across a restart (the next measurement after a restart is an
+ordinary one).
 
 ### Step 6: training cases (2026-11-17)
 
@@ -3577,7 +3658,8 @@ never written) and *build* (an own mapping in the open PDOs).
   ChannelInfo sub-profile reading, the window and `--check`, and the slave's
   own mapping (a way that needs the bus). Order of work after this: 1 the
   proposal with way C and a status line, 2 `--check` against the ESI, 3 editing
-  in the window.
+  in the window. (All built in the steps below, with the encoder and serial
+  files and way A.)
 
 ### Step 1: the proposal fits the PDOs to the mode set (built 2026-11-21)
 
@@ -3647,9 +3729,8 @@ never written) and *build* (an own mapping in the open PDOs).
   status line names something). An edit calls `MainWindow.changed()`, so it is
   checked and marked unsaved like any other.
 - Not done: writing a mapping that the device refuses is not detected until
-  the master tries it (an A6 accepting a written 0x1600 is still unproven);
-  the screenshots (`scripts/docs-screenshots`) were not retaken, the slave
-  page has new buttons.
+  the master tries it (an A6 accepting a written 0x1600 is still unproven).
+  (The screenshots have been retaken since.)
 - Run for this step: `scripts/run-tests pdoreq pdoedit prototype gui capture`.
 
 ### MDP: incremental encoder channels (built 2026-11-21)
@@ -3679,7 +3760,7 @@ never written) and *build* (an own mapping in the open PDOs).
   (`index-enable`; `latch-enable-pos`, `latch-pos`), the objects not mapped,
   and the device's predefined set that has them.
 - Not done: serial channels (EL6001/EL6021, MDP 600) have no requirement file
-  or verdict yet (the serial function recognises its PDO pairs as before); the
+  or verdict yet (built next, "MDP: serial channels"); the
   *use* is not a choice in the window, the PDO assignment box (the ESI's sets)
   is how a user gets index or latch, and the notes say which set that is; no
   new key in the file (the component's file format is unchanged).
@@ -3756,7 +3837,8 @@ is slave, profile, the profile's choices, then the PDOs they need.
   *Recommended*, each with *Use this*; needs the bus, since the slave is
   read).
 - Not done: way A (the slave's own mapping, `configure-pdos: false`) is not
-  offered: whether the slave's present mapping has the objects is not read.
+  offered: whether the slave's present mapping has the objects is not read
+  (built the next day, "Way A" below).
   A use per encoder channel is not a stored choice (no key in the file): the
   ways name the set that gives it.
 - Found while building: `refresh(keep_page=True)` does not redraw the slave
@@ -3794,7 +3876,8 @@ is slave, profile, the profile's choices, then the PDOs they need.
   userspace build: added in the fork (3900e761,
   tests/test_sim_master_pdos.c), so the comparison needs a master release
   after 1.5. With 1.5 a warning says it is not compared (tried: ecat loads,
-  OP).
+  OP). The packages now need 1.7 or newer; IgH's kernel library has the three
+  calls too.
 - Tried on the bus (A6 simulation): `use_own_pdos` took 0x1600/0x1A00 as the
   slave had them, the check clean; a file with 0x1701 instead gives the Bus:
   line; ecat in halrun reached OP on the slave's own mapping. Not tried: the
@@ -3867,23 +3950,23 @@ takes the fixed InitCmds directly (marked by their notes, removable); *Update*
 only recommends; the templates (0x1C32:02 with the servo period) wait until a
 device needs them.
 
-- What a drive technically needs: one mode used all the time: the mode set
-  once before running (a setting), or every cycle (0x6060 mapped), or at least
-  seen (0x6061 mapped: the profile enables only in the mode shown). Modes
-  changed while running: 0x6060 and 0x6061 in the process data. A drive with
-  one mode only (0x6502): the same as one mode used all the time (it may start
-  in mode 0; until 2026-11-22 the proposal skipped the row for it, which the
-  check then refused).
+- What a drive technically needs: one mode used all the time: the mode set once
+  before running (a setting), or every cycle (0x6060 mapped), or at least seen
+  (0x6061 mapped: the profile enables only in the mode shown). Modes changed
+  while running: 0x6060 and 0x6061 in the process data. A drive with one mode
+  only (0x6502): the same as one mode used all the time (it may start in mode 0;
+  until 2026-11-22 the proposal skipped the row for it, which the check then
+  refused).
 - The component's hidden SDO write of the mode (c4b2b15) is gone
   (`devices/ecat_cia402.c`). `ecat_config.c` and `config.check` check the same:
-  with one mode, a setting 0x6060:00 must equal `cia402.mode`'s number, and
-  "the drive's mode is neither set nor seen" when there is no setting and
-  neither 0x6060 nor 0x6061 is mapped (silent with `modes`, which has its own
-  error). `config.MODE_NUMBERS`, `config.mode_setting`, `config.sync_mode_setting`
-  (the window keeps the setting in step when the mode is changed).
+  with one mode, a setting 0x6060:00 must equal `cia402.mode`'s number, and "the
+  drive's mode is neither set nor seen" when there is no setting and neither
+  0x6060 nor 0x6061 is mapped (silent with `modes`, which has its own error).
+  `config.MODE_NUMBERS`, `config.mode_setting`, `config.sync_mode_setting` (the
+  window keeps the setting in step when the mode is changed).
 - `ecatsetup/initcmds.py` + `pdoreq/initcmds.yaml`: InitCmds sorted into
-  settings (0x2000-0x8FFF; typed from the dictionary, or by length; the raw bytes
-  as `data` when the dictionary's type has another size), skipped (0x1xxx:
+  settings (0x2000-0x8FFF; typed from the dictionary, or by length; the raw
+  bytes as `data` when the dictionary's type has another size), skipped (0x1xxx:
   communication objects the tool fills in, such as 0x1C32:02; 0xFxxx: revision,
   module lists, diagnosis messages; a state change other than IP/PS; complete
   access, which ecat's settings do not do yet: a note), and objects a profile
@@ -3895,23 +3978,23 @@ device needs them.
   with 8, AX2000 with -2, a vendor mode).
 - `propose()`: `Proposal.init_settings` (the InitCmd settings, and 0x6060:00 =
   the mode for each axis whose 0x6060 is not mapped, unless the drive has one
-  mode or `modes` are set); `config.slave_from_proposal` writes them; the
-  status lines count the mode setting.
+  mode or `modes` are set); `config.slave_from_proposal` writes them; the status
+  lines count the mode setting.
 - `Session.missing_init_settings(position)` / `add_init_settings`: what the
   proposal from the bus would write that the file's entry lacks (the mode only
   where the file's PDOs lack 0x6060, with the file's mode); `update_from_bus`
-  names them in a note and adds nothing. Window: *Add what the device needs*
-  in the Settings card (shown when something is missing); the Process data
-  status line "neither set nor seen" has *Add what is missing*, which adds the
-  mode setting (`pdoedit.add_missing` with "setting").
+  names them in a note and adds nothing. Window: *Add what the device needs* in
+  the Settings card (shown when something is missing); the Process data status
+  line "neither set nor seen" has *Add what is missing*, which adds the mode
+  setting (`pdoedit.add_missing` with "setting").
 - Tests: `tests/test_initcmds.py`; C `test_cia402_mode_setting`; affected
   modules only (`scripts/run-tests initcmds pdoreq pdoedit mdp prototype capture
   capturec guidance gui halcheck`, `make -C component check`,
   `scripts/check-component-2.9`).
-- Users of 0.23.1 whose A6 runs on its default PDOs (the mode was written by
-  the profile): the component now refuses the file until the setting is there
-  (the window's *Add what the device needs* or the error's text). Say so in the
-  release notes.
+- (Released in 0.24.) Users of 0.23.1 whose A6 runs on its default PDOs (the
+  mode was written by the profile): the component now refuses the file until the
+  setting is there (the window's *Add what the device needs* or the error's
+  text). Say so in the release notes.
 - The test file `~/src/easercat-3000-eoe/test-scripts/a6/a6.yaml` (outside the
   repository) needs the setting 0x6060:00 = 8 for slave 4.
 
@@ -3997,7 +4080,7 @@ oversampling (`OSFac`), FoE, SoE, SM sizes and FMMUs (the master takes the SII's
 - `Info/Mailbox/Timeout/ResponseTimeout` in ~3500 devices: 3380 longer than the
   master's 1000 ms (2000 ms in 3137, 5000 in 142, up to 20 s). RequestTimeout is
   100 ms nearly everywhere and is not used.
-- Master fork 1d5a16fa (uspace-tool-ipc-fixes, not pushed, no release):
+- Master fork 1d5a16fa (uspace-tool-ipc-fixes; released in uspace-v1.6):
   `ecrt_slave_config_sdo_timeout(sc, ms)` and `EC_HAVE_SDO_TIMEOUT`; the slave
   configuration's timeout applies to its configured SDOs (also those configured
   before), its SDO requests and `ecrt_master_sdo_download/upload` to its position;
@@ -4007,13 +4090,16 @@ oversampling (`OSFac`), FoE, SoE, SM sizes and FMMUs (the master takes the SII's
   tests pass. Not built for the kernel modules locally (the fork's CI does).
 - ecat: `sdo-timeout-ms` per slave, in the same record as the state timeouts
   (`LCEC_CONF_STATE_TIMEOUTS_T.sdo_response`); `lcec_main.c` calls the new
-  function where the master has it, else warns. The installed master (1.5) has
-  not: the component built here uses the warning branch. A master release
-  (uspace-v1.6) and ecat's MASTER_MIN are needed for it to work in a package.
+  function where the master has it, else warns. The userspace master has it
+  since 1.6 (the packages need 1.7: `MASTER_MIN` in scripts/build-deb.sh).
+  IgH's kernel master 1.6 has `ecrt_slave_config_state_timeout()` but neither
+  the SDO timeout nor complete access from subindex 1: with it,
+  `sdo-timeout-ms` gives a warning and the master's 1000 ms apply.
 - `esi.EsiDevice.sdo_timeout` (cache version 9); a new proposal takes it where it
   is longer than 1000 ms; Update and *Add what the device needs* recommend it.
-- EtherCAT Setup's own SDO reads through the `ethercat-uspace` tool still use the
-  master's 1000 ms (the tool has no timeout option).
+- EtherCAT Setup's own SDO reads through the master's tool (`ethercat-uspace`,
+  or `ethercat` with the kernel master) still use the master's 1000 ms (the tool
+  has no timeout option).
 
 ### ESI InitCmds kept apart: init-cmds (built 2026-11-21, the user's decisions)
 
@@ -4049,8 +4135,9 @@ the rest when a device needs it; SO: refused until a device needs it.
 
 ## The Help tab (2026-11-22)
 
-The user's assignment (2026-11-20): users do not edit `ethercat.yaml`, so the user
-documents do not teach it, and the documents are reachable from the window.
+The user's assignment (2026-11-20): users do not edit the configuration file
+(then `ethercat.yaml`, now the INI file's `[ETHERCAT]`), so the user documents
+do not teach it, and the documents are reachable from the window.
 
 - **The split.** `docs/component.md` is gone. Its file format, every profile's part of
   the file, loading the component by hand, the full command line and the quirk file
@@ -4069,7 +4156,8 @@ documents do not teach it, and the documents are reachable from the window.
   search field; a `QTextBrowser` with Qt's `setMarkdown` (Qt 5.15 on Debian 12 and
   13: no new dependency, no network). Qt makes no heading anchors, hence the split.
   Images are scaled to the text's width from their own size.
-- **In the window** (`gui.MainWindow`): the seventh tab; F1 opens the topic of the
+- **In the window** (`gui.MainWindow`): a tab of its own (the last of five since
+  the window review of 2026-12-01); F1 opens the topic of the
   page (`help_context`: on the Bus page the chosen slave's kind) and remembers the
   page for *Back*; F1 again or Esc returns; a `Card` whose title is a topic gets a
   `?` button. The text changes only on request; clicking the tab shows the last
@@ -4139,7 +4227,9 @@ copy ~/linuxcnc/configs/QtPlasma-homecomp:
   no homecomp) with the 200 ms hold: two homings, target and position
   300/300 both times, following error 0, no fault.
 
-What homecomp could do for any drive layer (proposals for its authors):
+What homecomp could do for any drive layer (proposals for its authors; never
+sent: closed by the user 2026-11-26). The option stays in ecat as a test
+(released in 0.25.1):
 wait until the drive is back in its cyclic mode and enabled before the
 final move; a documented pin contract; a build without the
 linuxcnc-ethercat source; a guard against a different `motmod` than the
@@ -4199,9 +4289,14 @@ test above, 4 and 5 are not tried. For our own decisions, not posted.
 
 ## Shared device data (assignment 2026-11-26)
 
-Given by the user, not started. The aim: users write quirk files for the devices
-they use and make them available to others; the maintainer cannot write them all
-and does not review them beforehand.
+Given by the user; the prototype was built the same day (below). Then on
+2026-11-28 quirk files became notes ("Quirk files are notes"), and on 2026-11-29
+the user closed the question of how sharing is to be used. What is left in the
+code: `devicedata.py`, the *Device data...* dialog (notes, settings, sharing,
+fetching) and *Remember for the device type...* on the Settings card; the
+public test repository `MetalMusings/ecat-devices-test`. The aim was: users
+write quirk files for the devices they use and make them available to others;
+the maintainer cannot write them all and does not review them beforehand.
 
 ### Why
 
@@ -4290,43 +4385,48 @@ the user's word.
 
 ### The prototype: built (2026-11-26)
 
-- `ecatsetup/devicedata.py` (no Qt): facts and their paths (`facts`, `get`, `put`,
-  `merge`), the user's own file fact by fact with sources (`remember`), sharing
-  (`strip`, `check`, `check_hal`, `share`, `from_post`, `repo_path`), reports
-  (`report`, `read_report`), fetching (`fetch`: the repository's tar.gz from
-  codeload.github.com, only `index.json` and `devices/<v>-<p>/<n>.yaml` taken, no
-  links, size limits; `shared_for` checks each file again) and choosing (`compare`,
-  `take`). `quirks.load` lays a user's file over the shipped one by `merge`; quirk
-  files have `format` and `sources`, and a newer format's unknown keys are skipped.
-  *Save as quirk file* merges into the user's file instead of replacing it.
-- `ecatsetup/devicedataview.py`: *Remember for the device type...* (Settings card),
-  *Remember it as a command...* (SDO card's Run command, for an object not known as
-  one), *Name input bit ...* (Switches card, after a test that reached one physical
-  input), each asking where the fact comes from; the *Device data...* dialog (slave
-  page): facts in use with From and Source, Share, Forget, Fetch, the files
-  with votes and reports, the differing facts one at a time with Use it / Skip /
-  Back, Try it / Undo for a setting (`tuning.try_value`: drive disabled, its own
-  value kept and put back at Undo or when the workbench stops), Report (copied, the
-  thread opened: GitHub takes no prefilled comment).
+- `ecatsetup/devicedata.py` (no Qt): facts and their paths (`facts`, `get`,
+  `put`, `merge`), the user's own file fact by fact with sources (`remember`),
+  sharing (`strip`, `check`, `check_hal`, `share`, `from_post`, `repo_path`),
+  reports (`report`, `read_report`), fetching (`fetch`: the repository's tar.gz
+  from codeload.github.com, only `index.json` and `devices/<v>-<p>/<n>.yaml`
+  taken, no links, size limits; `shared_for` checks each file again) and
+  choosing (`compare`, `take`). `quirks.load` lays a user's file over the
+  shipped one by `merge`; quirk files have `format` and `sources`, and a newer
+  format's unknown keys are skipped. *Save as quirk file* merges into the user's
+  file instead of replacing it.
+- `ecatsetup/devicedataview.py`: *Remember for the device type...* (Settings
+  card), *Remember it as a command...* (SDO card's Run command, for an object
+  not known as one), *Name input bit ...* (Switches card, after a test that
+  reached one physical input), each asking where the fact comes from (only the
+  first is left: the other two went with the switch layer and the fact keys,
+  2026-11-27/28); the *Device data...* dialog (slave page): facts in use with
+  From and Source, Share, Forget, Fetch, the files with votes and reports, the
+  differing facts one at a time with Use it / Skip / Back, Try it / Undo for a
+  setting (`tuning.try_value`: drive disabled, its own value kept and put back
+  at Undo or when the workbench stops), Report (copied, the thread opened:
+  GitHub takes no prefilled comment).
 - `devices-repo/` (README, CC0 LICENSE, `.github/workflows/intake.yml`,
-  `tools/intake.py`, `tools/index.py`) and `scripts/devices-repo-build DIR`, which
-  adds a copy of `ecatsetup` as `checker/` (the real repository will fetch ecat at
-  a tag instead). The Action runs on a Discussion (intake, then the index), on a
-  comment and nightly (the index); it checks out `main` as it is, since runs queue
-  and the event's own commit may be older (found at the first try: a push rejected).
+  `tools/intake.py`, `tools/index.py`) and `scripts/devices-repo-build DIR`,
+  which adds a copy of `ecatsetup` as `checker/` (the real repository will fetch
+  ecat at a tag instead). The Action runs on a Discussion (intake, then the
+  index), on a comment and nightly (the index); it checks out `main` as it is,
+  since runs queue and the event's own commit may be older (found at the first
+  try: a push rejected).
 - The test repository
   [MetalMusings/ecat-devices-test](https://github.com/MetalMusings/ecat-devices-test)
-  (public, made 2026-11-26 on the user's word, Discussions on, category *General*).
-  Tried there: a test device posted as Discussion #1 was taken in with a reply in
-  the thread; a report as a comment came into `index.json`; #2 with a `loadusr`
-  line was refused with the reason; the window's `fetch` and `shared_for` read it
-  back. The checks were mutation-checked (pins, loadusr, a machine signal, the
-  archive's members, the second check, layering, an empty query, a newer format).
+  (public, made 2026-11-26 on the user's word, Discussions on, category
+  *General*). Tried there: a test device posted as Discussion #1 was taken in
+  with a reply in the thread; a report as a comment came into `index.json`; #2
+  with a `loadusr` line was refused with the reason; the window's `fetch` and
+  `shared_for` read it back. The checks were mutation-checked (pins, loadusr, a
+  machine signal, the archive's members, the second check, layering, an empty
+  query, a newer format).
 - Not in the prototype: a form for how inputs get their function and polarity
-  (`homing.inputs`, needs the manual), values against the ESI file's ranges when a
-  fact is used (the dictionary's presence is checked for Try it), `tried:` from
-  *Keep as setting* on the Response card, measured SYNC0 results, a help topic for
-  the dialog.
+  (`homing.inputs`, needs the manual), values against the ESI file's ranges when
+  a fact is used (the dictionary's presence is checked for Try it), `tried:`
+  from *Keep as setting* on the Response card, measured SYNC0 results, a help
+  topic for the dialog.
 
 ### No quirk editor; the fact kinds and the device's page (2026-11-26)
 
@@ -4360,6 +4460,9 @@ through like a fetched file; the source is the file's name or "pasted text".
 
 ### Assignment: how each card makes its facts (2026-11-26, given, NOT started)
 
+Not started, and overtaken on 2026-11-28: quirk files are notes, and the fact
+keys below are read no more ("Quirk files are notes"). Kept as the record.
+
 The user: go through how each card chooses what goes into the quirk file, such as
 the link between `0x2010` and *zero-at-start*. Much of the shipped files was written
 by hand from manuals and machine tests; the question now is how a user, alone, makes
@@ -4391,6 +4494,14 @@ checked before it is kept.
 
 ## Device facts: properties, advice, and bringing up a new drive (assignment 2026-11-27, given, NOT started)
 
+Most of it was built on 2026-11-27 (below), and then taken back the next day:
+the switch layer went on 2026-11-27, and on 2026-11-28 quirk files became notes
+("Quirk files are notes"), with the fact keys and the *Remember ...* dialogs.
+What stays: the *Bring-up* card on the slave page (`bringup.py`: to OP and
+moving, then homing), the Watch list on the SDO card (`sdowatch.py`), the fact
+sorts in `devicedata.py`, and `diagnose.error_text`, which now takes a code's
+meaning from the device's notes. The rest is the record.
+
 From a discussion with the user (2026-11-27) on what a quirk file holds, where its
 facts come from, and how a user alone with a new drive and the window makes them.
 The assignment above ("how each card makes its facts") is part of this one: its
@@ -4398,48 +4509,53 @@ inventory table is the starting point for item 4 below.
 
 ### Principles (agreed in the discussion)
 
-1. **`ethercat.yaml` stands alone; quirk data is advice.** The component never reads
-   quirk files; they are used when a configuration is made and checked. The user may
-   always do otherwise. Rules come only from the standard and the device's own
-   description (ESI, SII, dictionary): the profile's rules and `config.check`.
+1. **The configuration stands alone (then `ethercat.yaml`); quirk data is
+   advice.** The component never reads quirk files; they are used when a
+   configuration is made and checked. The user may always do otherwise. Rules
+   come only from the standard and the device's own description (ESI, SII,
+   dictionary): the profile's rules and `config.check`.
 2. **Property, advice, experience.**
-   - A *property* holds for every unit of a device, perhaps for a firmware: "keeps its
-     position counter while powered", "0x2010 zeroes the position (a command)", "IN5
-     is 0x60FD bit 20", which settings matter for tuning, their range and factory value.
-   - *Advice* is a property together with the machine's situation ("tick Start position
-     unless the drive homes itself or has an absolute encoder"). The program derives
-     it; the quirk file holds the property. The link property -> advice is general
-     code, valid for every device.
-   - *Experience* is a value that worked in one machine (0x2009 = 2000 on a plasma
-     cutter in CSP at 500 us; the `tried` texts in `tuning`). It is marked with its
-     context and never looks like a property.
-   - Properties are what is worth sharing first. Two properties that disagree are a
-     conflict (one is wrong, or firmware differs); two pieces of advice or experience
-     that differ can both be right, each in its machine: show the context, not a
-     conflict.
-   - The property explains; the advice is shown where the choice is made, with the
-     property as its reason, so that the user can choose otherwise knowingly. Advice
-     the user declined does not come back silently.
-3. **Sources have weight**: the drive itself (dictionary, 0x60E3, SII), the ESI file,
-   the manual (name, version, section), a test on the bus, other users, an old lcec
-   configuration. The quirk file only fills in where the others are silent or wrong,
-   and its source says which it completes or corrects ("the drive has no 0x60E3;
-   manual 2.4.6"), whether a list is *closed* (a manual: only these) or *open* (tests:
-   these worked), and for which firmware or revision.
-4. **The program owns the questions, the quirk file the answers.** Which gaps and
-   which surprises can exist is general knowledge; the answers belong to a device. A
-   question is asked when it becomes relevant (homing methods when homing is chosen,
-   the start position at start, a command when the object is written), not all at once.
-   A surprise found on one drive becomes a question for every drive.
-5. **The goal sets the map.** First: to OP and moving. Then homing and switches. Then
-   tuning, sync and timing.
-6. **A failure with a code becomes a fact.** AL status codes and 0x603F point at a kind
-   of fact (0x001D the mapping, 0x0030 the DC mode, 0x0036 the shortest SYNC0 period).
-7. **Keep the device's gaps apart from the computer's and the machine's.** Late frames,
-   STO and enable wiring, scale and direction are not facts about the device and do not
-   go into a quirk file.
-8. **Facts arise as a side effect** of what the user does anyway: a homing that worked
-   with method 21 already is the fact "21 works".
+   - A *property* holds for every unit of a device, perhaps for a firmware:
+     "keeps its position counter while powered", "0x2010 zeroes the position (a
+     command)", "IN5 is 0x60FD bit 20", which settings matter for tuning, their
+     range and factory value.
+   - *Advice* is a property together with the machine's situation ("tick Start
+     position unless the drive homes itself or has an absolute encoder"). The
+     program derives it; the quirk file holds the property. The link property ->
+     advice is general code, valid for every device.
+   - *Experience* is a value that worked in one machine (0x2009 = 2000 on a
+     plasma cutter in CSP at 500 us; the `tried` texts in `tuning`). It is
+     marked with its context and never looks like a property.
+   - Properties are what is worth sharing first. Two properties that disagree
+     are a conflict (one is wrong, or firmware differs); two pieces of advice or
+     experience that differ can both be right, each in its machine: show the
+     context, not a conflict.
+   - The property explains; the advice is shown where the choice is made, with
+     the property as its reason, so that the user can choose otherwise
+     knowingly. Advice the user declined does not come back silently.
+3. **Sources have weight**: the drive itself (dictionary, 0x60E3, SII), the ESI
+   file, the manual (name, version, section), a test on the bus, other users, an
+   old lcec configuration. The quirk file only fills in where the others are
+   silent or wrong, and its source says which it completes or corrects ("the
+   drive has no 0x60E3; manual 2.4.6"), whether a list is *closed* (a manual:
+   only these) or *open* (tests: these worked), and for which firmware or
+   revision.
+4. **The program owns the questions, the quirk file the answers.** Which gaps
+   and which surprises can exist is general knowledge; the answers belong to a
+   device. A question is asked when it becomes relevant (homing methods when
+   homing is chosen, the start position at start, a command when the object is
+   written), not all at once. A surprise found on one drive becomes a question
+   for every drive.
+5. **The goal sets the map.** First: to OP and moving. Then homing and switches.
+   Then tuning, sync and timing.
+6. **A failure with a code becomes a fact.** AL status codes and 0x603F point at
+   a kind of fact (0x001D the mapping, 0x0030 the DC mode, 0x0036 the shortest
+   SYNC0 period).
+7. **Keep the device's gaps apart from the computer's and the machine's.** Late
+   frames, STO and enable wiring, scale and direction are not facts about the
+   device and do not go into a quirk file.
+8. **Facts arise as a side effect** of what the user does anyway: a homing that
+   worked with method 21 already is the fact "21 works".
 
 How the kinds in the shipped files sort (first look): mostly properties `commands`,
 `input-bits`, `limits`, `enable-again`, `homing methods`/`describe`, `inputs`, and in
@@ -4594,7 +4710,9 @@ Done 2026-11-27:
     `zero-position` command becomes `cia402.zero-at-start`, another command is
     "command": the import keeps it with a note, From lcec lists it grey
     (`SettingHint.command`) and *Add all* leaves it out.
-  - None of it tried on the bus.
+  - None of it tried on the bus. Items 4, 6 and 7's dialogs, keys and
+    replacements were removed on 2026-11-28 (quirk files are notes); lcec's
+    translations are in `ecatsetup/lcec/*.yaml` (`lcecmap.py`) since.
 
 Corrected 2026-11-27 (with the user): a drive that keeps its position is not a
 gap. LinuxCNC's motion sets `pos_cmd = pos_fb` while disabled (control.c,
@@ -4617,10 +4735,11 @@ without 0x2010): first start with the drives' kept counts (X 296, Y 6696, Z 823;
 start with X at 5771 counts (57.71 mm), switched on as soon as the window was up:
 no error either time, no drive fault in the event log.
 
-Machine test, with the user (not done yet). On the plasma cutter's bus, a copy of
-QtPlasma; the user's own quirk file (~/.config/ecatsetup/devices/00000a88-0a880002.yaml)
-moved aside first, so that the shipped ECT60 file is what is known, and a scratch folder
-as ECATSETUP_DEVICES for the parts that make facts:
+Machine test, with the user (done the same day, below). On the plasma cutter's
+bus, a copy of QtPlasma; the user's own quirk file
+(~/.config/ecatsetup/devices/00000a88-0a880002.yaml) moved aside first, so that
+the shipped ECT60 file is what is known, and a scratch folder as
+ECATSETUP_DEVICES for the parts that make facts:
 
 1. The card on X: *To OP and moving*, rows from data; start the workbench: Reaches OP,
    Enables (hold Enable), Follows (jog); Start position: the ECT60 file says it keeps it.
@@ -4700,11 +4819,12 @@ without homing.
 ## The EaserCAT 3000 back on the bus (2026-11-29)
 
 On 2026-11-28 the test card at position 4 gave "working counter zero" every few
-seconds and then dropped the whole bus, and was unplugged. On 2026-11-29 the user put
-it back. It now answers as 0xD0BED1D0/0x00003402 "EaserCAT 3000 CiA402": a four-axis
-firmware the user had flashed in another session, not the a6-sim-2 simulation. The plasma bus was run in halrun
-at 500 us with no drive enabled, for 5 minutes each time. The ESC error counters
-(0x300-0x313) were cleared after OP and read at the end.
+seconds and then dropped the whole bus, and was unplugged. On 2026-11-29 the
+user put it back. It now answers as 0xD0BED1D0/0x00003402 "EaserCAT 3000
+CiA402": a four-axis firmware the user had flashed in another session, not the
+a6-sim-2 simulation. The plasma bus was run in halrun at 500 us with no drive
+enabled, for 5 minutes each time. The ESC error counters (0x300-0x313) were
+cleared after OP and read at the end.
 
 | Run | Slave 4 | Bad cycles | Frames lost (component / master) | ESC counters |
 |---|---|---|---|---|
@@ -4713,21 +4833,23 @@ at 500 us with no drive enabled, for 5 minutes each time. The ESC error counters
 | Plasma file + slave 4 (`--update`) | OP | 0 | 0 / 0 | all 0 |
 | The same, 20 min, `stress-ng` (cpu 4, vm 2, io 2) and an SDO read of slave 4 every second | OP | 1 | 1 / 2 | the same pattern: slave 4 port 0 one invalid frame + one processing-unit error, slaves 0-3 one forwarded error |
 
-Turn-around was 2 in both runs. The one error in the second run came in at slave 4's
-port 0: the link from slave 3, or the card's PHY. Every slave before it counted the
-error as forwarded. That is far from the bursts of 2026-11-28, which came every 3 s. In the 20-minute run the
-lost frame was the cyclic datagram ("SKIPPED 1 time"). At about the same time one of the
-1165 SDO reads failed: "Received upload response for wrong SDO (0x1C32:0B, requested:
-0x1000:00)". That was most likely the mailbox catching up after the same frame. So one
-error comes every 5 to 20 minutes, always at slave 4's port 0. The next step is with the
-user: swap the cable between slaves 3 and 4. If the errors stay at slave 4's port 0 after
-that, the card is the cause; if they move away from it, the old cable was.
+Turn-around was 2 in both runs. The one error in the second run came in at slave
+4's port 0: the link from slave 3, or the card's PHY. Every slave before it
+counted the error as forwarded. That is far from the bursts of 2026-11-28, which
+came every 3 s. In the 20-minute run the lost frame was the cyclic datagram
+("SKIPPED 1 time"). At about the same time one of the 1165 SDO reads failed:
+"Received upload response for wrong SDO (0x1C32:0B, requested: 0x1000:00)". That
+was most likely the mailbox catching up after the same frame. So one error comes
+every 5 to 20 minutes, always at slave 4's port 0. The next step is with the
+user: swap the cable between slaves 3 and 4. If the errors stay at slave 4's
+port 0 after that, the card is the cause; if they move away from it, the old
+cable was.
 
-The cable was then swapped, and the same 20-minute run was made again. It was far
-worse. The link between slaves 3 and 4 went down 486 times: the master saw 4 slaves,
-then none, then all again. 831584 frames were lost, 220 cycles were bad, and
-`all-op` was false at the end. All 1183 SDO reads failed. The counters, read after
-the run, show where:
+The cable was then swapped, and the same 20-minute run was made again. It was
+far worse. The link between slaves 3 and 4 went down 486 times: the master saw 4
+slaves, then none, then all again. 831584 frames were lost, 220 cycles were bad,
+and `all-op` was false at the end. All 1183 SDO reads failed. The counters, read
+after the run, show where:
 
 | Slave | Port | Invalid frames | RX errors | Lost links |
 |---|---|---|---|---|
@@ -4735,31 +4857,31 @@ the run, show where:
 | 4 (EaserCAT 3000) | 0, toward slave 3 | 23 | 178 | 1 |
 
 Slaves 0-3 each counted 23 forwarded errors. The idle master saw all five slaves
-again afterwards. Both cables show errors on the same link, and the second cable many
-more, so the fault is in that link's physical layer: the cable, its seating, or one of
-the two connectors (the 7000's port 1, the 3000's port 0). It is not the firmware.
-This matches 2026-11-28, when the bus also fell.
+again afterwards. Both cables show errors on the same link, and the second cable
+many more, so the fault is in that link's physical layer: the cable, its
+seating, or one of the two connectors (the 7000's port 1, the 3000's port 0). It
+is not the firmware. This matches 2026-11-28, when the bus also fell.
 
-Then the card was connected alone, straight to this computer's igc card (enp2s0) with
-a known-good cable, and run the same 20 minutes (500 us, OP, `stress-ng`, an SDO read
-every second): no bad cycle, no frame lost, every ESC error counter 0, turn-around 2.
-Two of 1165 SDO reads failed, at the start, while the master fetched the card's
-dictionary (it answers "Subindex does not exist" for the unused 0x1C33 entries), so not
-the link. The card's port 0 and PHY are sound; the fault is the 7000's port 1 or the
-cables between them. The card has only one port and must be last on a bus, so the next
-check is the 7000's port 1 with another slave after it.
-The counters on slaves 0-3 were saturated (0xff) from older tests before they were
-cleared. Saturated counters say nothing about the present, so clear them before
-reading.
+Then the card was connected alone, straight to this computer's igc card (enp2s0)
+with a known-good cable, and run the same 20 minutes (500 us, OP, `stress-ng`,
+an SDO read every second): no bad cycle, no frame lost, every ESC error counter
+0, turn-around 2. Two of 1165 SDO reads failed, at the start, while the master
+fetched the card's dictionary (it answers "Subindex does not exist" for the
+unused 0x1C33 entries), so not the link. The card's port 0 and PHY are sound;
+the fault is the 7000's port 1 or the cables between them. The card has only one
+port and must be last on a bus, so the next check is the 7000's port 1 with
+another slave after it. The counters on slaves 0-3 were saturated (0xff) from
+older tests before they were cleared. Saturated counters say nothing about the
+present, so clear them before reading.
 
 ## Realtek's r8168 against r8169 (2026-11-29)
 
-The same Realtek RTL8111 (`enp1s0`), the plasma bus without the EaserCAT 3000 (four
-slaves), raw transport, 500 us, `isolcpus=3`, in halrun without enable; 60 s at rest,
-then 120 s under `stress-ng --cpu 4 --vm 2 --io 2`. Driver changed at run time:
-`apt install r8168-dkms` (non-free, 8.055.00; it adds PCI aliases in
-`/etc/modprobe.d/r8168-dkms.conf` instead of blacklisting r8169), `modprobe -r r8169;
-modprobe r8168`. The interface keeps its name.
+The same Realtek RTL8111 (`enp1s0`), the plasma bus without the EaserCAT 3000
+(four slaves), raw transport, 500 us, `isolcpus=3`, in halrun without enable; 60
+s at rest, then 120 s under `stress-ng --cpu 4 --vm 2 --io 2`. Driver changed at
+run time: `apt install r8168-dkms` (non-free, 8.055.00; it adds PCI aliases in
+`/etc/modprobe.d/r8168-dkms.conf` instead of blacklisting r8169), `modprobe -r
+r8169; modprobe r8168`. The interface keeps its name.
 
 | Driver | Interrupt on | Interrupt thread | Bad cycles rest / load | Frames lost | Master warnings |
 |---|---|---|---|---|---|
@@ -4768,18 +4890,19 @@ modprobe r8168`. The interface keeps its name.
 | r8168 | CPUs 0-2 | `irq/138-enp1s0-0`, FIFO 50 | 0 / 0 | 0 | 0 |
 | r8168 | CPU 3 (`irq-cpu: 3`) | the same, on CPU 3 | 0 / 0 | 0 | 0 |
 
-Turn-around 2 in every sample. r8168 does not ask for an unthreaded interrupt, so
-PREEMPT_RT gives it a thread at FIFO 50 and the frames are received above the load
-wherever the interrupt is; `rtcheck.rx_handling` sees the thread and the rule
-`ethercat-nic-softirq` stays quiet. r8169's first row is lower than the morning's
-(~50 a second then, ~1 at rest and 5 under load now); the pattern is the same. Not
-measured: r8168 without an isolated CPU (needs a restart), and with LinuxCNC's GUI.
-Test files: the session scratchpad rtl/.
+Turn-around 2 in every sample. r8168 does not ask for an unthreaded interrupt,
+so PREEMPT_RT gives it a thread at FIFO 50 and the frames are received above the
+load wherever the interrupt is; `rtcheck.rx_handling` sees the thread and the
+rule `ethercat-nic-softirq` stays quiet. r8169's first row is lower than the
+morning's (~50 a second then, ~1 at rest and 5 under load now); the pattern is
+the same. Not measured: r8168 without an isolated CPU (needs a restart), and
+with LinuxCNC's GUI. Test files: the session scratchpad rtl/.
 
-Then the margin: each frame's round trip, send to receive, from `tcpdump` on the card
-(kernel time stamps, 64-byte snap, the first datagram's index pairs a frame with its
-return, the slaves set bit 0x02 of the source MAC), the same four cases, 60 s at rest
-and 120 s under load (`rtt.py`, `dist.py` in the scratchpad):
+Then the margin: each frame's round trip, send to receive, from `tcpdump` on the
+card (kernel time stamps, 64-byte snap, the first datagram's index pairs a frame
+with its return, the slaves set bit 0x02 of the source MAC), the same four
+cases, 60 s at rest and 120 s under load (`rtt.py`, `dist.py` in the
+scratchpad):
 
 | Driver | Interrupt on | Median | 99.99 % rest / load | Max rest / load | Over 500 us rest / load |
 |---|---|---|---|---|---|
@@ -4788,22 +4911,23 @@ and 120 s under load (`rtt.py`, `dist.py` in the scratchpad):
 | r8168 | CPUs 0-2 | 93-94 us | 126 / 173 us | 141 / 278 us | 0 / 0 |
 | r8168 | CPU 3 | 93 us | (217) / 121 us | (218) / 127 us | 0 / 0 |
 
-r8169's tail on CPUs 0-2 is flat out to milliseconds (ksoftirqd waits behind other
-work); on the isolated CPU it is the tightest of all. r8168 is about 24 us slower at
-the median (its own interrupt moderation or the thread hand-off) but keeps its tail
-under 300 us wherever the interrupt is: at 500 us more than 200 us to spare. The
-distributions are not normal: a narrow peak and a long right tail (log scale). In
-both CPU-3 runs the link to the first slave went down for about 3 s once in the rest
-phase (kernel: "link down", 4-8 s and 51 s after tcpdump turned on promiscuous mode;
-not seen in the runs without tcpdump, and with both drivers); the bracketed r8168
-values and the bad cycles of those runs come from it. Cause not found: the capture's
-promiscuous mode, or the cable to the first slave.
-The figures (docs/images/realtek-drivers.png, realtek-roundtrip.png, made with
-matplotlib from the scratchpad's `table.py` and `dist.py`) and the explanation of
-why the reception can share the servo thread's CPU are in ecatsetup.md "r8169 and
-r8168 measured". CPU 3 during such a run (30 s under load, r8169): busy 2 % with the
-interrupt elsewhere, 4 % with it there (about 4000 NET_RX softirqs a second); servo
-thread 5.1 / 6.5 us average, max 359 / 52 us.
+r8169's tail on CPUs 0-2 is flat out to milliseconds (ksoftirqd waits behind
+other work); on the isolated CPU it is the tightest of all. r8168 is about 24 us
+slower at the median (its own interrupt moderation or the thread hand-off) but
+keeps its tail under 300 us wherever the interrupt is: at 500 us more than 200
+us to spare. The distributions are not normal: a narrow peak and a long right
+tail (log scale). In both CPU-3 runs the link to the first slave went down for
+about 3 s once in the rest phase (kernel: "link down", 4-8 s and 51 s after
+tcpdump turned on promiscuous mode; not seen in the runs without tcpdump, and
+with both drivers); the bracketed r8168 values and the bad cycles of those runs
+come from it. Cause not found: the capture's promiscuous mode, or the cable to
+the first slave. The figures (docs/images/realtek-drivers.png,
+realtek-roundtrip.png, made with matplotlib from the scratchpad's `table.py` and
+`dist.py`) and the explanation of why the reception can share the servo thread's
+CPU are in ecatsetup.md "r8169 and r8168 measured". CPU 3 during such a run (30
+s under load, r8169): busy 2 % with the interrupt elsewhere, 4 % with it there
+(about 4000 NET_RX softirqs a second); servo thread 5.1 / 6.5 us average, max
+359 / 52 us.
 
 ## lcec's translations apart from the device files (2026-11-28)
 
@@ -4812,14 +4936,14 @@ the settings a driver always wrote, sdoConfig replacements) is knowledge of
 lcec's C code, not of the devices: nothing in a device's SII, ESI file or
 dictionary says it, and only *From lcec* and `--import-xml` use it. Decided with
 the user: it moves to its own folder, `ecatsetup/lcec/*.yaml` (`lcecmap.py`;
-format in [lcec translations](reference.md#lcec-translations)), one file per lcec
-driver, shipped only. `beckhoff-el70x1-position.yaml`, which had nothing but the
-translation, is gone; the device files, *Device data* and sharing are about
-devices only (the `lcec` fact kind and its *From lcec* card link are removed). A
-device file that still has `lcec:` is read without it. This is a first step of
-reducing the device files to what concerns the device (the discussion of
-2026-11-28: a free-text note per device, the rest from the standards and the
-device's own data).
+format in [lcec translations](reference.md#lcec-translations)), one file per
+lcec driver, shipped only. `beckhoff-el70x1-position.yaml`, which had nothing
+but the translation, is gone; the device files, *Device data* and sharing are
+about devices only (the `lcec` fact kind and its *From lcec* card link are
+removed). A device file that still has `lcec:` is read without it. This is a
+first step of reducing the device files to what concerns the device (the
+discussion of 2026-11-28: a free-text note per device, the rest from the
+standards and the device's own data).
 
 ## Pin names kept, HAL lines the program's own (2026-11-28)
 
@@ -4827,13 +4951,14 @@ Decided with the user after the lcec move. *Start over from the bus* (and a mode
 or PDO set change that proposes a slave again) keeps the pin choices of objects
 the new proposal still maps and gives pins to (`config.keep_pins`: names, bit
 pins, inverts, HAL types, scales), so a user's names survive without a quirk
-file. A user's quirk file may still name pins (a machine's choice, never shared);
-`hal` is read only from the program's own files (`quirks.SHIPPED_ONLY`): HAL lines
-are a recipe the program carries and tests, as lcec's translations are. A user's
-`hal` is left out with a note, and shared files cannot carry it (the checkable
-HAL form for sharing, `devicedata.check_hal`, is gone). The MetalMusings
-EaserCAT 7000 file is no longer shipped: it is the user's own card, with the
-plasma cutter's names (kept as test data in tests/data/devices).
+file. A user's quirk file may still name pins (a machine's choice, never
+shared); `hal` is read only from the program's own files
+(`quirks.SHIPPED_ONLY`): HAL lines are a recipe the program carries and tests,
+as lcec's translations are. A user's `hal` is left out with a note, and shared
+files cannot carry it (the checkable HAL form for sharing,
+`devicedata.check_hal`, is gone). The MetalMusings EaserCAT 7000 file is no
+longer shipped: it is the user's own card, with the plasma cutter's names (kept
+as test data in tests/data/devices).
 
 ## Quirk files are notes (2026-11-28)
 
@@ -4842,10 +4967,10 @@ warning about 0x2010 goes into the quirk text; we may come back to this when
 there is feedback on how it works". Up to OP, a device's SII, its ESI file, its
 dictionary and the standards (ETG.1020, CiA 402, ETG.5001) are enough; after OP
 the manual governs. So a quirk file is now `name`, `match`, a `notes` text and
-what a proposal takes (`pins`, `settings`, the program's own `hal`). The fact keys
-(`commands`, `limits`, `homing`, `tuning`, `measure`, `position`, `errors`) are
-read no more (a file that has them is taken without them), and with them went
-the *Remember ...* buttons and dialogs (methods, limits, tuning, a constant
+what a proposal takes (`pins`, `settings`, the program's own `hal`). The fact
+keys (`commands`, `limits`, `homing`, `tuning`, `measure`, `position`, `errors`)
+are read no more (a file that has them is taken without them), and with them
+went the *Remember ...* buttons and dialogs (methods, limits, tuning, a constant
 object, a command, the bring-up card's), the offer to remember *enable again*,
 the warning of a quirk command as a setting (window and `--check`), the
 workbench's refusal to *Write* one, From lcec's zero-position replacement taken
@@ -4854,8 +4979,8 @@ quirk file. What remains of them:
 
 - the notes: shown on the slave page (*Notes on this device*), a sentence naming
   an object as that object's tooltip (Settings, Process data, the watch list,
-  From lcec, Run command's question, Look for settings' rows, ranked first), and a
-  sentence naming an error code with the code wherever it is shown in words;
+  From lcec, Run command's question, Look for settings' rows, ranked first), and
+  a sentence naming an error code with the code wherever it is shown in words;
 - a drive's measured torque (0x6077) that stays constant through a Response
   measurement is left out by the analysis, for any drive (it was already; the
   quirk's ignore list only kept it out of the recording);
@@ -4866,68 +4991,68 @@ Revisit after feedback.
 
 Device data around the notes (the same day, the user: "the notes largely replace
 device data"): the page shows the program's notes and yours in a field to write
-(*Save the notes*; the card *Notes on this device* has *Notes...* for it, and
-is shown for a drive without notes too), the rest (settings, timing, pins, HAL)
-below as before. Sharing posts your notes and settings; a shared or opened file's
-notes are taken *under* yours, headed by where they came from
+(*Save the notes*; the card *Notes on this device* has *Notes...* for it, and is
+shown for a drive without notes too), the rest (settings, timing, pins, HAL)
+below as before. Sharing posts your notes and settings; a shared or opened
+file's notes are taken *under* yours, headed by where they came from
 (`devicedata.add_notes`), never in their place. Settings keep their fact-by-fact
 review and *Try it*.
 
 ## PDOs on a mailbox sync manager (2026-11-28)
 
-From a forum post (an lcec user with a Lichuan LC10E): the drive's SII
-assigns its optional PDOs to SM0 (0 where 0xFF, "not assigned", belongs).
-The master copies the SII's PDO lists into a slave configuration's default
+From a forum post (an lcec user with a Lichuan LC10E): the drive's SII assigns
+its optional PDOs to SM0 (0 where 0xFF, "not assigned", belongs). The master
+copies the SII's PDO lists into a slave configuration's default
 (`ec_slave_config_load_default_sync_config`, every SM), and
 `ecrt_slave_config_pdos()` replaces only the SMs it is given: SM0 kept nine
-PDOs, the domain became 196 bytes instead of 18, and the drive did not reach
-OP. His fix was empty `<syncManager idx="0"/>` and `idx="1"` in lcec's XML.
-ecat had the same gap.
+PDOs, the domain became 196 bytes instead of 18, and the drive did not reach OP.
+His fix was empty `<syncManager idx="0"/>` and `idx="1"` in lcec's XML. ecat had
+the same gap.
 
-Not standard, so the fix is kept narrow (the user's wish): the component
-clears SM0/SM1 (`component/ecat_syncs.c`) only when they are below the first
-SM the file configures AND the master's default list has PDOs on them
+Not standard, so the fix is kept narrow (the user's wish): the component clears
+SM0/SM1 (`component/ecat_syncs.c`) only when they are below the first SM the
+file configures AND the master's default list has PDOs on them
 (`ecrt_master_get_sync_manager`, master 1.6), and writes an INFO line to the
-event log saying so. The master writes PDO assignments by CoE only from SM2
-on (`fsm_pdo.c`), so nothing is sent to the slave; SM2 and up are never
-cleared. A standard device gets the same calls as before (checked: the
-plasma bus's ECT60s and EaserCAT 7000 have no PDOs on SM0/SM1).
-`sii.parse` takes a PDO on a mailbox SM (by the SII's own SyncM types) as
-not assigned and keeps it in `Sii.mailbox_pdos`; the proposal notes it. Not
-tried on such a device (we have none).
+event log saying so. The master writes PDO assignments by CoE only from SM2 on
+(`fsm_pdo.c`), so nothing is sent to the slave; SM2 and up are never cleared. A
+standard device gets the same calls as before (checked: the plasma bus's ECT60s
+and EaserCAT 7000 have no PDOs on SM0/SM1). `sii.parse` takes a PDO on a mailbox
+SM (by the SII's own SyncM types) as not assigned and keeps it in
+`Sii.mailbox_pdos`; the proposal notes it. Not tried on such a device (we have
+none).
 
-The LC10E's ESI file (`LC10E_V1.04.xml`, revision 0x204) is standard: 0x1600
-has `Sm="2"`, 0x1A00 `Sm="3"`, the fixed 0x1701-0x1705 / 0x1B01-0x1B04 no `Sm`.
+The LC10E's ESI file (`LC10E_V1.04.xml`, revision 0x204) is standard: 0x1600 has
+`Sm="2"`, 0x1A00 `Sm="3"`, the fixed 0x1701-0x1705 / 0x1B01-0x1B04 no `Sm`.
 TwinCAT reads the ESI, which is why the fault shows only with a master that
 takes the SII's default. Seeing it in a user's files (2026-11-29): a capture
 holds the SII image (`--from-capture --propose` gives the note); `diagnose`
-(`--diagnose`, the report, Examine) reads the master's SII copy and says it as
-a note (`diagnose.mailbox_note`), not a problem, so a report shows it also
-from a user who never ran ecat 0.27.1.
+(`--diagnose`, the report, Examine) reads the master's SII copy and says it as a
+note (`diagnose.mailbox_note`), not a problem, so a report shows it also from a
+user who never ran ecat 0.27.1.
 
 ## ecat's HAL files renamed (2026-11-29)
 
 From the forum case of 2026-11-28: lcec configurations often have a file of
-their own named `ethercat.hal`, the name of ecat's main file. 0.27.1 renamed
-the user's file to `machine.hal`; the user chose (2026-11-29) that ecat gives
-way instead, with a fixed name (not a random one: docs, reports and forum
-help must be able to name the file): `ecatsetup-load.hal` and
-`ecatsetup.hal`. Ownership is HEADER's first line, not the name
-(`integrate.is_ours`, `own_files`, `target_names`); a name the user has
-taken gives `ecatsetup-2.hal`. Migration: Apply lists the old files as
-`FileChange` kind "remove" (copied to .bak, then deleted) and writes the new
-ones; a hand-edited old file blocks the write as before (`p.edited`). Every
-reader (halcheck, report, homing, rtcheck, the HAL page, update) goes
-through `own_files`, so a configuration that has not been written again
-works unchanged.
+their own named `ethercat.hal`, the name of ecat's main file. 0.27.1 renamed the
+user's file to `machine.hal`; the user chose (2026-11-29) that ecat gives way
+instead, with a fixed name (not a random one: docs, reports and forum help must
+be able to name the file): `ecatsetup-load.hal` and `ecatsetup.hal`. Ownership
+is HEADER's first line, not the name (`integrate.is_ours`, `own_files`,
+`target_names`); a name the user has taken gives `ecatsetup-2.hal`. Migration:
+Apply lists the old files as `FileChange` kind "remove" (copied to .bak, then
+deleted) and writes the new ones; a hand-edited old file blocks the write as
+before (`p.edited`). Every reader (halcheck, report, homing, rtcheck, the HAL
+page, update) goes through `own_files`, so a configuration that has not been
+written again works unchanged.
 
 ## A Realtek card's frames at normal priority (2026-11-29)
 
-From a forum user (Ryzen, `eno1`, raw transport, no `isolcpus`; skipped, unmatched
-and timed-out datagrams, working counter 3/6 and 0/6, "jitter below 20 us"). The
-plasma bus was moved to this computer's own Realtek RTL8111 (`enp1s0`, r8169) and
-run in `halrun` at 500 us with the plasma configuration (raw transport, interface
-changed), 60 s at rest and 120 s under `stress-ng --cpu 4 --vm 2 --io 2`:
+From a forum user (Ryzen, `eno1`, raw transport, no `isolcpus`; skipped,
+unmatched and timed-out datagrams, working counter 3/6 and 0/6, "jitter below 20
+us"). The plasma bus was moved to this computer's own Realtek RTL8111 (`enp1s0`,
+r8169) and run in `halrun` at 500 us with the plasma configuration (raw
+transport, interface changed), 60 s at rest and 120 s under `stress-ng --cpu 4
+--vm 2 --io 2`:
 
 | Run | Bad cycles (WC) | Frames lost | Turn-around 3 (of the 1 s samples) | Master warnings |
 |---|---|---|---|---|
@@ -4936,215 +5061,223 @@ changed), 60 s at rest and 120 s under `stress-ng --cpu 4 --vm 2 --io 2`:
 | Threaded NAPI, FIFO 50, IRQ on 0-2 | 57 (0.3/s) | 0 | every sample | 118 |
 | `irq-cpu: 3` (isolated, `isolcpus=3`) | 0 | 0 | 0 | 0 |
 
-The mechanism: r8169 asks for its interrupt not to be threaded, so on PREEMPT_RT the
-card has no `irq/138-enp1s0` thread (igc has five, FIFO 50, on CPU 3) and NAPI's
-receive work runs as a softirq in `ksoftirqd/0-2` (SCHED_OTHER). On the isolated CPU
-`ksoftirqd/3` has nothing to wait behind. The servo thread's own latency is not the
-cause. `rx-usecs` was already 0. Realtek's own `r8168` driver (DKMS) was tried later the
-same day, below.
+The mechanism: r8169 asks for its interrupt not to be threaded, so on PREEMPT_RT
+the card has no `irq/138-enp1s0` thread (igc has five, FIFO 50, on CPU 3) and
+NAPI's receive work runs as a softirq in `ksoftirqd/0-2` (SCHED_OTHER). On the
+isolated CPU `ksoftirqd/3` has nothing to wait behind. The servo thread's own
+latency is not the cause. `rx-usecs` was already 0. Realtek's own `r8168` driver
+(DKMS) was tried later the same day, below.
 
-Built from it: `rtcheck.rx_handling` (the card's interrupt lines against the `irq/<n>-`
-kernel threads, `/sys/class/net/<card>/threaded`, threaded NAPI's priority) in the
-inventory's network cards; rule `ethercat-nic-softirq` (no isolated CPU: the three
-ways, measured); `ethercat-nic-irq-cpu` at any period for such a card; the event
-log's cause `nic-softirq` (likely) in place of the forum-hearsay `nic-realtek`; an
-amber line on the Master page. Then, from the user's first try on a real screen: the
-rule's action is the run-time change (threaded NAPI at FIFO 50, *Try it* / *Undo it*),
-so it is ranked by its gain (an `advice` finding goes last whatever its gain); a run
-beside a HAL with ecat counts the frames (`rtcheck.bus_counters`/`bus_summary`: the
-master pins wc-bad-cycles and frames-lost before and after, turnaround-cycles once a
-second; `Run.bus`, the latest run's text and the summary under Measure) and
-`rtflow.compare_runs` judges a change by the bad cycles a second too; a threads-only
-run says the frames were not measured.
+Built from it: `rtcheck.rx_handling` (the card's interrupt lines against the
+`irq/<n>-` kernel threads, `/sys/class/net/<card>/threaded`, threaded NAPI's
+priority) in the inventory's network cards; rule `ethercat-nic-softirq` (no
+isolated CPU: the three ways, measured); `ethercat-nic-irq-cpu` at any period
+for such a card; the event log's cause `nic-softirq` (likely) in place of the
+forum-hearsay `nic-realtek`; an amber line on the Master page. Then, from the
+user's first try on a real screen: the rule's action is the run-time change
+(threaded NAPI at FIFO 50, *Try it* / *Undo it*), so it is ranked by its gain
+(an `advice` finding goes last whatever its gain); a run beside a HAL with ecat
+counts the frames (`rtcheck.bus_counters`/`bus_summary`: the master pins
+wc-bad-cycles and frames-lost before and after, turnaround-cycles once a second;
+`Run.bus`, the latest run's text and the summary under Measure) and
+`rtflow.compare_runs` judges a change by the bad cycles a second too; a
+threads-only run says the frames were not measured.
 
-Then on a real screen, without `isolcpus` (the boot line changed to the forum user's
-case), the Timing tab beside the Workbench's I/O test, 60 s under `stress-ng` each:
-651 bad cycles (10.8 a second), turn-around 2; *Try it* (threaded NAPI at FIFO 50);
-measured again: none, turn-around 2. The user: "convinced".
+Then on a real screen, without `isolcpus` (the boot line changed to the forum
+user's case), the Timing tab beside the Workbench's I/O test, 60 s under
+`stress-ng` each: 651 bad cycles (10.8 a second), turn-around 2; *Try it*
+(threaded NAPI at FIFO 50); measured again: none, turn-around 2. The user:
+"convinced".
 
 
 ## Drives that do not follow CiA 402 (discussion 2026-12-01, for the future)
 
-Not decided and not built, except level 1's Switches card: a note of a discussion with
-the user, started by the Lichuan CL3-E57H, whose `0x60FD` has its 16-bit words the other
-way round (negative limit, positive limit and home switch on bits 16, 17 and 18 instead
-of 0, 1 and 2; measured by a forum user, see `ecatsetup/devices/lichuan-cl3.yaml`). The
-question: how far ecat should go for a drive that deviates from the standard, and where
-each kind of fix belongs.
+Not decided and not built, except level 1's Switches card: a note of a
+discussion with the user, started by the Lichuan CL3-E57H, whose `0x60FD` has
+its 16-bit words the other way round (negative limit, positive limit and home
+switch on bits 16, 17 and 18 instead of 0, 1 and 2; measured by a forum user,
+see `ecatsetup/devices/lichuan-cl3.yaml`). The question: how far ecat should go
+for a drive that deviates from the standard, and where each kind of fix belongs.
 
 ### The user's starting point
 
-A deviation is a bug or an oddity of the drive, and must not take much room. The normal
-case stays the natural one; the fixes are in principle invisible, but there when a drive
-needs them. In the worst case a drive cannot be handled as a CiA 402 drive: it runs as a
-generic slave with a separate cia402 component in HAL. A HAL component that moves bits
-was mentioned as a possible middle way.
+A deviation is a bug or an oddity of the drive, and must not take much room. The
+normal case stays the natural one; the fixes are in principle invisible, but
+there when a drive needs them. In the worst case a drive cannot be handled as a
+CiA 402 drive: it runs as a generic slave with a separate cia402 component in
+HAL. A HAL component that moves bits was mentioned as a possible middle way.
 
 ### Four levels, by where the deviation sits
 
-1. **Only in pins HAL sees** (the Lichuan's `0x60FD`). The cia402 profile does not use
-   the object; only which bits LinuxCNC reads changes. Bit pins on the right bits solve
-   it (the Bit pins dialog, 0.28.1). Worse layouts can be remapped in HAL with
-   LinuxCNC's own `bitslice` and `weighted_sum`, so no component of our own is needed.
-   In the window only the Switches card assumed bits 0 to 2; it now follows the
-   slave's own bit pins on `0x60FD` when there are any (the level 1 change, agreed by
-   the user and built 2026-12-01; `switches.boxes`).
-2. **The data of an object is represented wrongly** (a 32-bit position with its words
-   swapped, a wrong sign). Bit pins cannot fix it, and an object the profile owns
-   (`0x6064`, `0x607A`) never reaches HAL. Possible fix: a general per-entry key in the
-   yaml file (for example `byte-order: word-swapped`) that both the generic pins and the
-   profile's reads honour, in one place in the code where an entry is read and written.
-   Build it only for a real case; none has been seen.
-3. **The state machine deviates in a small, one-dimensional way.** As already done:
-   named profile parameters that describe an observed behaviour, off by default
-   (`home-enable-again`, `home-again-ms`). The limit: a parameter must make sense
-   without knowing the drive and be thinkable for other drives; more than a handful
-   per drive, or conditions ("in state X and bit Y, do Z"), is a product driver, which
-   ecat does not have (Decision: profiles with quirks, no product drivers): level 4.
-4. **The profile cannot run the drive** (status word bits moved, an own state machine,
-   commands through other objects). The slave runs as **generic** (every PDO entry an
-   ordinary pin) and the state machine is a separate HAL component: `cia402` from
-   linuxcnc-ethercat (hal-cia402), which lcec users run already and which
-   cia402_homecomp is built for, or an own `.comp`. This works today; only a help
-   section and a sentence in the drive's notes are missing. The price must be stated
-   plainly, since it is safety: what the profile guarantees is lost (shut down on bus
-   loss, the watchdog, the DC sync check, a non-finite command; hold the position until
-   Operation enabled; the stop guard at exit). The HAL component and LinuxCNC's own
-   amp-fault and following error then carry that.
+1. **Only in pins HAL sees** (the Lichuan's `0x60FD`). The cia402 profile does
+   not use the object; only which bits LinuxCNC reads changes. Bit pins on the
+   right bits solve it (the Bit pins dialog, 0.28.1). Worse layouts can be
+   remapped in HAL with LinuxCNC's own `bitslice` and `weighted_sum`, so no
+   component of our own is needed. In the window only the Switches card assumed
+   bits 0 to 2; it now follows the slave's own bit pins on `0x60FD` when there
+   are any (the level 1 change, agreed by the user and built 2026-12-01;
+   `switches.boxes`).
+2. **The data of an object is represented wrongly** (a 32-bit position with its
+   words swapped, a wrong sign). Bit pins cannot fix it, and an object the
+   profile owns (`0x6064`, `0x607A`) never reaches HAL. Possible fix: a general
+   per-entry key in the yaml file (for example `byte-order: word-swapped`) that
+   both the generic pins and the profile's reads honour, in one place in the
+   code where an entry is read and written. Build it only for a real case; none
+   has been seen.
+3. **The state machine deviates in a small, one-dimensional way.** As already
+   done: named profile parameters that describe an observed behaviour, off by
+   default (`home-enable-again`, `home-again-ms`). The limit: a parameter must
+   make sense without knowing the drive and be thinkable for other drives; more
+   than a handful per drive, or conditions ("in state X and bit Y, do Z"), is a
+   product driver, which ecat does not have (Decision: profiles with quirks, no
+   product drivers): level 4.
+4. **The profile cannot run the drive** (status word bits moved, an own state
+   machine, commands through other objects). The slave runs as **generic**
+   (every PDO entry an ordinary pin) and the state machine is a separate HAL
+   component: `cia402` from linuxcnc-ethercat (hal-cia402), which lcec users run
+   already and which cia402_homecomp is built for, or an own `.comp`. This works
+   today; only a help section and a sentence in the drive's notes are missing.
+   The price must be stated plainly, since it is safety: what the profile
+   guarantees is lost (shut down on bus loss, the watchdog, the DC sync check, a
+   non-finite command; hold the position until Operation enabled; the stop guard
+   at exit). The HAL component and LinuxCNC's own amp-fault and following error
+   then carry that.
 
 ### Principle discussed: deviations are data, not interface
 
-- No controls for deviations in the normal flow: no "word swapped" box on Process data,
-  no drive-specific parameters in the lists for those who do not need them (the
-  Parameters card already shows only those with a value).
-- A fix is an ordinary key in the yaml file; the component reads it and the file says
-  everything that happens. The keys are described in reference.md, not in the window's
-  guidance.
-- A fix gets into the file automatically in the proposal, when the drive's device file
-  says it is needed (knowledge about the product: the user need not know), or when the
-  window has seen a sign of the deviation and offers it (as the bring-up card offers
-  enable-again after torque homing).
-- It shows as one line where the window already tells where the configuration comes
-  from (the slave page's top card, the source marks' tooltip; a card of its own until
-  2026-12-17): "Fix: 0x6064 has its words
-  swapped (device file lichuan-cl3.yaml)". Information, not a control.
-- Level 4 gets no path of its own in the window: *generic* in the profile box exists;
-  a help section and the drive's notes point there.
+- No controls for deviations in the normal flow: no "word swapped" box on
+  Process data, no drive-specific parameters in the lists for those who do not
+  need them (the Parameters card already shows only those with a value).
+- A fix is an ordinary key in the yaml file; the component reads it and the file
+  says everything that happens. The keys are described in reference.md, not in
+  the window's guidance.
+- A fix gets into the file automatically in the proposal, when the drive's
+  device file says it is needed (knowledge about the product: the user need not
+  know), or when the window has seen a sign of the deviation and offers it (as
+  the bring-up card offers enable-again after torque homing).
+- It shows as one line where the window already tells where the configuration
+  comes from (the slave page's top card, the source marks' tooltip; a card of
+  its own until 2026-12-17): "Fix: 0x6064 has its words swapped (device file
+  lichuan-cl3.yaml)". Information, not a control.
+- Level 4 gets no path of its own in the window: *generic* in the profile box
+  exists; a help section and the drive's notes point there.
 
 ### Open question
 
-Device files are notes only since 2026-11-28 (no facts the program acts on). For fixes
-of levels 2 and 3 to come in automatically from a device file, the notes would need a
-small exception: a list of fixes, only the named ones the program knows and tests (no
-arbitrary settings), always shown with where they come from. The alternative: the
-device file only proposes the fix in text and the user adds it, which makes the fix more
-visible than the user wants. Leaning to the exception (a closed list of known fixes);
-not decided.
+Device files are notes only since 2026-11-28 (no facts the program acts on). For
+fixes of levels 2 and 3 to come in automatically from a device file, the notes
+would need a small exception: a list of fixes, only the named ones the program
+knows and tests (no arbitrary settings), always shown with where they come from.
+The alternative: the device file only proposes the fix in text and the user adds
+it, which makes the fix more visible than the user wants. Leaning to the
+exception (a closed list of known fixes); not decided.
 
 ## The configuration in the INI file (decided 2026-12-14, branch ini-config)
 
-The user's aim: no invisible step between the window and LinuxCNC. One
-place for the configuration, where LinuxCNC's own files are, without the
-same facts written twice (a YAML file and comments in a HAL file); a
-change made there by hand applies. HAL itself cannot hold it: the pins
-must exist at `loadrt`, before any `setp` or `net` line, so the bus's
-structure (slaves, PDOs, pins and their types, DC) must be known to the
-component when it loads. The INI file can: LinuxCNC sets `INI_FILE_NAME`,
-halcmd puts it in place of `$(INI_FILE_NAME)`, and `loadrt ecat
-config=$(INI_FILE_NAME)` reads `[ETHERCAT]`
+State now: merged into main and released in ecat-v0.33 (2026-12-14). The INI
+file's `[ETHERCAT]` is the format; ethercat.yaml is still read (and offered into
+the INI file) for several months (the user, 2026-12-15), then the component and
+`config.load` stop reading it.
+
+The user's aim: no invisible step between the window and LinuxCNC. One place for
+the configuration, where LinuxCNC's own files are, without the same facts
+written twice (a YAML file and comments in a HAL file); a change made there by
+hand applies. HAL itself cannot hold it: the pins must exist at `loadrt`, before
+any `setp` or `net` line, so the bus's structure (slaves, PDOs, pins and their
+types, DC) must be known to the component when it loads. The INI file can:
+LinuxCNC sets `INI_FILE_NAME`, halcmd puts it in place of `$(INI_FILE_NAME)`,
+and `loadrt ecat config=$(INI_FILE_NAME)` reads `[ETHERCAT]`
 ([reference](reference.md#the-lines)).
 
 How it is built, so that nothing is checked twice:
 
-- The section's lines are turned into the YAML text of the same
-  configuration, which is then read as `ethercat.yaml` is: in the
-  component by `ecat_iniconfig.c` before `ecat_config.c`'s YAML reader, in
-  EtherCAT Setup by `iniconfig.py` before `config.check`. The two
-  translations are kept in step by tests: `tests/test_iniconfig.py` runs
-  `component/tests/ini2yaml` (the component's translation) on the same
-  texts as the Python one and compares the YAML texts and the error lines,
-  and `component/tests/config_compare` loads a YAML file and its INI file
-  through `ecat_config_load` and compares the records byte for byte (the
-  plasma cutter's and ecat-try-3's configurations).
+- The section's lines are turned into the YAML text of the same configuration,
+  which is then read as `ethercat.yaml` is: in the component by
+  `ecat_iniconfig.c` before `ecat_config.c`'s YAML reader, in EtherCAT Setup by
+  `iniconfig.py` before `config.check`. The two translations are kept in step by
+  tests: `tests/test_iniconfig.py` runs `component/tests/ini2yaml` (the
+  component's translation) on the same texts as the Python one and compares the
+  YAML texts and the error lines, and `component/tests/config_compare` loads a
+  YAML file and its INI file through `ecat_config_load` and compares the records
+  byte for byte (the plasma cutter's and ecat-try-3's configurations).
 - Each YAML line remembers its INI line, so an error names the INI line.
-- The window, `--apply`, `--check-hal`, the report and the real-time check
-  find the configuration through `integrate.ini_config()`, which is the INI
-  file itself when its `[ETHERCAT]` holds one. Writing goes through the
-  plan: `ini_texts()` puts the section in place (`iniconfig.section_text`:
-  the section replaced and put last in the file, where it was moved to
-  from any place, 2026-12-15, the user: long and seldom changed by hand; the
-  rest of the file as it was), and
-  `ecatsetup-load.hal` gets `config=$(INI_FILE_NAME)`, or the INI file's own
-  name with `[HAL]TWOPASS` (twopass turns the HAL files into Tcl, where
-  `$(...)` is an array without a name: "can't read "(INI_FILE_NAME)"", found
-  on QtPlasma 2026-12-15).
-- LinuxCNC's start (2026-12-15, QtPlasma, measured with timestamps on its output and
-  `TWOPASS = verbose`): `linuxcnc` starts task before the HAL files, and task's first
-  motion command (`EMCMOT_SET_NUM_JOINTS`, 33) waits `[EMCMOT]COMM_TIMEOUT` (1 s
-  default) from about 0.39 s in. ecat's `loadrt` took 0.75 s (0.85 s when it stopped
-  the idle master first): 0.04 s margin, and none with the idle master. Two
-  changes: the start check polls every 10 ms and takes the scan as done after 50 ms
-  the same (was 100 ms polls, twice), and `integrate.ini_texts` writes
-  `COMM_TIMEOUT` at least `MIN_COMM_TIMEOUT` (3 s). The window's own halcmd calls
-  were not the cause (traced: idle during the start).
-  Of ecat's 0.70 s `loadrt` (halrun, measured per call): 0.30 s the master's start
-  and bus scan, 0.34 s the settings' blocking `ecrt_master_sdo_download()` calls
-  (21 on QtPlasma's bus, 16.2 ms each: the userspace master's idle thread paused
-  its 4 ms send interval between the four steps of each transfer). Fixed in the
-  master (ethercat-uspace branch `idle-mailbox-pace`, 1d86a0b6, not yet released or
-  tried on the bus): 0.94 ms a download against its simulated bus.
-- Not checked by the component: the plan refuses an INI name other than
-  the INI file's own. The component never reads the wiring: it is HAL's.
+- The window, `--apply`, `--check-hal`, the report and the real-time check find
+  the configuration through `integrate.ini_config()`, which is the INI file
+  itself when its `[ETHERCAT]` holds one. Writing goes through the plan:
+  `ini_texts()` puts the section in place (`iniconfig.section_text`: the section
+  replaced and put last in the file, where it was moved to from any place,
+  2026-12-15, the user: long and seldom changed by hand; the rest of the file as
+  it was), and `ecatsetup-load.hal` gets `config=$(INI_FILE_NAME)`, or the INI
+  file's own name with `[HAL]TWOPASS` (twopass turns the HAL files into Tcl,
+  where `$(...)` is an array without a name: "can't read "(INI_FILE_NAME)"",
+  found on QtPlasma 2026-12-15).
+- LinuxCNC's start (2026-12-15, QtPlasma, measured with timestamps on its output
+  and `TWOPASS = verbose`): `linuxcnc` starts task before the HAL files, and
+  task's first motion command (`EMCMOT_SET_NUM_JOINTS`, 33) waits
+  `[EMCMOT]COMM_TIMEOUT` (1 s default) from about 0.39 s in. ecat's `loadrt`
+  took 0.75 s (0.85 s when it stopped the idle master first): 0.04 s margin, and
+  none with the idle master. Two changes: the start check polls every 10 ms and
+  takes the scan as done after 50 ms the same (was 100 ms polls, twice), and
+  `integrate.ini_texts` writes `COMM_TIMEOUT` at least `MIN_COMM_TIMEOUT` (3 s).
+  The window's own halcmd calls were not the cause (traced: idle during the
+  start). Of ecat's 0.70 s `loadrt` (halrun, measured per call): 0.30 s the
+  master's start and bus scan, 0.34 s the settings' blocking
+  `ecrt_master_sdo_download()` calls (21 on QtPlasma's bus, 16.2 ms each: the
+  userspace master's idle thread paused its 4 ms send interval between the four
+  steps of each transfer). Fixed in the master (ethercat-uspace 1d86a0b6,
+  released in uspace-v1.11): 0.94 ms a download against its simulated bus; on
+  the bus, ecat's `loadrt` in LinuxCNC took 0.39 s instead of 0.70 s.
+- Not checked by the component: the plan refuses an INI name other than the INI
+  file's own. The component never reads the wiring: it is HAL's.
 
-Tried in LinuxCNC on the bus 2026-12-14 (ecat-try-3-ini: AXIS up, the
-slaves in OP, a drive renamed and a net added from the window; no motion).
+Tried in LinuxCNC on the bus 2026-12-14 (ecat-try-3-ini: AXIS up, the slaves in
+OP, a drive renamed and a net added from the window; no motion).
 
 - `#INCLUDE`d INI files: only the main file's `[ETHERCAT]` is read and written.
-- Step 2 (same day, the user: "läsbarheten är okej. kör steg 2"): the HAL
-  files are the one place of the wiring (`ecatsetup/halwiring.py`).
-  `config.load(ini)` reads the joints, nets, parameters, the settings'
-  hal-value and check-hal-at-start back from ecat's two HAL files;
-  `[ETHERCAT]` no longer has them. The lines Write makes of other things
-  (device files' HAL lines, pins of commented-out user lines) are found by
-  planning the configuration without nets and left out. Instead of a
-  checksum, `halwiring.unknown_lines()` plans the configuration read back
-  and names the files' statements it would not make again (a net counts as
-  made when its signal has its pins, in any order); Write names them, Save
-  refuses. Save in the INI file goes through the plan and writes only the
-  INI file and ecat's two files (anything more is Write's). The window
-  watches ecat's two files, so a hand edit there is read again. A setp of a
-  setting's parameter is read as its hal-value (one meaning of the line).
-- Decided 2026-12-14 evening (the user): the INI file becomes the only
-  place of the configuration and ethercat.yaml goes away, after a time of
-  transition in which the component still reads it. StepConf/PnCConf do
-  not matter here (EtherCAT configurations come from the window); a bus
-  without a machine is an INI file with only `[ETHERCAT]`.
+- Step 2 (same day, the user: "läsbarheten är okej. kör steg 2"): the HAL files
+  are the one place of the wiring (`ecatsetup/halwiring.py`). `config.load(ini)`
+  reads the joints, nets, parameters, the settings' hal-value and
+  check-hal-at-start back from ecat's two HAL files; `[ETHERCAT]` no longer has
+  them. The lines Write makes of other things (device files' HAL lines, pins of
+  commented-out user lines) are found by planning the configuration without nets
+  and left out. Instead of a checksum, `halwiring.unknown_lines()` plans the
+  configuration read back and names the files' statements it would not make
+  again (a net counts as made when its signal has its pins, in any order); Write
+  names them, Save refuses. Save in the INI file goes through the plan and
+  writes only the INI file and ecat's two files (anything more is Write's). The
+  window watches ecat's two files, so a hand edit there is read again. A setp of
+  a setting's parameter is read as its hal-value (one meaning of the line).
+- Decided 2026-12-14 evening (the user): the INI file becomes the only place of
+  the configuration and ethercat.yaml goes away, after a time of transition in
+  which the component still reads it. StepConf/PnCConf do not matter here
+  (EtherCAT configurations come from the window); a bus without a machine is an
+  INI file with only `[ETHERCAT]`.
 - Moving: when the window shows the ethercat.yaml an INI file names
   (`[ETHERCAT]CONFIG`), it offers once to move it into the INI file
-  (`Session.into_ini_plan`/`move_into_ini`, the changes shown first, the
-  file kept as .bak). Lines changed by hand in ecat's old (checksummed)
-  files are named in the offer. Tried on a copy of QtPlasma: the same
-  joints, nets, parameters and slaves read back, nothing more to change.
-  On the command line: `--apply ethercat.yaml --ini machine.ini`.
+  (`Session.into_ini_plan`/`move_into_ini`, the changes shown first, the file
+  kept as .bak). Lines changed by hand in ecat's old (checksummed) files are
+  named in the offer. Tried on a copy of QtPlasma: the same joints, nets,
+  parameters and slaves read back, nothing more to change. On the command line:
+  `--apply ethercat.yaml --ini machine.ini`.
 - Everything that wrote ethercat.yaml writes the INI file now: Write and
-  `--apply` (From lcec too; `--into-ini` stays hidden as a no-op), Save as
-  and `--write`/`--import`/`--update` with an INI file of the bus alone
-  (its wiring in the section, `iniconfig.bus_only`), the workbench's run
-  folder (`ethercat.ini`), Export HAL files (the bus in
-  `ecatsetup-ini.txt`). Opening a machine's INI file in the window chooses
-  the machine. Reading an old ethercat.yaml stays during the transition:
-  `config.load`, the component's YAML branch (`ecat_config.c`), the move.
-- Ways that were two and are one now (the user, same night): with a
-  machine chosen, Save is Write (the header button, Ctrl+S, the question
-  before another file is opened; `MainWindow.machine_ini`), so there is no
-  Save into the INI file beside Write; Save as is for an INI file of the
-  bus alone. *Open the INI file...* is the one way to an INI file
-  (`choose_ini` is `open_file`): a machine's INI file with a configuration
-  opens it, one without keeps the configuration shown for it.
+  `--apply` (From lcec too; `--into-ini` stays hidden as a no-op), Save as and
+  `--write`/`--import`/`--update` with an INI file of the bus alone (its wiring
+  in the section, `iniconfig.bus_only`), the workbench's run folder
+  (`ethercat.ini`), Export HAL files (the bus in `ecatsetup-ini.txt`). Opening a
+  machine's INI file in the window chooses the machine. Reading an old
+  ethercat.yaml stays during the transition: `config.load`, the component's YAML
+  branch (`ecat_config.c`), the move.
+- Ways that were two and are one now (the user, same night): with a machine
+  chosen, Save is Write (the header button, Ctrl+S, the question before another
+  file is opened; `MainWindow.machine_ini`), so there is no Save into the INI
+  file beside Write; Save as is for an INI file of the bus alone. *Open the INI
+  file...* is the one way to an INI file (`choose_ini` is `open_file`): a
+  machine's INI file with a configuration opens it, one without keeps the
+  configuration shown for it.
 - Left for the end of the transition (the user's word): the component and
-  `config.load` stop reading YAML files, the move goes, and the tests'
-  fixtures are written as INI. The component still turns the INI lines
-  into YAML text internally (libyaml stays).
+  `config.load` stop reading YAML files, the move goes, and the tests' fixtures
+  are written as INI. The component still turns the INI lines into YAML text
+  internally (libyaml stays).
 
 ## The window's languages (2026-12-16)
 
@@ -5153,64 +5286,62 @@ Swedish, technical German, and an English for someone new to EtherCAT that
 explains instead of naming. Development, the documentation, the report, the
 files written and the command line stay English.
 
-- `ecatsetup/i18n.py`: `tr(text)` gives the English text in the chosen
-  language or as it is; `ntr(one, many, n)` for plurals (whole sentences, no
-  `"slave%s"`); `N_()` marks module data that is translated where it is
-  shown. A language is `ecatsetup/lang/<code>.yaml`, English text to
-  translation. `tr()` is English until the window calls `use()`: the command
-  line never does, so the modules' texts are English there. `english()` makes
-  a thread English for a while (the saved report, the real-time report, the
-  period run's text file).
-- Chosen in the header's list (EN, EN casual, SV, DE, FR, ES, IT: ISO 639-1 codes; the
-  plain English has none of its own), kept as `language:` in settings.yaml;
-  ECATSETUP_LANG overrides it. A change makes the whole window again
-  (`MainWindow._build_ui`), keeping the tab, the Bus tab's mode, the chosen
-  slave, the help section and the guide's step; while the workbench, watching,
-  a drive test or a measurement runs it waits for its end.
-- Languages: `en`; `en-plain` (basic terms listed at the top of its file,
-  plain words otherwise, exact values kept); `sv` (the English abbreviations
-  and the window's tab, page, mode and card names stay); `de` (Beckhoff's
-  German terms, InfoSys, and CiA 402's; not yet reviewed by a native speaker,
-  "Deutsch (ungeprüft)" in the list); `fr`, `es`, `it` (technical and short,
-  terms at the top of each file; not yet reviewed by native speakers, so marked
-  in the list).
-- Translated: every window text of gui.py, the texts the window shows from
-  the modules (every file that imports `tr()`), and the real-time rules' and
-  the bus symptoms' prose in their YAML (`rtrules.prose()`: translated before
-  its `{fields}` are filled; commands, kernel parameters and keys stay).
-  Not translated: the Help tab (the documentation), LinuxCNC's pin texts
-  (pindocs), device and quirk files' notes, object names from ESI/SII/CoE.
+- `ecatsetup/i18n.py`: `tr(text)` gives the English text in the chosen language
+  or as it is; `ntr(one, many, n)` for plurals (whole sentences, no
+  `"slave%s"`); `N_()` marks module data that is translated where it is shown. A
+  language is `ecatsetup/lang/<code>.yaml`, English text to translation. `tr()`
+  is English until the window calls `use()`: the command line never does, so the
+  modules' texts are English there. `english()` makes a thread English for a
+  while (the saved report, the real-time report, the period run's text file).
+- Chosen in the header's list (EN, EN casual, SV, DE, FR, ES, IT: ISO 639-1
+  codes; the plain English has none of its own), kept as `language:` in
+  settings.yaml; ECATSETUP_LANG overrides it. A change makes the whole window
+  again (`MainWindow._build_ui`), keeping the tab, the Bus tab's mode, the
+  chosen slave, the help section and the guide's step; while the workbench,
+  watching, a drive test or a measurement runs it waits for its end.
+- Languages: `en`; `en-plain` (basic terms listed at the top of its file, plain
+  words otherwise, exact values kept); `sv` (the English abbreviations and the
+  window's tab, page, mode and card names stay); `de` (Beckhoff's German terms,
+  InfoSys, and CiA 402's; not yet reviewed by a native speaker, "Deutsch
+  (ungeprüft)" in the list); `fr`, `es`, `it` (technical and short, terms at the
+  top of each file; not yet reviewed by native speakers, so marked in the list).
+- Translated: every window text of gui.py, the texts the window shows from the
+  modules (every file that imports `tr()`), and the real-time rules' and the bus
+  symptoms' prose in their YAML (`rtrules.prose()`: translated before its
+  `{fields}` are filled; commands, kernel parameters and keys stay). Not
+  translated: the Help tab (the documentation), LinuxCNC's pin texts (pindocs),
+  device and quirk files' notes, object names from ESI/SII/CoE.
 - The rules for marking: never a text that is written to a file, sent to
-  halcmd/sudo/a tool, saved in JSON/YAML, used as a key or compared. Saved
-  data stays English and is translated where it is shown (`rtcheck.Note`,
+  halcmd/sudo/a tool, saved in JSON/YAML, used as a key or compared. Saved data
+  stays English and is translated where it is shown (`rtcheck.Note`,
   `Fact.label_text()`, `rtflow.verdict_text()`, `response.ended_text()`,
   drivetest's `text_en`). A decision that matched English words counts kinds
-  instead (`pdoreq.judge`, `integrate.Plan.lost`; bring-up sorts by the
-  English text it is given beside the shown one).
-- Tests: `tests/test_i18n.py` (every language has every text, no entry
-  without its text, the `%`-placeholders and `{fields}` the same, English
-  outside the window, the switch at once); `tests/test_i18n_files.py`
-  (integrate, the configuration to try and the YAML come out byte for byte
-  the same in a made-up language that changes every text). The other tests
-  run in English.
+  instead (`pdoreq.judge`, `integrate.Plan.lost`; bring-up sorts by the English
+  text it is given beside the shown one).
+- Tests: `tests/test_i18n.py` (every language has every text, no entry without
+  its text, the `%`-placeholders and `{fields}` the same, English outside the
+  window, the switch at once); `tests/test_i18n_files.py` (integrate, the
+  configuration to try and the YAML come out byte for byte the same in a made-up
+  language that changes every text). The other tests run in English.
 
 ## Two frames a cycle (2026-12-19)
 
-Branch `two-frames`. With one frame a cycle, sent at the end of the write,
-the inputs read at the start of the next cycle were taken by the slaves at
-the SYNC0 before that frame's outputs took effect: the answer to an output
-comes two cycles later (`turnaround-cycles` 2). Mesa cards read their inputs
-at the start of the thread instead. `master.dc.turnaround-cycles: 1` does the
-same on EtherCAT: each read first sends a frame that only reads the slaves'
-input sync managers and waits for it; SYNC0 lies between the write's frame and
-that input frame, so the inputs answer the outputs of the cycle before.
-Chosen by the user on the *Master* page (*Turn-around*), 2 by default.
+Released in ecat-v0.37 (2026-12-20), built on branch `two-frames`. With one
+frame a cycle, sent at the end of the write, the inputs read at the start of the
+next cycle were taken by the slaves at the SYNC0 before that frame's outputs
+took effect: the answer to an output comes two cycles later (`turnaround-cycles`
+2). Mesa cards read their inputs at the start of the thread instead.
+`master.dc.turnaround-cycles: 1` does the same on EtherCAT: each read first
+sends a frame that only reads the slaves' input sync managers and waits for it;
+SYNC0 lies between the write's frame and that input frame, so the inputs answer
+the outputs of the cycle before. Chosen by the user on the *Master* page
+(*Turn-around*), 2 by default.
 
 **Measured first** with a frame probe (`ECAT_FRAME_PROBE=1`, a second domain
 with the drives' `0x6061` and `0x6064`, sent at the start of each read, results
-in `/dev/shm/ecat-frameprobe`, `scripts/frame-probe-report`), on this
-machine's bus (EK1100 - ECT60 x3 - EaserCAT 7000, xdp-native, igc), jogging
-X on the workbench:
+in `/dev/shm/ecat-frameprobe`, `scripts/frame-probe-report`), on this machine's
+bus (EK1100 - ECT60 x3 - EaserCAT 7000, xdp-native, igc), jogging X on the
+workbench:
 
 | Servo period | Probe frames | Not back within a quarter period | Round trip min / mean / max | 99 % under | `0x6064` a cycle sooner while moving |
 |---|---|---|---|---|---|
@@ -5219,18 +5350,18 @@ X on the workbench:
 | 1 ms | 21 021 | 0 (limit 250 us) | 27.2 / 37.5 / 98.7 us | 95 us | 1173 of 1174 |
 
 The one cycle without a gain is where a move starts or stops. A change of
-`0x6060` showed in `0x6061` in the probe frame of the next cycle (cycle 1),
-in the normal frame a cycle later. The round trip is about 37 us whatever the
+`0x6060` showed in `0x6061` in the probe frame of the next cycle (cycle 1), in
+the normal frame a cycle later. The round trip is about 37 us whatever the
 period, with a tail up to about 100 us that seems to come a few times a second
 (a larger share of the frames at longer periods): the network card or the
 kernel, not the slaves (not proven). So a late input frame is no error: that
 cycle keeps the main frame's inputs, a cycle older.
 
-**Found on the way:** the probe first switched `0x6060` CSP <-> CSV some
-hundred times while X was disabled, to time the mode display. An ECT60 then
-ran the wrong way after its next enable in CSP (another sound, following error,
-ten shutdowns by the workbench) until it was power cycled. The probe refuses
-that now; never switch a drive's mode over and over as a measurement.
+**Found on the way:** the probe first switched `0x6060` CSP <-> CSV some hundred
+times while X was disabled, to time the mode display. An ECT60 then ran the
+wrong way after its next enable in CSP (another sound, following error, ten
+shutdowns by the workbench) until it was power cycled. The probe refuses that
+now; never switch a drive's mode over and over as a measurement.
 
 **How it works** (component/ecat_inframe.h, lcec_main.c `inframe_*`):
 
@@ -5239,14 +5370,14 @@ that now; never switch a drive's mode over and over as a measurement.
   sync manager starts in each); a slave whose sync manager cannot be placed
   keeps two-cycle inputs (`in_frame` 0);
 - at the start of the read, once all slaves are in OP: receive the last write's
-  frame, queue the input domain, send, receive until every frame of that send
-  is back (the master's frame statistics) or `input-frame-wait` (a quarter of
-  the period) has passed; taken only when its working counter is complete;
+  frame, queue the input domain, send, receive until every frame of that send is
+  back (the master's frame statistics) or `input-frame-wait` (a quarter of the
+  period) has passed; taken only when its working counter is complete;
 - after the main domain's process the input domain's bytes are copied over the
   same sync managers' bytes, so the read functions are unchanged;
 - each cycle's input age (1 when the frame was back and the automatic shift is
-  in its one-cycle state, else 2) is what the cia402 profile's waits
-  (halt answered, mode changed, at-speed, PP halt) count against;
+  in its one-cycle state, else 2) is what the cia402 profile's waits (halt
+  answered, mode changed, at-speed, PP halt) count against;
 - the automatic shift: `send_max + margin <= shift <= period + read_min -
   input_margin`; a later input frame is further from SYNC0 and does not count,
   an earlier one that leaves less than half the margins does (repeated, like a
@@ -5260,26 +5391,26 @@ inputs; one more frame a cycle on the wire.
 the input frame (domain 1, 71 bytes LRD, working counter 4/4; no slave short of
 an FMMU), SYNC0 at 290 us, `turnaround-cycles` 1, `input-frames-late` 0,
 `wc-bad-cycles` and `frames-lost` 0, X jogged both ways without a following
-error. Not yet tried: 250 us (where 0.2 % of the probe frames were late), under
-load, and in LinuxCNC.
+error. 250 us and LinuxCNC were tried later the same day (below); heavy load is
+not tried yet.
 
-**Showing the turn-around** (2026-12-19, built, not yet run on the bus):
-`tools/loopdelay.comp` switches an output every `interval` cycles and counts
-the servo cycles until its echo follows (`hist-1` ... `hist-9`, `missed`),
-between the I/O's read and write in the same thread, so the same component
-measures EtherCAT and Mesa alike (one source for LinuxCNC 2.9 and 2.10; tried
-in halrun against `debounce` delays of 0, 1 and 2 cycles: 1, 2 and 3). With a
-CiA 402 drive the echo needs no wiring: `0x60B8` bit 8 (probe 2 enable) out,
-`0x60B9` bit 8 (probe 2 enabled) back, `mask 0x100`; nothing is enabled and
-nothing moves. `tools/loopdelay-ecat INI PERIOD_US SECONDS` runs it in a
-halrun of its own and prints the histogram with the turn-around. On a Mesa
-card a GPIO set as an output reads its own state on its `.in` pin. The
-expected difference between `turnaround-cycles` 2 and 1 is one cycle; the
-count itself also holds when the drive takes its outputs and reads its status.
+**Showing the turn-around** (2026-12-19, measured on the bus below):
+`tools/loopdelay.comp` switches an output every `interval` cycles and counts the
+servo cycles until its echo follows (`hist-1` ... `hist-9`, `missed`), between
+the I/O's read and write in the same thread, so the same component measures
+EtherCAT and Mesa alike (one source for LinuxCNC 2.9 and 2.10; tried in halrun
+against `debounce` delays of 0, 1 and 2 cycles: 1, 2 and 3). With a CiA 402
+drive the echo needs no wiring: `0x60B8` bit 8 (probe 2 enable) out, `0x60B9`
+bit 8 (probe 2 enabled) back, `mask 0x100`; nothing is enabled and nothing
+moves. `tools/loopdelay-ecat INI PERIOD_US SECONDS` runs it in a halrun of its
+own and prints the histogram with the turn-around. On a Mesa card a GPIO set as
+an output reads its own state on its `.in` pin. The expected difference between
+`turnaround-cycles` 2 and 1 is one cycle; the count itself also holds when the
+drive takes its outputs and reads its status.
 
-Measured 2026-12-19 on the bus here (ECT60 X-drive enabled and standing
-still, `pos-cmd` unconnected; with the drive off it does not answer the
-probe), 10 minutes each:
+Measured 2026-12-19 on the bus here (ECT60 X-drive enabled and standing still,
+`pos-cmd` unconnected; with the drive off it does not answer the probe), 10
+minutes each:
 
 | Period | `turnaround-cycles` | SYNC0 | Echoes | Cycles | Missed, late input frames, bad cycles |
 |---|---|---|---|---|---|
@@ -5290,11 +5421,10 @@ probe), 10 minutes each:
 
 The same component on a Mesa 7i76E (hm2_eth, LinuxCNC 2.9.4, the zx45;
 `tools/loopdelay-mesa`): gpio.034 (P3-01) as an output, read back on its own
-`.in`, 10 minutes each: 1 ms 60 000 of 60 000 in 1 cycle, 500 us 120 000 of
-120 000 in 1 cycle, none missed. With `turnaround-cycles: 1` a value written
-in cycle n is the drive's answer read in cycle n+1, as with the Mesa card's
-own pins. The 7i76's field I/O (over sserial, needs a wire) is not measured
-yet.
+`.in`, 10 minutes each: 1 ms 60 000 of 60 000 in 1 cycle, 500 us 120 000 of 120
+000 in 1 cycle, none missed. With `turnaround-cycles: 1` a value written in
+cycle n is the drive's answer read in cycle n+1, as with the Mesa card's own
+pins. The 7i76's field I/O (over sserial, needs a wire) is not measured yet.
 
 ![An output and its echo, cycle by cycle: EtherCAT with 2 and 1 cycles, Mesa](images/turnaround-echo.png)
 
@@ -5302,23 +5432,22 @@ yet.
 drawn by `tools/loopdelay-plot`).
 
 With motion (2026-12-19, the Response card on X at 1 ms, 10 mm at 20 mm/s,
-`tools/response-plot`): the lag from `pos-cmd` to `pos-fb` at constant speed
-was 5.47 ms with 2 cycles (transport 2, the drive's own 3.47) and 4.46 ms with
-1 cycle (transport 1, the drive's own 3.46): one period less, the drive the
-same. In the 24 cycles the picture shows the lag is 5.1 and 4.1 cycles
-(each `pos-fb` sample against when `pos-cmd` had its value; the Response
-card fits the whole move). The Mesa analog servo on the zx45 (7i76E + 7i83,
-`pid.x` with FF1 0.048, 50 mm at 20 mm/s from a G-code program, recorded with a
-sampler added to its running servo thread): 1.0 cycle in the picture, 1.1 as
-the median of the moves: the transport cycle only, the PID's feed-forward
-covers the amplifier and the motor.
+`tools/response-plot`): the lag from `pos-cmd` to `pos-fb` at constant speed was
+5.47 ms with 2 cycles (transport 2, the drive's own 3.47) and 4.46 ms with 1
+cycle (transport 1, the drive's own 3.46): one period less, the drive the same.
+In the 24 cycles the picture shows the lag is 5.1 and 4.1 cycles (each `pos-fb`
+sample against when `pos-cmd` had its value; the Response card fits the whole
+move). The Mesa analog servo on the zx45 (7i76E + 7i83, `pid.x` with FF1 0.048,
+50 mm at 20 mm/s from a G-code program, recorded with a sampler added to its
+running servo thread): 1.0 cycle in the picture, 1.1 as the median of the moves:
+the transport cycle only, the PID's feed-forward covers the amplifier and the
+motor.
 
 In LinuxCNC (2026-12-19, QtPlasma at 250 us with `turnaround-cycles: 1`, a jog
-and a program): `turnaround-cycles` and `input-age` 1 throughout; 194 late
-input frames, all in the first two seconds after SYNC0 was placed (before
-the machine was switched on), none after; no bad cycles. The latest send
-start grew to 136 us with SYNC0 at 158 us: on this computer 250 us leaves
-about 20 us to spare.
+and a program): `turnaround-cycles` and `input-age` 1 throughout; 194 late input
+frames, all in the first two seconds after SYNC0 was placed (before the machine
+was switched on), none after; no bad cycles. The latest send start grew to 136
+us with SYNC0 at 158 us: on this computer 250 us leaves about 20 us to spare.
 
 All of it in one table (`tools/turnaround-table`):
 
@@ -5327,27 +5456,27 @@ All of it in one table (`tools/turnaround-table`):
 ![pos-cmd and pos-fb at constant speed: EtherCAT 2 and 1 cycles, Mesa](images/turnaround-drive.png)
 
 **Checks** (2026-12-19): the Real-time check beside a running HAL reads
-`turnaround-requested`, `input-frames-late` and the parameters `send-offset-max`,
-`read-offset-min` and the two margins; three rules in `rtrules/network.yaml`
-say when *1 cycle* would fit (room = period + read_min - send_max - margins
+`turnaround-requested`, `input-frames-late` and the parameters
+`send-offset-max`, `read-offset-min` and the two margins; three rules in
+`rtrules/network.yaml` say when *1 cycle* would fit (room = period + read_min -
+send_max - margins
 - the input frame's wait, its measured round trip or 40 us; at least a tenth of
-the period), when input frames are late in more than 0.1 % of the cycles, and
-when 1 was chosen but 2 measured. The Master page warns per slave when its ESC
-(register 0x0004, read with the bus) has fewer FMMUs than the configuration
-needs with one cycle.
+  the period), when input frames are late in more than 0.1 % of the cycles, and
+  when 1 was chosen but 2 measured. The Master page warns per slave when its ESC
+  (register 0x0004, read with the bus) has fewer FMMUs than the configuration
+  needs with one cycle.
 
 ## The servo thread woken from DC (tried 2026-12-21, dropped)
 
-With `syncToRefClock`, the PLL steers the servo thread: `pll-out` is
-±`pll-step` (0.1 % of the period) a cycle, so the thread moves half a period in
-about 0.13 s. The trial replaced it with the thread's next start given each
-cycle on the grid SYNC0 − shift, from DC time. That needed a changed LinuxCNC:
+With `syncToRefClock`, the PLL steers the servo thread: `pll-out` is ±`pll-step`
+(0.1 % of the period) a cycle, so the thread moves half a period in about 0.13
+s. The trial replaced it with the thread's next start given each cycle on the
+grid SYNC0 − shift, from DC time. That needed a changed LinuxCNC:
 `rtapi_task_set_next_start()` in uspace rtapi_app (POSIX backend, 58 lines in 8
 files, a local branch from 412091e3c2) and a weak symbol in ecat.
 
-Measured on the bus here (three ECT60 and an EaserCAT 7000, 250 µs,
-turn-around 1, no enables; `pll-err` and `send-offset` sampled every cycle,
-20 s each way):
+Measured on the bus here (three ECT60 and an EaserCAT 7000, 250 µs, turn-around
+1, no enables; `pll-err` and `send-offset` sampled every cycle, 20 s each way):
 
 | | DC wake | PLL |
 |---|---|---|
@@ -5358,29 +5487,29 @@ turn-around 1, no enables; `pll-err` and `send-offset` sampled every cycle,
 | `send-offset` | the same | the same |
 
 The DC wake has no ±250 ns hunting, but it passes the noise of the DC
-measurement (the time from app time to the frame on the wire varies with
-the computer: kernel, driver, XDP) straight into the next start, where the
-PLL's small step filters it; it is more sensitive to the computer's jitter,
-not less. The thread's own wake latency counts in neither (both reckon from
-the nominal start), and start-up gains nothing. Dropped: no gain worth a
-LinuxCNC of our own. A proportional PLL in ecat (the existing
-`rtapi_task_pll_set_correction()`, ±1 %) would give the same small gain in
-the median without one.
+measurement (the time from app time to the frame on the wire varies with the
+computer: kernel, driver, XDP) straight into the next start, where the PLL's
+small step filters it; it is more sensitive to the computer's jitter, not less.
+The thread's own wake latency counts in neither (both reckon from the nominal
+start), and start-up gains nothing. Dropped: no gain worth a LinuxCNC of our
+own. A proportional PLL in ecat (the existing `rtapi_task_pll_set_correction()`,
+±1 %) would give the same small gain in the median without one.
 
 ## Where a frame's round trip goes (2026-12-23)
 
-Measured on this machine (N100, Intel i226 `igc`, four slaves, three of them ECT60 drives),
-250 us cycle, the measuring thread at FIFO 98 on the isolated CPU 3, the card's
-interrupts on CPU 3 at FIFO 99. Programs and results in the user's
+Measured on this machine (N100, Intel i226 `igc`, four slaves, three of them
+ECT60 drives), 250 us cycle, the measuring thread at FIFO 98 on the isolated CPU
+3, the card's interrupts on CPU 3 at FIFO 99. Programs and results in the user's
 `~/ecat-presentation/rtt-2026-12-23` (local).
 
-**Coalescing.** The `igc` driver's default receive coalescing (`rx-usecs 3`, dynamic) held each
-answer: median round trip 108 us, a third of the frames later than 187 us. With `rx-usecs 0`:
-36 us. The setting is lost when the driver is reloaded; the master (1.12) switches it off when it
-opens the card and puts it back when it closes.
+**Coalescing.** The `igc` driver's default receive coalescing (`rx-usecs 3`,
+dynamic) held each answer: median round trip 108 us, a third of the frames later
+than 187 us. With `rx-usecs 0`: 36 us. The setting is lost when the driver is
+reloaded. The master switches it off when it opens the card and puts it back
+when it closes (ethercat-uspace eebd0b64, after uspace-v1.11: not yet released).
 
-**The parts of one frame**, with the card's own time stamps (raw socket, one 86-byte frame a
-cycle, 240 000 frames; median / 99.99 % / max, us):
+**The parts of one frame**, with the card's own time stamps (raw socket, one
+86-byte frame a cycle, 240 000 frames; median / 99.99 % / max, us):
 
 | Part | median | 99.99 % | max |
 |---|---|---|---|
@@ -5391,27 +5520,30 @@ cycle, 240 000 frames; median / 99.99 % / max, us):
 | the kernel to the program | 2.7 | 13.9 | 18.6 |
 | total | 32.5 | 52.5 | 68.9 |
 
-The send is nearly constant; cables and slaves do not vary at all. The tail is on the receive
-side: the interrupt and the wake-up of its thread.
+The send is nearly constant; cables and slaves do not vary at all. The tail is
+on the receive side: the interrupt and the wake-up of its thread.
 
-**Busy polling: tried, no gain for ecat, not offered.** The userspace master can poll the card
-itself in the XDP receive (`ecrt_lib_set_busy_poll()`, master 02b613bd, 2026-12-23): when the
-answer is not there yet, the receive runs the card's NAPI poll in the calling thread, and the
-card's interrupts are deferred meanwhile (`napi_defer_hard_irqs 2`, `gro_flush_timeout 2 ms`,
-put back at close). The master's test program (one frame a cycle, waited for; XDP, 60 s at
-250 us, time until the thread has the frame, us):
+**Busy polling: tried, no gain for ecat, not offered.** The userspace master can
+poll the card itself in the XDP receive (`ecrt_lib_set_busy_poll()`, master
+02b613bd, 2026-12-23; polling only while a frame is out, 13c11d2c; neither
+released): when the answer is not there yet, the receive runs the card's NAPI
+poll in the calling thread, and the card's interrupts are deferred meanwhile
+(`napi_defer_hard_irqs 2`, `gro_flush_timeout 2 ms`, put back at close). The
+master's test program (one frame a cycle, waited for; XDP, 60 s at 250 us, time
+until the thread has the frame, us):
 
 | | min | median | 99 % | 99.99 % | max |
 |---|---|---|---|---|---|
 | interrupt | 27.9 | 35.8 | 40.8 | 45.1 | 48.3 |
 | busy polling | 26.6 | 31.2 | 34.3 | 38.9 | 42.7 |
 
-The kernel IgH master's own `ec_igc` driver, which polls the card, had 28.9 / 36.4 (median /
-99.99 %) on the same bus.
+The kernel IgH master's own `ec_igc` driver, which polls the card, had 28.9 /
+36.4 (median / 99.99 %) on the same bus.
 
-In ecat (turn-around one cycle: the input frame waited for in read-all, the main frame sent at
-write-all and its answer taken at the next read) it gained nothing. ecat alone in `halrun`, the
-QtPlasma2 bus at 250 us, `ecat.read-all.time` (us):
+In ecat (turn-around one cycle: the input frame waited for in read-all, the main
+frame sent at write-all and its answer taken at the next read) it gained
+nothing. ecat alone in `halrun`, the QtPlasma2 bus at 250 us,
+`ecat.read-all.time` (us):
 
 | | min | median | 99 % | 99.99 % | max |
 |---|---|---|---|---|---|
@@ -5420,38 +5552,44 @@ QtPlasma2 bus at 250 us, `ecat.read-all.time` (us):
 | busy polling, polling only while a frame is out | 30 | 34 | 42 | 58 | 73 |
 | the same with the interrupts on | 32 | 36 | 42 | 60 | 65 |
 
-In LinuxCNC (QtPlasmaC) the same: 34 us median with interrupts, 38 with busy polling. The kernel
-did see the input frame sooner (median 28 us from the send, the master's round-trip
-measurement), but the main frame's answer, which the interrupt thread takes in the idle part of
-the cycle, waited in the card until the next read's first receive ran the NAPI poll; and ecat's
-read calls `ecrt_master_receive()` once more after the input frame is back, which with busy
-polling was an empty NAPI pass every cycle. Polling only while a frame is out removed that loss
-and left the interrupt figures: the time busy polling saves on the round trip it spends in the
-cycle on the NAPI work the interrupt thread did before. ecat therefore has no busy-poll option
-(the user, 2026-12-24); it was built (c23874c) and reverted.
+In LinuxCNC (QtPlasmaC) the same: 34 us median with interrupts, 38 with busy
+polling. The kernel did see the input frame sooner (median 28 us from the send,
+the master's round-trip measurement), but the main frame's answer, which the
+interrupt thread takes in the idle part of the cycle, waited in the card until
+the next read's first receive ran the NAPI poll; and ecat's read calls
+`ecrt_master_receive()` once more after the input frame is back, which with busy
+polling was an empty NAPI pass every cycle. Polling only while a frame is out
+removed that loss and left the interrupt figures: the time busy polling saves on
+the round trip it spends in the cycle on the NAPI work the interrupt thread did
+before. ecat therefore has no busy-poll option (the user, 2026-12-24); it was
+built (c23874c) and reverted (9342050).
 
-In LinuxCNC (QtPlasmaC, 250 us, one-cycle turn-around) the servo thread's
-own work was short: `motion-controller` 2 us median, 39 us at most over 680 000 cycles; the
-thread's 44 us median is mostly the wait for the input frame. The frame's send (`send-offset`)
-reached 114 us at worst, leaving 57 us to SYNC0.
+In LinuxCNC (QtPlasmaC, 250 us, one-cycle turn-around) the servo thread's own
+work was short: `motion-controller` 2 us median, 39 us at most over 680 000
+cycles; the thread's 44 us median is mostly the wait for the input frame. The
+frame's send (`send-offset`) reached 114 us at worst, leaving 57 us to SYNC0.
 
 ## The IgH kernel master (experiment, 2026-12-25)
 
-A step towards ecat on an unmodified IgH kernel master (the master lcec users
-already have): `make -C component ETHERCAT_MASTER=kernel` builds `ecat.so`
-against the kernel master's `libethercat` (package libethercat-dev, `ecrt.h`
-in /usr/include). What only the userspace master has is left out by the
-`EC_HAVE_*` flags its `ecrt.h` defines: frame statistics (`frames-lost`),
-the master's messages in the event log, the IRQ thread
+State now (branch `igh-kernel`, not merged or pushed): ecat runs on an
+unmodified IgH kernel master 1.6 or newer (the master lcec users already have)
+as well as on the userspace master, from one package; the documentation's main
+path is the kernel master. `make -C component` builds the component once per
+master whose headers are there (`ecat_kernel.so` against `libethercat` from
+libethercat-dev, `ecrt.h` in /usr/include; `ETHERCAT_MASTER=kernel` or `uspace`
+builds one part only), and `ecat.so` loads one of them (below). What only the
+userspace master has is left out by the `EC_HAVE_*` flags its `ecrt.h` defines:
+frame statistics (`frames-lost` stays 0), the master's messages in the event log
+(the window and the report read the kernel log instead), the IRQ thread
 priority, the SDO timeout, CompleteAccess from a subindex and the EoE host
-address. EtherCAT Setup works with it too (below).
+address.
 
 Auto shift needs nothing from the master: `send-offset` and `read-offset` are
 ecat's own times, and the slaves' margins (`outputs-before-sync0-ns`,
 `inputs-after-sync0-ns`) come from register requests. Tried on the plasma bus
 (three ECT60, an EaserCAT 7000) in a bare HAL (no motion, drives not enabled),
-IgH 1.6.8 with ec_igc against the userspace master (xdp-native), 60 s each
-after DC was phased:
+IgH 1.6.8 with ec_igc against the userspace master (xdp-native), 60 s each after
+DC was phased:
 
 | | 500 us kernel | 500 us userspace | 250 us kernel | 250 us userspace |
 |---|---|---|---|---|
@@ -5463,146 +5601,156 @@ after DC was phased:
 | `read-offset-min` (us) | 2.3 | 2.1 | 2.3 | 2.3 |
 | `wc-bad-cycles` | 0 | 0 | 0 | 0 |
 
-So auto shift works on the kernel master as it does on the userspace master.
-The send comes 5-11 us later (each master call in the read is an ioctl
-there), and no cycle was incomplete.
+So auto shift works on the kernel master as it does on the userspace master. The
+send comes 5-11 us later (each master call in the read is an ioctl there), and
+no cycle was incomplete.
 
-Two differences were found and fixed the same day:
+Differences found and fixed the same day:
 
 - **Start.** ecat activated the kernel master in the servo thread; that took
-  ~200 ms, and the thread then ran the cycles it had missed back to back:
-  714 (500 us) and 1620 (250 us) unmatched datagrams, as many "Failed to get
-  reference clock time" lines from libethercat, and timed-out register
-  requests. Both masters now hand the activation to the helper thread (which
-  also tells the master the send interval). The one unmatched datagram that
-  was left, printed when the kernel master changes from its idle to its
-  operation thread, came from the stop before: the stop guard's last frame
-  was still out when the master was released, its answer reached the idle
-  thread (which counts but never prints its counters), and the operation
-  thread of the next activation printed it. The guard now takes that answer
-  in before it ends (`lcec_guard_drain()`, half a period, 500 us at most):
-  three workbench runs in a row, no unmatched datagram after the first
-  (whose one was the stop before it, with the old build). The userspace
-  master had it too, at the stop itself (its idle thread starts again at the
-  deactivation): one in two runs with the old build, none in three with the
-  new one.
-- **The take-down** (`ecat.take-down`, the workbench's stop and
-  ecat-take-down) asked the master for PREOP with
-  `ecrt_master_request_al_state()`, which the kernel master's library lacks:
-  it said "cannot take the slaves to PREOP" and left them in OP until the
-  stop guard. It now hands the request to the guard task, which makes it
-  with the guard's ioctl (the ioctl waits for the master's lock, which the
-  servo thread must not): PREOP 60 ms after the take-down.
-- **A watchdog warning at every stop.** With the userspace master (and now
-  the kernel master), the take-down takes the slaves out of OP while ecat
-  still runs, and the ECT60's process data watchdog (100 ms, register
-  0x0420) expires 100 ms later: it goes on in PREOP. The long-term
-  monitoring counts 0x0442 only in OP, but the master's operational flag had
-  not followed yet, so every stop gave "process data watchdog expired: outputs
-  late (0x0442) +1"; the counter itself stood at 127 on one drive and at
-  255 (full) on the other two. It is not counted during the take-down now.
-  Kernel master, polled every 50 ms: take-down, PREOP, +1 100 ms later, no
-  warning; the same build without the change: the warning.
+  ~200 ms, and the thread then ran the cycles it had missed back to back: 714
+  (500 us) and 1620 (250 us) unmatched datagrams, as many "Failed to get
+  reference clock time" lines from libethercat, and timed-out register requests.
+  Both masters now hand the activation to the helper thread (which also tells
+  the master the send interval). The one unmatched datagram that was left,
+  printed when the kernel master changes from its idle to its operation thread,
+  came from the stop before: the stop guard's last frame was still out when the
+  master was released, its answer reached the idle thread (which counts but
+  never prints its counters), and the operation thread of the next activation
+  printed it. The guard now takes that answer in before it ends
+  (`lcec_guard_drain()`, half a period, 500 us at most): three workbench runs in
+  a row, no unmatched datagram after the first (whose one was the stop before
+  it, with the old build). The userspace master had it too, at the stop itself
+  (its idle thread starts again at the deactivation): one in two runs with the
+  old build, none in three with the new one.
+- **The take-down** (`ecat.take-down`, the workbench's stop and ecat-take-down)
+  asked the master for PREOP with `ecrt_master_request_al_state()`, which the
+  kernel master's library lacks: it said "cannot take the slaves to PREOP" and
+  left them in OP until the stop guard. It now hands the request to the guard
+  task, which makes it with the guard's ioctl (the ioctl waits for the master's
+  lock, which the servo thread must not): PREOP 60 ms after the take-down.
+- **A watchdog warning at every stop.** With the userspace master (and now the
+  kernel master), the take-down takes the slaves out of OP while ecat still
+  runs, and the ECT60's process data watchdog (100 ms, register 0x0420) expires
+  100 ms later: it goes on in PREOP. The long-term monitoring counts 0x0442 only
+  in OP, but the master's operational flag had not followed yet, so every stop
+  gave "process data watchdog expired: outputs late (0x0442) +1"; the counter
+  itself stood at 127 on one drive and at 255 (full) on the other two. It is not
+  counted during the take-down now. Kernel master, polled every 50 ms:
+  take-down, PREOP, +1 100 ms later, no warning; the same build without the
+  change: the warning.
 - **Stop.** When the servo thread stopped, nothing was sent until the release,
   and the slaves went to SAFEOP+ERROR (0x001A synchronisation error on the
   drives, 0x001B sync manager watchdog on the E7000). The stop guard now runs
   with the kernel master too. Its library has no
-  `ecrt_master_request_al_state()`, so the guard opens `/dev/EtherCATn`
-  itself and makes the request the command-line tool's `ethercat states`
-  makes (`EC_IOCTL_SLAVE_STATE`, the same from IgH 1.5.2 to 1.7.0; IgH does
-  not install its `ioctl.h`, so ecat declares it). The slaves' requested state
+  `ecrt_master_request_al_state()`, so the guard opens `/dev/EtherCATn` itself
+  and makes the request the command-line tool's `ethercat states` makes
+  (`EC_IOCTL_SLAVE_STATE`, the same from IgH 1.5.2 to 1.7.0; IgH does not
+  install its `ioctl.h`, so ecat declares it). The slaves' requested state
   changes, and the master keeps them there; writing PREOP into AL control
   (0x0120) instead raced with the master, which configured them back to OP.
-  Three stops in a row: OP to PREOP in ~50 ms, no AL error; `halcmd stop`
-  and `start` again: back in OP after ~1.5 s.
+  Three stops in a row: OP to PREOP in ~50 ms, no AL error; `halcmd stop` and
+  `start` again: back in OP after ~1.5 s.
 
 Two more substitutes (also 2026-12-25):
 
-- **Two frames a cycle** (`turnaround-cycles: 1`). The read waits for the
-  input frame; with the userspace master it counts the master's received
-  frames. Without that count, the master's sync monitor datagram
+- **Two frames a cycle** (`turnaround-cycles: 1`). The read waits for the input
+  frame; with the userspace master it counts the master's received frames.
+  Without that count, the master's sync monitor datagram
   (`ecrt_master_sync_monitor_queue()`, a broadcast read of 0x092C) is queued
   after the input domain, and the frame is back once
-  `ecrt_master_sync_monitor_process()` has an answer. Kernel master, 250 us,
-  60 s in OP: input age 1 throughout, 0 input frames late, 0 incomplete
-  cycles, `send-offset-max` 93.5 us, shift 152.2 us. The userspace master with
-  the same configuration: 197 late input frames, all before DC was phased
-  (195 with the build before the change), `send-offset-max` 81.5 us.
-- **The DC sync check.** The userspace master flags a DC slave whose system
-  time difference (0x092C) was not within 10 us in the 5 s after its DC
-  configuration (`dc_sync_failed`); ecat's safety rules shut the drives down
-  on it. The kernel master only warns in its log. ecat now applies the same
-  rule itself from the monitor's reads of 0x092C, which it makes once a
-  second for every DC slave but the reference clock (`ecat_dcsync_*` in
-  ecat_monitor_core.c): 5 s after the slave is online, without one read
-  within 10 us, `<slave>.slave-dc-sync-failed` and `ecat.0.dc-sync-failed`
-  go true, the cia402 profile shuts the drive down and `ecat.0.ready` falls
-  with "DC sync failed". It stays so until the slave is offline. On the
-  plasma bus it stayed false (not provoked: unit tests only).
+  `ecrt_master_sync_monitor_process()` has an answer. Kernel master, 250 us, 60
+  s in OP: input age 1 throughout, 0 input frames late, 0 incomplete cycles,
+  `send-offset-max` 93.5 us, shift 152.2 us. The userspace master with the same
+  configuration: 197 late input frames, all before DC was phased (195 with the
+  build before the change), `send-offset-max` 81.5 us.
+- **The DC sync check.** The userspace master flags a DC slave whose system time
+  difference (0x092C) was not within 10 us in the 5 s after its DC configuration
+  (`dc_sync_failed`); ecat's safety rules shut the drives down on it. The kernel
+  master only warns in its log. ecat now applies the same rule itself from the
+  monitor's reads of 0x092C, which it makes once a second for every DC slave but
+  the reference clock (`ecat_dcsync_*` in ecat_monitor_core.c): 5 s after the
+  slave is online, without one read within 10 us, `<slave>.slave-dc-sync-failed`
+  and `ecat.0.dc-sync-failed` go true, the cia402 profile shuts the drive down
+  and `ecat.0.ready` falls with "DC sync failed". It stays so until the slave is
+  offline. On the plasma bus it stayed false (not provoked: unit tests only).
 
-One package for both masters (the user, 2026-12-25): ecat installs and runs
-on an IgH system or on a userspace-master system, and where both are
-installed the configuration chooses (`master: variant`). `ecat.so` is a loader
-(component/ecat_loader.c, ecat_variant.c): `make` builds the component once
-for each master whose headers are there, `ecat_uspace.so` and `ecat_kernel.so`
-(object files in `build/uspace`, `build/kernel`), and the loader opens one
-with `dlopen(RTLD_LOCAL)`, so that the two `libethercat` (`.so.2` and `.so.1`)
-never meet; it sets the part's `config` parameter and calls its
-`rtapi_app_main`. Without `master.variant` it takes the part there is, with
-both the kernel master's while `/dev/EtherCAT0` exists. A part whose master is
-missing does not open (dlopen names the library); the kernel part refuses IgH
-before 1.6 (`ecrt_version_magic()`). The package has all three and depends on
-neither master (`Recommends`). `build-deb.sh` needs both masters' headers
+One package for both masters (the user, 2026-12-25): ecat installs and runs on
+an IgH system or on a userspace-master system, and where both are installed the
+configuration chooses (`master: variant`). `ecat.so` is a loader
+(component/ecat_loader.c, ecat_variant.c): `make` builds the component once for
+each master whose headers are there, `ecat_uspace.so` and `ecat_kernel.so`
+(object files in `build/uspace`, `build/kernel`), and the loader opens one with
+`dlopen(RTLD_LOCAL)`, so that the two `libethercat` (`.so.2` and `.so.1`) never
+meet; it sets the part's `config` parameter and calls its `rtapi_app_main`.
+Without `master.variant` it takes the part there is, with both the kernel
+master's while `/dev/EtherCAT0` exists. A part whose master is missing does not
+open (dlopen names the library); the kernel part refuses IgH before 1.6
+(`ecrt_version_magic()`). The package has all three and depends on neither
+master (`Recommends`). `build-deb.sh` needs both masters' headers
 (libethercat-dev from EtherLab's OBS repository, science:EtherLab).
 
 EtherCAT Setup (`ecatsetup/masterkind.py`): a master counts as installed when
 its part is there and so is its master (`ethercat-uspace` on the PATH;
-`libethercat.so.1` in the library cache); an ecat.so without parts (before
-the loader) counts as the master it is linked to. The window's master is
-`ECAT_MASTER` if set (the tests: `scripts/run-tests` sets `uspace`), else
-the session's configuration's `master.variant` when that master is
-installed, else the loader's rule. With the kernel master:
+`libethercat.so.1` in the library cache); an ecat.so without parts (before the
+loader) counts as the master it is linked to. The window's master is
+`ECAT_MASTER` if set (the tests: `scripts/run-tests` sets `uspace`), else the
+session's configuration's `master.variant` when that master is installed, else
+the loader's rule. With the kernel master:
 
 - the bus is read with IgH's own tool `ethercat`: what EtherCAT Setup reads
   (slaves, `slaves -v`, `master`, PDOs, SDOs, SII, upload, register reads)
   prints the same with both tools (compared on the plasma bus, IgH 1.6.8);
 - *Start the master* is `sudo systemctl start ethercat` (a running userspace
   master is stopped first); the card is the one `/etc/ethercat.conf` names
-  (`MASTER0_DEVICE`), a different `interface` in the configuration is
-  named in the plan; the master's `interface`, `transport` and `irq-cpu`
-  mean nothing to it;
+  (`MASTER0_DEVICE`), a different `interface` in the configuration is named in
+  the plan; the master's `interface`, `transport` and `irq-cpu` mean nothing to
+  it;
 - the kernel master is never "in the way" (kernelmaster.conflict, at_boot);
 - the I/O test needs it loaded and leaves it loaded: it takes the bus back;
-- the master's messages are its `EtherCAT` lines in the kernel log since it
-  was loaded (`journalctl --dmesg`), shown as "kernel master" on the Slave
-  status page, also while ecat runs;
+- the master's messages are its `EtherCAT` lines in the kernel log since it was
+  loaded (`journalctl --dmesg`), shown as "kernel master" on the Slave status
+  page, also while ecat runs;
 - EoE: the kernel master makes `eoe<master>s<position>` itself and sets the
   slave's address (`EC_HAVE_SET_IP`, IgH 1.6), but has no
-  `ecrt_slave_config_eoe_host_address()`: the computer's address
-  (`eoe.host-ip`) is the system's. The component says so at load (a
-  warning naming the device), and the EoE card shows the lines for
-  /etc/network/interfaces (`allow-hotplug`, `iface ... inet static`,
-  `address` with the slave's prefix length; `config.eoe_system_lines`);
-  not tried: no EoE slave on the plasma bus;
-- the window's and the command line's texts name the kernel master's
-  commands (`i18n.commands`: `sudo systemctl start ethercat`, `ethercat
-  reg_read ...`) in every language; the translations keep the userspace
-  master's.
+  `ecrt_slave_config_eoe_host_address()`: the computer's address (`eoe.host-ip`)
+  is the system's. The component says so at load (a warning naming the device),
+  and the EoE card shows the lines for /etc/network/interfaces (`allow-hotplug`,
+  `iface ... inet static`, `address` with the slave's prefix length;
+  `config.eoe_system_lines`); not tried: no EoE slave on the plasma bus;
+- the window's and the command line's texts name the kernel master's commands
+  (`i18n.commands`: `sudo systemctl start ethercat`, `ethercat reg_read ...`) in
+  every language; the translations keep the userspace master's.
 
-- a switch from one master to the other (*Start the master* while the other
-  one has the card) is a plan that is shown, never run (`Plan.switch`; the
-  user, 2026-12-25): the kernel master's service stopped, the card's own
-  driver loaded again (from the loaded `ec_*` drivers and `DEVICE_MODULES`),
-  the card up, the userspace master started; or `ethercat-uspace stop` and
-  `systemctl start ethercat`;
+- a switch from one master to the other (*Start the master* while the other one
+  has the card) is a plan that is shown, never run (`Plan.switch`; the user,
+  2026-12-25): the kernel master's service stopped, the card's own driver loaded
+  again (from the loaded `ec_*` drivers and `DEVICE_MODULES`), the card up, the
+  userspace master started; or `ethercat-uspace stop` and `systemctl start
+  ethercat`;
 - the Real-time check counts the kernel master's card for the interrupt rules
-  only while it is still a system network card (`ec_generic`); a native
-  driver takes it away and needs no interrupt.
+  only while it is still a system network card (`ec_generic`); a native driver
+  takes it away and needs no interrupt. `MASTER0_DEVICE` may be a MAC address or
+  an interface name: both are matched;
+- the window: the header says *Master (kernel)* while the kernel master has the
+  bus (the userspace master's *Master (idle)* / *(cyclic)*); the Master card's
+  *EtherCAT master* row (`master.variant`) is shown only when both masters are
+  installed; with the kernel master the card shows *Network card: MASTER0_DEVICE
+  <address>, <driver>* and hides what only the userspace master has (interface,
+  transport, IRQ CPU and their hints), and the Real-time tab has no round-trip
+  measurement;
+- the report (*Save report...*, `--report`) has a section with the kernel
+  master's `EtherCAT` lines from the kernel log since it was loaded
+  (`report.kernel_log()`, the last 300, with `sudo -n` where the user cannot
+  read the journal).
 
-Tried with the kernel master loaded by hand: `ecatsetup` (a proposal from the
-bus), `--diagnose` and `--report`. Not tried: the window on the bus, the
-I/O test (it needs the kernel build of `ecat.so` in LinuxCNC's modules),
-`systemctl start ethercat` (here the master is loaded by hand). The tests
-assume the userspace master unless they set `ECAT_MASTER`; `scripts/run-tests` sets
-`ECAT_MASTER=uspace`; give it to `python3 -m unittest discover` too on a
-computer with the kernel master's part installed.
+Tried with the kernel master loaded by hand (IgH 1.6.8, ec_igc, the loader and
+both parts in the run-in-place `rtlib`): a proposal from the bus, `--diagnose`,
+`--report`, the window on the bus, and the workbench (OP in 3.1 s, no incomplete
+cycle, stops without AL errors or unmatched datagrams). Not tried: LinuxCNC with
+the kernel master (QtPlasma2 needs the free-joint build), `systemctl start
+ethercat` from the window (here the master is loaded by hand), EoE (no EoE
+slave), CI's EtherLab step. Packaging and the release wait for the user. The
+tests assume the userspace master unless they set `ECAT_MASTER`;
+`scripts/run-tests` sets `ECAT_MASTER=uspace`; give it to `python3 -m unittest
+discover` too on a computer with the kernel master's part installed.
