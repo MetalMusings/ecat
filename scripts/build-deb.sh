@@ -1,8 +1,8 @@
 #!/bin/bash
 #
 # Build linuxcnc-ecat_*.deb: the ecat HAL component and EtherCAT Setup
-# (the ecatsetup command), for the userspace EtherCAT master package
-# linuxcnc-ethercat-uspace.
+# (the ecatsetup command), for IgH's kernel master and the userspace master
+# (linuxcnc-ethercat-uspace): ecat.so loads ecat_kernel.so or ecat_uspace.so.
 #
 # Usage: scripts/build-deb.sh [-w] [-o <dir>]
 #
@@ -21,8 +21,9 @@
 # Build dependencies: build-essential git dpkg-dev libyaml-dev libmodbus-dev (C tests)
 #   LinuxCNC 2.10 or 2.9 (linuxcnc-uspace-dev, or a 2.10 run-in-place build: source
 #   its scripts/rip-environment first; halcompile must be on the PATH), and
-#   linuxcnc-ethercat-uspace 1.7 or newer (its headers in
-#   /opt/linuxcnc-ethercat-uspace/include).
+#   both masters' headers: linuxcnc-ethercat-uspace 1.7 or newer (in
+#   /opt/linuxcnc-ethercat-uspace/include) and IgH's libethercat-dev 1.6 or
+#   newer (ecrt.h in /usr/include, or IGH_INCLUDE); the package has both parts.
 
 set -euo pipefail
 

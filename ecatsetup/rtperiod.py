@@ -6,7 +6,7 @@ of the cycle) plus its round trip is more than the period. Where SYNC0 sits
 does not change that. The send time grows when LinuxCNC has work (a program
 running: motion's planner) and when the computer's memory is busy (a browser,
 the screen): an isolated CPU still shares the caches and the memory
-controller (docs/development.md "A late frame").
+controller (docs/design.md "A late frame").
 
 So the measurement runs beside the user's own LinuxCNC, best with a program
 running, and adds load in steps: none, memory (stress-ng's

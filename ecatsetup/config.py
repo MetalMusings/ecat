@@ -492,7 +492,7 @@ def from_proposals(proposals, interface=None, transport="raw", servo_period=None
 
 # master.dc.ref-clock-sync-cycles with servo-thread-follows-ref-clock: false:
 # at most this, and what the window sets when false is chosen. Measured
-# 2026-11-14 (docs/development.md "DC clock variants"): at 1 or 100 cycles
+# 2026-11-14 (docs/design.md "DC clock variants"): at 1 or 100 cycles
 # the slaves' clock stayed within about a microsecond of the servo thread,
 # at 1000 it wandered by microseconds within two minutes.
 REF_SYNC_MAX = 100

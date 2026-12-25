@@ -1,5 +1,5 @@
 """Editing a slave's process data in the configuration: add an object to a PDO,
-remove an entry, add a whole PDO (docs/development.md "Own PDO mapping", step 3).
+remove an entry, add a whole PDO (docs/design.md "Own PDO mapping", step 3).
 
 All of it works on the slave's dict (as in the file) and the ESI description of
 the device, and refuses with an EditError that says why: a fixed PDO cannot be

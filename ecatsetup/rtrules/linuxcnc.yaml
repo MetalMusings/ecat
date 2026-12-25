@@ -14,7 +14,7 @@
       Remove the causes of lateness found above first; if that is not enough,
       use a longer SERVO_PERIOD (and for EtherCAT, check what the drives take).
   source:
-    - text: docs/development.md, "Real-time check", the period's budget
+    - text: docs/design.md, "Real-time check", the period's budget
   seen-here: "here 2026-11-16: below 175 µs bursts of lost cycles"
   tests:
     present: {measured: true, left_share: 0.1, left_us: 12, period_us: 125, late_max_us: 60, thread_us: 50}

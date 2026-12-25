@@ -1,4 +1,4 @@
-"""An ESI file's InitCmds as a slave's init-cmds (docs/development.md "ESI InitCmds").
+"""An ESI file's InitCmds as a slave's init-cmds (docs/design.md "ESI InitCmds").
 
 An InitCmd is an SDO write the vendor's file asks the configuring tool to do at a state
 change, such as StepperOnline's 0x6060 = 8 at PREOP->SAFEOP. ecat does not read ESI files

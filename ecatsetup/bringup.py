@@ -1,6 +1,6 @@
 """Bringing a drive up: what is known, missing, or shows only when tried, for the
-goal "to OP and moving" (docs/development.md "Device facts: properties, advice,
-and bringing up a new drive", item 3). No Qt: the slave page's card shows the rows.
+goal "to OP and moving" (docs/decisions.md "Device facts: property, advice,
+experience", item 3). No Qt: the slave page's card shows the rows.
 
 The rows are worked out again each time from the configuration's slave, what was
 read from the bus, the device's notes and measured results, and what the workbench

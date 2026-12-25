@@ -1,5 +1,5 @@
 """What a profile needs in the process data, and whether a device can give it
-(docs/development.md "Own PDO mapping", the ladder: profile -> choices ->
+(docs/design.md "Own PDO mapping", the ladder: profile -> choices ->
 requirement -> verdict -> ways).
 
 The requirements are data (ecatsetup/pdoreq/*.yaml, the user's

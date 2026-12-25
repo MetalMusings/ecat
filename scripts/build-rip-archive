@@ -8,8 +8,9 @@
 #   scripts/build-rip-archive [-w] [-o DIR]    -w: the working tree, not HEAD
 #
 # Needs the LinuxCNC tree of the environment built, libyaml-dev and the
-# master's headers in /opt/linuxcnc-ethercat-uspace/include (as for
-# `make -C component`).
+# masters' headers, as for `make -C component`: the archive has the parts that
+# were built (ecat_uspace.so from /opt/linuxcnc-ethercat-uspace/include,
+# ecat_kernel.so from IgH's libethercat-dev).
 
 set -euo pipefail
 

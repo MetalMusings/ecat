@@ -8,7 +8,7 @@
 //    runs waits until the servo thread is done, and at a short period that
 //    is a lost cycle. Measured 2026-12-05 on an N100 at 125 us (igc): the
 //    longest round trip 143 -> 89 us and no lost cycle with the threads at
-//    99. docs/development.md, "A late frame".
+//    99. docs/design.md, "A late frame".
 //
 //    This program is free software; you can redistribute it and/or modify
 //    it under the terms of the GNU General Public License as published by

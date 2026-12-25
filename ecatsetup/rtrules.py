@@ -1,4 +1,4 @@
-"""The real-time check's rule catalogue (docs/development.md "Real-time
+"""The real-time check's rule catalogue (docs/design.md "Real-time
 check", "The rule catalogue"): what the check knows, as data.
 
 Rules are YAML files in ecatsetup/rtrules/ and the user's

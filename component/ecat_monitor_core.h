@@ -107,7 +107,7 @@ typedef struct {
 /// which the master leaves in the domain when a frame is not matched). A
 /// second one in a row is bus loss, as before. Such a cycle is a frame that
 /// came back after the next cycle's read: the servo thread ran too long at
-/// times for its period (docs/development.md "A late frame"). It is to be
+/// times for its period (docs/design.md "A late frame"). It is to be
 /// fixed, not normal: each is counted and reported.
 #define ECAT_HOLD_REPORT_S 60   ///< at most one message a minute after the first
 

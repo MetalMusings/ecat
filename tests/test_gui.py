@@ -3349,7 +3349,7 @@ class TestFreeMasterLine(unittest.TestCase):
 
 
 class TestPdoEditing(WindowBase):
-    """Process data editing on the slave page (docs/development.md "Own PDO mapping", step 3)."""
+    """Process data editing on the slave page (docs/design.md "Own PDO mapping", step 3)."""
 
     def setUp(self):
         super().setUp()

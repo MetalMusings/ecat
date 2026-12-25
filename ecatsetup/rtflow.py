@@ -1,4 +1,4 @@
-"""The real-time check's guided work (docs/development.md "Real-time check",
+"""The real-time check's guided work (docs/design.md "Real-time check",
 "The guided workflow" and "Changes, and taking them back"), without Qt: the
 window's Timing page and `ecatsetup --rt-check --improve` both use it.
 

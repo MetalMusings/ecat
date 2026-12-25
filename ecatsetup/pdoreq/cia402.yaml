@@ -1,4 +1,4 @@
-# What a CiA 402 drive needs in its process data (docs/development.md "Own PDO
+# What a CiA 402 drive needs in its process data (docs/design.md "Own PDO
 # mapping"). Objects are index numbers; a second axis is shifted by +0x800
 # (ETG.6010). `bit` is the mode's bit in 0x6502 "Supported drive modes".
 profile: cia402

@@ -9,7 +9,7 @@
 
 /// @file
 /// @brief The [ETHERCAT] section of an INI file as the YAML text of the same
-/// configuration (experiment, branch ini-config; ecatsetup/iniconfig.py).
+/// configuration (the format since 2026-12-14; ecatsetup/iniconfig.py).
 
 #ifndef ECAT_INICONFIG_H
 #define ECAT_INICONFIG_H

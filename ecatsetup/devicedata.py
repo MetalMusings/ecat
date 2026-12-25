@@ -1,4 +1,4 @@
-"""Shared device data (PROTOTYPE, docs/development.md "Shared device data").
+"""Shared device data (PROTOTYPE, docs/decisions.md "Shared device data").
 
 Device files written from the window, fact by fact, each with its source; shared
 through a data repository on GitHub (a Discussion per file, checked and taken in
@@ -40,7 +40,7 @@ LICENCE = "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
 # pins: a machine's choice; hal: the program's own (quirks.SHIPPED_ONLY); lcec: read no more
 SHARE_KEYS = (quirks.KEYS | {"format", "sources"}) - {"pins"} - set(quirks.SHIPPED_ONLY)
 SOURCE_KINDS = ("manual", "tried", "observed", "shared", "other")
-# what else a source may say (docs/development.md "Device facts: properties, advice, ..."):
+# what else a source may say (docs/decisions.md "Device facts: property, advice, experience"):
 # a list's kind (a manual's "only these" or tests' "these worked"), what the fact does to
 # the device's own word (the drive or its ESI file says nothing, or says otherwise), and
 # for experience the machine it comes from

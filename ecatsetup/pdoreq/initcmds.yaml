@@ -1,6 +1,6 @@
 # Which of an ESI file's InitCmds (Mailbox/CoE/InitCmd: SDO writes the configuring tool
 # does at a state change) EtherCAT Setup puts in a slave's init-cmds
-# (docs/development.md "ESI InitCmds"). Index ranges are inclusive.
+# (docs/design.md "ESI InitCmds"). Index ranges are inclusive.
 take:
   - [0x2000, 0x8FFF]        # vendor objects, profile objects (0x6xxx), MDP settings (0x8xxx)
 # templates the configuring tool fills in; ecat fills these at start

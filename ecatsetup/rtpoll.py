@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""The real-time check's poller (docs/development.md "Real-time check").
+"""The real-time check's poller (docs/design.md "Real-time check").
 
 Reads, every --interval seconds on a CPU that is not a real-time one, the
 counters that can explain a late cycle on the real-time CPUs (--cpus) and

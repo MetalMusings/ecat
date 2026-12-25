@@ -80,7 +80,7 @@ extern "C" {
 /// than a sixth of the period. Both margins together took 100 us of a 125 us
 /// period, leaving 25 us for the spread of the frames' send time; a single late
 /// frame then put SYNC0 in the three-cycle position (a Rtelligent ECT60 bus,
-/// docs/development.md "The servo period"). From 300 us up it is 50 us as it was.
+/// docs/design.md "The servo period"). From 300 us up it is 50 us as it was.
 static inline int64_t lcec_autoshift_default_margin(int64_t period) {
   int64_t m = period / LCEC_AUTOSHIFT_MARGIN_FRACTION;
   return m < LCEC_AUTOSHIFT_MARGIN_DEFAULT ? m : LCEC_AUTOSHIFT_MARGIN_DEFAULT;

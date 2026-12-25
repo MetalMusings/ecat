@@ -1,5 +1,5 @@
-"""The real-time check, step 1 (docs/development.md "Real-time check: where
-jitter comes from"): what the computer is (the inventory), how its real-time
+"""The real-time check, step 1 (docs/design.md "Real-time
+check"): what the computer is (the inventory), how its real-time
 threads keep time (a Look measurement), the period's budget, and numbers that
 are honest about how long they were measured.
 

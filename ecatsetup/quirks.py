@@ -6,7 +6,7 @@ EtherCAT Setup (ecatsetup/devices/*.yaml) and the user's own
 (~/.config/ecatsetup/devices/*.yaml, or $ECATSETUP_DEVICES). A user's file
 for the same vendor and product is laid over the one that came with the
 program, fact by fact (devicedata.merge): where both say something, the
-user's is used; the rest of the shipped file stays. Quirks act only through what EtherCAT Setup writes (ethercat.yaml,
+user's is used; the rest of the shipped file stays. Quirks act only through what EtherCAT Setup writes (the INI file's [ETHERCAT],
 ecatsetup.hal) or does in its test mode; the component never reads them,
 so that the written files stay complete and predictable.
 """

@@ -1,4 +1,4 @@
-"""The Help tab: the documentation in the window (docs/development.md "The Help tab").
+"""The Help tab: the documentation in the window (docs/design.md "The Help tab").
 
 A self-contained widget, so that it can later move into a dock or a window of its
 own: a contents tree (hideable), a search, and the section shown with Qt's own

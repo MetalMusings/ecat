@@ -431,7 +431,7 @@
   check: turnaround-cycles 1 and few input frames late in a new measurement; the Response card per drive.
   source:
     - text: ecat's documentation, two frames a cycle
-      url: https://github.com/MetalMusings/ecat/blob/main/docs/development.md#two-frames-a-cycle-2026-12-19
+      url: https://github.com/MetalMusings/ecat/blob/main/docs/design.md#two-frames-a-cycle
   seen-here: >
     here 2026-12-19 at 500 µs (three ECT60 and an EaserCAT 7000): SYNC0 at 290 µs, turn-around
     1 cycle, no input frame late in a jog on the workbench
@@ -485,7 +485,7 @@
   check: ecat.0.input-frames-late in a new measurement of the same length.
   source:
     - text: ecat's documentation, two frames a cycle
-      url: https://github.com/MetalMusings/ecat/blob/main/docs/development.md#two-frames-a-cycle-2026-12-19
+      url: https://github.com/MetalMusings/ecat/blob/main/docs/design.md#two-frames-a-cycle
   seen-here: >
     here 2026-12-19 with the frame probe at 250 µs: 195 of 87 827 frames later than 62.5 µs
     (0.22 %); none at 500 µs and 1 ms
@@ -533,7 +533,7 @@
   check: turnaround-cycles in a new measurement; the master's Synchronisation card.
   source:
     - text: ecat's documentation, two frames a cycle
-      url: https://github.com/MetalMusings/ecat/blob/main/docs/development.md#two-frames-a-cycle-2026-12-19
+      url: https://github.com/MetalMusings/ecat/blob/main/docs/design.md#two-frames-a-cycle
   seen-here: not yet (built 2026-12-19; at 500 µs here SYNC0 fitted between the frames)
   tests:
     present:

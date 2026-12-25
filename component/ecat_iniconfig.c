@@ -9,7 +9,7 @@
 
 /// @file
 /// @brief The [ETHERCAT] section's lines turned into the YAML text of the same
-/// configuration (experiment, branch ini-config). ecatsetup/iniconfig.py
+/// configuration (the format since 2026-12-14). ecatsetup/iniconfig.py
 /// to_yaml() does the same, line for line: keep the two in step
 /// (tests/test_iniconfig.py compares them through tests/ini2yaml).
 

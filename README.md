@@ -36,7 +36,10 @@ Also built:
 | [Getting started](docs/getting-started.md) | Install ecat and try it step by step. Start here. |
 | [EtherCAT Setup](docs/ecatsetup.md) | The window, bringing up a slave, the workbench, writing into LinuxCNC, [what the slaves give in LinuxCNC](docs/ecatsetup.md#what-the-slaves-give-in-linuxcnc), timing, the event log and report, device files. |
 | [Reference](docs/reference.md) | The `[ETHERCAT]` format, loading the component by hand, every command-line option, device files, the translations of lcec's drivers. |
-| [Developing ecat](docs/development.md) | Building and testing, the design, findings on a real bus, fault tests, the real-time check. |
+| [How ecat works](docs/design.md) | The design, and how what differs from lcec is done: the component, the profiles and their safety rules, timing, the configuration, the two masters. |
+| [Decisions](docs/decisions.md) | The decisions behind the design, with dates and reasons. |
+| [Tests and measurements](docs/measurements.md) | What was tried and measured on real buses. |
+| [Developing ecat](docs/development.md) | Building, testing, packaging and releasing. |
 
 ## Install
 

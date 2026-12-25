@@ -1,6 +1,6 @@
 """The documentation as the window's Help tab shows it: the Markdown files split
 at their headings, a search over them, and which section belongs to which part
-of the window (docs/development.md "The Help tab").
+of the window (docs/design.md "The Help tab").
 
 No Qt here, so that the tests run without PyQt5. Anchors are GitHub's, so that a
 link that works on github.com works in the tab too.

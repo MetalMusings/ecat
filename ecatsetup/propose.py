@@ -455,7 +455,7 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
     if p.profile == 402 and esi_dev and not pdo_set and assignment is None and own is None:
         # (an assignment the user asked for is kept as it is)
         # the mode set needs objects the assignment may lack: another ready way, else an own
-        # mapping in the open PDOs (docs/development.md "Own PDO mapping"); recommended, and
+        # mapping in the open PDOs (docs/design.md "Own PDO mapping"); recommended, and
         # applied only when the user says so
         have = {e.index for c in chosen for e in c.entries}
         axes = 1

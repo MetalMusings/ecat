@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # tools/turnaround-table OUT.png: the turn-around measurements of 2026-12-19 as one
 # picture of tables (echo through the I/O, position lag, LinuxCNC). The numbers are
-# typed in from the runs (CLAUDE-history / docs/development.md "Two frames a cycle").
+# typed in from the runs (CLAUDE-history / docs/design.md "Two frames a cycle").
 import sys
 import matplotlib
 matplotlib.use("Agg")

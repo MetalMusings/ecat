@@ -375,7 +375,7 @@ cycle's command, such as its position, is read a cycle sooner.
   would fit, and how often input frames were late (see [What the check looks
   at](#what-the-check-looks-at)).
 
-See [Two frames a cycle](development.md#two-frames-a-cycle-2026-12-19).
+See [Two frames a cycle](design.md#two-frames-a-cycle).
 
 When *1 cycle* pays: halving the servo period gives the same transport as *1
 cycle* (125 µs with 2 cycles and 250 µs with 1 cycle both take 250 µs from
@@ -1265,7 +1265,7 @@ network device of its own for that slave, and a browser on the computer opens
 
 Status: tried on one slave of our own (an EaserCAT 3000 with a small web
 server), in halrun and in LinuxCNC with the machine moving
-([development.md](development.md#eoe)); not on a bought device. The reference is
+([design.md](design.md#eoe)); not on a bought device. The reference is
 [eoe](reference.md#eoe).
 
 What you need: a slave that speaks EoE (its manual says so, and the slave's page
@@ -3341,7 +3341,7 @@ drive.
   back to OP is known.
 - After the cable the master scans the whole bus again before it configures the
   slaves, which takes about ten seconds (measured, see the fault tests in
-  [development.md](development.md)); the drives are shut down meanwhile.
+  [measurements.md](measurements.md#fault-tests-at-the-machine)); the drives are shut down meanwhile.
 
 Tried 2026-11-13 on a copy of LinuxCNC's `sim.axis` lathe (two ECT60 in CSP, an
 EL5101 spindle encoder, an EL1008 and an EL2008), with the user at the machine:
@@ -4030,7 +4030,7 @@ configuration.
 
 Built and unit-tested (component/tests: values, scaling, limits, no kick, CSP
 only); tried on a bus against a simulated drive (an EaserCAT 3000 firmware,
-docs/development.md "Feedforward tried on a simulated drive", with the Response
+docs/measurements.md "Feedforward on a simulated CSP drive", with the Response
 card at 100 and 1000 counts/mm, and in LinuxCNC 2.10), not yet on a real drive
 with these objects (the ECT60 has neither).
 
@@ -4630,7 +4630,7 @@ Status: first version (2026-11-15), not tried on a terminal: we have none.
 
 - Tried 2026-11-16 on a real bus against a slave of our own that behaves as an
   EL6021 (bytes and mb2hal over a real wire, 2400 to 115200 baud; see
-  [development.md](development.md)). That shows the function, the port and the
+  [measurements.md](measurements.md#serial-channel-on-the-easercat-3000-as-an-el6021-2026-11-16)). That shows the function, the port and the
   settings at work, not that Beckhoff's manual was read right.
 - Built from Beckhoff's manual (EL600x, EL602x 6.2.0) and ESI files.
 - The handshake, the function and the port are tested against a simulated
@@ -4927,9 +4927,9 @@ loads a component once).
   them and sets the host's address. With 1.3 and earlier the master's log says
   "No EoE processing because of missing callbacks!", the device is silent, a
   slave with settings may not reach OP, and for the host's address `ecat` prints
-  that this master cannot set it ([development.md](development.md#eoe)).
+  that this master cannot set it ([design.md](design.md#eoe)).
 - Tried on one slave, an EaserCAT 3000 with SOES and lwIP, without motion
-  ([development.md](development.md#eoe)): ping, a web page and SDO reads while
+  ([design.md](design.md#eoe)): ping, a web page and SDO reads while
   the bus was in OP, about 0.5 Mbit/s each way at 1 ms, no change in the servo
   thread's jitter; then in LinuxCNC with traffic while the machine homed and
   jogged. Not tried on a bought device, nor with two EoE slaves. A step-by-step

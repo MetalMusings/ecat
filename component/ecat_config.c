@@ -1701,7 +1701,7 @@ char *ecat_config_load(const char *path, size_t *length) {
   }
   // turnaround-cycles: 1 sends a frame with the slaves' inputs at the start of
   // each read too, so that the answer to the last cycle's outputs is read in this
-  // cycle (lcec_autoshift.h, docs/development.md "Two frames a cycle"); it needs
+  // cycle (lcec_autoshift.h, docs/design.md "Two frames a cycle"); it needs
   // sync0-shift-ns: auto, which puts SYNC0 between the two frames
   mc->turnaround = get_int(&c, mdc, "turnaround-cycles", 2);
   if (mc->turnaround != 1 && mc->turnaround != 2)
