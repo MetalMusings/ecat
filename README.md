@@ -16,15 +16,23 @@ EtherCAT for LinuxCNC, configured without hand-written XML.
 
 Everything is built in steps, following the design draft.
 
-ecat has two parts:
+ecat connects LinuxCNC's HAL to EtherCAT slaves. It has two parts:
 
-- **EtherCAT Setup** (`ecatsetup`): shows the slaves on the bus, configures them
-  from their own data and ESI files, tests them, helps troubleshoot, connects
-  them to HAL and writes the result into the LinuxCNC configuration. Every
-  function is in the window and on the command line.
-- **`ecat`**: a HAL component that runs the IgH EtherCAT master inside LinuxCNC.
-  It reads the configuration from the machine's INI file (section `[ETHERCAT]`),
-  which EtherCAT Setup writes.
+- **`ecat`**: a HAL component that runs the EtherCAT master inside LinuxCNC and
+  gives the slaves as HAL pins. It reads the configuration from the machine's
+  INI file (section `[ETHERCAT]`), which EtherCAT Setup writes.
+- **EtherCAT Setup** (`ecatsetup`): the configuration program. It shows the
+  slaves on the bus, configures them from their own data and ESI files, tests
+  them, helps troubleshoot, connects them to HAL and writes the result into the
+  LinuxCNC configuration. Every function is in the window and on the command
+  line.
+
+ecat works with two EtherCAT masters:
+
+- **IgH's kernel master**, the traditional one: a kernel module and a service
+  beside LinuxCNC;
+- **the userspace master** (`linuxcnc-ethercat-uspace`), developed with ecat: it
+  runs inside LinuxCNC only.
 
 ## Documentation
 
@@ -45,11 +53,11 @@ Requirements:
   ecat](docs/development.md#linuxcnc-210)).
 - One EtherCAT master (both may be installed; the configuration chooses, see
   [master: variant](docs/reference.md#master)):
-  - the **userspace master** `linuxcnc-ethercat-uspace`, from the `uspace-v*`
+  - **IgH's kernel master** 1.6 or newer, installed and running as [IgH's
+    documentation](https://gitlab.com/etherlab.org/ethercat) describes;
+  - or the **userspace master** `linuxcnc-ethercat-uspace`, from the `uspace-v*`
     [releases](https://github.com/MetalMusings/ethercat/releases) of
-    MetalMusings/ethercat;
-  - or **IgH's kernel master**, 1.6 or newer (`libethercat` and
-    `ethercat.service`), already set up.
+    MetalMusings/ethercat.
 
 Download ecat from the `ecat-v*`
 [releases](https://github.com/MetalMusings/ecat/releases):
@@ -80,19 +88,19 @@ ecat](docs/development.md#build-and-test) (`scripts/build-deb.sh`,
 
 Install `python3-pyqt5` for the window. Then pick the path for your master.
 
+**IgH's kernel master:**
+
+```
+sudo systemctl start ethercat
+ethercat slaves
+ecatsetup --gui --ini <machine>.ini
+```
+
 **Userspace master:**
 
 ```
 sudo systemctl stop ethercat                  # only if a kernel master runs on the same card
 sudo ethercat-uspace start -- -i enp2s0       # the card the slaves are on
-ecatsetup --gui --ini <machine>.ini
-```
-
-**IgH's kernel master:**
-
-```
-sudo systemctl start ethercat                 # MASTER0_DEVICE in /etc/ethercat.conf: the card's MAC or name
-ethercat slaves
 ecatsetup --gui --ini <machine>.ini
 ```
 
