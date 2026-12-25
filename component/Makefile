@@ -37,7 +37,7 @@ include $(MODINC)
 # ETHERCAT_MASTER=kernel: built against IgH's kernel master instead, through
 # its libethercat (libethercat-dev: ecrt.h and the library in the system's
 # paths). Experimental: what the kernel master lacks is left out (frame
-# statistics, two frames a cycle, the stop guard, the master's messages).
+# statistics, two frames a cycle, the master's messages).
 ifeq ($(ETHERCAT_MASTER),kernel)
 ECRT_CFLAGS :=
 ECRT_LIBS := -lethercat

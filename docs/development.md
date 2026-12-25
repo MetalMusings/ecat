@@ -5443,7 +5443,7 @@ against the kernel master's `libethercat` (package libethercat-dev, `ecrt.h`
 in /usr/include). What only the userspace master has is left out by the
 `EC_HAVE_*` flags its `ecrt.h` defines: frame statistics (`frames-lost`,
 two frames a cycle: `turnaround-cycles: 1` falls back to 2 with a message),
-the stop guard, the master's messages in the event log, the IRQ thread
+the master's messages in the event log, the IRQ thread
 priority, the SDO timeout, CompleteAccess from a subindex and the EoE host
 address. EtherCAT Setup does not work with the kernel master yet.
 
