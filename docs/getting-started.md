@@ -82,6 +82,8 @@ sudo apt install ./linuxcnc-ecat_*+lcnc2.9~debian13_amd64.deb
 - It puts `ecat.so` in `/usr/lib/linuxcnc/modules` and `ecatsetup` in
   `/usr/bin`.
 - The status bar shows which LinuxCNC EtherCAT Setup works with.
+- 2.9's HAL names take 47 characters instead of 55: `ecatsetup --check` names a
+  pin that is too long.
 - 2.9's integer pins have 32 bits: a 64-bit entry is proposed as a `real` pin,
   and 32-bit counters are not extended ([which
   LinuxCNC](ecatsetup.md#which-linuxcnc)).
