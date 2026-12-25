@@ -2389,6 +2389,12 @@ the command line runs plain `sudo`, which asks by itself.
 
 The code is in `ecatsetup/masterstart.py`.
 
+### The kernel master's network driver
+
+- Use IgH's native driver when available (`ec_igc`, `ec_igb`, etc.).
+- Otherwise use `generic`.
+- For Realtek, use the `r8168-dkms` driver.
+
 ### When IgH's kernel master does not answer
 
 With the kernel master, EtherCAT Setup names the first thing that is wrong,
