@@ -260,7 +260,7 @@ def run(p, noninteractive=True, runner=subprocess.run):
     sudo asks by itself. Returns (ok, message). A switch from one master to
     the other is never run here."""
     if p.switch:
-        return False, tr("A switch between the masters is not run from here:") + "\n" + text(p)
+        return False, tr("Master can not be switched") + "\n" + text(p)
     for command in p.commands:
         try:
             if noninteractive:
@@ -319,7 +319,7 @@ def offer_terminal(cfg=None, stdin=None, stderr=None, input_fn=input, out=print,
             return False
         p = plan(cfg, sys_net=sys_net, interface=nic, conf=conf)
     if p.switch:
-        out(T_("The other master has the network card. To switch, run:"))
+        out(T_("Network card is in use. Commands to switch:"))
         for line in p.notes:
             out("  " + line)
         for line in text(p).splitlines():

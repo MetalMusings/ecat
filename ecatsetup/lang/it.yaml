@@ -4650,16 +4650,16 @@ Master (kernel): Master (kernel)
 Userspace master (linuxcnc-ethercat-uspace): Master in spazio utente (linuxcnc-ethercat-uspace)
 IgH kernel master: Master del kernel IgH
 EtherCAT master: Master EtherCAT
-'A switch between the masters is not run from here:': 'Un cambio tra i master non viene eseguito da qui:'
 /etc/ethercat.conf cannot be read: /etc/ethercat.conf non leggibile
 Network card: Scheda di rete
 no driver loaded: nessun driver caricato
 'IgH''s kernel master runs: slaves in PREOP. It keeps the bus when the workbench or LinuxCNC stops.': 'Il master del kernel IgH è in funzione: slave in PREOP. Tiene il bus quando il Workbench o LinuxCNC si ferma.'
 The userspace master has the network card.: Il master in spazio utente ha la scheda di rete.
-'The other master has the network card. To switch, in a terminal:': 'L''altro master ha la scheda di rete. Per cambiare, in un terminale:'
 'The kernel master has the network card (master: variant is uspace).': 'Il master del kernel ha la scheda di rete (master: variant è uspace).'
 The master ecat uses with this configuration.: Il master che ecat usa con questa configurazione.
 No messages from the last two runs.: Nessun messaggio dalle ultime due esecuzioni.
 'Kernel master not running: sudo systemctl start ethercat': 'Master del kernel non in funzione: sudo systemctl start ethercat'
 '%s: MASTER0_DEVICE not set': '%s: MASTER0_DEVICE non impostato'
 '%s gets its address from /etc/network/interfaces:': '%s riceve il suo indirizzo da /etc/network/interfaces:'
+'Network card is in use. Commands to switch:': 'Scheda di rete in uso. Comandi per cambiare:'
+Master can not be switched: Il master non può essere cambiato

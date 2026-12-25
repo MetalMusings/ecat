@@ -468,7 +468,10 @@ def kernel_master_nics(roots, confs=None):
     except OSError:
         return []
     out = []
-    for name in names:          # MASTER0_DEVICE is a MAC address
+    for name in names:          # MASTER0_DEVICE: a MAC address or an interface name
+        if name == device:
+            out.append(name)
+            continue
         try:
             with open(os.path.join(net, name, "address")) as f:
                 if f.read().strip().lower() == device.lower():

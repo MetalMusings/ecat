@@ -755,10 +755,9 @@ Master (kernel): MainDevice (kärna)
 Userspace master (linuxcnc-ethercat-uspace): Userspace-MainDevice (linuxcnc-ethercat-uspace)
 IgH kernel master: IgH:s kärn-MainDevice
 EtherCAT master: EtherCAT-MainDevice
-'A switch between the masters is not run from here:': 'Ett byte mellan MainDevices körs inte härifrån:'
 'IgH''s kernel master runs: slaves in PREOP. It keeps the bus when the workbench or LinuxCNC stops.': 'IgH:s kärn-MainDevice körs: SubDevices i PREOP. Den behåller bussen när Workbench eller LinuxCNC stoppar.'
 The userspace master has the network card.: Userspace-MainDevicen har nätverkskortet.
-'The other master has the network card. To switch, in a terminal:': 'Den andra MainDevicen har nätverkskortet. För att byta, i en terminal:'
 'The kernel master has the network card (master: variant is uspace).': 'Kärn-MainDevicen har nätverkskortet (maindevice: variant är uspace).'
 The master ecat uses with this configuration.: MainDevicen som ecat använder med den här konfigurationen.
 'Kernel master not running: sudo systemctl start ethercat': 'Kärn-MainDevicen körs inte: sudo systemctl start ethercat'
+Master can not be switched: MainDevicen kan inte bytas

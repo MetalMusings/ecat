@@ -4650,16 +4650,16 @@ Master (kernel): Maître (noyau)
 Userspace master (linuxcnc-ethercat-uspace): Maître en espace utilisateur (linuxcnc-ethercat-uspace)
 IgH kernel master: Maître noyau IgH
 EtherCAT master: Maître EtherCAT
-'A switch between the masters is not run from here:': 'Un changement entre les maîtres n''est pas exécuté d''ici :'
 /etc/ethercat.conf cannot be read: /etc/ethercat.conf illisible
 Network card: Carte réseau
 no driver loaded: aucun pilote chargé
 'IgH''s kernel master runs: slaves in PREOP. It keeps the bus when the workbench or LinuxCNC stops.': 'Le maître noyau IgH tourne : esclaves en PREOP. Il garde le bus quand le Workbench ou LinuxCNC s''arrête.'
 The userspace master has the network card.: Le maître en espace utilisateur a la carte réseau.
-'The other master has the network card. To switch, in a terminal:': 'L''autre maître a la carte réseau. Pour changer, dans un terminal :'
 'The kernel master has the network card (master: variant is uspace).': 'Le maître noyau a la carte réseau (master: variant vaut uspace).'
 The master ecat uses with this configuration.: Le maître qu'ecat utilise avec cette configuration.
 No messages from the last two runs.: Aucun message des deux dernières exécutions.
 'Kernel master not running: sudo systemctl start ethercat': 'Maître noyau arrêté : sudo systemctl start ethercat'
 '%s: MASTER0_DEVICE not set': '%s: MASTER0_DEVICE non défini'
 '%s gets its address from /etc/network/interfaces:': '%s reçoit son adresse de /etc/network/interfaces :'
+'Network card is in use. Commands to switch:': 'Carte réseau occupée. Commandes pour changer :'
+Master can not be switched: Le maître ne peut pas être changé

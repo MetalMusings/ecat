@@ -766,10 +766,9 @@ Master (kernel): MainDevice (noyau)
 Userspace master (linuxcnc-ethercat-uspace): MainDevice en espace utilisateur (linuxcnc-ethercat-uspace)
 IgH kernel master: MainDevice noyau IgH
 EtherCAT master: MainDevice EtherCAT
-'A switch between the masters is not run from here:': 'Un changement entre les MainDevices n''est pas exécuté d''ici :'
 'IgH''s kernel master runs: slaves in PREOP. It keeps the bus when the workbench or LinuxCNC stops.': 'Le MainDevice noyau IgH tourne : SubDevices en PREOP. Il garde le bus quand le Workbench ou LinuxCNC s''arrête.'
 The userspace master has the network card.: Le MainDevice en espace utilisateur a la carte réseau.
-'The other master has the network card. To switch, in a terminal:': 'L''autre MainDevice a la carte réseau. Pour changer, dans un terminal :'
 'The kernel master has the network card (master: variant is uspace).': 'Le MainDevice noyau a la carte réseau (maindevice: variant vaut uspace).'
 The master ecat uses with this configuration.: Le MainDevice qu'ecat utilise avec cette configuration.
 'Kernel master not running: sudo systemctl start ethercat': 'MainDevice noyau arrêté : sudo systemctl start ethercat'
+Master can not be switched: Le MainDevice ne peut pas être changé

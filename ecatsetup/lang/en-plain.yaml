@@ -4650,16 +4650,16 @@ Master (kernel): Master (in the kernel)
 Userspace master (linuxcnc-ethercat-uspace): The usual master (linuxcnc-ethercat-uspace)
 IgH kernel master: The master inside the Linux kernel (IgH)
 EtherCAT master: EtherCAT master
-'A switch between the masters is not run from here:': 'A switch between the masters is not run from here:'
 /etc/ethercat.conf cannot be read: /etc/ethercat.conf cannot be read
 Network card: Network card
 no driver loaded: no driver loaded
 'IgH''s kernel master runs: slaves in PREOP. It keeps the bus when the workbench or LinuxCNC stops.': 'The kernel master runs: slaves in PREOP. It keeps the bus when the workbench or LinuxCNC stops.'
 The userspace master has the network card.: The usual master has the network card.
-'The other master has the network card. To switch, in a terminal:': 'The other master has the network card. To switch, in a terminal:'
 'The kernel master has the network card (master: variant is uspace).': 'The kernel master has the network card (master: variant is uspace).'
 The master ecat uses with this configuration.: Which EtherCAT master ecat uses with this configuration.
 No messages from the last two runs.: No messages from the last two runs.
 'Kernel master not running: sudo systemctl start ethercat': 'Kernel master not running: sudo systemctl start ethercat'
 '%s: MASTER0_DEVICE not set': '%s: MASTER0_DEVICE not set'
 '%s gets its address from /etc/network/interfaces:': '%s gets its address from /etc/network/interfaces:'
+'Network card is in use. Commands to switch:': 'Network card is in use. Commands to switch:'
+Master can not be switched: Master can not be switched

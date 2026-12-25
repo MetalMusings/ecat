@@ -4651,16 +4651,16 @@ Master (kernel): Master (kärna)
 Userspace master (linuxcnc-ethercat-uspace): Userspace-master (linuxcnc-ethercat-uspace)
 IgH kernel master: IgH:s kärnmaster
 EtherCAT master: EtherCAT-master
-'A switch between the masters is not run from here:': 'Ett byte mellan masterna körs inte härifrån:'
 /etc/ethercat.conf cannot be read: /etc/ethercat.conf kan inte läsas
 Network card: Nätverkskort
 no driver loaded: ingen drivrutin laddad
 'IgH''s kernel master runs: slaves in PREOP. It keeps the bus when the workbench or LinuxCNC stops.': 'IgH:s kärnmaster körs: slavar i PREOP. Den behåller bussen när Workbench eller LinuxCNC stoppar.'
 The userspace master has the network card.: Userspace-mastern har nätverkskortet.
-'The other master has the network card. To switch, in a terminal:': 'Den andra mastern har nätverkskortet. För att byta, i en terminal:'
 'The kernel master has the network card (master: variant is uspace).': 'Kärnmastern har nätverkskortet (master: variant är uspace).'
 The master ecat uses with this configuration.: Mastern som ecat använder med den här konfigurationen.
 No messages from the last two runs.: Inga meddelanden från de två senaste körningarna.
 'Kernel master not running: sudo systemctl start ethercat': 'Kärnmastern körs inte: sudo systemctl start ethercat'
 '%s: MASTER0_DEVICE not set': '%s: MASTER0_DEVICE inte satt'
 '%s gets its address from /etc/network/interfaces:': '%s får sin adress från /etc/network/interfaces:'
+'Network card is in use. Commands to switch:': 'Nätverkskortet används. Kommandon för att byta:'
+Master can not be switched: Mastern kan inte bytas

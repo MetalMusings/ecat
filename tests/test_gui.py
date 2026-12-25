@@ -2553,7 +2553,7 @@ class TestWindow(WindowBase):
 
         def exec_(box):
             shown.append(box.informativeText())
-            self.assertIn("To switch", box.text())
+            self.assertEqual(box.text(), "Network card is in use. Commands to switch:")
             return gui.QMessageBox.Yes          # even a Yes runs nothing
         ran = []
         w.run = lambda *a, **k: ran.append(a)

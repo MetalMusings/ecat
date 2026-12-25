@@ -13116,7 +13116,7 @@ class MainWindow(QMainWindow):
             box = QMessageBox(self)
             box.setWindowTitle(TITLE)
             box.setIcon(QMessageBox.Information)
-            box.setText(tr("The other master has the network card. To switch, in a terminal:"))
+            box.setText(tr("Network card is in use. Commands to switch:"))
             box.setInformativeText("\n".join(p.notes + ([""] if p.notes else []) + [masterstart.text(p)]))
             box.setTextInteractionFlags(Qt.TextSelectableByMouse)
             box.setStandardButtons(QMessageBox.Close)

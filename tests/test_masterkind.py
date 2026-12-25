@@ -270,6 +270,9 @@ class RtCheckTest(Dirs):
         self.file("sys/class/net/enp2s0/address", "C4:62:37:06:66:54\n")
         self.assertEqual(rtcheck.kernel_master_nics(roots, [conf]), ["enp2s0"])
         self.assertEqual(rtcheck.kernel_master_nics(roots, [self.file("e.conf", "")]), [])
+        # or by its name
+        named = self.file("named.conf", 'MASTER0_DEVICE="enp3s0"\n')
+        self.assertEqual(rtcheck.kernel_master_nics(roots, [named]), ["enp3s0"])
 
 
 class CommandsTest(unittest.TestCase):
