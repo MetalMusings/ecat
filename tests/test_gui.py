@@ -2544,6 +2544,16 @@ class TestWindow(WindowBase):
             self.assertEqual(w.session.cfg["master"]["variant"], "uspace")
             self.assertTrue(shown(m.transport))
 
+    def test_the_response_cards_fields_stay(self):
+        # its form gets its rows before it is in the card, on a page not shown yet
+        w = self.window()
+        card = w.test_page.response
+        for _ in range(4):
+            gui.QApplication.processEvents()
+        self.assertFalse(any(gui.CompactForm.hidden(b) for b in card.fields.values()))
+        forms = card.findChildren(gui.CompactForm)
+        self.assertTrue(any(f.rowCount() == len(card.FIELDS) for f in forms), [f.rowCount() for f in forms])
+
     def test_a_master_switch_is_only_shown(self):
         w = self.window()
         masterstart = gui.masterstart
@@ -3212,6 +3222,20 @@ class TestCompactForm(unittest.TestCase):
     def settle(self):
         for _ in range(4):
             self.app.processEvents()
+
+    def test_rows_made_before_the_form_has_a_parent(self):
+        # the Response card's fields: the form is put into the card afterwards
+        f = gui.CompactForm()
+        boxes = [gui.QDoubleSpinBox() for _ in range(3)]
+        for i, box in enumerate(boxes):
+            f.addRow("F%d" % i, box)
+        w = gui.QWidget()
+        w.setLayout(f)
+        w.show()
+        self.settle()
+        self.assertEqual(f.rowCount(), 3)
+        self.assertTrue(all(box.isVisible() for box in boxes))
+        w.deleteLater()
 
     def test_rows_go_and_come_back(self):
         w = gui.QWidget()

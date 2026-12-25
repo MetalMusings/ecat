@@ -751,7 +751,7 @@ class CompactForm(QFormLayout):
             name.installEventFilter(self)
         row = {"name": name, "field": field, "want": True, "in": True}
         if isinstance(field, QWidget):
-            row["want"] = not field.isHidden()
+            row["want"] = not self.hidden(field)
             field.installEventFilter(self)
             if isinstance(field, Label):
                 field.text_changed = self._later
@@ -778,6 +778,13 @@ class CompactForm(QFormLayout):
                         self._busy = False
             self._later()
         return False
+
+    @staticmethod
+    def hidden(widget):
+        """Hidden on purpose (hide()): a widget without a parent that was never
+        shown counts as hidden in Qt, and a form gets its rows before it is
+        put into its card."""
+        return widget.isHidden() and widget.testAttribute(Qt.WA_WState_ExplicitShowHide)
 
     def _later(self):
         if not self._queued:
@@ -809,7 +816,7 @@ class CompactForm(QFormLayout):
             for r in self._rows:
                 f, name = r["field"], r["name"]
                 if "widgets" in r:
-                    show = not r["widgets"] or any(not w.isHidden() for w in r["widgets"])
+                    show = not r["widgets"] or any(not self.hidden(w) for w in r["widgets"])
                 else:
                     show = r["want"] and not self._empty_hint(r)
                 if show and not r["in"]:
