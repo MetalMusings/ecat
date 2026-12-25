@@ -772,3 +772,5 @@ The kernel master takes the network card %s (MASTER0_DEVICE in %s).: KärnMainDe
 'The userspace master runs: these commands give the network card to the kernel master.': 'Userspace-MainDevicen körs: de här kommandona ger nätverkskortet till kärnMainDevicen.'
 '%s These commands give the network card to the userspace master.': '%s De här kommandona ger nätverkskortet till userspace-MainDevicen.'
 'A switch between the masters is not run from here:': 'Ett byte mellan MainDevices körs inte härifrån:'
+? 'The kernel master has the network card; this configuration uses the userspace master (master: variant). Start the master shows the commands for the switch.'
+: 'Kärn-MainDevicen har nätverkskortet; den här konfigurationen använder userspace-MainDevicen (maindevice: variant). Starta MainDevicen visar kommandona för bytet.'

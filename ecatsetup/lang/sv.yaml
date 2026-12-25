@@ -4671,3 +4671,5 @@ The kernel master takes the network card %s (MASTER0_DEVICE in %s).: Kärnmaster
 'The userspace master runs: these commands give the network card to the kernel master.': 'Userspace-mastern körs: de här kommandona ger nätverkskortet till kärnmastern.'
 '%s These commands give the network card to the userspace master.': '%s De här kommandona ger nätverkskortet till userspace-mastern.'
 'A switch between the masters is not run from here:': 'Ett byte mellan masterna körs inte härifrån:'
+? 'The kernel master has the network card; this configuration uses the userspace master (master: variant). Start the master shows the commands for the switch.'
+: 'Kärnmastern har nätverkskortet; den här konfigurationen använder userspace-mastern (master: variant). Starta mastern visar kommandona för bytet.'

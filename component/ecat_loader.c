@@ -54,7 +54,7 @@ int rtapi_app_main(void) {
   static char dir[PATH_MAX], us[PATH_MAX + 32], k[PATH_MAX + 32], path[PATH_MAX + 32];
   char want[32];
   const char *variant;
-  char **part_config;
+  char ***part_config;    // rtapi_info_address_config holds &config (rtapi.h MODULE_PARM)
   int (*start)(void);
   int have_us, have_k, ret;
 
@@ -91,13 +91,13 @@ int rtapi_app_main(void) {
   }
   part_config = dlsym(part, "rtapi_info_address_config");
   start = (int (*)(void))dlsym(part, "rtapi_app_main");
-  if (part_config == NULL || start == NULL || dlsym(part, "rtapi_app_exit") == NULL) {
+  if (part_config == NULL || *part_config == NULL || start == NULL || dlsym(part, "rtapi_app_exit") == NULL) {
     rtapi_print_msg(RTAPI_MSG_ERR, PFX "%s is not ecat's part\n", path);
     dlclose(part);
     part = NULL;
     return -EINVAL;
   }
-  *part_config = config;
+  **part_config = config;
   rtapi_print_msg(RTAPI_MSG_INFO, PFX "the %s master's part (%s%s)\n",
       !strcmp(variant, ECAT_VARIANT_KERNEL) ? "IgH kernel" : "userspace", path, want[0] ? "" : ", chosen by what is there");
   if ((ret = start()) < 0) {

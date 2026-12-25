@@ -327,6 +327,9 @@ def interface_problem(cfg):
         return tr("The master has no network interface. Give the one the bus is on, on the "
                   "Master page (Network interface).")
     if iface not in netif.interfaces():
+        if os.path.exists(KERNEL_MASTER):
+            return (tr("The kernel master has the network card; this configuration uses the userspace master "
+                       "(master: variant). Start the master shows the commands for the switch."))
         return tr("The network interface %s does not exist on this computer.") % iface
     if master.get("transport", "raw") == "xdp-native" and netif.xdp_native(iface) is False:
         drv = netif.driver(iface)

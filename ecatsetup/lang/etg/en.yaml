@@ -899,3 +899,5 @@ The kernel master takes the network card %s (MASTER0_DEVICE in %s).: The kernel 
 '%s These commands give the network card to the userspace master.': '%s These commands give the network card to the userspace MainDevice.'
 'A switch between the masters is not run from here:': 'A switch between the MainDevices is not run from here:'
 'The other master has the network card. To switch, run:': 'The other MainDevice has the network card. To switch, run:'
+? 'The kernel master has the network card; this configuration uses the userspace master (master: variant). Start the master shows the commands for the switch.'
+: 'The kernel MainDevice has the network card; this configuration uses the userspace MainDevice (maindevice: variant). Start the MainDevice shows the commands for the switch.'

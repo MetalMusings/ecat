@@ -356,6 +356,11 @@ class TestTestMode(unittest.TestCase):
             c = cfg()
             c["master"] = master
             self.assertIsNone(testmode.interface_problem(c))
+        # the kernel master took the card: the reason is the master, not the card
+        c = cfg()
+        c["master"] = {"interface": "eth9", "transport": "raw", "variant": "uspace"}
+        with mock.patch.object(testmode, "KERNEL_MASTER", self.dir.name):
+            self.assertIn("The kernel master has the network card", testmode.interface_problem(c))
 
     def test_says_so_when_ecat_does_not_load(self):
         # halrun -I goes on after the file failed: the test must not wait and run "anyway"

@@ -4670,3 +4670,5 @@ The kernel master takes the network card %s (MASTER0_DEVICE in %s).: Le maître 
 'The userspace master runs: these commands give the network card to the kernel master.': 'Le maître en espace utilisateur tourne : ces commandes donnent la carte réseau au maître noyau.'
 '%s These commands give the network card to the userspace master.': '%s Ces commandes donnent la carte réseau au maître en espace utilisateur.'
 'A switch between the masters is not run from here:': 'Un changement entre les maîtres n''est pas exécuté d''ici :'
+? 'The kernel master has the network card; this configuration uses the userspace master (master: variant). Start the master shows the commands for the switch.'
+: 'Le maître noyau a la carte réseau ; cette configuration utilise le maître en espace utilisateur (master: variant). Démarrer le maître montre les commandes du changement.'

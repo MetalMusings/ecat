@@ -786,3 +786,5 @@ The kernel master takes the network card %s (MASTER0_DEVICE in %s).: Il MainDevi
 'The userspace master runs: these commands give the network card to the kernel master.': 'Il MainDevice in spazio utente è in funzione: questi comandi danno la scheda di rete al MainDevice del kernel.'
 '%s These commands give the network card to the userspace master.': '%s Questi comandi danno la scheda di rete al MainDevice in spazio utente.'
 'A switch between the masters is not run from here:': 'Un cambio tra i MainDevice non viene eseguito da qui:'
+? 'The kernel master has the network card; this configuration uses the userspace master (master: variant). Start the master shows the commands for the switch.'
+: 'Il MainDevice del kernel ha la scheda di rete; questa configurazione usa il MainDevice in spazio utente (maindevice: variant). Avvia il MainDevice mostra i comandi per il cambio.'
