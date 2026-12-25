@@ -5360,7 +5360,11 @@ writes one Markdown file (`ethercat-report-<date>-<time>.md`) with:
 - a diagnosis of every slave, if a master can be reached (LinuxCNC with
   `ecat` running, or `sudo ethercat-uspace start`): states, error
   counters, the slaves' messages, CiA 402 state;
-- both event logs.
+- both event logs;
+- with IgH's kernel master loaded: its messages in the kernel log since it
+  was loaded (the last 300 lines; read with `sudo -n` when the user is not
+  in the group `systemd-journal` or `adm`), since the component records
+  none of the kernel master's messages.
 
 It only reads, and sends nothing anywhere. Disk UUIDs on the kernel
 command line (`root=`, `resume=`, ...) are left out, MAC addresses are

@@ -215,6 +215,34 @@ def ini_lines(ini_path):
     return out
 
 
+KERNEL_LOG_LINES = 300
+
+
+def kernel_log(device=None, access=None, run=subprocess.run, lines=KERNEL_LOG_LINES):
+    """IgH's kernel master's messages in the kernel log since it was loaded
+    (its device file was made), the last `lines` of them: (lines, None), or
+    (None, why not); None when the kernel master is not loaded. The component
+    records no messages of the kernel master, so the report takes them here."""
+    from . import masterlog
+    device = device or KERNEL_MASTER_DEVICE
+    if not os.path.exists(device):
+        return None
+    prefix, why = (access or masterlog.journal_access)()
+    if prefix is None:
+        return None, why
+    command = [c for c in masterlog.journal_command(masterlog.KERNEL, prefix, device)
+               if c not in ("--follow", "--output=json", "--lines=all")]
+    # not --lines: with --grep journalctl then prints the lines newest first
+    command += ["--output=short-precise", "--no-pager"]
+    try:
+        r = run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError) as e:
+        return None, str(e)
+    if r.returncode not in (0, 1):      # 1: no line matched
+        return None, (r.stderr or "journalctl failed").strip()
+    return r.stdout.splitlines()[-lines:], None
+
+
 def _section(out, title):
     out.append("")
     out.append("## " + title)
@@ -240,8 +268,8 @@ def build(cfg_path=None, ini_path=None, bus=True, seconds=2.0):
            "",
            T_("Written by EtherCAT Setup (ecatsetup --report). It holds the configuration, "
            "the INI lines about EtherCAT and the joints, the EtherCAT masters on this "
-           "computer, the computer as the real-time check reads it, a diagnosis of the bus "
-           "and the ecat component's event log. Disk UUIDs, MAC addresses and the home "
+           "computer, the computer as the real-time check reads it, a diagnosis of the bus, "
+           "the ecat component's event log, and with IgH's kernel master its messages. Disk UUIDs, MAC addresses and the home "
            "folder's name are left out. Look it through before posting it.")]
 
     _section(out, "Versions")
@@ -337,6 +365,17 @@ def build(cfg_path=None, ini_path=None, bus=True, seconds=2.0):
             out.append("```")
         except events.EventsError as e:
             out.append("(%s)" % e)
+
+    got = kernel_log()
+    if got is not None:
+        _section(out, T_("The kernel master's messages (kernel log, since it was loaded)"))
+        found, why = got
+        if found is None:
+            out.append("(%s)" % why)
+        else:
+            out.append("```")
+            out += found or ["(none)"]
+            out.append("```")
 
     # first in the report: what this run's event log means on this computer
     if this_run is not None:

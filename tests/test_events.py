@@ -7,6 +7,7 @@ import os
 import re
 import sys
 import tempfile
+import types
 import unittest
 from unittest import mock
 
@@ -453,7 +454,8 @@ class TestReport(unittest.TestCase):
                     mock.patch.object(tool, "slave_positions", no_master), \
                     mock.patch.object(report, "master_status", lambda: None), \
                     mock.patch.object(report, "master_facts", lambda **k: facts), \
-                    mock.patch.object(report, "computer", lambda ini: computer):
+                    mock.patch.object(report, "computer", lambda ini: computer), \
+                    mock.patch.object(report, "kernel_log", lambda: None):
                 text = report.build(None, ini)
             # a run with frames lost: the report starts with what it means
             write_log(os.path.join(d, "ev"), [(0, events.START, -1, 3, 0), (1, events.LINK, -1, 1, 0),
@@ -463,9 +465,15 @@ class TestReport(unittest.TestCase):
                     mock.patch.object(tool, "slave_positions", no_master), \
                     mock.patch.object(report, "master_status", lambda: None), \
                     mock.patch.object(report, "master_facts", lambda **k: facts), \
-                    mock.patch.object(report, "computer", lambda ini: computer):
+                    mock.patch.object(report, "computer", lambda ini: computer), \
+                    mock.patch.object(report, "kernel_log",
+                                      lambda: (["dec 25 12:13:57.1 plasma kernel: EtherCAT 0: Released."], None)):
                 lost = report.build(None, ini)
         self.assertNotIn("## What the event log means", text)
+        # the kernel master's messages, only when it is loaded
+        self.assertNotIn("kernel master's messages", text)
+        self.assertIn("## The kernel master's messages (kernel log, since it was loaded)\n\n```\n"
+                      "dec 25 12:13:57.1 plasma kernel: EtherCAT 0: Released.\n```", lost)
         self.assertLess(lost.index("## Versions"), lost.index("## What the event log means"))
         self.assertLess(lost.index("## What the event log means"), lost.index("## Configuration"))
         self.assertIn("Frames were lost or came back too late\n  Seen: working counter zero 1 times", lost)
@@ -604,6 +612,41 @@ except ImportError:     # pragma: no cover
 
 
 @unittest.skipIf(gui is None, "no PyQt5")
+class TestKernelLog(unittest.TestCase):
+    """The report's kernel master messages: the kernel log since it was loaded."""
+
+    def test_read_since_loaded(self):
+        from ecatsetup import report
+        with tempfile.TemporaryDirectory() as d:
+            dev = os.path.join(d, "EtherCAT0")
+            self.assertIsNone(report.kernel_log(dev))                   # not loaded: no section
+            with open(dev, "w"):
+                pass
+            self.assertEqual(report.kernel_log(dev, access=lambda: (None, "cannot read")),
+                             (None, "cannot read"))
+            calls = []
+
+            def run(cmd, **k):
+                calls.append(cmd)
+                return types.SimpleNamespace(returncode=0, stdout="".join("%d\n" % i for i in range(9)), stderr="")
+            self.assertEqual(report.kernel_log(dev, access=lambda: (["sudo", "-n"], None), run=run, lines=5),
+                             (["4", "5", "6", "7", "8"], None))          # the last ones, oldest first
+            cmd = calls[0]
+            self.assertEqual(cmd[:3], ["sudo", "-n", "journalctl"])
+            for want in ("--dmesg", "--grep=EtherCAT", "--no-pager", "--output=short-precise",
+                         "--since=@%d" % int(os.stat(dev).st_ctime)):
+                self.assertIn(want, cmd)
+            for gone in ("--follow", "--output=json", "--lines=all"):
+                self.assertNotIn(gone, cmd)
+            self.assertFalse([c for c in cmd if c.startswith("--lines")])   # with --grep: newest first
+            # no line matched: none, not an error; another failure says why
+            self.assertEqual(report.kernel_log(dev, access=lambda: ([], None), run=lambda c, **k:
+                             types.SimpleNamespace(returncode=1, stdout="", stderr="")), ([], None))
+            self.assertEqual(report.kernel_log(dev, access=lambda: ([], None), run=lambda c, **k:
+                             types.SimpleNamespace(returncode=2, stdout="", stderr="no access\n")),
+                             (None, "no access"))
+
+
 class TestCard(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -626,8 +626,8 @@ Watching 0x%04X:%02X of slave %d: Watching 0x%04X:%02X of SubDevice %d
   The SubDevice keeps it until it restarts (or for good, if it stores it). To have it written at every start, add it under Settings on the Bus tab.'
 Writes the values as cia402.feedforward of the slave; Write (LinuxCNC tab) keeps it and sets the joint's velo-scale for it: Writes the values as cia402.feedforward of the SubDevice; Write (LinuxCNC tab) keeps it and sets the joint's velo-scale for it
 Writing the report (diagnosing the bus if a master runs)...: Writing the report (diagnosing the bus if a MainDevice runs)...
-? Written by EtherCAT Setup (ecatsetup --report). It holds the configuration, the INI lines about EtherCAT and the joints, the EtherCAT masters on this computer, the computer as the real-time check reads it, a diagnosis of the bus and the ecat component's event log. Disk UUIDs, MAC addresses and the home folder's name are left out. Look it through before posting it.
-: Written by EtherCAT Setup (ecatsetup --report). It holds the configuration, the INI lines about EtherCAT and the joints, the EtherCAT MainDevices on this computer, the computer as the real-time check reads it, a diagnosis of the bus and the ecat component's event log. Disk UUIDs, MAC addresses and the home folder's name are left out. Look it through before posting it.
+? Written by EtherCAT Setup (ecatsetup --report). It holds the configuration, the INI lines about EtherCAT and the joints, the EtherCAT masters on this computer, the computer as the real-time check reads it, a diagnosis of the bus, the ecat component's event log, and with IgH's kernel master its messages. Disk UUIDs, MAC addresses and the home folder's name are left out. Look it through before posting it.
+: Written by EtherCAT Setup (ecatsetup --report). It holds the configuration, the INI lines about EtherCAT and the joints, the EtherCAT MainDevices on this computer, the computer as the real-time check reads it, a diagnosis of the bus, the ecat component's event log, and with IgH's kernel MainDevice its messages. Disk UUIDs, MAC addresses and the home folder's name are left out. Look it through before posting it.
 Wrote 0x%04X:%02X = %s to slave %d: Wrote 0x%04X:%02X = %s to SubDevice %d
 a master runs already: a MainDevice runs already
 adds the master's threads and the network card's interrupts (idle frames only): adds the MainDevice's threads and the network card's interrupts (idle frames only)
@@ -884,3 +884,4 @@ The userspace master has the network card.: The userspace MainDevice has the net
 The master ecat uses with this configuration.: The MainDevice ecat uses with this configuration.
 'Kernel master not running: sudo systemctl start ethercat': 'Kernel MainDevice not running: sudo systemctl start ethercat'
 Master can not be switched: MainDevice can not be switched
+The kernel master's messages (kernel log, since it was loaded): The kernel MainDevice's messages (kernel log, since it was loaded)
