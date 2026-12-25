@@ -296,6 +296,7 @@ typedef struct lcec_master {
   int guard_started;                ///< Userspace master: the stop guard's task was started.
   long long guard_start;            ///< When the stop guard took over (ns).
   int guard_missed;                 ///< Cycles in a row the stop guard sent for the servo thread.
+  int guard_pending;                ///< A state the take-down asks for, made by the guard task (0: none; atomic).
   long long state_update_timer;
   ec_master_state_t ms;
   int activated;                    // Flag: master has been activated (0=not yet, 1=activated)

@@ -5485,8 +5485,24 @@ Two differences were found and fixed the same day:
   (whose one was the stop before it, with the old build). The userspace
   master had it too, at the stop itself (its idle thread starts again at the
   deactivation): one in two runs with the old build, none in three with the
-  new one. Seen in both and older: the X drive's process data watchdog
-  counter (0x0442) grows by one at every stop.
+  new one.
+- **The take-down** (`ecat.take-down`, the workbench's stop and
+  ecat-take-down) asked the master for PREOP with
+  `ecrt_master_request_al_state()`, which the kernel master's library lacks:
+  it said "cannot take the slaves to PREOP" and left them in OP until the
+  stop guard. It now hands the request to the guard task, which makes it
+  with the guard's ioctl (the ioctl waits for the master's lock, which the
+  servo thread must not): PREOP 60 ms after the take-down.
+- **A watchdog warning at every stop.** With the userspace master (and now
+  the kernel master), the take-down takes the slaves out of OP while ecat
+  still runs, and the ECT60's process data watchdog (100 ms, register
+  0x0420) expires 100 ms later: it goes on in PREOP. The long-term
+  monitoring counts 0x0442 only in OP, but the master's operational flag had
+  not followed yet, so every stop gave "process data watchdog expired: outputs
+  late (0x0442) +1"; the counter itself stood at 127 on one drive and at
+  255 (full) on the other two. It is not counted during the take-down now.
+  Kernel master, polled every 50 ms: take-down, PREOP, +1 100 ms later, no
+  warning; the same build without the change: the warning.
 - **Stop.** When the servo thread stopped, nothing was sent until the release,
   and the slaves went to SAFEOP+ERROR (0x001A synchronisation error on the
   drives, 0x001B sync manager watchdog on the E7000). The stop guard now runs

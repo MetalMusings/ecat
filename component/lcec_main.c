@@ -1284,6 +1284,10 @@ static void lcec_guard_tick(lcec_master_t *master) {
   if (!__atomic_load_n(&master->activated, __ATOMIC_ACQUIRE) || period <= 0) {
     return;
   }
+  {
+    int pending = __atomic_exchange_n(&master->guard_pending, 0, __ATOMIC_ACQ_REL);
+    if (pending) lcec_guard_request(master, (ec_al_state_t)pending);   // the take-down's
+  }
   state = __atomic_load_n(&master->guard_state, __ATOMIC_ACQUIRE);
   last = __atomic_load_n(&master->last_cycle, __ATOMIC_ACQUIRE);
   now = rtapi_get_time();
@@ -1694,7 +1698,11 @@ static void ecat_monitor_slave(lcec_master_t *master, lcec_slave_t *slave, uint6
         st = ecrt_reg_request_state(reg);
         if (st == EC_REQUEST_BUSY) return;
         if (st == EC_REQUEST_SUCCESS)
-          ecat_mon_watchdogs(master->events, &slave->mon, now, ecrt_reg_request_data(reg), slave->state.operational);
+          // not in the take-down: the slaves leave OP, and their process data watchdog
+          // expires 100 ms later (the ECT60's goes on in PREOP), before the master's
+          // operational flag has followed
+          ecat_mon_watchdogs(master->events, &slave->mon, now, ecrt_reg_request_data(reg),
+                             slave->state.operational && !master->taking_down);
         if (slave->mon.dc) {
           ecrt_reg_request_read(reg, 0x092C, 4);
           slave->mon_step = 3;
@@ -3758,8 +3766,14 @@ static void lcec_take_down(lcec_master_t *master) {
     master->taking_down = take;
     // what follows (working counter, PREOP) is the orderly stop, not a fault
     ecat_events_add(master->events, ECAT_EV_TAKE_DOWN, -1, take, 0);
+#if defined(EC_HAVE_REQUEST_AL_STATE) || (defined(LCEC_HAVE_GUARD) && !defined(EC_USPACE_MASTER))
 #ifdef EC_HAVE_REQUEST_AL_STATE
     ecrt_master_request_al_state(master->master, take ? EC_AL_STATE_PREOP : EC_AL_STATE_OP);
+#else
+    // the kernel master: the guard's ioctl, made in the guard task (it may wait
+    // for the master's lock, which the servo thread must not)
+    __atomic_store_n(&master->guard_pending, take ? EC_AL_STATE_PREOP : EC_AL_STATE_OP, __ATOMIC_RELEASE);
+#endif
     rtapi_print_msg(RTAPI_MSG_INFO, ECAT_T(LCEC_MSG_PFX "master %s: %s\n", LCEC_MSG_PFX "MainDevice %s: %s\n"), master->name,
         take ? ECAT_T("take-down: outputs zero, slaves to PREOP", "take-down: outputs zero, SubDevices to PREOP") : ECAT_T("take-down cleared: slaves to OP", "take-down cleared: SubDevices to OP"));
 #else
