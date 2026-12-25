@@ -5434,3 +5434,46 @@ In LinuxCNC (QtPlasmaC, 250 us, one-cycle turn-around) the servo thread's
 own work was short: `motion-controller` 2 us median, 39 us at most over 680 000 cycles; the
 thread's 44 us median is mostly the wait for the input frame. The frame's send (`send-offset`)
 reached 114 us at worst, leaving 57 us to SYNC0.
+
+## The IgH kernel master (experiment, 2026-12-25)
+
+A step towards ecat on an unmodified IgH kernel master (the master lcec users
+already have): `make -C component ETHERCAT_MASTER=kernel` builds `ecat.so`
+against the kernel master's `libethercat` (package libethercat-dev, `ecrt.h`
+in /usr/include). What only the userspace master has is left out by the
+`EC_HAVE_*` flags its `ecrt.h` defines: frame statistics (`frames-lost`,
+two frames a cycle: `turnaround-cycles: 1` falls back to 2 with a message),
+the stop guard, the master's messages in the event log, the IRQ thread
+priority, the SDO timeout, CompleteAccess from a subindex and the EoE host
+address. EtherCAT Setup does not work with the kernel master yet.
+
+Auto shift needs nothing from the master: `send-offset` and `read-offset` are
+ecat's own times, and the slaves' margins (`outputs-before-sync0-ns`,
+`inputs-after-sync0-ns`) come from register requests. Tried on the plasma bus
+(three ECT60, an EaserCAT 7000) in a bare HAL (no motion, drives not enabled),
+IgH 1.6.8 with ec_igc against the userspace master (xdp-native), 60 s each
+after DC was phased:
+
+| | 500 us kernel | 500 us userspace | 250 us kernel | 250 us userspace |
+|---|---|---|---|---|
+| shift chosen (us) | 257.7 | 251.1 | 144.7 | 143.8 |
+| turn-around (cycles) | 2 | 2 | 2 | 2 |
+| `send-offset-max` (us) | 56.4 | 50.8 | 51.3 | 39.9 |
+| `auto-shift-margin` (us) | 55.1 | 30.9 | 60.4 | 51.0 |
+| `auto-shift-input-margin` (us) | 48.2 | 49.5 | 48.3 | 48.1 |
+| `read-offset-min` (us) | 2.3 | 2.1 | 2.3 | 2.3 |
+| `wc-bad-cycles` | 0 | 0 | 0 | 0 |
+
+So auto shift works on the kernel master as it does on the userspace master.
+The send comes 5-11 us later (each master call in the read is an ioctl
+there), and no cycle was incomplete. Two differences that need work:
+
+- In the first second after activation the kernel master reported 714
+  (500 us) and 1620 (250 us) unmatched datagrams, and ecat's register requests
+  for the margins timed out once. After that it was quiet. The userspace
+  master reports nothing of this kind.
+- At the stop, the servo thread stops before the master is released, so the
+  slaves go to SAFEOP+ERROR (0x001A synchronisation error on the drives,
+  0x001B sync manager watchdog on the E7000) before the kernel master takes
+  them to PREOP. On the userspace master, the stop guard takes them down in
+  order.

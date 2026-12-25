@@ -34,11 +34,25 @@ endif
 MODINC := $(shell $(COMP) --print-modinc)
 include $(MODINC)
 
+# ETHERCAT_MASTER=kernel: built against IgH's kernel master instead, through
+# its libethercat (libethercat-dev: ecrt.h and the library in the system's
+# paths). Experimental: what the kernel master lacks is left out (frame
+# statistics, two frames a cycle, the stop guard, the master's messages).
+ifeq ($(ETHERCAT_MASTER),kernel)
+ECRT_CFLAGS :=
+ECRT_LIBS := -lethercat
+ifeq (, $(wildcard /usr/include/ecrt.h))
+  $(error IgH's ecrt.h is not in /usr/include: install libethercat-dev)
+endif
+else
+ECRT_CFLAGS := -I$(USPACE_BUILD)/include
+ECRT_LIBS := -L$(USPACE_BUILD)/lib -Wl,-rpath,$(USPACE_ETHERCAT)/lib -l:libethercat.so.2
 ifeq (, $(wildcard $(USPACE_BUILD)/include/ecrt.h))
   $(error the userspace EtherCAT master is not in $(USPACE_BUILD); set USPACE_ETHERCAT)
 endif
+endif
 
-CFLAGS_ECAT := $(EXTRA_CFLAGS) -Wall -I. -I$(USPACE_BUILD)/include -MMD -MP
+CFLAGS_ECAT := $(EXTRA_CFLAGS) -Wall -I. $(ECRT_CFLAGS) -MMD -MP
 
 objs := lcec_main.o lcec_ethercat.o lcec_pins.o lcec_malloc.o lcec_lookup.o \
 	lcec_modparam.o lcec_devicelist.o lcec_autoshift.o ecat_config.o ecat_iniconfig.o ecat_startcheck.o ecat_syncs.o ecat_irqprio.o ecat_sdoparam.o ecat_events.o ecat_monitor_core.o ecat_pinalias.o ecat_terms.o ecat_frameprobe.o ecat_inframe.o ecat_slavetime.o devices/lcec_generic.o devices/ecat_cia402.o devices/ecat_encoder.o \
@@ -66,8 +80,7 @@ ecat.so: $(objs)
 	@objcopy -j .rtapi_export -O binary $@.tmp $@.sym
 	@(echo '{ global : '; tr -s '\0' < $@.sym | xargs -r0 printf '%s;\n' | grep .; echo 'local : * ; };') > $@.ver
 	@$(CC) -shared -Bsymbolic -Wl,--version-script,$@.ver -o $@ $(objs) -lm \
-	  -L$(USPACE_BUILD)/lib -Wl,-rpath,$(USPACE_ETHERCAT)/lib -l:libethercat.so.2 \
-	  $(YAML_LIBS) -lpthread -lrt
+	  $(ECRT_LIBS) $(YAML_LIBS) -lpthread -lrt
 	@chmod -x $@
 	@rm -f $@.tmp $@.sym $@.ver
 

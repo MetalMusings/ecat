@@ -192,7 +192,8 @@ void lcec_write_master(void *arg, long period);
 
 static void sigsegv_handler(int sig);
 
-#ifdef EC_USPACE_MASTER
+// Userspace (rtapi_app) with either master: the userspace master or the
+// kernel master's libethercat.
 #include <errno.h>
 #include <fcntl.h>
 #include <grp.h>
@@ -560,6 +561,7 @@ static void ready_report(lcec_master_t *master) {
   }
 }
 
+#ifdef EC_USPACE_MASTER
 static int lcec_uspace_initialized = 0;
 
 // The master's messages go to the flight recorder (while it is open) and
