@@ -1253,7 +1253,6 @@ DNS server: DNS-server
 Host name: Värdnamn
 At most 31 characters, sent to the slave: Högst 31 tecken, skickas till slaven
 MAC address: MAC-adress
-the slave's own: slavens egen
 Such as 02:00:00:00:10:21: Till exempel 02:00:00:00:10:21
 Free run (no DC): Frikörning (ingen DC)
 DC mode with user settings: DC-läge med användarinställningar

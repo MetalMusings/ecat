@@ -1250,7 +1250,6 @@ DNS server: DNS server
 Host name: Host name
 At most 31 characters, sent to the slave: At most 31 characters, sent to the device
 MAC address: MAC address
-the slave's own: the device's own
 Such as 02:00:00:00:10:21: Such as 02:00:00:00:10:21
 Free run (no DC): No timing (runs freely)
 DC mode with user settings: Timing with your own value

@@ -3182,7 +3182,7 @@ class SlaveView(QWidget):
         ("gateway", N_("Gateway"), "", N_("An IPv4 address, sent to the slave")),
         ("dns", N_("DNS server"), "none", N_("An IPv4 address, sent to the slave")),
         ("hostname", N_("Host name"), "none", N_("At most 31 characters, sent to the slave")),
-        ("mac", N_("MAC address"), N_("the slave's own"), N_("Such as 02:00:00:00:10:21")),
+        ("mac", N_("MAC address"), "", N_("Such as 02:00:00:00:10:21")),
     )
 
     def show_eoe(self, s):

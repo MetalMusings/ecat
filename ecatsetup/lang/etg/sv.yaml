@@ -696,7 +696,6 @@ the slave's clock does not follow; check the DC settings: SubDevicens klocka fö
 the slave's firmware must be loaded again: SubDevicens firmware måste laddas igen
 ? 'the slave''s minimum cycle time is %s (0x1C32/0x1C33:05); the servo thread runs every %s: it may refuse OP (AL 0x0035) or miss cycles'
 : 'SubDevicens minsta cykeltid är %s (0x1C32/0x1C33:05); servotråden körs var %s: den kan vägra OP (AL 0x0035) eller missa cykler'
-the slave's own: SubDevicens egen
 the slave's own mapping (as the master read it; ecat writes none): SubDevicens egen mappning (som MainDevicen läste den; ecat skriver ingen)
 ? 'the slave''s processor has stopped talking to its EtherCAT chip (PDI watchdog of %g ms expired, 0x0110): its firmware hangs, crashed or restarts. The chip still answers, so the cable is not the cause'
 : 'SubDevicens processor har slutat prata med sin EtherCAT-krets (PDI-watchdog på %g ms löpte ut, 0x0110): dess firmware hänger sig, kraschade eller startar om. Kretsen svarar fortfarande, så kabeln är inte orsaken'

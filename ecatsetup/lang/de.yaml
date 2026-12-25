@@ -1256,7 +1256,6 @@ DNS server: DNS-Server
 Host name: Hostname
 At most 31 characters, sent to the slave: Höchstens 31 Zeichen, an den Slave gesendet
 MAC address: MAC-Adresse
-the slave's own: die eigene des Slaves
 Such as 02:00:00:00:10:21: Zum Beispiel 02:00:00:00:10:21
 Free run (no DC): Freilauf (kein DC)
 DC mode with user settings: DC-Modus mit Benutzereinstellungen

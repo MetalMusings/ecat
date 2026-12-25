@@ -702,7 +702,6 @@ the slave's clock does not follow; check the DC settings: die Uhr des SubDevices
 the slave's firmware must be loaded again: die Firmware des SubDevices muss neu geladen werden
 ? 'the slave''s minimum cycle time is %s (0x1C32/0x1C33:05); the servo thread runs every %s: it may refuse OP (AL 0x0035) or miss cycles'
 : 'die minimale Zykluszeit des SubDevices ist %s (0x1C32/0x1C33:05); der Servo-Thread läuft alle %s: er kann OP ablehnen (AL 0x0035) oder Zyklen verpassen'
-the slave's own: die eigene des SubDevices
 the slave's own mapping (as the master read it; ecat writes none): das eigene Mapping des SubDevices (wie das MainDevice es las; ecat schreibt keins)
 ? 'the slave''s processor has stopped talking to its EtherCAT chip (PDI watchdog of %g ms expired, 0x0110): its firmware hangs, crashed or restarts. The chip still answers, so the cable is not the cause'
 : 'der Prozessor des SubDevices spricht nicht mehr mit seinem EtherCAT-Chip (PDI-Watchdog von %g ms abgelaufen, 0x0110): seine Firmware hängt, ist abgestürzt oder startet neu. Der Chip antwortet noch, das Kabel ist also nicht die Ursache'
