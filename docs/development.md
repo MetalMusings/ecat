@@ -8,7 +8,6 @@ and where the code is. The other development documents:
 | [design.md](design.md) | How ecat works now, in particular what it does differently from lcec |
 | [decisions.md](decisions.md) | The decisions, with their reasons, and those replaced or dropped |
 | [measurements.md](measurements.md) | Tests at the machine and measurements: the evidence |
-| [ideas.md](ideas.md) | Plans and ideas that are still open |
 
 ## Build and test
 
