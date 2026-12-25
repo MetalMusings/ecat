@@ -23,7 +23,8 @@ Before the test stops, every drive is disabled, pins set during the test
 go back to 0, and the slaves are taken to PREOP (ecat.take-down).
 
 The idle master (ethercat-uspace start) hands the bus over to the
-component by itself; it does not come back when the test stops.
+component by itself; it does not come back when the test stops. IgH's
+kernel master (an ecat built for it) stays loaded and takes the bus back.
 
 Only one test runs at a time, also with several windows open: a test
 holds TEST_LOCK (flock, let go by the system when the process ends), and
@@ -40,7 +41,7 @@ import subprocess
 import tempfile
 import time
 
-from . import config, halpins, kernelmaster, lcnc_env, netif
+from . import config, halpins, kernelmaster, lcnc_env, masterkind, netif
 from .i18n import tr
 
 HALRUN = os.environ.get("ECAT_HALRUN") or lcnc_env.program("halrun")
@@ -313,7 +314,13 @@ def read_only_prefixes(cfg):
 
 def interface_problem(cfg):
     """Why the master's network interface cannot work on this computer, or
-    None: not given, not there, or xdp-native on a driver without XDP."""
+    None: not given, not there, or xdp-native on a driver without XDP. With
+    an ecat built for IgH's kernel master the card is the kernel master's
+    (its configuration): only that it is loaded counts."""
+    if masterkind.is_kernel():
+        if not os.path.exists(KERNEL_MASTER):
+            return tr("The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).")
+        return None
     master = cfg.get("master") or {}
     iface = master.get("interface")
     if not iface:

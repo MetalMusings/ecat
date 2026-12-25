@@ -4644,3 +4644,10 @@ Slaves need {slave_need_us} µs of the {period_us} µs cycle: Gli slave richiedo
 A servo period of at least {slave_period_us} µs for these slaves, or Turn-around "2 cycles".: Un periodo servo di almeno {slave_period_us} µs per questi slave, oppure Turn-around "2 cycles".
 Room around SYNC0, the turn-around kept.: Spazio attorno a SYNC0, il turn-around mantenuto.
 the slaves' times on the master's Synchronisation card; turnaround-cycles in a new measurement.: i tempi degli slave sulla scheda Synchronisation del master; turnaround-cycles in una nuova misura.
+kernel master: master del kernel
+the kernel master runs; its messages come from the kernel log: il master del kernel è in funzione; i suoi messaggi vengono dal log del kernel
+the kernel master runs; %s: il master del kernel è in funzione; %s
+The userspace master runs; it is stopped first.: Il master in spazio utente è in funzione; viene fermato prima.
+'%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s non nomina nessuna scheda (MASTER0_DEVICE): il master del kernel non ne prende.'
+'%s gives the kernel master %s, not %s.': '%s dà al master del kernel %s, non %s.'
+'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'Il master EtherCAT del kernel non è in funzione: avviarlo (sudo systemctl start ethercat).'

@@ -37,6 +37,7 @@ ECATSETUP_TERMS; File > EtherCAT terms changes it at once.
 
 import contextlib
 import os
+import re
 import threading
 
 import yaml
@@ -149,6 +150,26 @@ def english():
         _local.english = before
 
 
+_KERNEL_COMMANDS = (
+    (re.compile(r"sudo ethercat-uspace start(?: -- -i [\w.-]+)?"), "sudo systemctl start ethercat"),
+    (re.compile(r"sudo ethercat-uspace stop"), "sudo systemctl stop ethercat"),
+    (re.compile(r"(?<![\w-])ethercat-uspace(?=[ `)])"), "ethercat"),
+)
+
+
+def commands(text):
+    """text with the master's commands of an ecat built for IgH's kernel
+    master (masterkind.py): its tool `ethercat`, its service for starting and
+    stopping. The texts and their translations name the userspace master's;
+    the commands are the same in every language."""
+    from . import masterkind
+    if not text or "ethercat-uspace" not in text or not masterkind.is_kernel():
+        return text
+    for rx, new in _KERNEL_COMMANDS:
+        text = rx.sub(new, text)
+    return text
+
+
 def tr(text):
     """text in the current language (as it is when there is no entry)."""
     if not text:
@@ -158,18 +179,18 @@ def tr(text):
     if etg():
         t = _state["etg"].get(text)
         if t is not None:
-            return t
+            return commands(t)
         if _state["lang"] == "en":
-            return _state["etg_en"].get(text, text)
-    return _state["table"].get(text, text)
+            return commands(_state["etg_en"].get(text, text))
+    return commands(_state["table"].get(text, text))
 
 
 def T_(text):
     """A text that leaves the window (the report, the command line, a file's
     comment) with the terms in use; English."""
     if text and etg():
-        return _state["etg_en"].get(text, text)
-    return text
+        return commands(_state["etg_en"].get(text, text))
+    return commands(text)
 
 
 def casual_keeps(new, old):

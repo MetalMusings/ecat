@@ -1,0 +1,221 @@
+"""EtherCAT Setup with an ecat built for IgH's kernel master
+(masterkind.py): which master, its tool, its start, its messages, the
+commands in the texts, the I/O test's check."""
+
+import os
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+os.environ.setdefault("ECATSETUP_LINUXCNC_SERIES", "2.10")
+
+from ecatsetup import i18n, kernelmaster, masterkind, masterlog, masterstart, testmode  # noqa: E402
+
+KERNEL = {"ECAT_MASTER": "kernel"}
+USPACE = {"ECAT_MASTER": "uspace"}
+CONF = "MASTER0_DEVICE=\"c4:62:37:06:66:54\"\nDEVICE_MODULES=\"igc\"\n"
+
+
+class Dirs(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.dir = d.name
+        masterkind._cache.clear()
+        self.addCleanup(masterkind._cache.clear)
+
+    def file(self, name, data):
+        path = os.path.join(self.dir, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb" if isinstance(data, bytes) else "w") as f:
+            f.write(data)
+        return path
+
+    def net(self, name, mac):
+        self.file(os.path.join("net", name, "address"), mac + "\n")
+        return os.path.join(self.dir, "net")
+
+
+class KindTest(Dirs):
+    def test_from_the_installed_component(self):
+        lib = b"\x7fELF....libyaml-0.so.2\0libethercat.so.%d\0libc.so.6\0"
+        self.file("rtlib/ecat.so", lib % 1)
+        env = {"ECATSETUP_MODULE_DIR": os.path.join(self.dir, "rtlib"), "ECAT_MASTER": ""}
+        with mock.patch.dict(os.environ, env):
+            self.assertEqual(masterkind.kind(), masterkind.KERNEL)
+            self.assertEqual(masterkind.tool(), "ethercat")
+            masterkind._cache.clear()
+            self.file("rtlib/ecat.so", lib % 2)
+            self.assertEqual(masterkind.kind(), masterkind.USPACE)
+            self.assertEqual(masterkind.tool(), "ethercat-uspace")
+
+    def test_no_component_is_the_userspace_master(self):
+        env = {"ECATSETUP_MODULE_DIR": os.path.join(self.dir, "none"), "ECAT_MASTER": ""}
+        with mock.patch.dict(os.environ, env):
+            self.assertEqual(masterkind.kind(), masterkind.USPACE)
+
+    def test_the_variable_decides(self):
+        self.file("rtlib/ecat.so", b"libethercat.so.1\0")
+        env = {"ECATSETUP_MODULE_DIR": os.path.join(self.dir, "rtlib"), "ECAT_MASTER": "uspace"}
+        with mock.patch.dict(os.environ, env):
+            self.assertEqual(masterkind.kind(), masterkind.USPACE)
+        with mock.patch.dict(os.environ, KERNEL):
+            self.assertTrue(masterkind.is_kernel())
+
+
+class StartTest(Dirs):
+    def test_the_service_is_started(self):
+        conf = self.file("ethercat.conf", CONF)
+        net = self.net("enp2s0", "c4:62:37:06:66:54")
+        with mock.patch.dict(os.environ, KERNEL), \
+                mock.patch.object(masterstart, "uspace_master_running", return_value=False):
+            p = masterstart.plan({"master": {"interface": "enp2s0", "transport": "xdp-native"}},
+                                 sys_net=net, kernel_confs=[conf])
+        self.assertEqual(p.commands, [["systemctl", "start", "ethercat"]])
+        self.assertEqual(p.notes, [])
+        self.assertFalse(p.needs_interface)
+        self.assertEqual(masterstart.text(p), "sudo systemctl start ethercat")
+
+    def test_the_userspace_master_is_stopped_first(self):
+        conf = self.file("ethercat.conf", CONF)
+        with mock.patch.dict(os.environ, KERNEL), \
+                mock.patch.object(masterstart, "uspace_master_running", return_value=True):
+            p = masterstart.plan(None, sys_net=self.dir, kernel_confs=[conf])
+        self.assertEqual([c[-1] for c in p.commands], ["stop", "ethercat"])
+        self.assertTrue(p.commands[0][0].endswith("ethercat-uspace"))
+        self.assertEqual(len(p.notes), 1)
+
+    def test_another_card_is_named(self):
+        conf = self.file("ethercat.conf", CONF)
+        net = self.net("enp3s0", "00:11:22:33:44:55")
+        with mock.patch.dict(os.environ, KERNEL), \
+                mock.patch.object(masterstart, "uspace_master_running", return_value=False):
+            p = masterstart.plan({"master": {"interface": "enp3s0"}}, sys_net=net, kernel_confs=[conf])
+        self.assertEqual(len(p.notes), 1)
+        self.assertIn("enp3s0", p.notes[0])
+        self.assertIn("c4:62:37:06:66:54", p.notes[0])
+
+    def test_no_card_in_its_configuration(self):
+        conf = self.file("ethercat.conf", "MASTER0_DEVICE=\"\"\n")
+        with mock.patch.dict(os.environ, KERNEL), \
+                mock.patch.object(masterstart, "uspace_master_running", return_value=False):
+            p = masterstart.plan(None, sys_net=self.dir, kernel_confs=[conf])
+        self.assertIn("MASTER0_DEVICE", p.notes[0])
+
+    def test_restart(self):
+        with mock.patch.dict(os.environ, KERNEL):
+            p = masterstart.restart_plan(None)
+        self.assertEqual(p.commands, [["systemctl", "restart", "ethercat"]])
+
+    def test_userspace_plan_unchanged(self):
+        with mock.patch.dict(os.environ, USPACE):
+            p = masterstart.plan(None, sys_net=self.dir, kernel_device=os.path.join(self.dir, "no"),
+                                 conf=self.file("u.conf", "INTERFACE=enp2s0\n"))
+        self.assertEqual(p.commands[0][-1], "start")
+
+
+class InTheWayTest(Dirs):
+    def test_never_in_the_way_of_its_own_ecat(self):
+        dev = self.file("EtherCAT0", "")
+        conf = self.file("ethercat.conf", CONF)
+        net = self.net("enp2s0", "c4:62:37:06:66:54")
+        with mock.patch.dict(os.environ, USPACE):
+            self.assertIsNotNone(kernelmaster.conflict("enp2s0", device=dev, confs=[conf], sys_net=net))
+            self.assertIsNotNone(kernelmaster.at_boot("enp2s0", True, confs=[conf], sys_net=net))
+        with mock.patch.dict(os.environ, KERNEL):
+            self.assertIsNone(kernelmaster.conflict("enp2s0", device=dev, confs=[conf], sys_net=net))
+            self.assertIsNone(kernelmaster.at_boot("enp2s0", True, confs=[conf], sys_net=net))
+
+    def test_main_device(self):
+        conf = self.file("ethercat.conf", "# MASTER0_DEVICE=\"x\"\n" + CONF)
+        self.assertEqual(kernelmaster.main_device([conf]), (conf, "c4:62:37:06:66:54"))
+        self.assertEqual(kernelmaster.main_device([os.path.join(self.dir, "no")]), (None, None))
+
+
+class TestModeTest(Dirs):
+    def test_the_kernel_master_must_run(self):
+        cfg = {"master": {"interface": "nosuchcard"}, "slaves": []}
+        dev = os.path.join(self.dir, "EtherCAT0")
+        with mock.patch.dict(os.environ, KERNEL), mock.patch.object(testmode, "KERNEL_MASTER", dev):
+            self.assertIn("systemctl start ethercat", testmode.interface_problem(cfg))
+            self.file("EtherCAT0", "")
+            self.assertIsNone(testmode.interface_problem(cfg))
+        with mock.patch.dict(os.environ, USPACE):
+            self.assertIn("nosuchcard", testmode.interface_problem(cfg))
+
+
+class LogTest(Dirs):
+    def test_found_while_loaded(self):
+        dev = os.path.join(self.dir, "EtherCAT0")
+        with mock.patch.dict(os.environ, KERNEL):
+            self.assertIsNone(masterlog.find_master(self.dir, dev))
+            self.file("EtherCAT0", "")
+            self.assertEqual(masterlog.find_master(self.dir, dev), masterlog.KERNEL)
+
+    def test_kernel_log_since_loaded(self):
+        dev = self.file("EtherCAT0", "")
+        cmd = masterlog.journal_command(masterlog.KERNEL, ["sudo", "-n"], device=dev)
+        self.assertEqual(cmd[:3], ["sudo", "-n", "journalctl"])
+        self.assertIn("--dmesg", cmd)
+        self.assertIn("--grep=EtherCAT", cmd)
+        self.assertIn("--since=@%d" % int(os.stat(dev).st_ctime), cmd)
+        self.assertFalse(any(a.startswith("_PID=") for a in cmd))
+
+    def test_followed_with_its_name(self):
+        lines = ['{"MESSAGE": "EtherCAT 0: Domain0: Working counter changed to 3/3.", '
+                 '"PRIORITY": "6", "__REALTIME_TIMESTAMP": "1766650000000000"}\n']
+
+        class Proc:
+            stdout = iter(lines)
+
+            def terminate(self):
+                pass
+
+            def wait(self, timeout=None):
+                return 0
+        log = masterlog.MasterLog(find=lambda: masterlog.KERNEL, access=lambda: ([], None),
+                                  popen=lambda *a, **k: Proc())
+        log.poll()
+        log.follower.thread.join(5)
+        t = log.texts()
+        self.assertEqual(len(t), 1)
+        self.assertEqual(t[0].source, masterlog.KERNEL_SOURCE)
+        self.assertIn("kernel log", log.status())
+        log.close()
+
+
+class CommandsTest(unittest.TestCase):
+    TEXT = ("Start one with: sudo ethercat-uspace start\nor sudo ethercat-uspace start -- -i enp2s0; "
+            "read with ethercat-uspace reg_read -p N; (sudo ethercat-uspace stop); "
+            "linuxcnc-ethercat-uspace 1.8, ethercat-uspace.conf, `ethercat-uspace master`")
+
+    def test_the_kernel_masters_commands(self):
+        with mock.patch.dict(os.environ, KERNEL):
+            got = i18n.commands(self.TEXT)
+        self.assertEqual(got, "Start one with: sudo systemctl start ethercat\nor sudo systemctl start ethercat; "
+                              "read with ethercat reg_read -p N; (sudo systemctl stop ethercat); "
+                              "linuxcnc-ethercat-uspace 1.8, ethercat-uspace.conf, `ethercat master`")
+
+    def test_unchanged_for_the_userspace_master(self):
+        with mock.patch.dict(os.environ, USPACE):
+            self.assertEqual(i18n.commands(self.TEXT), self.TEXT)
+            self.assertEqual(i18n.tr("sudo ethercat-uspace start"), "sudo ethercat-uspace start")
+
+    def test_in_every_language(self):
+        text = "Cannot reach a master: %s\nStart one with: sudo ethercat-uspace start"
+        try:
+            for lang in ("sv", "de", "fr", "es", "it", "en-plain"):
+                i18n.use(lang)
+                with mock.patch.dict(os.environ, KERNEL):
+                    got = i18n.tr(text)
+                self.assertNotEqual(got, text)
+                self.assertIn("sudo systemctl start ethercat", got, lang)
+                self.assertNotIn("ethercat-uspace", got, lang)
+        finally:
+            i18n.use("en")
+
+
+if __name__ == "__main__":
+    unittest.main()

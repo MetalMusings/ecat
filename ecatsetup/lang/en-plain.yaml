@@ -4644,3 +4644,10 @@ Slaves need {slave_need_us} µs of the {period_us} µs cycle: The devices need {
 A servo period of at least {slave_period_us} µs for these slaves, or Turn-around "2 cycles".: A servo period of at least {slave_period_us} µs for these devices, or Turn-around "2 cycles".
 Room around SYNC0, the turn-around kept.: Room around SYNC0, and the turn-around stays.
 the slaves' times on the master's Synchronisation card; turnaround-cycles in a new measurement.: the devices' times on the Synchronisation card; turnaround-cycles in a new measurement.
+kernel master: kernel's EtherCAT master
+the kernel master runs; its messages come from the kernel log: the kernel's EtherCAT master runs; its messages come from the kernel log
+the kernel master runs; %s: the kernel's EtherCAT master runs; %s
+The userspace master runs; it is stopped first.: The other EtherCAT master runs; it is stopped first.
+'%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s names no network card (MASTER0_DEVICE): the kernel''s master takes none.'
+'%s gives the kernel master %s, not %s.': '%s gives the kernel''s master %s, not %s.'
+'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'The EtherCAT master inside the Linux kernel is not running: start it (sudo systemctl start ethercat).'

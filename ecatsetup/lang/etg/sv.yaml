@@ -752,3 +752,5 @@ Slaves need {slave_need_us} µs of the {period_us} µs cycle: SubDevices behöve
 : Ramen måste nå SubDevices så långt före SYNC0, och nästa läsning måste komma så långt efter. Då går mer än halva cykeln åt; servotråden och ramarna delar på resten, och en sen ram kostar en cykel turn-around.
 A servo period of at least {slave_period_us} µs for these slaves, or Turn-around "2 cycles".: En servoperiod på minst {slave_period_us} µs för de här SubDevices, eller Turn-around "2 cycles".
 the slaves' times on the master's Synchronisation card; turnaround-cycles in a new measurement.: SubDevices tider på MainDevicens kort Synchronisation; turnaround-cycles i en ny mätning.
+The userspace master runs; it is stopped first.: Userspace-MainDevicen körs; den stoppas först.
+'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'Kärnans EtherCAT-MainDevice körs inte: starta den (sudo systemctl start ethercat).'

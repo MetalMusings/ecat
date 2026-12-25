@@ -15,7 +15,7 @@ import shlex
 import shutil
 import subprocess
 
-from . import config, kernelmaster, tool
+from . import config, kernelmaster, masterkind, tool
 from .i18n import T_, tr
 
 SYS_NET = "/sys/class/net"
@@ -102,6 +102,43 @@ def linuxcnc_running(proc="/proc"):
     return False
 
 
+def uspace_master_running(proc="/proc"):
+    """True if the userspace master's idle master (ec_master) runs."""
+    try:
+        pids = [p for p in os.listdir(proc) if p.isdigit()]
+    except OSError:
+        return False
+    for pid in pids:
+        try:
+            with open(os.path.join(proc, pid, "comm")) as f:
+                if f.read().strip() == "ec_master":
+                    return True
+        except OSError:
+            continue
+    return False
+
+
+def kernel_plan(cfg=None, sys_net=SYS_NET, interface=None, kernel_confs=kernelmaster.CONFS,
+                proc="/proc"):
+    """The plan for an ecat built for IgH's kernel master: its service. The
+    card is the one its configuration names (MASTER0_DEVICE); the file's or
+    the chosen interface is only compared with it."""
+    commands, notes = [], []
+    if uspace_master_running(proc):
+        commands.append([os.path.abspath(shutil.which("ethercat-uspace") or "ethercat-uspace"), "stop"])
+        notes.append(tr("The userspace master runs; it is stopped first."))
+    commands.append(["systemctl", "start", "ethercat"])
+    path, device = kernelmaster.main_device(kernel_confs)
+    if path and not device:
+        notes.append(tr("%s names no card (MASTER0_DEVICE): the kernel master takes none.") % path)
+    nic = interface or ((cfg or {}).get("master") or {}).get("interface")
+    if device and nic and "/" not in str(nic):
+        mac = kernelmaster._mac(str(nic), sys_net)
+        if device not in (nic, mac) and (not mac or device.lower() != mac.lower()):
+            notes.append(tr("%s gives the kernel master %s, not %s.") % (path, device, nic))
+    return Plan(commands, notes)
+
+
 def plan(cfg=None, sys_net=SYS_NET, kernel_device=KERNEL_MASTER_DEVICE, interface=None,
          conf=None, kernel_confs=kernelmaster.CONFS):
     """What to run to get a master. `cfg` is the loaded file (or None);
@@ -109,6 +146,8 @@ def plan(cfg=None, sys_net=SYS_NET, kernel_device=KERNEL_MASTER_DEVICE, interfac
     Interface and transport are passed only when they are valid (an existing
     NIC, a known transport); nothing else is ever passed on. conf: the path of
     ethercat-uspace.conf (default: the installed tool's)."""
+    if masterkind.is_kernel():
+        return kernel_plan(cfg, sys_net, interface, kernel_confs)
     master = (cfg or {}).get("master") or {}
     start = [os.path.abspath(shutil.which(tool.TOOL) or tool.TOOL), "start"]
     notes, extra = [], []
@@ -178,6 +217,8 @@ def stale_reason(status, cfg=None, sys_net=SYS_NET):
 
 def restart_plan(cfg=None, sys_net=SYS_NET, kernel_device=KERNEL_MASTER_DEVICE):
     """The plan of `plan`, with the running master stopped first."""
+    if masterkind.is_kernel():
+        return Plan([["systemctl", "restart", "ethercat"]], [])
     p = plan(cfg, sys_net, kernel_device)
     stop = [os.path.abspath(shutil.which(tool.TOOL) or tool.TOOL), "stop"]
     return Plan([stop] + p.commands, p.notes)

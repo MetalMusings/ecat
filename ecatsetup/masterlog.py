@@ -13,6 +13,10 @@ journalctl` is used if sudo needs no password (the window starts the master
 with `sudo -n` the same way); otherwise the messages cannot be shown and
 `MasterLog.note` says why and what to do. One journalctl process follows one
 master for as long as it runs; nothing is polled with sudo.
+
+IgH's kernel master (an ecat built for it, masterkind.py) logs to the
+kernel log, also while ecat runs it: then its "EtherCAT" lines since the
+module was loaded are followed (`journalctl -k`).
 """
 
 import grp
@@ -21,12 +25,15 @@ import os
 import subprocess
 import threading
 
+from . import kernelmaster, masterkind
 from .events import Text
 from .i18n import N_, tr
 
 PROCESS = "ec_master"
 JOURNAL_GROUPS = ("systemd-journal", "adm", "wheel")
 SOURCE = N_("idle master")
+KERNEL = "kernel"               # find_master()'s answer for the kernel master
+KERNEL_SOURCE = N_("kernel master")
 KEEP = 2000     # messages kept per window session
 
 
@@ -44,6 +51,14 @@ def free_master_pid(proc="/proc"):
         except OSError:
             continue
     return None
+
+
+def find_master(proc="/proc", device=kernelmaster.DEVICE):
+    """The master whose messages are followed: the idle master's pid, KERNEL
+    for a loaded kernel master (an ecat built for it), or None."""
+    if masterkind.is_kernel():
+        return KERNEL if os.path.exists(device) else None
+    return free_master_pid(proc)
 
 
 def free_master_transport(proc="/proc"):
@@ -101,14 +116,22 @@ def journal_access(euid=None, groups=None, sudo_works=None):
                   "(sudo usermod -aG systemd-journal $USER, then log in again)"))
 
 
-def journal_command(pid, prefix=()):
+def journal_command(pid, prefix=(), device=kernelmaster.DEVICE):
     """The command that prints the master's messages (up to level info) since
-    it started, and then each new one, as JSON lines."""
+    it started, and then each new one, as JSON lines. For the kernel master
+    (pid KERNEL): its lines in the kernel log since its device file was made."""
+    if pid == KERNEL:
+        try:
+            since = ["--since=@%d" % int(os.stat(device).st_ctime)]
+        except OSError:
+            since = []
+        return list(prefix) + ["journalctl", "--quiet", "--output=json", "--follow", "--dmesg",
+                               "--lines=all", "--priority=info", "--grep=EtherCAT"] + since
     return list(prefix) + ["journalctl", "--quiet", "--output=json", "--follow",
                            "--lines=all", "--priority=info", "_PID=%d" % pid]
 
 
-def parse(line, index):
+def parse(line, index, source=SOURCE):
     """A journal JSON line as a Text, or None."""
     try:
         entry = json.loads(line)
@@ -119,7 +142,7 @@ def parse(line, index):
         when = int(entry["__REALTIME_TIMESTAMP"]) / 1e6
     except (ValueError, KeyError, TypeError):
         return None
-    return Text(index, when, level, msg.rstrip("\n"), SOURCE)
+    return Text(index, when, level, msg.rstrip("\n"), source)
 
 
 class Follower:
@@ -138,7 +161,7 @@ class Follower:
     def _read(self):
         for line in self.proc.stdout:
             with self.lock:
-                t = parse(line, self.next_index)
+                t = parse(line, self.next_index, KERNEL_SOURCE if self.pid == KERNEL else SOURCE)
                 if t is not None:
                     self.next_index += 1
                     self.texts.append(t)
@@ -167,7 +190,7 @@ class MasterLog:
 
     def __init__(self, find=None, access=None, popen=None):
         # looked up when called, so that tests can replace the module's functions
-        self.find = find or (lambda: free_master_pid())
+        self.find = find or (lambda: find_master())
         self.access = access or (lambda: journal_access())
         self.popen = popen or (lambda *a, **k: subprocess.Popen(*a, **k))
         self.pid = None             # the idle master followed now, or None
@@ -212,6 +235,10 @@ class MasterLog:
         """One line on the idle master, or "" when none ran."""
         if self.pid is None:
             return ""
+        if self.pid == KERNEL:
+            if self.follower is None:
+                return tr("the kernel master runs; %s") % self.note if self.note else ""
+            return tr("the kernel master runs; its messages come from the kernel log")
         if self.follower is None:
             return tr("the idle master (ec_master) runs; %s") % self.note if self.note else ""
         return tr("the idle master (ec_master, pid %d) runs; its messages come from the system " \

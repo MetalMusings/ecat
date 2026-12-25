@@ -19,13 +19,14 @@ from test_i18n import placeholders  # noqa: E402
 LANGS = ("en", "sv", "de", "fr", "es", "it")
 
 # technical names keep their words: ec_master, x.slave-online, master.dc,
-# yaml keys of the old format, ETG's own section and package names
+# yaml keys of the old format, ETG's own section and package names, the
+# kernel master's MASTER0_DEVICE
 KEEP = re.compile(r"""
     [\w.-]*[-._/<]\b(?:slaves?|masters?)\b[\w.-]*
   | \b(?:slaves?|masters?)(?=[-_]|\.[\w%{])[\w.%{}-]*
   | \w*_(?:slaves?|masters?)\w* | \b(?:slaves?|masters?)_\w*
   | \b(?:uspace|ethercat)\ slaves\b
-  | \bS?LAVES?\b|\bMASTERS?\b
+  | \bS?LAVES?\b|\bMASTERS?\b|\bMASTER\d\w*
   | \{[^{}]*\}
 """, re.X)
 # the old words, per language

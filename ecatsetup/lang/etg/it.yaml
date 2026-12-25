@@ -759,3 +759,10 @@ Slaves need {slave_need_us} µs of the {period_us} µs cycle: I SubDevice richie
 : Il frame deve raggiungere i SubDevice tanto prima di SYNC0, e la lettura successiva arrivare tanto dopo. Più di metà ciclo è allora occupata; il thread servo e i frame si dividono il resto, e un frame in ritardo costa un ciclo di turn-around.
 A servo period of at least {slave_period_us} µs for these slaves, or Turn-around "2 cycles".: Un periodo servo di almeno {slave_period_us} µs per questi SubDevice, oppure Turn-around "2 cycles".
 the slaves' times on the master's Synchronisation card; turnaround-cycles in a new measurement.: i tempi dei SubDevice sulla scheda Synchronisation del MainDevice; turnaround-cycles in una nuova misura.
+kernel master: MainDevice del kernel
+the kernel master runs; its messages come from the kernel log: il MainDevice del kernel è in funzione; i suoi messaggi vengono dal log del kernel
+the kernel master runs; %s: il MainDevice del kernel è in funzione; %s
+The userspace master runs; it is stopped first.: Il MainDevice in spazio utente è in funzione; viene fermato prima.
+'%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s non nomina nessuna scheda (MASTER0_DEVICE): il MainDevice del kernel non ne prende.'
+'%s gives the kernel master %s, not %s.': '%s dà al MainDevice del kernel %s, non %s.'
+'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'Il MainDevice EtherCAT del kernel non è in funzione: avviarlo (sudo systemctl start ethercat).'

@@ -1,9 +1,11 @@
-"""Read from the bus with the userspace master's ethercat tool.
+"""Read from the bus with the master's command-line tool.
 
 Everything here only reads: slave list, SII, the CoE dictionary and single
-SDO uploads. The tool talks to a running master over its IPC socket, which
-can be a free-running ec_master ("ethercat-uspace start") or the master
-inside a running LinuxCNC.
+SDO uploads. The userspace master's tool (ethercat-uspace) talks to a running
+master over its IPC socket, which can be a free-running ec_master
+("ethercat-uspace start") or the master inside a running LinuxCNC; IgH's
+kernel master's tool (ethercat, masterkind.py) to the kernel module. Their
+output is the same for what is read here (compared 2026-12-25, IgH 1.6.8).
 """
 
 import os
@@ -12,7 +14,10 @@ import subprocess
 import time
 from .i18n import T_
 
-TOOL = os.environ.get("ECAT_TOOL", "ethercat-uspace")
+from . import masterkind
+
+# the userspace master's tool, or IgH's (`ethercat`) for an ecat built for the kernel master
+TOOL = os.environ.get("ECAT_TOOL") or masterkind.tool()
 
 
 class ToolError(Exception):

@@ -1,7 +1,9 @@
-"""The IgH kernel master, only as far as it is in the way of ecat.
+"""The IgH kernel master: in the way of ecat, or (an ecat built for it,
+masterkind.py) ecat's master.
 
-EtherCAT Setup takes the kernel master as dealt with: it names it only when
-it has (or, at the next start, will have) the network card ecat uses. The
+For the userspace master, EtherCAT Setup takes the kernel master as dealt
+with: it names it only when it has (or, at the next start, will have) the
+network card ecat uses. The
 rule is the component's start check (component/ecat_startcheck.c,
 ecat_kernel_master_uses): the kernel master is loaded (/dev/EtherCAT0) and
 its configuration gives it the card by name, by MAC address or as
@@ -11,6 +13,7 @@ ff:ff:ff:ff:ff:ff (any card), or its configuration cannot be read.
 import os
 import re
 
+from . import masterkind
 from .i18n import N_, tr
 
 DEVICE = "/dev/EtherCAT0"
@@ -58,11 +61,27 @@ def _mac(interface, sys_net):
         return None
 
 
+def main_device(confs=CONFS):
+    """(path, value) of MASTER0_DEVICE in the kernel master's configuration:
+    value None when the file has none (the master then takes no card), path
+    None when no file can be read."""
+    path, text = _conf(confs)
+    if text is None:
+        return None, None
+    value = None
+    for line in text.splitlines():
+        t = line.split("#", 1)[0].strip()
+        if t.startswith("MASTER0_DEVICE="):
+            value = t.split("=", 1)[1].strip().strip("\"'") or None
+    return path, value
+
+
 def conflict(interface, device=DEVICE, confs=CONFS, sys_net=SYS_NET):
     """A sentence on why the loaded kernel master is in the way of ecat on
     `interface`, or None when it is not loaded or has another card. Without
-    an interface it cannot be told apart: then it counts as in the way."""
-    if not os.path.exists(device):
+    an interface it cannot be told apart: then it counts as in the way.
+    Never with an ecat built for the kernel master: it is ecat's master."""
+    if masterkind.is_kernel() or not os.path.exists(device):
         return None
     if not interface:
         return (tr("The kernel EtherCAT master is loaded (%s), and the network card ecat is to use "
@@ -81,8 +100,8 @@ def conflict(interface, device=DEVICE, confs=CONFS, sys_net=SYS_NET):
 def at_boot(interface, enabled, confs=CONFS, sys_net=SYS_NET):
     """A sentence when the kernel master is not loaded but starts with the
     computer (ethercat.service enabled) and its configuration gives it this
-    card; else None."""
-    if not enabled or not interface:
+    card; else None (also with an ecat built for the kernel master)."""
+    if masterkind.is_kernel() or not enabled or not interface:
         return None
     path, text = _conf(confs)
     what = uses(text, interface, _mac(interface, sys_net)) if text is not None else None

@@ -4645,3 +4645,10 @@ Slaves need {slave_need_us} µs of the {period_us} µs cycle: Slavarna behöver 
 A servo period of at least {slave_period_us} µs for these slaves, or Turn-around "2 cycles".: En servoperiod på minst {slave_period_us} µs för de här slavarna, eller Turn-around "2 cycles".
 Room around SYNC0, the turn-around kept.: Utrymme kring SYNC0, turn-around behålls.
 the slaves' times on the master's Synchronisation card; turnaround-cycles in a new measurement.: slavarnas tider på masterns kort Synchronisation; turnaround-cycles i en ny mätning.
+kernel master: kärnmaster
+the kernel master runs; its messages come from the kernel log: kärnmastern körs; dess meddelanden kommer från kärnans logg
+the kernel master runs; %s: kärnmastern körs; %s
+The userspace master runs; it is stopped first.: Userspace-mastern körs; den stoppas först.
+'%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s anger inget kort (MASTER0_DEVICE): kärnmastern tar inget.'
+'%s gives the kernel master %s, not %s.': '%s ger kärnmastern %s, inte %s.'
+'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'Kärnans EtherCAT-master körs inte: starta den (sudo systemctl start ethercat).'

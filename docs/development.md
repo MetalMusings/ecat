@@ -5444,7 +5444,7 @@ in /usr/include). What only the userspace master has is left out by the
 `EC_HAVE_*` flags its `ecrt.h` defines: frame statistics (`frames-lost`),
 the master's messages in the event log, the IRQ thread
 priority, the SDO timeout, CompleteAccess from a subindex and the EoE host
-address. EtherCAT Setup does not work with the kernel master yet.
+address. EtherCAT Setup works with it too (below).
 
 Auto shift needs nothing from the master: `send-offset` and `read-offset` are
 ecat's own times, and the slaves' margins (`outputs-before-sync0-ns`,
@@ -5512,3 +5512,35 @@ Two more substitutes (also 2026-12-25):
   go true, the cia402 profile shuts the drive down and `ecat.0.ready` falls
   with "DC sync failed". It stays so until the slave is offline. On the
   plasma bus it stayed false (not provoked: unit tests only).
+
+EtherCAT Setup with the kernel master (2026-12-25, `ecatsetup/masterkind.py`):
+the installed `ecat.so` decides which master it is built for (it needs
+`libethercat.so.1`, the kernel master's library; the userspace master's is
+`.so.2`); `ECAT_MASTER=kernel` or `uspace` overrides that (tests, a checkout
+tried against the other master). With the kernel master:
+
+- the bus is read with IgH's own tool `ethercat`: what EtherCAT Setup reads
+  (slaves, `slaves -v`, `master`, PDOs, SDOs, SII, upload, register reads)
+  prints the same with both tools (compared on the plasma bus, IgH 1.6.8);
+- *Start the master* is `sudo systemctl start ethercat` (a running userspace
+  master is stopped first); the card is the one `/etc/ethercat.conf` names
+  (`MASTER0_DEVICE`), a different `interface` in the configuration is
+  named in the plan; the master's `interface`, `transport` and `irq-cpu`
+  mean nothing to it;
+- the kernel master is never "in the way" (kernelmaster.conflict, at_boot);
+- the I/O test needs it loaded and leaves it loaded: it takes the bus back;
+- the master's messages are its `EtherCAT` lines in the kernel log since it
+  was loaded (`journalctl --dmesg`), shown as "kernel master" on the Slave
+  status page, also while ecat runs;
+- the window's and the command line's texts name the kernel master's
+  commands (`i18n.commands`: `sudo systemctl start ethercat`, `ethercat
+  reg_read ...`) in every language; the translations keep the userspace
+  master's.
+
+Tried with the kernel master loaded by hand: `ecatsetup` (a proposal from the
+bus), `--diagnose` and `--report`. Not tried: the window on the bus, the
+I/O test (it needs the kernel build of `ecat.so` in LinuxCNC's modules),
+`systemctl start ethercat` (here the master is loaded by hand). The tests
+assume the userspace master unless they set `ECAT_MASTER`; on a computer
+with a kernel build of `ecat.so` installed, run them with
+`ECAT_MASTER=uspace`.
