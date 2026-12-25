@@ -81,12 +81,10 @@ MODULE_DESCRIPTION("Driver for EtherCAT devices")
 static char *config = "";
 RTAPI_MP_STRING(config, "configuration file (ethercat.yaml)");
 
-#if defined(EC_USPACE_MASTER) && defined(EC_HAVE_REQUEST_AL_STATE)
-/// The stop guard (see lcec_guard_tick()) needs the userspace master and
-/// ecrt_master_request_al_state().
+/// The stop guard (see lcec_guard_tick()), with either master: it changes
+/// the slaves' requested state (lcec_guard_request()).
 #define LCEC_HAVE_GUARD
 static void lcec_start_guard(lcec_master_t *master);
-#endif
 
 /// @brief Global HAL Pins
 static const lcec_pindesc_t master_global_pins[] = {
@@ -117,10 +115,8 @@ static const lcec_pindesc_t master_pins[] = {
     {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, read_offset), "%s.read-offset"},
     {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, sync0_lead), "%s.sync0-lead"},
 #endif
-#if defined(EC_USPACE_MASTER) && defined(EC_HAVE_REQUEST_AL_STATE)
     {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, guard_state), "%s.guard-state"},
     {HAL_UINT, HAL_OUT, offsetof(lcec_master_data_t, guard_cycles), "%s.guard-cycles"},
-#endif
     {HAL_UINT, HAL_OUT, offsetof(lcec_master_data_t, wc_bad_cycles), "%s.wc-bad-cycles"},
     {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, input_age), "%s.input-age"},
 #ifdef EC_HAVE_FRAME_STATS
@@ -1084,6 +1080,7 @@ static ec_master_t *lcec_request_master(lcec_master_t *master) {
   if (master->irq_cpu >= 0 && !master_raises) lcec_raise_irq_threads(master, interface);
   return ec_master;
 }
+#endif
 
 #include <errno.h>
 #include <pthread.h>
@@ -1204,6 +1201,35 @@ static void lcec_stop_activator(lcec_master_t *master) {
 /// The RTAPI module that owns the stop guards' tasks.
 static int lcec_guard_module = -1;
 
+#ifndef EC_USPACE_MASTER
+#include <sys/ioctl.h>
+// From IgH's master/ioctl.h, which libethercat-dev does not install: the
+// request "ethercat states" makes, the same from 1.5.2 to 1.7.0.
+typedef struct {
+  uint16_t slave_position;
+  uint8_t al_state;
+} lcec_ioctl_slave_state_t;
+#define LCEC_IOCTL_SLAVE_STATE _IOW(0xa4, 0x0b, lcec_ioctl_slave_state_t)
+#endif
+
+/// Request a state for every slave of the configuration: the userspace
+/// master's ecrt_master_request_al_state(); the kernel master's library has
+/// no such call, so it is the ioctl of its command-line tool, on a device
+/// file of ecat's own (master->kernel_fd). The master then takes the slaves
+/// there and keeps them there.
+static void lcec_guard_request(lcec_master_t *master, ec_al_state_t state) {
+#ifdef EC_USPACE_MASTER
+  ecrt_master_request_al_state(master->master, state);
+#else
+  lcec_slave_t *slave;
+  if (master->kernel_fd < 0) return;
+  for (slave = master->first_slave; slave != NULL; slave = slave->next) {
+    lcec_ioctl_slave_state_t data = {(uint16_t)slave->index, (uint8_t)state};
+    ioctl(master->kernel_fd, LCEC_IOCTL_SLAVE_STATE, &data);
+  }
+#endif
+}
+
 /// The stop guard: an orderly stop without a [HAL]SHUTDOWN script.
 ///
 /// When LinuxCNC (or "halcmd stop") stops the threads, the servo thread no
@@ -1253,7 +1279,7 @@ static void lcec_guard_tick(lcec_master_t *master) {
     return;
   }
   if (state == LCEC_GUARD_IDLE && ++master->guard_missed >= LCEC_GUARD_STOP_CYCLES) {
-    ecrt_master_request_al_state(master->master, EC_AL_STATE_PREOP);
+    lcec_guard_request(master, EC_AL_STATE_PREOP);
     master->guard_start = now;
     state = LCEC_GUARD_TAKING;
     __atomic_store_n(&master->guard_state, state, __ATOMIC_RELEASE);
@@ -1297,6 +1323,18 @@ static void lcec_guard_task(void *arg) {
 /// the master is active and the period is known.
 static void lcec_create_guard(lcec_master_t *master) {
   master->guard_task = -1;
+  master->kernel_fd = -1;
+#ifndef EC_USPACE_MASTER
+  {
+    char path[32];
+    rtapi_snprintf(path, sizeof(path), "/dev/EtherCAT%d", master->index);
+    master->kernel_fd = open(path, O_RDWR | O_CLOEXEC);
+    if (master->kernel_fd < 0) {
+      rtapi_print_msg(RTAPI_MSG_WARN, ECAT_T(LCEC_MSG_PFX "master %s: cannot open %s (%s): at a stop the slaves are not taken to PREOP first\n", LCEC_MSG_PFX "MainDevice %s: cannot open %s (%s): at a stop the SubDevices are not taken to PREOP first\n"),
+          master->name, path, strerror(errno));
+    }
+  }
+#endif
   if (lcec_guard_module < 0) {
     lcec_guard_module = rtapi_init(LCEC_MODULE_NAME "_guard");
     if (lcec_guard_module < 0) {
@@ -1344,6 +1382,10 @@ static void lcec_delete_guard(lcec_master_t *master) {
   }
   master->guard_task = -1;
   master->guard_started = 0;
+  if (master->kernel_fd >= 0) {
+    close(master->kernel_fd);
+    master->kernel_fd = -1;
+  }
 }
 
 /// In the servo thread: it runs, and the guard took over meanwhile (halcmd
@@ -1355,12 +1397,13 @@ static void lcec_guard_resumed(lcec_master_t *master) {
   __atomic_store_n(&master->guard_state, LCEC_GUARD_IDLE, __ATOMIC_RELEASE);
   lcec_guard_event(master, LCEC_GUARD_IDLE, 0);
   if (!master->taking_down) {
-    ecrt_master_request_al_state(master->master, EC_AL_STATE_OP);
+    lcec_guard_request(master, EC_AL_STATE_OP);
   }
   rtapi_print_msg(RTAPI_MSG_INFO, ECAT_T(LCEC_MSG_PFX "master %s: the servo thread runs again; slaves to OP\n", LCEC_MSG_PFX "MainDevice %s: the servo thread runs again; SubDevices to OP\n"), master->name);
 }
 #endif
 
+#ifdef EC_USPACE_MASTER
 /// Deactivate a userspace master and wait until its slaves are in PREOP.
 ///
 /// The kernel master keeps running after LinuxCNC releases it, and its idle
@@ -2197,13 +2240,13 @@ int rtapi_app_main(void) {
     if (lcec_start_check(master) != 0) {
       goto fail2;
     }
+#endif
     if (lcec_start_activator(master) != 0) {
       rtapi_print_msg(RTAPI_MSG_ERR, ECAT_T(LCEC_MSG_PFX "master %s: cannot start the activation thread\n", LCEC_MSG_PFX "MainDevice %s: cannot start the activation thread\n"), master->name);
       goto fail2;
     }
 #ifdef LCEC_HAVE_GUARD
     lcec_create_guard(master);
-#endif
 #endif
 
 #ifdef __KERNEL__
@@ -2467,11 +2510,11 @@ void rtapi_app_exit(void) {
 
   // deactivate all masters
   for (master = first_master; master != NULL; master = master->next) {
-#ifdef EC_USPACE_MASTER
     lcec_stop_activator(master);  // lets an activation in progress finish first
 #ifdef LCEC_HAVE_GUARD
     lcec_delete_guard(master);
 #endif
+#ifdef EC_USPACE_MASTER
     lcec_uspace_deactivate(master);
 #else
     ecrt_master_deactivate(master->master);
@@ -3145,9 +3188,7 @@ void lcec_clear_config(void) {
       slave = prev_slave;
     }
 
-#ifdef EC_USPACE_MASTER
     lcec_stop_activator(master);
-#endif
 
     // release master
     if (master->master) {
@@ -3314,11 +3355,9 @@ static int lcec_activate_master(lcec_master_t *master) {
   if (__atomic_load_n(&master->activated, __ATOMIC_ACQUIRE)) {
     return 0;  // Already activated
   }
-#ifdef EC_USPACE_MASTER
   if (master->activate_requested) {
     return -1;  // The helper thread is activating the master; skip this cycle
   }
-#endif
   
   rtapi_print_msg(RTAPI_MSG_INFO, ECAT_T(LCEC_MSG_PFX "Activating master %s (delayed activation in RT thread)\n", LCEC_MSG_PFX "Activating MainDevice %s (delayed activation in RT thread)\n"), master->name);
   
@@ -3367,37 +3406,12 @@ static int lcec_activate_master(lcec_master_t *master) {
   ecrt_master_application_time(master->master, initial_app_time);
   rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "Initial app_time set to %llu\n", (unsigned long long)initial_app_time);
 
-#ifdef EC_USPACE_MASTER
-  // Hand ecrt_master_activate() to the helper thread (see lcec_activator_main)
+  // Hand ecrt_master_activate() to the helper thread (see lcec_activator_main):
+  // in the kernel master it took ~200 ms, and the servo thread then ran its
+  // missed cycles back to back (frames not back in time, 2026-12-25)
   master->activate_requested = 1;
   sem_post(&((lcec_activator_t *)master->activator)->sem);
   return -1;  // skip this cycle
-#else
-  // Activate master
-  {
-    long long t0 = rtapi_get_time();
-    ecat_queue_param_sdos(master);
-    if (ecrt_master_activate(master->master)) {
-      rtapi_print_msg(RTAPI_MSG_ERR, ECAT_T(LCEC_MSG_PFX "failed to activate master %s\n", LCEC_MSG_PFX "failed to activate MainDevice %s\n"), master->name);
-      return -1;
-    }
-    rtapi_print_msg(RTAPI_MSG_INFO, ECAT_T(LCEC_MSG_PFX "master %s activated in %lld us\n", LCEC_MSG_PFX "MainDevice %s activated in %lld us\n"), master->name, (rtapi_get_time() - t0) / 1000);
-  }
-
-  // Get internal process data for domain
-  master->process_data = ecrt_domain_data(master->domain);
-  master->process_data_len = ecrt_domain_size(master->domain);
-#if !defined(__KERNEL__) && defined(EC_HAVE_FRAME_STATS)
-  if (fprobe.master == master && fprobe.domain != NULL) fprobe.data = ecrt_domain_data(fprobe.domain);
-#endif
-  if (master->in_domain != NULL) master->in_data = ecrt_domain_data(master->in_domain);
-
-  master->activated = 1;
-  ecat_events_add(master->events, ECAT_EV_ACTIVATED, -1, master->app_time_period, 0);
-#endif
-  rtapi_print_msg(RTAPI_MSG_INFO, ECAT_T(LCEC_MSG_PFX "Master %s activated successfully\n", LCEC_MSG_PFX "MainDevice %s activated successfully\n"), master->name);
-  
-  return 0;
 }
 
 /// @brief Read all input pins on a master and its slaves.

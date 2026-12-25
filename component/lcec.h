@@ -300,7 +300,8 @@ typedef struct lcec_master {
   int activated;                    // Flag: master has been activated (0=not yet, 1=activated)
   int sdoparam_failed;              ///< a setting's parameter did not fit it: the master is not activated
   int activate_requested;           ///< Userspace master: the servo thread has handed activation to the helper thread.
-  void *activator;                  ///< Userspace master: helper thread that runs ecrt_master_activate() outside the servo thread.
+  void *activator;                  ///< Helper thread that runs ecrt_master_activate() outside the servo thread.
+  int kernel_fd;                    ///< Kernel master: /dev/EtherCATn for the slaves' requested states (stop guard), or -1.
 #ifdef RTAPI_TASK_PLL_SUPPORT
   uint64_t app_start_time;          ///< First app time given to IgH; it anchors the SYNC0 grid (start = app_start_time + n*cycle + shift).
   uint64_t app_time_last;           ///< App time used for the previous cycle's frame.

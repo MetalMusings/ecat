@@ -5466,14 +5466,26 @@ after DC was phased:
 
 So auto shift works on the kernel master as it does on the userspace master.
 The send comes 5-11 us later (each master call in the read is an ioctl
-there), and no cycle was incomplete. Two differences that need work:
+there), and no cycle was incomplete.
 
-- In the first second after activation the kernel master reported 714
-  (500 us) and 1620 (250 us) unmatched datagrams, and ecat's register requests
-  for the margins timed out once. After that it was quiet. The userspace
-  master reports nothing of this kind.
-- At the stop, the servo thread stops before the master is released, so the
-  slaves go to SAFEOP+ERROR (0x001A synchronisation error on the drives,
-  0x001B sync manager watchdog on the E7000) before the kernel master takes
-  them to PREOP. On the userspace master, the stop guard takes them down in
-  order.
+Two differences were found and fixed the same day:
+
+- **Start.** ecat activated the kernel master in the servo thread; that took
+  ~200 ms, and the thread then ran the cycles it had missed back to back:
+  714 (500 us) and 1620 (250 us) unmatched datagrams, as many "Failed to get
+  reference clock time" lines from libethercat, and timed-out register
+  requests. Both masters now hand the activation to the helper thread (which
+  also tells the master the send interval): one unmatched datagram is left,
+  when the kernel master changes from its idle to its operation thread.
+- **Stop.** When the servo thread stopped, nothing was sent until the release,
+  and the slaves went to SAFEOP+ERROR (0x001A synchronisation error on the
+  drives, 0x001B sync manager watchdog on the E7000). The stop guard now runs
+  with the kernel master too. Its library has no
+  `ecrt_master_request_al_state()`, so the guard opens `/dev/EtherCATn`
+  itself and makes the request the command-line tool's `ethercat states`
+  makes (`EC_IOCTL_SLAVE_STATE`, the same from IgH 1.5.2 to 1.7.0; IgH does
+  not install its `ioctl.h`, so ecat declares it). The slaves' requested state
+  changes, and the master keeps them there; writing PREOP into AL control
+  (0x0120) instead raced with the master, which configured them back to OP.
+  Three stops in a row: OP to PREOP in ~50 ms, no AL error; `halcmd stop`
+  and `start` again: back in OP after ~1.5 s.
