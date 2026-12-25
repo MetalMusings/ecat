@@ -1207,13 +1207,7 @@ Show the lines for LinuxCNC (INI and HAL): Visa raderna för LinuxCNC (INI och H
 Copy the INI lines: Kopiera INI-raderna
 Copy the HAL lines: Kopiera HAL-raderna
 Serial ports: Serieportar
-? Each channel of the terminal is a serial port on the computer (a program such as mb2hal opens it). The program's baud rate is used; parity and data bits are the frame's here.
-: Varje kanal i modulen är en serieport på datorn (ett program som mb2hal öppnar den). Programmets baudhastighet används; paritet och databitar är ramens här.
-'For mb2hal''s INI file (a transaction on this port):': 'För mb2hals INI-fil (en transaktion på den här porten):'
 Copy the mb2hal lines: Kopiera mb2hal-raderna
-Network (EoE): Nätverk (EoE)
-? The slave speaks Ethernet over EtherCAT. With an address here the computer reaches it (ping, its web page) while LinuxCNC or a test runs.
-: Slaven talar Ethernet över EtherCAT. Med en adress här når datorn den (ping, dess webbsida) medan LinuxCNC eller ett test körs.
 Give the slave an IP address: Ge slaven en IP-adress
 Pins are named <name>.<pin>. Clear a pin to map the entry without one; entries the profile handles have no pins.: Pinnar heter <name>.<pin>. Töm en pinne för att mappa posten utan pinne; poster som profilen hanterar har inga pinnar.
 All columns: Alla kolumner
@@ -1251,12 +1245,8 @@ Add InitCmd...: Lägg till InitCmd...
 : En SDO tillagd av användaren som skrivs vid en tillståndsövergång (PS eller IP), före inställningarna, som ESI-filens InitCmds. För en SDO vid varje start räcker kortet Inställningar.
 About the proposal: Om förslaget
 The slave's address: Slavens adress
-The slave's IPv4 address with the prefix length (/24 is the mask 255.255.255.0): Slavens IPv4-adress med prefixlängd (/24 är masken 255.255.255.0)
 Subnet mask: Nätmask
-'Instead of the prefix length in the slave''s address: not both': 'I stället för prefixlängden i slavens adress: inte båda'
 The computer's address: Datorns adress
-? 'This computer''s own address in the slave''s subnet. The master gives it to the slave''s network device and brings the device up. Empty: the device is left down, left to configure by hand'
-: 'Datorns egen adress i slavens subnät. Mastern ger den till slavens nätverksenhet och tar upp enheten. Tom: enheten lämnas nere, att konfigurera för hand'
 Gateway: Gateway
 An IPv4 address, sent to the slave: En IPv4-adress, skickas till slaven
 DNS server: DNS-server
@@ -1265,8 +1255,6 @@ At most 31 characters, sent to the slave: Högst 31 tecken, skickas till slaven
 MAC address: MAC-adress
 the slave's own: slavens egen
 Such as 02:00:00:00:10:21: Till exempel 02:00:00:00:10:21
-? 'Several transactions on one port: give these in the first; the next ones take them over. The HAL check warns when mb2hal''s frame differs from the one here.'
-: 'Flera transaktioner på en port: ange dessa i den första; de följande tar över dem. HAL-kontrollen varnar när mb2hals ram skiljer sig från den här.'
 Free run (no DC): Frikörning (ingen DC)
 DC mode with user settings: DC-läge med användarinställningar
 Any AssignActivate, typed in the field: Valfri AssignActivate, skriven i fältet
@@ -1733,12 +1721,6 @@ Device notes (none yet): Enhetsanteckningar (inga än)
 <i>No notes on this device yet.</i>: <i>Inga anteckningar om den här enheten än.</i>
 Came with the program: Följde med programmet
 'slave %s (%s): ': 'slav %s (%s): '
-'The port''s path: a program opens it like /dev/ttyUSB0. It is a link that the ecat component makes when it is loaded': 'Portens sökväg: ett program öppnar den som /dev/ttyUSB0. Det är en länk som ecat-komponenten skapar när den laddas'
-? At start, until a program sets its own on the port. 300-1200 only on the EL6002/EL6022; 12000 and 14400 on the EL6001/EL6021 from firmware 07
-: Vid start, tills ett program sätter sin egen på porten. 300-1200 bara på EL6002/EL6022; 12000 och 14400 på EL6001/EL6021 från firmware 07
-? 'Data bits, parity, stop bits: the device''s. A program on the port cannot change parity and data bits (a pty does not pass them on); its stop bits are used'
-: 'Databitar, paritet, stoppbitar: enhetens. Ett program på porten kan inte ändra paritet och databitar (en pty skickar inte vidare dem); dess stoppbitar används'
-The terminal sends what the program wrote as a whole, without a pause (0x8000:04). For Modbus RTU above 38400 baud: Modulen skickar det programmet skrev som en helhet, utan paus (0x8000:04). För Modbus RTU över 38400 baud
 Read the bus to see which DC modes the slave has.: Läs bussen för att se vilka DC-lägen slaven har.
 0 = %s (the mode above): 0 = %s (läget ovan)
 'The drive gets the pin opmode-cmd: %s. Try it at the machine first: it is not yet tried on a drive.': 'Drivenheten får pinnen opmode-cmd: %s. Prova vid maskinen först: det är inte provat på en drivenhet än.'
@@ -2132,12 +2114,6 @@ not read from the bus: inte läst från bussen
 'not in the file: add it with Update the file from the bus': 'inte i filen: lägg till den med Uppdatera filen från bussen'
 'PDO assignment: ': 'PDO-tilldelning: '
 Local (%s): Lokal (%s)
-'the slave''s SII does not list the EoE mailbox protocol: the master cannot set its IP address': 'slavens SII listar inte EoE-mailboxprotokollet: mastern kan inte sätta dess IP-adress'
-? 'The computer reaches the slave through its own network device %s, which the master sets up while LinuxCNC or a test runs. Try it then: ping %s, or http://%s/ in a browser. Only this computer reaches the slave.'
-: 'Datorn når slaven genom sin egen nätverksenhet %s, som mastern sätter upp medan LinuxCNC eller ett test körs. Prova då: ping %s, eller http://%s/ i en webbläsare. Bara den här datorn når slaven.'
-? 'The slave gets its address, but the computer''s network device %s is left down: give the computer''s address to reach the slave from here.'
-: 'Slaven får sin adress, men datorns nätverksenhet %s lämnas nere: ange datorns adress för att nå slaven härifrån.'
-This terminal has no half duplex (or its dictionary is not read): Den här modulen har ingen halv duplex (eller dess katalog är inte läst)
 ? '%sLINK_TYPE=serial
 
   SERIAL_PORT=%s
@@ -2626,7 +2602,6 @@ ESI file %s, for this revision: ESI-fil %s, för den här revisionen
 Type a name for each bit that should be a pin; a bit left empty gets none. The pins are %s<name>.: Skriv ett namn för varje bit som ska vara en pinne; en bit som lämnas tom får ingen. Pinnarna är %s<name>.
 output (RxPDO): utgång (RxPDO)
 input (TxPDO): ingång (TxPDO)
-'0x%04X:06 "Enable half duplex" as a setting: for a two-wire RS485 bus': '0x%04X:06 "Enable half duplex" som en inställning: för en tvåtrådig RS485-buss'
 'The axis MOVES. ': 'Axeln RÖR SIG. '
 ? 'Homing by the drive is off: the homing choice (method %s) and its settings are taken out; they come back if it is ticked again'
 : 'Referenskörning i drivenheten är av: referenskörningsvalet (metod %s) och dess inställningar tas ut; de kommer tillbaka om det markeras igen'
@@ -3480,8 +3455,6 @@ ESI predefined assignment "%s": ESI:ns fördefinierade tilldelning "%s"
 no process data (such as a coupler): ingen processdata (till exempel en kopplare)
 ? 'this terminal has a counter or latch, but no ESI file matches it: its process data is the terminal''s own default, which may be a legacy layout without an encoder channel (position, velocity, index). Add the ESI files (Beckhoff''s XML) and read the bus again: the ESI file''s predefined assignments, such as "Standard 32 Bit (MDP 511)", give the encoder function'
 : 'den här modulen har en räknare eller latch, men ingen ESI-fil passar: dess processdata är modulens egen standard, som kan vara en äldre layout utan pulsgivarkanal (position, hastighet, index). Lägg till ESI-filerna (Beckhoffs XML) och läs bussen igen: ESI-filens fördefinierade tilldelningar, som "Standard 32 Bit (MDP 511)", ger pulsgivarfunktionen'
-? 'This slave supports EoE (Ethernet over EtherCAT): the Network (EoE) card gives it an IP address (docs/ecatsetup.md, A device''s web page over EoE)'
-: 'Den här slaven stöder EoE (Ethernet over EtherCAT): kortet Nätverk (EoE) ger den en IP-adress (docs/ecatsetup.md, A device''s web page over EoE)'
 '%s mode "%s"': '%s-läge "%s"'
 ? 'modules configured in 0xF030 (%s) differ from those detected: the slave may refuse OP until 0xF030 matches (Help: Modular devices)'
 : 'modulerna konfigurerade i 0xF030 (%s) skiljer sig från de hittade: slaven kan vägra OP tills 0xF030 stämmer (Help: Modular devices)'
@@ -4679,3 +4652,20 @@ IgH's kernel module (ec_master) is not built for the running kernel %s.: IgH:s k
 The kernel master's network card has no link.: Kärnmasterns nätverkskort har ingen länk.
 The kernel master sees no slaves.: Kärnmastern ser inga slavar.
 IgH's kernel master cannot measure it: IgH:s kärnmaster kan inte mäta det
+Network settings for EoE: Nätverksinställningar för EoE
+IPv4 address with the prefix length, such as /24: IPv4-adress med prefixlängd, till exempel /24
+'Instead of the prefix length: not both': 'I stället för prefixlängden: inte båda'
+'This computer''s address in the slave''s subnet, set on the slave''s network device. Empty: set it by hand': 'Datorns adress i slavens subnät, sätts på slavens nätverksenhet. Tomt: sätt den för hand'
+'the SII lists no EoE: the master cannot set the IP address': 'SII listar inte EoE: mastern kan inte sätta IP-adressen'
+'Network device %s, up while LinuxCNC or a test runs. Test: ping %s, or http://%s/ in a browser.': 'Nätverksenhet %s, uppe medan LinuxCNC eller ett test körs. Prova: ping %s, eller http://%s/ i en webbläsare.'
+'%s is left down: give the computer''s address to reach the slave.': '%s lämnas nere: ange datorns adress för att nå slaven.'
+'For mb2hal''s INI file:': 'För mb2hal:s INI-fil:'
+The path a program opens, like /dev/ttyUSB0. The ecat component makes it when loaded: Sökvägen ett program öppnar, som /dev/ttyUSB0. Komponenten ecat skapar den när den laddas
+'Used until a program sets its own. 300-1200: EL6002/EL6022 only. 12000 and 14400: EL6001/EL6021 from firmware 07': 'Används tills ett program sätter sin egen. 300-1200: bara EL6002/EL6022. 12000 och 14400: EL6001/EL6021 från firmware 07'
+The device's data bits, parity and stop bits. A program cannot change data bits and parity; its stop bits are used: Enhetens databitar, paritet och stoppbitar. Ett program kan inte ändra databitar och paritet; dess stoppbitar används
+Sends a program's data without pauses (0x8000:04). For Modbus RTU above 38400 baud: Skickar ett programs data utan pauser (0x8000:04). För Modbus RTU över 38400 baud
+'0x%04X:06 "Enable half duplex": for two-wire RS485': '0x%04X:06 "Enable half duplex": för tvåtrådig RS485'
+No half duplex on this terminal, or its dictionary is not read: Ingen halv duplex på den här modulen, eller så är dess objektlista inte läst
+? Put these lines in the port's first transaction; later transactions use them. The HAL check warns when mb2hal's frame differs.
+: Lägg raderna i portens första transaktion; senare transaktioner använder dem. HAL-kontrollen varnar när mb2hal:s ram skiljer sig.
+'EoE: the card Network settings for EoE gives the slave an IP address (docs/ecatsetup.md, A device''s web page over EoE)': 'EoE: kortet Nätverksinställningar för EoE ger slaven en IP-adress (docs/ecatsetup.md, A device''s web page over EoE)'

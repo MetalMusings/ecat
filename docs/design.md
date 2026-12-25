@@ -590,7 +590,7 @@ slave's configuration. No HAL pins.
 - **IgH's kernel master** runs EoE in its own thread and makes
   `eoe<master>s<position>` itself, but has no host-address call: the
   computer's address is the system's. The component warns at load, naming the
-  device, and the *Network (EoE)* card shows the `/etc/network/interfaces`
+  device, and the *Network settings for EoE* card shows the `/etc/network/interfaces`
   lines.
 
 The checks (both checkers): the same address twice, a gateway outside the

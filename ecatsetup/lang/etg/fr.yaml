@@ -198,7 +198,6 @@ HAL files edited, or the bus changed (a slave added, moved or replaced).: Fichie
 ? 'In those cycles the frame with the process data did not come back before the next one was sent, so no data was exchanged with the slaves. A single such cycle is held: the drives keep their last command and run on, and LinuxCNC shows a message. Two in a row shut every drive down (fault-reason 2), and it stays off until enable drops: that is why a drive reaches "Operation enabled" and falls back at once. Skipped and unmatched datagrams mean a frame came back late, not that it was broken: this is mostly timing, or a second user of the network card, and seldom the cable.'
 : 'Dans ces cycles, la trame avec les données process n''est pas revenue avant l''envoi de la suivante, donc aucune donnée n''a été échangée avec les SubDevices. Un seul cycle de ce type est maintenu : les variateurs gardent leur dernière consigne et continuent, et LinuxCNC affiche un message. Deux de suite arrêtent tous les variateurs (fault-reason 2), et ils restent arrêtés jusqu''à ce que enable retombe : c''est pourquoi un variateur atteint "Opération activée" et retombe aussitôt. Des datagrammes sautés et non appariés signifient qu''une trame est revenue en retard, pas qu''elle était corrompue : c''est surtout du timing, ou un second utilisateur de la carte réseau, et rarement le câble.'
 Inputs (from the slave): Entrées (depuis le SubDevice)
-'Instead of the prefix length in the slave''s address: not both': 'À la place de la longueur de préfixe dans l''adresse du SubDevice : pas les deux'
 ? It lost the process data while in OP. The component takes the slaves to PREOP first; this goes wrong when the servo thread stops early or LinuxCNC is killed.
 : Il a perdu les données process alors qu'il était en OP. Le composant met d'abord les SubDevices en PREOP ; cela échoue quand le thread servo s'arrête tôt ou que LinuxCNC est tué.
 'Keep that %s works at the servo period %s: all slaves in OP for %s?': 'Retenir que %s fonctionne à la période servo %s : tous les SubDevices en OP pendant %s ?'
@@ -429,8 +428,6 @@ The bus matches %s, except slave %s.: Le bus correspond à %s, sauf le SubDevice
 The bus matches %s, except slaves %s.: Le bus correspond à %s, sauf les SubDevices %s.
 ? 'The card lost the link to the first slave: for a few seconds (a new link is negotiated) no frame comes back, the master counts them lost, every drive is shut down, and the slaves fall back to SAFEOP. This is not the computer''s timing: a cable or plug, the card''s port, or interference that reaches the cable (it has come exactly when the drives were switched on).'
 : 'La carte a perdu la liaison avec le premier SubDevice : pendant quelques secondes (une nouvelle liaison est négociée) aucune trame ne revient, le MainDevice les compte perdues, tous les variateurs sont arrêtés, et les SubDevices retombent en SAFEOP. Ce n''est pas le timing de l''ordinateur : un câble ou une fiche, le port de la carte, ou une perturbation qui atteint le câble (elle est survenue exactement à la mise sous tension des variateurs).'
-? 'The computer reaches the slave through its own network device %s, which the master sets up while LinuxCNC or a test runs. Try it then: ping %s, or http://%s/ in a browser. Only this computer reaches the slave.'
-: 'L''ordinateur atteint le SubDevice par son propre périphérique réseau %s, que le MainDevice met en place pendant que LinuxCNC ou un test tourne. L''essayer à ce moment : ping %s, ou http://%s/ dans un navigateur. Seul cet ordinateur atteint le SubDevice.'
 'The file has %d error: it goes first. The slave marked red in the list says what.': 'Le fichier contient %d erreur : elle passe en premier. Le SubDevice marqué en rouge dans la liste dit quoi.'
 'The file has %d errors: they go first. The slaves marked red in the list say what.': 'Le fichier contient %d erreurs : elles passent en premier. Les SubDevices marqués en rouge dans la liste disent quoi.'
 The file names the interface %s, which does not exist here; the master's own settings are used.: Le fichier nomme l'interface %s, qui n'existe pas ici ; les paramètres propres du MainDevice sont utilisés.
@@ -458,8 +455,6 @@ The master that runs %s. Restart it?: Le MainDevice qui fait tourner %s. Le red�
 ? 'The servo period stays as it is; the first DC slave''s clock is steered to the PC clock and the other slaves follow it (servo-thread-follows-ref-clock: false). No automatic SYNC0 shift: set it by hand. Measured with ECT60 drives: the slaves'' clock drifted ~20 us/s against the thread, so SYNC0 wandered through the whole period and the turn-around alternated between 2 and 3 cycles. Prefer the other choice when drives count on 2.'
 : 'La période servo reste telle quelle ; l''horloge du premier SubDevice DC est asservie à l''horloge du PC et les autres SubDevices la suivent (servo-thread-follows-ref-clock: false). Pas de décalage SYNC0 automatique : le régler à la main. Mesuré avec des variateurs ECT60 : l''horloge des SubDevices dérivait de ~20 us/s par rapport au thread, SYNC0 parcourait toute la période et le délai de réponse alternait entre 2 et 3 cycles. Préférer l''autre choix quand des variateurs comptent sur 2.'
 The servo thread follows the slaves (reference clock is the master): Le thread servo suit les SubDevices (l'horloge de référence est la référence)
-? 'The slave gets its address, but the computer''s network device %s is left down: give the computer''s address to reach the slave from here.'
-: 'Le SubDevice reçoit son adresse, mais le périphérique réseau %s de l''ordinateur reste désactivé : donner l''adresse de l''ordinateur pour atteindre le SubDevice d''ici.'
 The slave keeps no diagnosis history (0x10F3).: Le SubDevice ne garde pas d'historique de diagnostic (0x10F3).
 ? 'The slave refused:
 
@@ -471,12 +466,9 @@ The slave keeps no diagnosis history (0x10F3).: Le SubDevice ne garde pas d'hist
 : 'Le SubDevice refuse l''état suivant : le code AL status dit pourquoi (un mapping PDO ou un Sync Manager qu''il n''accepte pas, des réglages DC qui ne lui correspondent pas).'
 ? 'The slave reports no AL status code: either the master gave up configuring it (such as a DC setting the slave cannot take) or the slave refused and acknowledging the error cleared its code. The master''s messages below say which.'
 : 'Le SubDevice ne signale aucun code AL status : soit le MainDevice a renoncé à le configurer (par exemple un réglage DC que le SubDevice ne peut pas prendre), soit le SubDevice a refusé et l''acquittement de l''erreur a effacé son code. Les messages du MainDevice ci-dessous disent lequel.'
-? The slave speaks Ethernet over EtherCAT. With an address here the computer reaches it (ping, its web page) while LinuxCNC or a test runs.
-: Le SubDevice parle Ethernet sur EtherCAT. Avec une adresse ici, l'ordinateur l'atteint (ping, sa page web) pendant que LinuxCNC ou un test tourne.
 ? 'The slave waits in PREOP: normal while only the idle master runs (ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.'
 : 'Le SubDevice attend en PREOP : normal tant que seul le MainDevice (idle) tourne (ethercat-uspace start). LinuxCNC, ou le Workbench, le met en OP.'
 The slave's %s pin to connect to %s: Le pin %s du SubDevice à connecter à %s
-The slave's IPv4 address with the prefix length (/24 is the mask 255.255.255.0): Adresse IPv4 du SubDevice avec la longueur de préfixe (/24 est le masque 255.255.255.0)
 The slave's address: Adresse du SubDevice
 ? The slave's fault-reason pin and drive fault events (Event log); Watch LinuxCNC shows the CiA 402 state and status word live; its error code (0x603F) is in the diagnosis.
 : Le pin fault-reason du SubDevice et les événements de défaut du variateur (journal des événements) ; Surveiller LinuxCNC montre l'état CiA 402 et le mot d'état en direct ; son code d'erreur (0x603F) est dans le diagnostic.
@@ -495,12 +487,8 @@ The window itself does not run as root; sudo must work without a password here, 
 ? 'The workbench runs: this window drives the bus (ecat in halrun, slaves in OP). Outputs and drives are set in each slave''s Run; LinuxCNC cannot start meanwhile.'
 : 'Le Workbench tourne : cette fenêtre pilote le bus (ecat dans halrun, SubDevices en OP). Les sorties et les variateurs se règlent dans le Run de chaque SubDevice ; LinuxCNC ne peut pas démarrer pendant ce temps.'
 There is no servo period, or no slave that uses SYNC0.: Il n'y a pas de période servo, ou pas de SubDevice qui utilise SYNC0.
-? 'This computer''s own address in the slave''s subnet. The master gives it to the slave''s network device and brings the device up. Empty: the device is left down, left to configure by hand'
-: 'Adresse propre de cet ordinateur dans le sous-réseau du SubDevice. Le MainDevice la donne à l''interface réseau du SubDevice et active l''interface. Vide : l''interface reste désactivée, à configurer à la main'
 This slave has no vendor and product: Cet SubDevice n'a ni fabricant ni produit
 'This slave has no vendor and product: nothing to remember it for': 'Cet SubDevice n''a ni fabricant ni produit : rien pour quoi le retenir'
-? 'This slave supports EoE (Ethernet over EtherCAT): the Network (EoE) card gives it an IP address (docs/ecatsetup.md, A device''s web page over EoE)'
-: 'Cet SubDevice prend en charge EoE (Ethernet over EtherCAT) : la carte Réseau (EoE) lui donne une adresse IP (docs/ecatsetup.md, A device''s web page over EoE)'
 ? Ticked rows are written before the settings whenever the master configures the slave. Tick a row that is not in the file to add it; untick one to leave it out (it stays in the file, so that Update does not bring it back). The mode follows the drive's mode; the cycle time is the servo period.
 : Les lignes cochées sont écrites avant les paramètres chaque fois que le MainDevice configure le SubDevice. Cocher une ligne absente du fichier pour l'ajouter ; en décocher une pour l'omettre (elle reste dans le fichier, pour que Update ne la remette pas). Le mode suit celui du variateur ; le temps de cycle est la période servo.
 Time from the start of the servo period to SYNC0, for all DC slaves (lcec's globalShiftTime): Temps du début de la période servo jusqu'à SYNC0, pour tous les SubDevices DC (globalShiftTime de lcec)
@@ -710,7 +698,6 @@ the slave's 0x1000: le 0x1000 du SubDevice
 the slave's SII: la SII du SubDevice
 'the slave''s SII and its ESI file differ in their DC modes (SII: %s; ESI: %s); the ESI file''s are offered': 'la SII du SubDevice et son fichier ESI diffèrent dans leurs modes DC (SII : %s ; ESI : %s) ; ceux du fichier ESI sont proposés'
 the slave's SII and the ESI file %s: la SII du SubDevice et le fichier ESI %s
-'the slave''s SII does not list the EoE mailbox protocol: the master cannot set its IP address': 'le SII du SubDevice ne liste pas le protocole de mailbox EoE : le MainDevice ne peut pas définir son adresse IP'
 the slave's SII is damaged: le SII du SubDevice est endommagé
 the slave's clock does not follow; check the DC settings: l'horloge du SubDevice ne suit pas ; vérifier les réglages DC
 the slave's firmware must be loaded again: le firmware du SubDevice doit être rechargé
@@ -781,3 +768,7 @@ The kernel master is not running.: Le MainDevice noyau ne tourne pas.
 The kernel master's network card has no link.: La carte réseau du MainDevice noyau n'a pas de lien.
 The kernel master sees no slaves.: Le MainDevice noyau ne voit aucun SubDevice.
 IgH's kernel master cannot measure it: le MainDevice noyau d'IgH ne peut pas le mesurer
+'This computer''s address in the slave''s subnet, set on the slave''s network device. Empty: set it by hand': 'L''adresse de cet ordinateur dans le sous-réseau du SubDevice, posée sur le périphérique réseau du SubDevice. Vide : à poser à la main'
+'the SII lists no EoE: the master cannot set the IP address': 'la SII n''indique pas EoE : le MainDevice ne peut pas poser l''adresse IP'
+'%s is left down: give the computer''s address to reach the slave.': '%s reste inactif : donner l''adresse de l''ordinateur pour joindre le SubDevice.'
+'EoE: the card Network settings for EoE gives the slave an IP address (docs/ecatsetup.md, A device''s web page over EoE)': 'EoE : la carte Paramètres réseau pour EoE donne une adresse IP au SubDevice (docs/ecatsetup.md, A device''s web page over EoE)'

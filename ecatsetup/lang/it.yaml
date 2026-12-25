@@ -1206,13 +1206,7 @@ Show the lines for LinuxCNC (INI and HAL): Mostrare le righe per LinuxCNC (INI e
 Copy the INI lines: Copiare le righe INI
 Copy the HAL lines: Copiare le righe HAL
 Serial ports: Porte seriali
-? Each channel of the terminal is a serial port on the computer (a program such as mb2hal opens it). The program's baud rate is used; parity and data bits are the frame's here.
-: Ogni canale del morsetto è una porta seriale sul computer (un programma come mb2hal la apre). Si usa il baud rate del programma; parità e bit di dati sono quelli del frame qui.
-'For mb2hal''s INI file (a transaction on this port):': 'Per il file INI di mb2hal (una transazione su questa porta):'
 Copy the mb2hal lines: Copiare le righe mb2hal
-Network (EoE): Rete (EoE)
-? The slave speaks Ethernet over EtherCAT. With an address here the computer reaches it (ping, its web page) while LinuxCNC or a test runs.
-: Lo slave parla Ethernet su EtherCAT. Con un indirizzo qui il computer lo raggiunge (ping, la sua pagina web) mentre LinuxCNC o un test è in esecuzione.
 Give the slave an IP address: Dare un indirizzo IP allo slave
 Pins are named <name>.<pin>. Clear a pin to map the entry without one; entries the profile handles have no pins.: I pin si chiamano <name>.<pin>. Cancellare un pin per mappare la voce senza pin; le voci gestite dal profilo non hanno pin.
 All columns: Tutte le colonne
@@ -1250,12 +1244,8 @@ Add InitCmd...: Aggiungi InitCmd...
 : Un SDO aggiunto dall'utente, scritto a un cambio di stato (PS o IP), prima delle impostazioni, come le InitCmds del file ESI. Per un SDO a ogni avvio basta la scheda Impostazioni.
 About the proposal: Informazioni sulla proposta
 The slave's address: Indirizzo dello slave
-The slave's IPv4 address with the prefix length (/24 is the mask 255.255.255.0): Indirizzo IPv4 dello slave con la lunghezza del prefisso (/24 è la maschera 255.255.255.0)
 Subnet mask: Maschera di sottorete
-'Instead of the prefix length in the slave''s address: not both': 'Al posto della lunghezza del prefisso nell''indirizzo dello slave: non entrambi'
 The computer's address: Indirizzo del computer
-? 'This computer''s own address in the slave''s subnet. The master gives it to the slave''s network device and brings the device up. Empty: the device is left down, left to configure by hand'
-: 'Indirizzo di questo computer nella sottorete dello slave. Il master lo assegna al dispositivo di rete dello slave e lo attiva. Vuoto: il dispositivo resta disattivato, da configurare a mano'
 Gateway: Gateway
 An IPv4 address, sent to the slave: Un indirizzo IPv4, inviato allo slave
 DNS server: Server DNS
@@ -1264,8 +1254,6 @@ At most 31 characters, sent to the slave: Al massimo 31 caratteri, inviato allo 
 MAC address: Indirizzo MAC
 the slave's own: quello dello slave
 Such as 02:00:00:00:10:21: Ad esempio 02:00:00:00:10:21
-? 'Several transactions on one port: give these in the first; the next ones take them over. The HAL check warns when mb2hal''s frame differs from the one here.'
-: 'Più transazioni su una porta: indicarli nella prima; le successive li riprendono. La verifica HAL avvisa quando il frame di mb2hal differisce da quello qui.'
 Free run (no DC): Funzionamento libero (senza DC)
 DC mode with user settings: Modalità DC con impostazioni utente
 Any AssignActivate, typed in the field: Qualsiasi AssignActivate, digitato nel campo
@@ -1732,12 +1720,6 @@ Device notes (none yet): Note del dispositivo (ancora nessuna)
 <i>No notes on this device yet.</i>: <i>Ancora nessuna nota su questo dispositivo.</i>
 Came with the program: Fornito con il programma
 'slave %s (%s): ': 'slave %s (%s): '
-'The port''s path: a program opens it like /dev/ttyUSB0. It is a link that the ecat component makes when it is loaded': 'Il percorso della porta: un programma la apre come /dev/ttyUSB0. È un link che il componente ecat crea quando viene caricato'
-? At start, until a program sets its own on the port. 300-1200 only on the EL6002/EL6022; 12000 and 14400 on the EL6001/EL6021 from firmware 07
-: All'avvio, finché un programma non imposta la propria sulla porta. 300-1200 solo su EL6002/EL6022; 12000 e 14400 su EL6001/EL6021 dal firmware 07
-? 'Data bits, parity, stop bits: the device''s. A program on the port cannot change parity and data bits (a pty does not pass them on); its stop bits are used'
-: 'Bit di dati, parità, bit di stop: quelli del dispositivo. Un programma sulla porta non può cambiare parità e bit di dati (un pty non li trasmette); si usano i suoi bit di stop'
-The terminal sends what the program wrote as a whole, without a pause (0x8000:04). For Modbus RTU above 38400 baud: Il terminale invia ciò che il programma ha scritto in un blocco, senza pause (0x8000:04). Per Modbus RTU oltre 38400 baud
 Read the bus to see which DC modes the slave has.: Leggere il bus per vedere quali modalità DC ha lo slave.
 0 = %s (the mode above): 0 = %s (la modalità sopra)
 'The drive gets the pin opmode-cmd: %s. Try it at the machine first: it is not yet tried on a drive.': 'L''azionamento riceve il pin opmode-cmd: %s. Provarlo prima alla macchina: non è ancora provato su nessun azionamento.'
@@ -2131,12 +2113,6 @@ not read from the bus: non letto dal bus
 'not in the file: add it with Update the file from the bus': 'non nel file: aggiungerlo con Aggiornare il file dal bus'
 'PDO assignment: ': 'Assegnazione PDO: '
 Local (%s): Locale (%s)
-'the slave''s SII does not list the EoE mailbox protocol: the master cannot set its IP address': 'il SII dello slave non elenca il protocollo mailbox EoE: il master non può impostarne l''indirizzo IP'
-? 'The computer reaches the slave through its own network device %s, which the master sets up while LinuxCNC or a test runs. Try it then: ping %s, or http://%s/ in a browser. Only this computer reaches the slave.'
-: 'Il computer raggiunge lo slave tramite il proprio dispositivo di rete %s, che il master configura mentre LinuxCNC o un test sono in esecuzione. Provarlo allora: ping %s, oppure http://%s/ in un browser. Solo questo computer raggiunge lo slave.'
-? 'The slave gets its address, but the computer''s network device %s is left down: give the computer''s address to reach the slave from here.'
-: 'Lo slave riceve il suo indirizzo, ma il dispositivo di rete %s del computer resta disattivato: indicare l''indirizzo del computer per raggiungere lo slave da qui.'
-This terminal has no half duplex (or its dictionary is not read): Questo terminale non ha half duplex (o il suo dizionario non è stato letto)
 ? '%sLINK_TYPE=serial
 
   SERIAL_PORT=%s
@@ -2625,7 +2601,6 @@ ESI file %s, for this revision: File ESI %s, per questa revisione
 Type a name for each bit that should be a pin; a bit left empty gets none. The pins are %s<name>.: Digitare un nome per ogni bit che deve essere un pin; un bit lasciato vuoto non ne riceve. I pin sono %s<name>.
 output (RxPDO): uscita (RxPDO)
 input (TxPDO): ingresso (TxPDO)
-'0x%04X:06 "Enable half duplex" as a setting: for a two-wire RS485 bus': '0x%04X:06 "Enable half duplex" come impostazione: per un bus RS485 a due fili'
 'The axis MOVES. ': 'L''asse SI MUOVE. '
 ? 'Homing by the drive is off: the homing choice (method %s) and its settings are taken out; they come back if it is ticked again'
 : 'La ricerca di zero dell''azionamento è disattivata: la scelta di ricerca di zero (metodo %s) e le sue impostazioni vengono tolte; tornano se si spunta di nuovo'
@@ -3479,8 +3454,6 @@ ESI predefined assignment "%s": assegnazione predefinita ESI "%s"
 no process data (such as a coupler): nessun dato di processo (come un accoppiatore)
 ? 'this terminal has a counter or latch, but no ESI file matches it: its process data is the terminal''s own default, which may be a legacy layout without an encoder channel (position, velocity, index). Add the ESI files (Beckhoff''s XML) and read the bus again: the ESI file''s predefined assignments, such as "Standard 32 Bit (MDP 511)", give the encoder function'
 : 'questo terminale ha un contatore o un latch, ma nessun file ESI gli corrisponde: i suoi dati di processo sono il predefinito proprio del terminale, che può essere un layout vecchio senza canale encoder (posizione, velocità, indice). Aggiungere i file ESI (l''XML di Beckhoff) e rileggere il bus: le assegnazioni predefinite del file ESI, come "Standard 32 Bit (MDP 511)", danno la funzione encoder'
-? 'This slave supports EoE (Ethernet over EtherCAT): the Network (EoE) card gives it an IP address (docs/ecatsetup.md, A device''s web page over EoE)'
-: 'Questo slave supporta EoE (Ethernet over EtherCAT): la scheda Rete (EoE) gli dà un indirizzo IP (docs/ecatsetup.md, A device''s web page over EoE)'
 '%s mode "%s"': '%s modalità "%s"'
 ? 'modules configured in 0xF030 (%s) differ from those detected: the slave may refuse OP until 0xF030 matches (Help: Modular devices)'
 : 'i moduli configurati in 0xF030 (%s) differiscono da quelli rilevati: lo slave può rifiutare OP finché 0xF030 non corrisponde (Help: Modular devices)'
@@ -4678,3 +4651,20 @@ IgH's kernel module (ec_master) is not built for the running kernel %s.: Il modu
 The kernel master's network card has no link.: La scheda di rete del master del kernel non ha link.
 The kernel master sees no slaves.: Il master del kernel non vede slave.
 IgH's kernel master cannot measure it: il master del kernel di IgH non può misurarlo
+Network settings for EoE: Impostazioni di rete per EoE
+IPv4 address with the prefix length, such as /24: Indirizzo IPv4 con la lunghezza del prefisso, ad esempio /24
+'Instead of the prefix length: not both': 'Al posto della lunghezza del prefisso: non entrambi'
+'This computer''s address in the slave''s subnet, set on the slave''s network device. Empty: set it by hand': 'L''indirizzo di questo computer nella sottorete dello slave, impostato sul dispositivo di rete dello slave. Vuoto: impostarlo a mano'
+'the SII lists no EoE: the master cannot set the IP address': 'la SII non indica EoE: il master non può impostare l''indirizzo IP'
+'Network device %s, up while LinuxCNC or a test runs. Test: ping %s, or http://%s/ in a browser.': 'Dispositivo di rete %s, attivo mentre LinuxCNC o un test è in corso. Prova: ping %s, oppure http://%s/ in un browser.'
+'%s is left down: give the computer''s address to reach the slave.': '%s resta inattivo: dare l''indirizzo del computer per raggiungere lo slave.'
+'For mb2hal''s INI file:': 'Per il file INI di mb2hal:'
+The path a program opens, like /dev/ttyUSB0. The ecat component makes it when loaded: Il percorso che un programma apre, come /dev/ttyUSB0. Il componente ecat lo crea al caricamento
+'Used until a program sets its own. 300-1200: EL6002/EL6022 only. 12000 and 14400: EL6001/EL6021 from firmware 07': 'Usato finché un programma non imposta il proprio. 300-1200: solo EL6002/EL6022. 12000 e 14400: EL6001/EL6021 dal firmware 07'
+The device's data bits, parity and stop bits. A program cannot change data bits and parity; its stop bits are used: Bit di dati, parità e bit di stop del dispositivo. Un programma non può cambiare bit di dati e parità; si usano i suoi bit di stop
+Sends a program's data without pauses (0x8000:04). For Modbus RTU above 38400 baud: Invia i dati di un programma senza pause (0x8000:04). Per Modbus RTU oltre 38400 baud
+'0x%04X:06 "Enable half duplex": for two-wire RS485': '0x%04X:06 "Enable half duplex": per RS485 a due fili'
+No half duplex on this terminal, or its dictionary is not read: Nessun half duplex su questo terminale, oppure il suo dizionario non è letto
+? Put these lines in the port's first transaction; later transactions use them. The HAL check warns when mb2hal's frame differs.
+: Mettere queste righe nella prima transazione della porta; le successive le usano. Il controllo HAL avvisa quando il frame di mb2hal è diverso.
+'EoE: the card Network settings for EoE gives the slave an IP address (docs/ecatsetup.md, A device''s web page over EoE)': 'EoE: la scheda Impostazioni di rete per EoE dà allo slave un indirizzo IP (docs/ecatsetup.md, A device''s web page over EoE)'

@@ -480,7 +480,7 @@ Without `host-ip` the device is left down and is yours to configure.
   sets none: `sudo ip addr add 192.168.10.1/24 dev eoe0s2; sudo ip link set
   eoe0s2 up` then.
 
-In the window the block is edited on the slave page's *Network (EoE)* card
+In the window the block is edited on the slave page's *Network settings for EoE* card
 ([ecatsetup.md](ecatsetup.md)), which proposes a free subnet.
 
 `ecatsetup --check` and the window refuse an address that is not an IPv4

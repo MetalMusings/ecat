@@ -2004,7 +2004,7 @@ class TestWindow(WindowBase):
             w.session.bus[0].proposal.has_eoe = False
             w.select_slave(0)
             self.assertFalse(page.eoe_card.isHidden())
-            self.assertIn("does not list the EoE", page.eoe_warn.text())
+            self.assertIn("lists no EoE", page.eoe_warn.text())
 
     def test_homing_card(self):
         w = self.window()

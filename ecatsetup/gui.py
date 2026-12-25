@@ -2791,15 +2791,12 @@ class SlaveView(QWidget):
         lay.addWidget(self.homing_card)
 
         # serial channels (EL6001, EL6021, ...)
-        self.serial_card = Card(N_("Serial ports"),
-                                tr("Each channel of the terminal is a serial port on the computer "
-                                "(a program such as mb2hal opens it). The program's baud rate is "
-                                "used; parity and data bits are the frame's here."))
+        self.serial_card = Card(N_("Serial ports"))
         self.serial_grid = QGridLayout()
         self.serial_grid.setContentsMargins(0, 0, 0, 0)
         self.serial_card.add(self.serial_grid)
         self.serial_hint = self.serial_card.add(label("", "hint", wrap=True))
-        self.serial_lines_title = label(tr("For mb2hal's INI file (a transaction on this port):"), "hint")
+        self.serial_lines_title = label(tr("For mb2hal's INI file:"), "hint")
         self.serial_card.add(self.serial_lines_title)
         self.serial_lines = QPlainTextEdit()
         self.serial_lines.setReadOnly(True)
@@ -2814,10 +2811,7 @@ class SlaveView(QWidget):
         lay.addWidget(self.serial_card)
 
         # Ethernet over EtherCAT
-        self.eoe_card = Card(N_("Network (EoE)"),
-                             tr("The slave speaks Ethernet over EtherCAT. With an address here the "
-                             "computer reaches it (ping, its web page) while LinuxCNC or a test "
-                             "runs."))
+        self.eoe_card = Card(N_("Network settings for EoE"))
         self.eoe_on = QCheckBox(tr("Give the slave an IP address"))
         self.eoe_on.toggled.connect(self.eoe_toggled)
         self.eoe_card.add(self.eoe_on)
@@ -3176,14 +3170,13 @@ class SlaveView(QWidget):
 
     # key, label, example (shown in the empty field), tooltip
     EOE_FIELDS = (
-        ("ip", N_("The slave's address"), "192.168.10.2/24",
-         N_("The slave's IPv4 address with the prefix length (/24 is the mask 255.255.255.0)")),
-        ("mask", N_("Subnet mask"), "255.255.255.0",
-         N_("Instead of the prefix length in the slave's address: not both")),
-        ("host-ip", N_("The computer's address"), "192.168.10.1",
-         N_("This computer's own address in the slave's subnet. The master gives it to the "
-         "slave's network device and brings the device up. Empty: the device is left down, "
-         "left to configure by hand")),
+        ("ip", N_("The slave's address"), "",
+         N_("IPv4 address with the prefix length, such as /24")),
+        ("mask", N_("Subnet mask"), "",
+         N_("Instead of the prefix length: not both")),
+        ("host-ip", N_("The computer's address"), "",
+         N_("This computer's address in the slave's subnet, set on the slave's network device. "
+         "Empty: set it by hand")),
         ("gateway", N_("Gateway"), "none", N_("An IPv4 address, sent to the slave")),
         ("dns", N_("DNS server"), "none", N_("An IPv4 address, sent to the slave")),
         ("hostname", N_("Host name"), "none", N_("At most 31 characters, sent to the slave")),
@@ -3226,8 +3219,7 @@ class SlaveView(QWidget):
             warnings = [t[len(who):] for t in config.eoe_warnings(cfg, networks) if t.startswith(who)]
             b = self.win.session.bus.get(self.position)
             if b is not None and not getattr(b.proposal, "has_eoe", True):
-                warnings.append(tr("the slave's SII does not list the EoE mailbox protocol: the master "
-                                "cannot set its IP address"))
+                warnings.append(tr("the SII lists no EoE: the master cannot set the IP address"))
         net = config.eoe_network(eoe) if isinstance(eoe, dict) and not errors else None
         if net is not None:
             device = config.eoe_device(s)
@@ -3235,13 +3227,10 @@ class SlaveView(QWidget):
             if lines:
                 hint = tr("%s gets its address from /etc/network/interfaces:") % device + "\n\n" + lines
             elif "host-ip" in eoe:
-                hint = (tr("The computer reaches the slave through its own network device %s, which the "
-                        "master sets up while LinuxCNC or a test runs. Try it then: ping %s, or "
-                        "http://%s/ in a browser. Only this computer reaches the slave.")
-                        % (device, net.ip, net.ip))
+                hint = (tr("Network device %s, up while LinuxCNC or a test runs. Test: ping %s, or "
+                        "http://%s/ in a browser.") % (device, net.ip, net.ip))
             else:
-                hint = (tr("The slave gets its address, but the computer's network device %s is left "
-                        "down: give the computer's address to reach the slave from here.") % device)
+                hint = tr("%s is left down: give the computer's address to reach the slave.") % device
         self.eoe_hint.setText(hint)
         self.eoe_hint.setVisible(bool(hint))
         self.eoe_errors.setText("\n".join("Error: " + t for t in errors))
@@ -3302,32 +3291,30 @@ class SlaveView(QWidget):
             self.serial_grid.addWidget(name, row, 0)
             w["port"] = QLineEdit(str(ch.get("port", "")))
             w["port"].setFont(mono())
-            w["port"].setToolTip(tr("The port's path: a program opens it like /dev/ttyUSB0. It is a link "
-                                 "that the ecat component makes when it is loaded"))
+            w["port"].setToolTip(tr("The path a program opens, like /dev/ttyUSB0. The ecat component "
+                                 "makes it when loaded"))
             w["port"].editingFinished.connect(lambda k=k: self.serial_edited(k, "port"))
             self.serial_grid.addWidget(w["port"], row, 1)
             w["baud"] = QuietCombo()
             for b in sorted(config.SERIAL_BAUDS):
                 w["baud"].addItem(str(b), b)
             w["baud"].setCurrentIndex(max(w["baud"].findData(ch.get("baud", 9600)), 0))
-            w["baud"].setToolTip(tr("At start, until a program sets its own on the port. 300-1200 only on "
-                                 "the EL6002/EL6022; 12000 and 14400 on the EL6001/EL6021 from "
-                                 "firmware 07"))
+            w["baud"].setToolTip(tr("Used until a program sets its own. 300-1200: EL6002/EL6022 only. "
+                                 "12000 and 14400: EL6001/EL6021 from firmware 07"))
             w["baud"].activated.connect(lambda *_, k=k: self.serial_edited(k, "baud"))
             self.serial_grid.addWidget(w["baud"], row, 2)
             w["frame"] = QuietCombo()
             for f in config.SERIAL_FRAMES:
                 w["frame"].addItem(f, f)
             w["frame"].setCurrentIndex(max(w["frame"].findData(str(ch.get("frame", "8N1"))), 0))
-            w["frame"].setToolTip(tr("Data bits, parity, stop bits: the device's. A program on the port "
-                                  "cannot change parity and data bits (a pty does not pass them on); "
-                                  "its stop bits are used"))
+            w["frame"].setToolTip(tr("The device's data bits, parity and stop bits. A program cannot change "
+                                  "data bits and parity; its stop bits are used"))
             w["frame"].activated.connect(lambda *_, k=k: self.serial_edited(k, "frame"))
             self.serial_grid.addWidget(w["frame"], row, 3)
             w["continuous"] = QCheckBox()
             w["continuous"].setChecked(bool(ch.get("send-continuous")))
-            w["continuous"].setToolTip(tr("The terminal sends what the program wrote as a whole, without "
-                                       "a pause (0x8000:04). For Modbus RTU above 38400 baud"))
+            w["continuous"].setToolTip(tr("Sends a program's data without pauses (0x8000:04). For Modbus RTU "
+                                       "above 38400 baud"))
             w["continuous"].toggled.connect(lambda *_, k=k: self.serial_edited(k, "continuous"))
             self.serial_grid.addWidget(w["continuous"], row, 4)
             index = self._serial_index(ch, k)
@@ -3336,9 +3323,8 @@ class SlaveView(QWidget):
             w["half"].setEnabled(have_half)
             w["half"].setChecked(any(self._is_obj(st, index, 0x06) and st.get("value") for st in
                                      s.get("settings") or []))
-            w["half"].setToolTip(tr("0x%04X:06 \"Enable half duplex\" as a setting: for a two-wire RS485 "
-                                 "bus") % index if have_half else
-                                 tr("This terminal has no half duplex (or its dictionary is not read)"))
+            w["half"].setToolTip(tr("0x%04X:06 \"Enable half duplex\": for two-wire RS485") % index if have_half else
+                                 tr("No half duplex on this terminal, or its dictionary is not read"))
             w["half"].toggled.connect(lambda *_, k=k: self.serial_edited(k, "half"))
             self.serial_grid.addWidget(w["half"], row, 5)
             self.serial_widgets.append(w)
@@ -3373,9 +3359,8 @@ class SlaveView(QWidget):
         # as high as the lines: the block spacing is a little more than the font's
         self.serial_lines.setFixedHeight(int(self.serial_lines.fontMetrics().lineSpacing() * 1.25
                                              * (text.count("\n") + 1)) + 16)
-        self.serial_hint.setText(tr("Several transactions on one port: give these in the first; the next "
-                                 "ones take them over. The HAL check warns when mb2hal's frame "
-                                 "differs from the one here."))
+        self.serial_hint.setText(tr("Put these lines in the port's first transaction; later transactions "
+                                 "use them. The HAL check warns when mb2hal's frame differs."))
 
     def serial_edited(self, k, what):
         s = self.win.session.slave(self.position)

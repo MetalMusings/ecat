@@ -469,7 +469,7 @@ Choosing a slave shows:
   *RS485 (half duplex)*, which adds or removes the setting `0x80n0:06` (greyed
   out when the terminal has none, an EL6001). Under it the lines for mb2hal's
   INI file for each port, with *Copy the mb2hal lines*;
-- **Network (EoE)**, for a slave that speaks Ethernet over EtherCAT (its SII
+- **Network settings for EoE**, for a slave that speaks Ethernet over EtherCAT (its SII
   lists the protocol) or already has an address ([A device's web page over
   EoE](#a-devices-web-page-over-eoe)): *Give the slave an IP address* adds one,
   starting from a subnet `192.168.N.x` that no other slave and none of the
@@ -1269,10 +1269,10 @@ server), in halrun and in LinuxCNC with the machine moving
 [eoe](reference.md#eoe).
 
 What you need: a slave that speaks EoE (its manual says so, and the slave's page
-in the window then has the *Network (EoE)* card), and the master package 1.4 or
+in the window then has the *Network settings for EoE* card), and the master package 1.4 or
 later.
 
-1. **Read the bus** and open the slave's page. No *Network (EoE)* card: the
+1. **Read the bus** and open the slave's page. No *Network settings for EoE* card: the
    slave's SII does not list EoE, and it has none (or needs another firmware or
    setting to have it: its manual).
 2. **Tick *Give the slave an IP address*.** The card fills in a subnet that
@@ -1320,7 +1320,7 @@ If it does not work:
 
 | What you see | Look at |
 |---|---|
-| no *Network (EoE)* card | the slave has no EoE (step 1) |
+| no *Network settings for EoE* card | the slave has no EoE (step 1) |
 | `ping`: "Network is unreachable", or `ip addr show eoe0s4` has no address | LinuxCNC or the workbench is not running, the *computer's address* field is empty, or the master package is older than 1.4 (`ecat` then prints "this master cannot set eoe.host-ip" at start) |
 | `ping`: no answer, the device has the address | the slave did not take the address (*Diagnose* tab, "Master messages": a set-IP error), has a fixed address of its own, or the subnet is also the computer's ordinary network (`ip route`) |
 | `ping` answers, the browser does not | `http://` and port (the device's manual), a proxy setting in the browser |

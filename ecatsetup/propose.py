@@ -717,8 +717,8 @@ def propose(info, sii, coe, device_type=None, drive_modes=None, esi_dev=None,
     # else the SII's, else an ESI file's of another revision (dcinfo.py).
     p.has_eoe = sii.has_eoe
     if sii.has_eoe:
-        p.notes.append(tr("This slave supports EoE (Ethernet over EtherCAT): the Network (EoE) card gives it an "
-                       "IP address (docs/ecatsetup.md, A device's web page over EoE)"))
+        p.notes.append(tr("EoE: the card Network settings for EoE gives the slave an IP address "
+                       "(docs/ecatsetup.md, A device's web page over EoE)"))
     p.dc_info = d = dcinfo.build(info, sii, esi_dev, esi_exact)
     modes = d.modes()
     # The first mode is the slave's default: a drive lists DC first, an I/O

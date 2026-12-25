@@ -213,7 +213,7 @@ TOPICS = {
     "Drive homing": ("ecatsetup.md", "homing-by-the-drive"),     # the start page's task
     # the start page's task "Drive homing" (tasks.py): its guide
     "guide:homing": ("ecatsetup.md", "from-linuxcncs-homing-to-the-drives"),
-    "Network (EoE)": ("ecatsetup.md", "a-devices-web-page-over-eoe"),
+    "Network settings for EoE": ("ecatsetup.md", "a-devices-web-page-over-eoe"),
     "Serial ports": ("ecatsetup.md", "a-modbus-vfd-on-a-serial-terminal-el6021"),
     "InitCmds": ("ecatsetup.md", "bus"),
     "About the proposal": ("ecatsetup.md", "where-the-proposal-comes-from"),

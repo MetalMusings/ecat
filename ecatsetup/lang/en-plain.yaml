@@ -1204,13 +1204,7 @@ Show the lines for LinuxCNC (INI and HAL): Show the lines for LinuxCNC (INI and 
 Copy the INI lines: Copy the INI lines
 Copy the HAL lines: Copy the Wiring lines (HAL)
 Serial ports: Serial ports
-? Each channel of the terminal is a serial port on the computer (a program such as mb2hal opens it). The program's baud rate is used; parity and data bits are the frame's here.
-: Each channel of this module appears as a serial port on the computer, for a program such as mb2hal. The program sets the speed; the character format is set here.
-'For mb2hal''s INI file (a transaction on this port):': 'For mb2hal''s INI file (one exchange on this port):'
 Copy the mb2hal lines: Copy the mb2hal lines
-Network (EoE): Network (Ethernet through EtherCAT)
-? The slave speaks Ethernet over EtherCAT. With an address here the computer reaches it (ping, its web page) while LinuxCNC or a test runs.
-: This device can carry ordinary network traffic over the EtherCAT cable. With an address here the computer can reach it (ping, its web page) while LinuxCNC or a test runs.
 Give the slave an IP address: Give the device an IP address
 Pins are named <name>.<pin>. Clear a pin to map the entry without one; entries the profile handles have no pins.: Signals are named <name>.<pin>. Clear a name to exchange the value without a signal; values ecat handles itself have none.
 All columns: All columns
@@ -1248,12 +1242,8 @@ Add InitCmd...: Add a start-up command...
 : A command you add yourself, written while the device starts up (PS or IP), before the settings, like the ones from the maker's file. For a setting written at every start, the Settings card is enough.
 About the proposal: About the suggested settings
 The slave's address: The device's address
-The slave's IPv4 address with the prefix length (/24 is the mask 255.255.255.0): The device's IPv4 address with the prefix length (/24 means the mask 255.255.255.0)
 Subnet mask: Subnet mask
-'Instead of the prefix length in the slave''s address: not both': Instead of the prefix length in the address, not both
 The computer's address: The computer's address
-? 'This computer''s own address in the slave''s subnet. The master gives it to the slave''s network device and brings the device up. Empty: the device is left down, left to configure by hand'
-: 'This computer''s own address on the device''s network. The master sets it up for you. Empty: left for you to set up by hand'
 Gateway: Gateway
 An IPv4 address, sent to the slave: An IPv4 address, sent to the device
 DNS server: DNS server
@@ -1262,8 +1252,6 @@ At most 31 characters, sent to the slave: At most 31 characters, sent to the dev
 MAC address: MAC address
 the slave's own: the device's own
 Such as 02:00:00:00:10:21: Such as 02:00:00:00:10:21
-? 'Several transactions on one port: give these in the first; the next ones take them over. The HAL check warns when mb2hal''s frame differs from the one here.'
-: 'Several exchanges on one port: give these in the first one; the others take them over. The Check the HAL files warns when mb2hal''s character format differs from this one.'
 Free run (no DC): No timing (runs freely)
 DC mode with user settings: Timing with your own value
 Any AssignActivate, typed in the field: Any value, typed in the field
@@ -1730,12 +1718,6 @@ Device notes (none yet): Device notes (none yet)
 <i>No notes on this device yet.</i>: <i>No notes on this device yet.</i>
 Came with the program: Came with the program
 'slave %s (%s): ': 'device %s (%s): '
-'The port''s path: a program opens it like /dev/ttyUSB0. It is a link that the ecat component makes when it is loaded': 'The port''s name: a program opens it like /dev/ttyUSB0. ecat makes it when it starts'
-? At start, until a program sets its own on the port. 300-1200 only on the EL6002/EL6022; 12000 and 14400 on the EL6001/EL6021 from firmware 07
-: Used at start, until a program sets its own. 300-1200 only on the EL6002/EL6022; 12000 and 14400 on the EL6001/EL6021 from firmware 07
-? 'Data bits, parity, stop bits: the device''s. A program on the port cannot change parity and data bits (a pty does not pass them on); its stop bits are used'
-: Data bits, parity and stop bits are set here; a program on the port cannot change parity and data bits, only stop bits
-The terminal sends what the program wrote as a whole, without a pause (0x8000:04). For Modbus RTU above 38400 baud: The module sends what the program wrote in one piece, without gaps. Needed for Modbus RTU above 38400 baud
 Read the bus to see which DC modes the slave has.: Read the devices to see which timing modes this one has.
 0 = %s (the mode above): 0 = %s (the mode above)
 'The drive gets the pin opmode-cmd: %s. Try it at the machine first: it is not yet tried on a drive.': 'The drive gets a signal to switch modes: %s. Try it at the machine first: it is not yet tried on a real drive.'
@@ -2129,12 +2111,6 @@ not read from the bus: not read from the device
 'not in the file: add it with Update the file from the bus': 'not in the settings: add it with Use the found devices'
 'PDO assignment: ': 'Data layout: '
 Local (%s): On this computer (%s)
-'the slave''s SII does not list the EoE mailbox protocol: the master cannot set its IP address': 'the device does not say it can carry network traffic: the master cannot set its IP address'
-? 'The computer reaches the slave through its own network device %s, which the master sets up while LinuxCNC or a test runs. Try it then: ping %s, or http://%s/ in a browser. Only this computer reaches the slave.'
-: 'The computer reaches the device through its own network connection %s, which the master sets up while LinuxCNC or a test runs. Try it then: ping %s, or http://%s/ in a browser. Only this computer can reach it.'
-? 'The slave gets its address, but the computer''s network device %s is left down: give the computer''s address to reach the slave from here.'
-: 'The device gets its address, but this computer''s side (%s) is left off: give the computer''s address to reach the device from here.'
-This terminal has no half duplex (or its dictionary is not read): This module cannot do one-direction-at-a-time (or its list of settings is not read)
 ? '%sLINK_TYPE=serial
 
   SERIAL_PORT=%s
@@ -2623,7 +2599,6 @@ ESI file %s, for this revision: Maker's file %s, for this version
 Type a name for each bit that should be a pin; a bit left empty gets none. The pins are %s<name>.: Type a name for each bit that should be a signal; a bit left empty gets none. The signals are %s<name>.
 output (RxPDO): output (to the device)
 input (TxPDO): input (from the device)
-'0x%04X:06 "Enable half duplex" as a setting: for a two-wire RS485 bus': '0x%04X:06 "Enable half duplex" as a setting: for a two-wire RS485 line'
 'The axis MOVES. ': 'The axis MOVES. '
 ? 'Homing by the drive is off: the homing choice (method %s) and its settings are taken out; they come back if it is ticked again'
 : 'Homing with the drive is off: the homing choice (method %s) and its settings are taken out; they come back if you tick it again'
@@ -3477,8 +3452,6 @@ ESI predefined assignment "%s": ready-made layout "%s" from the maker's file
 no process data (such as a coupler): no data exchanged (such as a coupler)
 ? 'this terminal has a counter or latch, but no ESI file matches it: its process data is the terminal''s own default, which may be a legacy layout without an encoder channel (position, velocity, index). Add the ESI files (Beckhoff''s XML) and read the bus again: the ESI file''s predefined assignments, such as "Standard 32 Bit (MDP 511)", give the encoder function'
 : 'this terminal has a counter or latch, but no maker''s file matches it: its data is the terminal''s own default, which may be an old layout without an encoder channel (position, velocity, index). Add the maker''s files (Beckhoff''s XML) and read the bus again: their ready-made layouts, such as "Standard 32 Bit (MDP 511)", give the encoder function'
-? 'This slave supports EoE (Ethernet over EtherCAT): the Network (EoE) card gives it an IP address (docs/ecatsetup.md, A device''s web page over EoE)'
-: 'This device can carry network traffic over EtherCAT (EoE): the Network (Ethernet through EtherCAT) card gives it an IP address (docs/ecatsetup.md, A device''s web page over EoE)'
 '%s mode "%s"': '%s mode "%s"'
 ? 'modules configured in 0xF030 (%s) differ from those detected: the slave may refuse OP until 0xF030 matches (Help: Modular devices)'
 : 'the modules set in 0xF030 (%s) differ from those found: the device may refuse to start running (OP) until 0xF030 matches (Help: Modular devices)'
@@ -4678,3 +4651,20 @@ IgH's kernel module (ec_master) is not built for the running kernel %s.: IgH's k
 The kernel master's network card has no link.: The kernel master's network card has no link (no cable signal).
 The kernel master sees no slaves.: The kernel master sees no slaves.
 IgH's kernel master cannot measure it: IgH's kernel master cannot measure this
+Network settings for EoE: Network (Ethernet through EtherCAT)
+IPv4 address with the prefix length, such as /24: The device's IPv4 address with the prefix length (/24 means the mask 255.255.255.0)
+'Instead of the prefix length: not both': Instead of the prefix length in the address, not both
+'This computer''s address in the slave''s subnet, set on the slave''s network device. Empty: set it by hand': 'This computer''s own address on the device''s network. The master sets it up for you. Empty: left for you to set up by hand'
+'the SII lists no EoE: the master cannot set the IP address': 'the device does not say it can carry network traffic: the master cannot set its IP address'
+'Network device %s, up while LinuxCNC or a test runs. Test: ping %s, or http://%s/ in a browser.': 'The computer reaches the device through its own network connection %s, which the master sets up while LinuxCNC or a test runs. Try it then: ping %s, or http://%s/ in a browser. Only this computer can reach it.'
+'%s is left down: give the computer''s address to reach the slave.': 'The device gets its address, but this computer''s side (%s) is left off: give the computer''s address to reach the device from here.'
+'For mb2hal''s INI file:': 'For mb2hal''s INI file (one exchange on this port):'
+The path a program opens, like /dev/ttyUSB0. The ecat component makes it when loaded: 'The port''s name: a program opens it like /dev/ttyUSB0. ecat makes it when it starts'
+'Used until a program sets its own. 300-1200: EL6002/EL6022 only. 12000 and 14400: EL6001/EL6021 from firmware 07': Used at start, until a program sets its own. 300-1200 only on the EL6002/EL6022; 12000 and 14400 on the EL6001/EL6021 from firmware 07
+The device's data bits, parity and stop bits. A program cannot change data bits and parity; its stop bits are used: Data bits, parity and stop bits are set here; a program on the port cannot change parity and data bits, only stop bits
+Sends a program's data without pauses (0x8000:04). For Modbus RTU above 38400 baud: The module sends what the program wrote in one piece, without gaps. Needed for Modbus RTU above 38400 baud
+'0x%04X:06 "Enable half duplex": for two-wire RS485': '0x%04X:06 "Enable half duplex" as a setting: for a two-wire RS485 line'
+No half duplex on this terminal, or its dictionary is not read: This module cannot do one-direction-at-a-time (or its list of settings is not read)
+? Put these lines in the port's first transaction; later transactions use them. The HAL check warns when mb2hal's frame differs.
+: 'Several exchanges on one port: give these in the first one; the others take them over. The Check the HAL files warns when mb2hal''s character format differs from this one.'
+'EoE: the card Network settings for EoE gives the slave an IP address (docs/ecatsetup.md, A device''s web page over EoE)': 'This device can carry network traffic over EtherCAT (EoE): the Network (Ethernet through EtherCAT) card gives it an IP address (docs/ecatsetup.md, A device''s web page over EoE)'
