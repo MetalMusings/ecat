@@ -186,6 +186,18 @@ class LogTest(Dirs):
         log.close()
 
 
+class EoeTest(unittest.TestCase):
+    def test_system_lines(self):
+        from ecatsetup import config
+        s = {"position": 3, "eoe": {"ip": "192.168.10.2", "mask": "255.255.0.0", "host-ip": "192.168.10.1"}}
+        self.assertEqual(config.eoe_system_lines(s),
+                         "allow-hotplug eoe0s3\niface eoe0s3 inet static\n    address 192.168.10.1/16")
+        self.assertIsNone(config.eoe_system_lines({"position": 3, "eoe": {"ip": "192.168.10.2/24"}}))
+        self.assertIsNone(config.eoe_system_lines({"position": 3, "eoe": {"ip": "192.168.10.2/24",
+                                                                          "host-ip": "10.0.0.1"}}))
+        self.assertIsNone(config.eoe_system_lines({"position": 3}))
+
+
 class CommandsTest(unittest.TestCase):
     TEXT = ("Start one with: sudo ethercat-uspace start\nor sudo ethercat-uspace start -- -i enp2s0; "
             "read with ethercat-uspace reg_read -p N; (sudo ethercat-uspace stop); "

@@ -766,3 +766,5 @@ The userspace master runs; it is stopped first.: El MainDevice en espacio de usu
 '%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s no nombra ninguna tarjeta (MASTER0_DEVICE): el MainDevice de kernel no toma ninguna.'
 '%s gives the kernel master %s, not %s.': '%s da al MainDevice de kernel %s, no %s.'
 'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'El MainDevice EtherCAT del kernel no funciona: arrancarlo (sudo systemctl start ethercat).'
+? 'The kernel master makes the network device %s but does not give it the computer''s address: the system does, with these lines in /etc/network/interfaces (as root). Then: ping %s.'
+: 'El MainDevice de kernel crea el dispositivo de red %s pero no le da la dirección del ordenador: lo hace el sistema, con estas líneas en /etc/network/interfaces (como root). Después: ping %s.'

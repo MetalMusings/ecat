@@ -1529,6 +1529,12 @@ static void ecat_config_eoe(lcec_master_t *master) {
       struct in_addr m = {.s_addr = e->mask};
       a.s_addr = e->host_ip;
       err |= ecrt_slave_config_eoe_host_address(slave->config, a, m);
+#elif !defined(EC_USPACE_MASTER)
+      // IgH's kernel master makes eoe<master>s<position> but leaves its address to the system
+      rtapi_print_msg(RTAPI_MSG_WARN, ECAT_T(LCEC_MSG_PFX "slave %s.%s: the kernel master does not give eoe%ds%d the computer's "
+          "address (eoe.host-ip): the system does (EtherCAT Setup's EoE card has the lines)\n", LCEC_MSG_PFX "SubDevice %s.%s: the kernel "
+          "MainDevice does not give eoe%ds%d the computer's address (eoe.host-ip): the system does (EtherCAT Setup's EoE card has "
+          "the lines)\n"), master->name, slave->name, master->index, (int)slave->index);
 #else
       rtapi_print_msg(RTAPI_MSG_ERR, ECAT_T(LCEC_MSG_PFX "slave %s.%s: this master cannot set eoe.host-ip (it is older than the "
           "function): give the slave's network device its address by hand\n", LCEC_MSG_PFX "SubDevice %s.%s: this MainDevice cannot set eoe.host-ip (it is older than the "

@@ -1935,6 +1935,13 @@ class TestWindow(WindowBase):
             self.assertTrue(page.eoe_fields["mask"].isHidden())
             self.assertIn("eoe0s0", page.eoe_hint.text())
             self.assertIn("ping 192.168.12.2,", page.eoe_hint.text())
+            # with IgH's kernel master the system gives the device its address
+            with mock.patch.dict(os.environ, {"ECAT_MASTER": "kernel"}):
+                page.show_eoe_messages(s)
+                self.assertIn("/etc/network/interfaces", page.eoe_hint.text())
+                self.assertIn("iface eoe0s0 inet static\n    address 192.168.12.1/24", page.eoe_hint.text())
+            page.show_eoe_messages(s)
+            self.assertNotIn("/etc/network", page.eoe_hint.text())
             self.assertTrue(page.eoe_errors.isHidden())
             self.assertTrue(page.eoe_warn.isHidden())
             self.assertEqual(config.check(w.session.cfg), [])

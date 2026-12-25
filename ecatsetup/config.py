@@ -669,6 +669,22 @@ def eoe_device(slave):
     return "eoe0s%s" % slave.get("position")
 
 
+def eoe_system_lines(slave):
+    """For IgH's kernel master, which makes the slave's network device but
+    does not give it the computer's address (eoe.host-ip): the lines of
+    /etc/network/interfaces that do, when the device appears; None without a
+    usable host-ip."""
+    eoe = slave.get("eoe")
+    if not isinstance(eoe, dict) or "host-ip" not in eoe or eoe_errors(eoe):
+        return None
+    net = eoe_network(eoe)
+    if net is None:
+        return None
+    device = eoe_device(slave)
+    return ("allow-hotplug %s\niface %s inet static\n    address %s/%d"
+            % (device, device, eoe["host-ip"], net.network.prefixlen))
+
+
 def eoe_suggestion(cfg, slave, networks=()):
     """An eoe: block to start from: the slave's address and the computer's
     in the first 192.168.N.0/24 (N from 10) that no other slave's EoE and

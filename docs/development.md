@@ -5532,6 +5532,14 @@ tried against the other master). With the kernel master:
 - the master's messages are its `EtherCAT` lines in the kernel log since it
   was loaded (`journalctl --dmesg`), shown as "kernel master" on the Slave
   status page, also while ecat runs;
+- EoE: the kernel master makes `eoe<master>s<position>` itself and sets the
+  slave's address (`EC_HAVE_SET_IP`, IgH 1.6), but has no
+  `ecrt_slave_config_eoe_host_address()`: the computer's address
+  (`eoe.host-ip`) is the system's. The component says so at load (a
+  warning naming the device), and the EoE card shows the lines for
+  /etc/network/interfaces (`allow-hotplug`, `iface ... inet static`,
+  `address` with the slave's prefix length; `config.eoe_system_lines`);
+  not tried: no EoE slave on the plasma bus;
 - the window's and the command line's texts name the kernel master's
   commands (`i18n.commands`: `sudo systemctl start ethercat`, `ethercat
   reg_read ...`) in every language; the translations keep the userspace

@@ -4651,3 +4651,5 @@ The userspace master runs; it is stopped first.: The other EtherCAT master runs;
 '%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s names no network card (MASTER0_DEVICE): the kernel''s master takes none.'
 '%s gives the kernel master %s, not %s.': '%s gives the kernel''s master %s, not %s.'
 'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'The EtherCAT master inside the Linux kernel is not running: start it (sudo systemctl start ethercat).'
+? 'The kernel master makes the network device %s but does not give it the computer''s address: the system does, with these lines in /etc/network/interfaces (as root). Then: ping %s.'
+: 'The kernel''s EtherCAT master makes the network device %s but does not give it this computer''s address: the system does, with these lines in /etc/network/interfaces (as root). Then: ping %s.'

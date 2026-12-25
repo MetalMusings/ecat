@@ -49,7 +49,7 @@ from . import i18n
 from .i18n import T_, N_, casual_keeps, ntr, tr
 from . import (busowner, config, dcinfo, externaltune, helpdocs, diagnose, drivetest, esi, events, explain, fromlcec, guidance, halcheck, halpins, iniconfig, pdoedit, pdoreq,
                homing,
-               integrate, lcnc_env, lcncstart, livehal, masterlog, masterstart, measured,
+               integrate, lcnc_env, lcncstart, livehal, masterkind, masterlog, masterstart, measured,
                netif, pindocs, propose, quirks, response, sdowatch, settings, switches, symptoms, tasks, testmode, tool, tryconfig,
                tuning,
                update, wiring)
@@ -3049,7 +3049,13 @@ class SlaveView(QWidget):
         net = config.eoe_network(eoe) if isinstance(eoe, dict) and not errors else None
         if net is not None:
             device = config.eoe_device(s)
-            if "host-ip" in eoe:
+            lines = config.eoe_system_lines(s) if masterkind.is_kernel() else None
+            if lines:
+                hint = (tr("The kernel master makes the network device %s but does not give it the "
+                           "computer's address: the system does, with these lines in "
+                           "/etc/network/interfaces (as root). Then: ping %s.") % (device, net.ip)
+                        + "\n\n" + lines)
+            elif "host-ip" in eoe:
                 hint = (tr("The computer reaches the slave through its own network device %s, which the "
                         "master sets up while LinuxCNC or a test runs. Try it then: ping %s, or "
                         "http://%s/ in a browser. Only this computer reaches the slave.")
