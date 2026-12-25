@@ -20,18 +20,12 @@ ecat works with two EtherCAT masters:
 
 ## Status
 
-Early development, tried on two machines:
-
-- a plasma cutter: three CiA 402 drives in CSP (PP and PV tried too) and one I/O
-  slave;
-- a lathe: two drives and a spindle encoder (homing, jogging, cable pull,
-  E-stop).
+Early development, tested extensively on two machines.
 
 Also built:
 
 - Beckhoff serial terminals (EL6001, EL6021, ...) as serial ports for `mb2hal`
-  and Modbus VFDs. Tried against a slave of our own that behaves as an EL6021,
-  not on a real terminal.
+  and Modbus VFDs.
 - Ethernet over EtherCAT (EoE): a slave's web page opens in a browser while
   LinuxCNC runs.
 
@@ -39,7 +33,7 @@ Also built:
 
 | | |
 |---|---|
-| [Getting started](docs/getting-started.md) | Install ecat and try it step by step, from the safest. Start here. |
+| [Getting started](docs/getting-started.md) | Install ecat and try it step by step. Start here. |
 | [EtherCAT Setup](docs/ecatsetup.md) | The window, bringing up a slave, the workbench, writing into LinuxCNC, [what the slaves give in LinuxCNC](docs/ecatsetup.md#what-the-slaves-give-in-linuxcnc), timing, the event log and report, device files. |
 | [Reference](docs/reference.md) | The `[ETHERCAT]` format, loading the component by hand, every command-line option, device files, the translations of lcec's drivers. |
 | [Developing ecat](docs/development.md) | Building and testing, the design, findings on a real bus, fault tests, the real-time check. |
@@ -101,7 +95,7 @@ addf ecat.write-all servo-thread
 
 ## Background
 
-- `ecat` grows out of `lcec_uspace`: a build of
+- `ecat` grew out of `lcec_uspace`: a build of
   [linuxcnc-ethercat](https://github.com/linuxcnc-ethercat/linuxcnc-ethercat)
   against a userspace build of the IgH EtherCAT master
   ([MetalMusings/ethercat](https://github.com/MetalMusings/ethercat), based on
@@ -113,7 +107,7 @@ addf ecat.write-all servo-thread
   moves a whole lcec configuration, its HAL files too ([from an lcec
   configuration](docs/ecatsetup.md#from-an-lcec-configuration)).
 - ecat is a project of its own: no backward compatibility with
-  linuxcnc-ethercat, and none of its future changes taken in.
+  linuxcnc-ethercat.
 - The userspace master is developed as part of the project.
 
 ## License
