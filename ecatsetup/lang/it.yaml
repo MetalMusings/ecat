@@ -4663,3 +4663,17 @@ No messages from the last two runs.: Nessun messaggio dalle ultime due esecuzion
 '%s gets its address from /etc/network/interfaces:': '%s riceve il suo indirizzo da /etc/network/interfaces:'
 'Network card is in use. Commands to switch:': 'Scheda di rete in uso. Comandi per cambiare:'
 Master can not be switched: Il master non può essere cambiato
+'No master running: Start the master (sudo systemctl start ethercat), then Read the bus.': 'Nessun master attivo: avviare il master (sudo systemctl start ethercat), poi leggere il bus.'
+The kernel master waits for its network card (%s).: Il master del kernel attende la sua scheda di rete (%s).
+'The kernel master waits for %s: its own driver %s still has it, so ec_%s cannot take it.': 'Il master del kernel attende %s: il suo driver %s la tiene ancora, ec_%s non può prenderla.'
+'The kernel master waits for its network card: DEVICE_MODULES has %s, but %s is not loaded.': 'Il master del kernel attende la sua scheda di rete: DEVICE_MODULES indica %s, ma %s non è caricato.'
+'The kernel master waits for %s: no network card has this address.': 'Il master del kernel attende %s: nessuna scheda di rete ha questo indirizzo.'
+The kernel master is not running.: Il master del kernel non è attivo.
+'Setting up the kernel master: IgH''s documentation, %s': 'Configurazione del master del kernel: la documentazione di IgH, %s'
+'ethercat.service failed:': 'ethercat.service non è riuscito:'
+'IgH %d.%d is loaded: ecat needs 1.6 or newer.': 'IgH %d.%d è caricato: ecat richiede 1.6 o successivo.'
+ec_master is loaded, but %s is missing.: ec_master è caricato, ma manca %s.
+'%s cannot be written by this user: settings cannot be written.': '%s non è scrivibile da questo utente: le impostazioni non possono essere scritte.'
+IgH's kernel module (ec_master) is not built for the running kernel %s.: Il modulo kernel di IgH (ec_master) non è compilato per il kernel in uso %s.
+The kernel master's network card has no link.: La scheda di rete del master del kernel non ha link.
+The kernel master sees no slaves.: Il master del kernel non vede slave.

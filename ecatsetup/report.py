@@ -22,7 +22,7 @@ import re
 import subprocess
 import time
 
-from . import config, diagnose, events, integrate, kernelmaster, masterstart, netif, quirks, tool
+from . import config, diagnose, events, integrate, kernelmaster, masterkind, masterstart, netif, quirks, tool
 from .i18n import T_
 
 PACKAGES = ["linuxcnc-ecat", "linuxcnc-ethercat-uspace", "linuxcnc-uspace", "linuxcnc"]
@@ -347,8 +347,12 @@ def build(cfg_path=None, ini_path=None, bus=True, seconds=2.0):
             out.append("```")
             out.append("%d problem(s) found" % found if found else "No problems found")
         except tool.ToolError as e:
-            out.append(T_("No master could be reached (%s): LinuxCNC with ecat, or "
-                       "`sudo ethercat-uspace start`, must run for this part.") % str(e).strip())
+            if masterkind.is_kernel(cfg):
+                out.append(T_("No master could be reached (%s): the kernel master must run for this "
+                           "part (`sudo systemctl start ethercat`).") % str(e).strip())
+            else:
+                out.append(T_("No master could be reached (%s): LinuxCNC with ecat, or "
+                           "`sudo ethercat-uspace start`, must run for this part.") % str(e).strip())
     else:
         out.append("(not diagnosed)")
 
@@ -365,6 +369,12 @@ def build(cfg_path=None, ini_path=None, bus=True, seconds=2.0):
             out.append("```")
         except events.EventsError as e:
             out.append("(%s)" % e)
+
+    if masterkind.is_kernel(cfg):
+        from . import kernelcheck
+        _section(out, T_("The kernel master's checks"))
+        lines = kernelcheck.explain(kernelcheck.check())
+        out += ["```"] + lines + ["```"] if lines else ["No problems found"]
 
     got = kernel_log()
     if got is not None:

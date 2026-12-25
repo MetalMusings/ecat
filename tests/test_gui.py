@@ -1208,6 +1208,25 @@ class TestWindow(WindowBase):
         self.assertIn("did not start", warn.call_args[0][2])
         self.assertIn("kernel EtherCAT master", warn.call_args[0][2])
 
+    def test_no_kernel_master_says_why(self):
+        from ecatsetup import kernelcheck, masterkind
+        w = self.window()
+        w.session.bus = {}
+        finding = [kernelcheck.Finding("The kernel master is not running.", ["sudo systemctl start ethercat"])]
+        with mock.patch.object(masterkind, "is_kernel", lambda cfg=None: True), \
+                mock.patch.object(kernelcheck, "check", lambda: finding):
+            w.worker = mock.Mock()
+            w._failed("ToolError: no master", kind="master")
+            self.assertIn("No master running: Start the master (sudo systemctl start ethercat)", w.bus_summary())
+        self.assertEqual(w.session.bus_error.splitlines()[:4], [
+            "ToolError: no master", "", "The kernel master is not running.", "  sudo systemctl start ethercat"])
+        # the userspace master: its own text, no checks
+        with mock.patch.object(kernelcheck, "check", side_effect=AssertionError):
+            w.worker = mock.Mock()
+            w._failed("ToolError: no master", kind="master")
+        self.assertEqual(w.session.bus_error, "ToolError: no master")
+        self.assertIn("(sudo ethercat-uspace start)", w.bus_summary())
+
     def test_troubleshoot_page_has_the_flow(self):
         w = self.window()
         page = w.trouble_page

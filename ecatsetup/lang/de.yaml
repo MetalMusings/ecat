@@ -4667,3 +4667,17 @@ No messages from the last two runs.: Keine Meldungen aus den letzten zwei Läufe
 '%s gets its address from /etc/network/interfaces:': '%s bekommt seine Adresse aus /etc/network/interfaces:'
 'Network card is in use. Commands to switch:': 'Netzwerkkarte belegt. Befehle zum Wechseln:'
 Master can not be switched: Master kann nicht gewechselt werden
+'No master running: Start the master (sudo systemctl start ethercat), then Read the bus.': 'Kein Master läuft: Master starten (sudo systemctl start ethercat), dann den Bus lesen.'
+The kernel master waits for its network card (%s).: Der Kernel-Master wartet auf seine Netzwerkkarte (%s).
+'The kernel master waits for %s: its own driver %s still has it, so ec_%s cannot take it.': 'Der Kernel-Master wartet auf %s: der eigene Treiber %s hat sie noch, ec_%s kann sie nicht übernehmen.'
+'The kernel master waits for its network card: DEVICE_MODULES has %s, but %s is not loaded.': 'Der Kernel-Master wartet auf seine Netzwerkkarte: DEVICE_MODULES nennt %s, aber %s ist nicht geladen.'
+'The kernel master waits for %s: no network card has this address.': 'Der Kernel-Master wartet auf %s: keine Netzwerkkarte hat diese Adresse.'
+The kernel master is not running.: Der Kernel-Master läuft nicht.
+'Setting up the kernel master: IgH''s documentation, %s': 'Einrichten des Kernel-Masters: IgHs Dokumentation, %s'
+'ethercat.service failed:': 'ethercat.service ist fehlgeschlagen:'
+'IgH %d.%d is loaded: ecat needs 1.6 or newer.': 'IgH %d.%d ist geladen: ecat braucht 1.6 oder neuer.'
+ec_master is loaded, but %s is missing.: ec_master ist geladen, aber %s fehlt.
+'%s cannot be written by this user: settings cannot be written.': '%s ist für diesen Benutzer nicht beschreibbar: Einstellungen können nicht geschrieben werden.'
+IgH's kernel module (ec_master) is not built for the running kernel %s.: IgHs Kernelmodul (ec_master) ist für den laufenden Kernel %s nicht gebaut.
+The kernel master's network card has no link.: Die Netzwerkkarte des Kernel-Masters hat keinen Link.
+The kernel master sees no slaves.: Der Kernel-Master sieht keine Slaves.

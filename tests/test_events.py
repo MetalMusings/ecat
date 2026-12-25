@@ -25,7 +25,7 @@ if "ECATSETUP_TEST_STATE" not in os.environ:
         __import__("tempfile").tempdir = __import__("tempfile").mkdtemp(prefix="ecatsetup-test-state-")
     __import__("atexit").register(__import__("shutil").rmtree, os.environ["ECATSETUP_TEST_STATE"], True)
 
-from ecatsetup import events, rtcheck  # noqa: E402
+from ecatsetup import events, kernelcheck, rtcheck  # noqa: E402
 
 N = 8
 
@@ -467,9 +467,18 @@ class TestReport(unittest.TestCase):
                     mock.patch.object(report, "master_facts", lambda **k: facts), \
                     mock.patch.object(report, "computer", lambda ini: computer), \
                     mock.patch.object(report, "kernel_log",
-                                      lambda: (["dec 25 12:13:57.1 plasma kernel: EtherCAT 0: Released."], None)):
+                                      lambda: (["dec 25 12:13:57.1 plasma kernel: EtherCAT 0: Released."], None)), \
+                    mock.patch.object(report.masterkind, "is_kernel", lambda cfg=None: True), \
+                    mock.patch("ecatsetup.kernelcheck.check",
+                               lambda: [kernelcheck.Finding("The kernel master sees no slaves.", ["ethercat master"])]):
                 lost = report.build(None, ini)
         self.assertNotIn("## What the event log means", text)
+        # the kernel master's checks, before its messages, only with the kernel master
+        self.assertNotIn("kernel master's checks", text)
+        self.assertIn("## The kernel master's checks\n\n```\nThe kernel master sees no slaves.\n  ethercat master\n"
+                      "Setting up the kernel master: IgH's documentation, ", lost)
+        self.assertLess(lost.index("## The kernel master's checks"), lost.index("## The kernel master's messages"))
+        self.assertIn("No master could be reached (no master): the kernel master must run for this part", lost)
         # the kernel master's messages, only when it is loaded
         self.assertNotIn("kernel master's messages", text)
         self.assertIn("## The kernel master's messages (kernel log, since it was loaded)\n\n```\n"

@@ -771,3 +771,12 @@ The userspace master has the network card.: Das Userspace-MainDevice hat die Net
 The master ecat uses with this configuration.: Das MainDevice, das ecat mit dieser Konfiguration nutzt.
 'Kernel master not running: sudo systemctl start ethercat': 'Kernel-MainDevice läuft nicht: sudo systemctl start ethercat'
 Master can not be switched: MainDevice kann nicht gewechselt werden
+'No master running: Start the master (sudo systemctl start ethercat), then Read the bus.': 'Kein MainDevice läuft: MainDevice starten (sudo systemctl start ethercat), dann den Bus lesen.'
+The kernel master waits for its network card (%s).: Das Kernel-MainDevice wartet auf seine Netzwerkkarte (%s).
+'The kernel master waits for %s: its own driver %s still has it, so ec_%s cannot take it.': 'Das Kernel-MainDevice wartet auf %s: der eigene Treiber %s hat sie noch, ec_%s kann sie nicht übernehmen.'
+'The kernel master waits for its network card: DEVICE_MODULES has %s, but %s is not loaded.': 'Das Kernel-MainDevice wartet auf seine Netzwerkkarte: DEVICE_MODULES nennt %s, aber %s ist nicht geladen.'
+'The kernel master waits for %s: no network card has this address.': 'Das Kernel-MainDevice wartet auf %s: keine Netzwerkkarte hat diese Adresse.'
+The kernel master is not running.: Das Kernel-MainDevice läuft nicht.
+'Setting up the kernel master: IgH''s documentation, %s': 'Einrichten des Kernel-MainDevice: IgHs Dokumentation, %s'
+The kernel master's network card has no link.: Die Netzwerkkarte des Kernel-MainDevice hat keinen Link.
+The kernel master sees no slaves.: Das Kernel-MainDevice sieht keine SubDevices.

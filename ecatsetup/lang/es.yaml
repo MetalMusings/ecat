@@ -4663,3 +4663,17 @@ No messages from the last two runs.: Ningún mensaje de las dos últimas ejecuci
 '%s gets its address from /etc/network/interfaces:': '%s recibe su dirección de /etc/network/interfaces:'
 'Network card is in use. Commands to switch:': 'Tarjeta de red en uso. Comandos para cambiar:'
 Master can not be switched: El maestro no se puede cambiar
+'No master running: Start the master (sudo systemctl start ethercat), then Read the bus.': 'Ningún maestro en marcha: iniciar el maestro (sudo systemctl start ethercat) y leer el bus.'
+The kernel master waits for its network card (%s).: El maestro del kernel espera su tarjeta de red (%s).
+'The kernel master waits for %s: its own driver %s still has it, so ec_%s cannot take it.': 'El maestro del kernel espera %s: su propio controlador %s aún la tiene, ec_%s no puede tomarla.'
+'The kernel master waits for its network card: DEVICE_MODULES has %s, but %s is not loaded.': 'El maestro del kernel espera su tarjeta de red: DEVICE_MODULES indica %s, pero %s no está cargado.'
+'The kernel master waits for %s: no network card has this address.': 'El maestro del kernel espera %s: ninguna tarjeta de red tiene esta dirección.'
+The kernel master is not running.: El maestro del kernel no está en marcha.
+'Setting up the kernel master: IgH''s documentation, %s': 'Configuración del maestro del kernel: la documentación de IgH, %s'
+'ethercat.service failed:': 'ethercat.service falló:'
+'IgH %d.%d is loaded: ecat needs 1.6 or newer.': 'IgH %d.%d está cargado: ecat necesita 1.6 o posterior.'
+ec_master is loaded, but %s is missing.: ec_master está cargado, pero falta %s.
+'%s cannot be written by this user: settings cannot be written.': '%s no es escribible para este usuario: no se pueden escribir ajustes.'
+IgH's kernel module (ec_master) is not built for the running kernel %s.: El módulo del kernel de IgH (ec_master) no está compilado para el kernel en uso %s.
+The kernel master's network card has no link.: La tarjeta de red del maestro del kernel no tiene enlace.
+The kernel master sees no slaves.: El maestro del kernel no ve esclavos.

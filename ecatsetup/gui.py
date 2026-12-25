@@ -47,7 +47,7 @@ from PyQt5.QtWidgets import (QLayout,
 
 from . import i18n
 from .i18n import T_, N_, casual_keeps, ntr, tr
-from . import (busowner, config, dcinfo, externaltune, helpdocs, diagnose, drivetest, esi, events, explain, fromlcec, guidance, halcheck, halpins, iniconfig, pdoedit, pdoreq,
+from . import (busowner, config, kernelcheck, dcinfo, externaltune, helpdocs, diagnose, drivetest, esi, events, explain, fromlcec, guidance, halcheck, halpins, iniconfig, pdoedit, pdoreq,
                homing,
                integrate, kernelmaster, lcnc_env, lcncstart, livehal, masterkind, masterlog, masterstart, measured,
                netif, pindocs, propose, quirks, response, sdowatch, settings, switches, symptoms, tasks, testmode, tool, tryconfig,
@@ -12726,6 +12726,8 @@ class MainWindow(QMainWindow):
     def bus_summary(self):
         s = self.session
         if s.bus_error and not s.bus:
+            if masterkind.is_kernel(s.cfg):
+                return tr("No master running: Start the master (sudo systemctl start ethercat), then Read the bus.")
             return tr("No master running: Start the master (sudo ethercat-uspace start), then Read the bus.")
         if not s.bus:
             return tr("The bus has not been read.")
@@ -13088,6 +13090,9 @@ class MainWindow(QMainWindow):
         self._finish_worker()
         self.test_page.starting.hide()
         if kind == "master":
+            if masterkind.is_kernel(self.session.cfg):
+                # why IgH's kernel master does not answer, read only (kernelcheck.py)
+                text = "\n".join([text, ""] + kernelcheck.explain(kernelcheck.check()))
             self.session.bus_error = text
         self.set_messages([(RED, "", text.splitlines())])
         self.status(text.splitlines()[0])

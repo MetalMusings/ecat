@@ -885,3 +885,15 @@ The master ecat uses with this configuration.: The MainDevice ecat uses with thi
 'Kernel master not running: sudo systemctl start ethercat': 'Kernel MainDevice not running: sudo systemctl start ethercat'
 Master can not be switched: MainDevice can not be switched
 The kernel master's messages (kernel log, since it was loaded): The kernel MainDevice's messages (kernel log, since it was loaded)
+'No master running: Start the master (sudo systemctl start ethercat), then Read the bus.': 'No MainDevice running: Start the MainDevice (sudo systemctl start ethercat), then Read the bus.'
+The kernel master waits for its network card (%s).: The kernel MainDevice waits for its network card (%s).
+'The kernel master waits for %s: its own driver %s still has it, so ec_%s cannot take it.': 'The kernel MainDevice waits for %s: its own driver %s still has it, so ec_%s cannot take it.'
+'The kernel master waits for its network card: DEVICE_MODULES has %s, but %s is not loaded.': 'The kernel MainDevice waits for its network card: DEVICE_MODULES has %s, but %s is not loaded.'
+'The kernel master waits for %s: no network card has this address.': 'The kernel MainDevice waits for %s: no network card has this address.'
+The kernel master is not running.: The kernel MainDevice is not running.
+'Setting up the kernel master: IgH''s documentation, %s': 'Setting up the kernel MainDevice: IgH''s documentation, %s'
+The kernel master's network card has no link.: The kernel MainDevice's network card has no link.
+The kernel master sees no slaves.: The kernel MainDevice sees no SubDevices.
+'Cannot reach a master: %s': 'Cannot reach a MainDevice: %s'
+The kernel master's checks: The kernel MainDevice's checks
+'No master could be reached (%s): the kernel master must run for this part (`sudo systemctl start ethercat`).': 'No MainDevice could be reached (%s): the kernel MainDevice must run for this part (`sudo systemctl start ethercat`).'

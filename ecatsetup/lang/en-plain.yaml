@@ -4663,3 +4663,17 @@ No messages from the last two runs.: No messages from the last two runs.
 '%s gets its address from /etc/network/interfaces:': '%s gets its address from /etc/network/interfaces:'
 'Network card is in use. Commands to switch:': 'Network card is in use. Commands to switch:'
 Master can not be switched: Master can not be switched
+'No master running: Start the master (sudo systemctl start ethercat), then Read the bus.': No master is running. Start it (sudo systemctl start ethercat), then read the bus.
+The kernel master waits for its network card (%s).: The kernel master is waiting for its network card (%s).
+'The kernel master waits for %s: its own driver %s still has it, so ec_%s cannot take it.': 'The kernel master is waiting for %s: the card''s usual driver %s still has it, so ec_%s cannot take it.'
+'The kernel master waits for its network card: DEVICE_MODULES has %s, but %s is not loaded.': 'The kernel master is waiting for its network card: DEVICE_MODULES says %s, but %s is not loaded.'
+'The kernel master waits for %s: no network card has this address.': 'The kernel master is waiting for %s: no network card has this address.'
+The kernel master is not running.: The kernel master is not running.
+'Setting up the kernel master: IgH''s documentation, %s': 'How to set up the kernel master: IgH''s documentation, %s'
+'ethercat.service failed:': 'ethercat.service failed:'
+'IgH %d.%d is loaded: ecat needs 1.6 or newer.': IgH %d.%d is loaded, but ecat needs 1.6 or newer.
+ec_master is loaded, but %s is missing.: ec_master is loaded, but %s is missing.
+'%s cannot be written by this user: settings cannot be written.': This user cannot write to %s, so settings cannot be written.
+IgH's kernel module (ec_master) is not built for the running kernel %s.: IgH's kernel module (ec_master) has not been built for the kernel that runs now, %s.
+The kernel master's network card has no link.: The kernel master's network card has no link (no cable signal).
+The kernel master sees no slaves.: The kernel master sees no slaves.

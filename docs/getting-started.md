@@ -249,6 +249,9 @@ The usual causes:
 
 To find the cause:
 
+- When the kernel master does not answer, the window names what is wrong with
+  it ([When IgH's kernel master does not
+  answer](ecatsetup.md#when-ighs-kernel-master-does-not-answer)).
 - Bus tab, the master chosen, *Diagnose*: the usual symptoms and what they come
   from.
 - `ecatsetup --diagnose`: why each slave is not in OP.

@@ -1174,6 +1174,11 @@ configuration's `master.variant`, else the loader's rule):
   the configuration's `interface`, `transport` and `irq-cpu` do not apply;
 - the I/O test needs the master loaded and leaves it loaded;
 - a switch from one master to the other is a plan that is shown, never run;
+- when the kernel master does not answer, `kernelcheck.py` names the first
+  thing wrong, bottom up (module built for the running kernel, loaded, service
+  log, version, device file, `MASTER0_DEVICE`, waiting for its card and why,
+  link, slaves), read only, with the command that shows more and a pointer to
+  IgH's documentation;
 - the Master card's *EtherCAT master* row appears only when both are
   installed; texts name the kernel master's commands in every language.
 

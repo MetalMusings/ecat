@@ -28,7 +28,8 @@ LINUXCNC_PROCESSES = {"linuxcncsvr", "milltask", "linuxcnc"}
 class Plan:
     """The commands to run, in order, and what the user should know first."""
 
-    def __init__(self, commands, notes, interface=None, needs_interface=False, switch=False):
+    def __init__(self, commands, notes, interface=None, needs_interface=False, switch=False,
+                 kernel=False):
         self.commands = commands    # list of argv lists, without "sudo"
         self.notes = notes          # list of text lines
         self.interface = interface  # the network card passed with -i, if any
@@ -38,6 +39,8 @@ class Plan:
         # from one master to the other: only shown, never run from here (the
         # user, 2026-12-25): it takes the network card from one to the other
         self.switch = switch
+        # IgH's kernel master: a failed start is explained by kernelcheck.py
+        self.kernel = kernel
 
 
 def conf_path():
@@ -142,7 +145,7 @@ def kernel_plan(cfg=None, sys_net=SYS_NET, interface=None, kernel_confs=kernelma
         mac = kernelmaster._mac(str(nic), sys_net)
         if device not in (nic, mac) and (not mac or device.lower() != mac.lower()):
             notes.append(tr("%s gives the kernel master %s, not %s.") % (path, device, nic))
-    return Plan(commands, notes, switch=switch)
+    return Plan(commands, notes, switch=switch, kernel=True)
 
 
 def from_kernel_commands(nic, kernel_confs=kernelmaster.CONFS, sys=None):
@@ -239,7 +242,7 @@ def stale_reason(status, cfg=None, sys_net=SYS_NET):
 def restart_plan(cfg=None, sys_net=SYS_NET, kernel_device=KERNEL_MASTER_DEVICE):
     """The plan of `plan`, with the running master stopped first."""
     if masterkind.is_kernel(cfg):
-        return Plan([["systemctl", "restart", "ethercat"]], [])
+        return Plan([["systemctl", "restart", "ethercat"]], [], kernel=True)
     p = plan(cfg, sys_net, kernel_device)
     stop = [os.path.abspath(shutil.which(tool.name()) or tool.name()), "stop"]
     return Plan([stop] + p.commands, p.notes)
@@ -274,7 +277,11 @@ def run(p, noninteractive=True, runner=subprocess.run):
             if "password is required" in err or "a terminal is required" in err:
                 return False, (tr("sudo needs a password here. Run this in a terminal:\n%s")
                                % text(Plan([command], [])))
-            return False, "%s: %s" % (" ".join(command[-3:]), err or tr("failed (%d)") % proc.returncode)
+            message = "%s: %s" % (" ".join(command[-3:]), err or tr("failed (%d)") % proc.returncode)
+            if p.kernel:
+                from . import kernelcheck
+                message = "\n".join([message, ""] + kernelcheck.explain(kernelcheck.check()))
+            return False, message
     return True, tr("The master is running.")
 
 

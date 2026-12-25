@@ -2389,6 +2389,34 @@ the command line runs plain `sudo`, which asks by itself.
 
 The code is in `ecatsetup/masterstart.py`.
 
+### When IgH's kernel master does not answer
+
+With the kernel master, EtherCAT Setup names the first thing that is wrong,
+with the command that shows more. It changes nothing; how to set the master up
+is [IgH's documentation](https://gitlab.com/etherlab.org/ethercat). The checks,
+in order:
+
+1. `ec_master` is not built for the running kernel (often after a kernel
+   update): `dkms status`.
+2. `ec_master` is not loaded: `ethercat.service` failed (its last log lines,
+   read with `sudo -n`), was not started, or the userspace master has the card.
+3. IgH older than 1.6 is loaded.
+4. `/dev/EtherCAT0` is missing.
+5. `MASTER0_DEVICE` is not set.
+6. The master waits for its network card:
+   - the card's own driver (`igc`) still has it, so `ec_igc` cannot take it;
+   - the driver `DEVICE_MODULES` names (`ec_igc`) is not loaded;
+   - no network card has the address in `MASTER0_DEVICE`.
+7. The card has no link.
+8. The master sees no slaves.
+
+`/dev/EtherCAT0` not writable for your user is noted too: then settings cannot
+be written from the window.
+
+The checks run when the bus cannot be read, when *Start the master* fails, in
+`ecatsetup --diagnose` and in the report (section "The kernel master's checks").
+The code is in `ecatsetup/kernelcheck.py`.
+
 ## Writing the configuration into LinuxCNC
 
 EtherCAT Setup writes the bus into a LinuxCNC configuration's INI file (its

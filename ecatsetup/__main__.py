@@ -20,7 +20,7 @@ from dataclasses import asdict
 
 import yaml
 
-from . import config, diagnose, esi, events, importxml, iniconfig, integrate, lcecxml, masterstart, netif, pdoreq, propose, tool, update
+from . import config, diagnose, esi, events, importxml, iniconfig, integrate, kernelcheck, lcecxml, masterkind, masterstart, netif, pdoreq, propose, tool, update
 from .i18n import T_
 from . import session
 from .session import compare_bus, ini_value, read_slave, servo_period  # noqa: F401
@@ -515,7 +515,12 @@ def diagnose_bus(args):
             positions = args.position or tool.slave_positions()
         found = diagnose.diagnose(positions, args.seconds)
     except tool.ToolError as e:
-        print(T_("Cannot reach a master: %s\nStart one with: sudo ethercat-uspace start") % e)
+        if masterkind.is_kernel():
+            print(T_("Cannot reach a master: %s") % e)
+            for line in kernelcheck.explain(kernelcheck.check()):
+                print(line)
+        else:
+            print(T_("Cannot reach a master: %s\nStart one with: sudo ethercat-uspace start") % e)
         return 2
     print("No problems found" if not found else "%d problem%s found" % (found, "" if found == 1 else "s"))
     try:

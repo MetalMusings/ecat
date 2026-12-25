@@ -4664,3 +4664,17 @@ No messages from the last two runs.: Inga meddelanden från de två senaste kör
 '%s gets its address from /etc/network/interfaces:': '%s får sin adress från /etc/network/interfaces:'
 'Network card is in use. Commands to switch:': 'Nätverkskortet används. Kommandon för att byta:'
 Master can not be switched: Mastern kan inte bytas
+'No master running: Start the master (sudo systemctl start ethercat), then Read the bus.': 'Ingen master körs: starta mastern (sudo systemctl start ethercat) och läs sedan bussen.'
+The kernel master waits for its network card (%s).: Kärnmastern väntar på sitt nätverkskort (%s).
+'The kernel master waits for %s: its own driver %s still has it, so ec_%s cannot take it.': 'Kärnmastern väntar på %s: kortets egen drivrutin %s har det fortfarande, så ec_%s kan inte ta det.'
+'The kernel master waits for its network card: DEVICE_MODULES has %s, but %s is not loaded.': 'Kärnmastern väntar på sitt nätverkskort: DEVICE_MODULES har %s, men %s är inte laddad.'
+'The kernel master waits for %s: no network card has this address.': 'Kärnmastern väntar på %s: inget nätverkskort har den adressen.'
+The kernel master is not running.: Kärnmastern körs inte.
+'Setting up the kernel master: IgH''s documentation, %s': 'Att sätta upp kärnmastern: IgH:s dokumentation, %s'
+'ethercat.service failed:': 'ethercat.service misslyckades:'
+'IgH %d.%d is loaded: ecat needs 1.6 or newer.': 'IgH %d.%d är laddad: ecat behöver 1.6 eller nyare.'
+ec_master is loaded, but %s is missing.: ec_master är laddad, men %s saknas.
+'%s cannot be written by this user: settings cannot be written.': '%s är inte skrivbar för den här användaren: inställningar kan inte skrivas.'
+IgH's kernel module (ec_master) is not built for the running kernel %s.: IgH:s kärnmodul (ec_master) är inte byggd för den kärna som körs, %s.
+The kernel master's network card has no link.: Kärnmasterns nätverkskort har ingen länk.
+The kernel master sees no slaves.: Kärnmastern ser inga slavar.
