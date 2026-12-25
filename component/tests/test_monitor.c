@@ -307,5 +307,33 @@ static void test_ready(void) {
   CHECK_EQ(r.cause, ECAT_READY_LINK);
 }
 
-RUN_TESTS("monitor", test_ready, test_single_miss_rule, test_monitor_counters, test_monitor_ports, test_monitor_watchdogs_and_sync, test_monitor_dc, test_monitor_wc,
+static void test_dcsync(void) {
+  ecat_dcsync_t d;
+  const uint64_t s = 1000000000ull;
+  memset(&d, 0, sizeof(d));
+  // offline: never failed
+  CHECK_EQ(ecat_dcsync_cycle(&d, 10 * s, 0), 0);
+  // online at 10 s, the difference still large at 1, 2, 3, 4 s
+  CHECK_EQ(ecat_dcsync_cycle(&d, 10 * s, 1), 0);
+  ecat_dcsync_read(&d, 50000);
+  ecat_dcsync_read(&d, 0x80000000u | 20000);   // -20 us
+  CHECK_EQ(ecat_dcsync_cycle(&d, 14 * s, 1), 0);
+  CHECK_EQ(ecat_dcsync_cycle(&d, 15 * s - 1, 1), 0);
+  // 5 s without a read within 10 us: failed, and it stays failed
+  CHECK_EQ(ecat_dcsync_cycle(&d, 15 * s, 1), 1);
+  ecat_dcsync_read(&d, 100);
+  CHECK_EQ(ecat_dcsync_cycle(&d, 16 * s, 1), 1);
+  // offline clears it; synced in time (10 us exactly, negative too) does not fail
+  CHECK_EQ(ecat_dcsync_cycle(&d, 17 * s, 0), 0);
+  CHECK_EQ(ecat_dcsync_cycle(&d, 20 * s, 1), 0);
+  ecat_dcsync_read(&d, 0x80000000u | 10000);
+  CHECK_EQ(ecat_dcsync_cycle(&d, 30 * s, 1), 0);
+  // a read before online does not count
+  memset(&d, 0, sizeof(d));
+  ecat_dcsync_read(&d, 0);
+  CHECK_EQ(ecat_dcsync_cycle(&d, 1 * s, 1), 0);
+  CHECK_EQ(ecat_dcsync_cycle(&d, 6 * s, 1), 1);
+}
+
+RUN_TESTS("monitor", test_ready, test_dcsync, test_single_miss_rule, test_monitor_counters, test_monitor_ports, test_monitor_watchdogs_and_sync, test_monitor_dc, test_monitor_wc,
           test_monitor_frames_lost)

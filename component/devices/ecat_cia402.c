@@ -1158,11 +1158,7 @@ static void axis_write(lcec_slave_t *slave, cia402_t *d, long period) {
   int reset_edge = hal_get_bool(d->fault_reset) && !d->fault_reset_old;
   int faulted = d->state == ST_FAULT || d->state == ST_FAULT_REACTION_ACTIVE;
   int homing_now = d->hs != HS_IDLE;
-#ifdef EC_HAVE_DC_SYNC_FAILED
-  int dc_failed = slave->state.dc_sync_failed;
-#else
-  int dc_failed = 0;
-#endif
+  int dc_failed = slave->dc_sync_failed;  // the master's DC sync check, or ecat's own (lcec_main.c)
   int mode_ok = !d->modes_display_o.mapped || hal_get_sint(d->opmode_display) == d->active || homing_now;
   double cmd = (d->active == MODE_CSV || d->active == MODE_PV) ? hal_get_real(d->velocity_cmd)
                 : d->active == MODE_PP                         ? hal_get_real(d->pp_target)

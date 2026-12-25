@@ -5441,8 +5441,7 @@ A step towards ecat on an unmodified IgH kernel master (the master lcec users
 already have): `make -C component ETHERCAT_MASTER=kernel` builds `ecat.so`
 against the kernel master's `libethercat` (package libethercat-dev, `ecrt.h`
 in /usr/include). What only the userspace master has is left out by the
-`EC_HAVE_*` flags its `ecrt.h` defines: frame statistics (`frames-lost`,
-two frames a cycle: `turnaround-cycles: 1` falls back to 2 with a message),
+`EC_HAVE_*` flags its `ecrt.h` defines: frame statistics (`frames-lost`),
 the master's messages in the event log, the IRQ thread
 priority, the SDO timeout, CompleteAccess from a subindex and the EoE host
 address. EtherCAT Setup does not work with the kernel master yet.
@@ -5489,3 +5488,27 @@ Two differences were found and fixed the same day:
   (0x0120) instead raced with the master, which configured them back to OP.
   Three stops in a row: OP to PREOP in ~50 ms, no AL error; `halcmd stop`
   and `start` again: back in OP after ~1.5 s.
+
+Two more substitutes (also 2026-12-25):
+
+- **Two frames a cycle** (`turnaround-cycles: 1`). The read waits for the
+  input frame; with the userspace master it counts the master's received
+  frames. Without that count, the master's sync monitor datagram
+  (`ecrt_master_sync_monitor_queue()`, a broadcast read of 0x092C) is queued
+  after the input domain, and the frame is back once
+  `ecrt_master_sync_monitor_process()` has an answer. Kernel master, 250 us,
+  60 s in OP: input age 1 throughout, 0 input frames late, 0 incomplete
+  cycles, `send-offset-max` 93.5 us, shift 152.2 us. The userspace master with
+  the same configuration: 197 late input frames, all before DC was phased
+  (195 with the build before the change), `send-offset-max` 81.5 us.
+- **The DC sync check.** The userspace master flags a DC slave whose system
+  time difference (0x092C) was not within 10 us in the 5 s after its DC
+  configuration (`dc_sync_failed`); ecat's safety rules shut the drives down
+  on it. The kernel master only warns in its log. ecat now applies the same
+  rule itself from the monitor's reads of 0x092C, which it makes once a
+  second for every DC slave but the reference clock (`ecat_dcsync_*` in
+  ecat_monitor_core.c): 5 s after the slave is online, without one read
+  within 10 us, `<slave>.slave-dc-sync-failed` and `ecat.0.dc-sync-failed`
+  go true, the cia402 profile shuts the drive down and `ecat.0.ready` falls
+  with "DC sync failed". It stays so until the slave is offline. On the
+  plasma bus it stayed false (not provoked: unit tests only).

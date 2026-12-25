@@ -121,8 +121,8 @@ static const lcec_pindesc_t master_pins[] = {
     {HAL_SINT, HAL_OUT, offsetof(lcec_master_data_t, input_age), "%s.input-age"},
 #ifdef EC_HAVE_FRAME_STATS
     {HAL_UINT, HAL_OUT, offsetof(lcec_master_data_t, frames_lost), "%s.frames-lost"},
-    {HAL_UINT, HAL_OUT, offsetof(lcec_master_data_t, input_frames_late), "%s.input-frames-late"},
 #endif
+    {HAL_UINT, HAL_OUT, offsetof(lcec_master_data_t, input_frames_late), "%s.input-frames-late"},
     {HAL_TYPE_UNSPECIFIED, HAL_DIR_UNSPECIFIED, -1, NULL},
 };
 
@@ -138,9 +138,7 @@ static const lcec_paramdesc_t master_params[] = {
     {HAL_UINT, HAL_RW, offsetof(lcec_master_data_t, auto_shift_margin), "%s.auto-shift-margin"},
     {HAL_UINT, HAL_RW, offsetof(lcec_master_data_t, auto_shift_input_margin), "%s.auto-shift-input-margin"},
 #endif
-#ifdef EC_HAVE_FRAME_STATS
     {HAL_UINT, HAL_RW, offsetof(lcec_master_data_t, input_frame_wait), "%s.input-frame-wait"},
-#endif
     {HAL_TYPE_UNSPECIFIED},
 };
 
@@ -224,117 +222,6 @@ static struct {
   int n;
   fprobe_drive_t drive[ECAT_FPROBE_DRIVES];
 } fprobe;
-
-/// Two frames a cycle (master.dc.turnaround-cycles: 1, ecat_inframe.h): at load,
-/// after the domain's entries, every slave's input sync managers in a domain of
-/// their own too. Needs the master's frame statistics to wait for the frame; one
-/// frame a cycle without them. Each such slave needs an FMMU more (the master
-/// refuses a slave with too few: it stays out of OP).
-static void inframe_setup(lcec_master_t *master) {
-  lcec_slave_t *slave;
-  int slaves = 0;
-
-  if (master->turnaround != 1) return;
-  if (ecrt_master_frame_stats == NULL) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "turnaround-cycles 1 needs the master's frame statistics (linuxcnc-ethercat-uspace 1.7 or newer): one frame a cycle\n");
-    master->turnaround = 2;
-    return;
-  }
-  master->inframe = lcec_zalloc(sizeof(ecat_inframe_t));
-  if (master->inframe != NULL) master->in_domain = ecrt_master_create_domain(master->master);
-  if (master->in_domain == NULL) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "turnaround-cycles 1: no domain for the input frame: one frame a cycle\n");
-    master->turnaround = 2;
-    return;
-  }
-  ecat_inframe_init(master->inframe);
-  for (slave = master->first_slave; slave != NULL; slave = slave->next) {
-    const ec_sync_info_t *si;
-    int ok = 1, any = 0;
-    for (si = slave->sync_info; si != NULL && si->index != 0xff; si++) {
-      unsigned long bits = 0, before = 0;
-      unsigned int p, e, fp = 0, fe = 0, mbit = 0, ibit = 0;
-      int found = 0, mo, io;
-      long ms, is;
-      if (si->dir != EC_DIR_INPUT) continue;
-      for (p = 0; p < si->n_pdos; p++) {
-        for (e = 0; e < si->pdos[p].n_entries; e++) {
-          if (!found && si->pdos[p].entries[e].index != 0) {
-            found = 1;
-            fp = p;
-            fe = e;
-            before = bits;
-          }
-          bits += si->pdos[p].entries[e].bit_length;
-        }
-      }
-      if (!found || bits == 0) continue;
-      mo = ecrt_slave_config_reg_pdo_entry_pos(slave->config, si->index, fp, fe, master->domain, &mbit);
-      io = ecrt_slave_config_reg_pdo_entry_pos(slave->config, si->index, fp, fe, master->in_domain, &ibit);
-      ms = mo < 0 ? -1 : ecat_inframe_sm_start((unsigned)mo, mbit, before);
-      is = io < 0 ? -1 : ecat_inframe_sm_start((unsigned)io, ibit, before);
-      if (ms < 0 || is < 0 || ecat_inframe_add(master->inframe, (uint32_t)ms, (uint32_t)is, (uint32_t)((bits + 7) / 8)) != 0) {
-        rtapi_print_msg(RTAPI_MSG_ERR, ECAT_T(LCEC_MSG_PFX "turnaround-cycles 1: slave %s.%s: sync manager %u not in the input frame (its inputs two cycles old)\n",
-                                              LCEC_MSG_PFX "turnaround-cycles 1: SubDevice %s.%s: sync manager %u not in the input frame (its inputs two cycles old)\n"),
-                        master->name, slave->name, si->index);
-        ok = 0;
-        continue;
-      }
-      any = 1;
-    }
-    slave->in_frame = ok && any;
-    slaves += slave->in_frame;
-  }
-  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "master %s: two frames a cycle, %d input sync managers of %d slaves in the input frame\n",
-                  master->name, master->inframe->n, slaves);
-}
-
-/// At the start of each read, with turnaround-cycles 1 and every slave in OP:
-/// the input frame, sent and waited for (input-frame-wait at most). The main
-/// frame of the last write is received first. Returns 1 when it came back
-/// complete, 0 when not (late), -1 when none was sent; read_offset is when it
-/// was sent.
-static int inframe_frame(lcec_master_t *master, long period) {
-  ec_master_frame_stats_t fs;
-  ec_domain_state_t ds;
-  uint64_t rx0, need;
-  long long t0, t1, limit;
-  int back = 0;
-
-  master->read_offset = LCEC_AUTOSHIFT_NO_READ;
-  if (master->turnaround != 1 || master->in_data == NULL || !master->all_op) return -1;
-  limit = hal_get_uint(master->hal_data->input_frame_wait);
-  if (limit <= 0 || limit > period / 2) limit = period / 4;
-  fs.size = sizeof(fs);
-  ecrt_master_receive(master->master);
-  if (ecrt_master_frame_stats(master->master, &fs) != 0) return -1;
-  rx0 = fs.rx_frames;
-  need = fs.tx_frames;
-  ecrt_domain_queue(master->in_domain);
-  t0 = rtapi_get_time();
-#ifdef RTAPI_TASK_PLL_SUPPORT
-  {
-    long long ref = rtapi_task_pll_get_reference();
-    if (ref > 0) master->read_offset = (int32_t)(t0 - ref);
-  }
-#endif
-  ecrt_master_send(master->master);
-  if (ecrt_master_frame_stats(master->master, &fs) != 0) return 0;
-  need = rx0 + (fs.tx_frames - need);   // every frame of this send back
-  for (;;) {
-    ecrt_master_receive(master->master);
-    t1 = rtapi_get_time();
-    if (ecrt_master_frame_stats(master->master, &fs) == 0 && fs.rx_frames >= need) {
-      back = 1;
-      break;
-    }
-    if (t1 - t0 > limit) break;
-  }
-  ecrt_domain_process(master->in_domain);
-  ecrt_domain_state(master->in_domain, &ds);
-  // an old frame counted as back, or a slave that did not answer: not taken
-  return back && ds.wc_state == EC_WC_COMPLETE;
-}
 
 /// Whether an entry is in a sync manager of the direction.
 static int fprobe_has(const ec_sync_info_t *si, ec_direction_t dir, uint16_t index) {
@@ -488,17 +375,136 @@ static void fprobe_setup(lcec_master_t *master) { (void)master; }
 static void fprobe_frame(lcec_master_t *master, long long began, long period) { (void)master; (void)began; (void)period; }
 static void fprobe_main(lcec_master_t *master) { (void)master; }
 static void fprobe_command(lcec_master_t *master) { (void)master; }
-static void inframe_setup(lcec_master_t *master) {
-  if (master->turnaround == 1)
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "turnaround-cycles 1 needs the master's frame statistics: one frame a cycle\n");
-  master->turnaround = 2;
-}
-static int inframe_frame(lcec_master_t *master, long period) {
-  (void)period;
-  master->read_offset = LCEC_AUTOSHIFT_NO_READ;
-  return -1;
-}
 #endif
+
+/// Two frames a cycle (master.dc.turnaround-cycles: 1, ecat_inframe.h): at load,
+/// after the domain's entries, every slave's input sync managers in a domain of
+/// their own too. The wait for that frame needs the userspace master's frame
+/// statistics (one frame a cycle without them); the kernel master's library has
+/// none, and the sync monitor's datagram (queued after the input domain) shows
+/// there that the frame is back. Each such slave needs an FMMU more (the master
+/// refuses a slave with too few: it stays out of OP).
+static void inframe_setup(lcec_master_t *master) {
+  lcec_slave_t *slave;
+  int slaves = 0;
+
+  if (master->turnaround != 1) return;
+#ifdef EC_HAVE_FRAME_STATS
+  if (ecrt_master_frame_stats == NULL) {
+    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "turnaround-cycles 1 needs the master's frame statistics (linuxcnc-ethercat-uspace 1.7 or newer): one frame a cycle\n");
+    master->turnaround = 2;
+    return;
+  }
+#endif
+  master->inframe = lcec_zalloc(sizeof(ecat_inframe_t));
+  if (master->inframe != NULL) master->in_domain = ecrt_master_create_domain(master->master);
+  if (master->in_domain == NULL) {
+    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "turnaround-cycles 1: no domain for the input frame: one frame a cycle\n");
+    master->turnaround = 2;
+    return;
+  }
+  ecat_inframe_init(master->inframe);
+  for (slave = master->first_slave; slave != NULL; slave = slave->next) {
+    const ec_sync_info_t *si;
+    int ok = 1, any = 0;
+    for (si = slave->sync_info; si != NULL && si->index != 0xff; si++) {
+      unsigned long bits = 0, before = 0;
+      unsigned int p, e, fp = 0, fe = 0, mbit = 0, ibit = 0;
+      int found = 0, mo, io;
+      long ms, is;
+      if (si->dir != EC_DIR_INPUT) continue;
+      for (p = 0; p < si->n_pdos; p++) {
+        for (e = 0; e < si->pdos[p].n_entries; e++) {
+          if (!found && si->pdos[p].entries[e].index != 0) {
+            found = 1;
+            fp = p;
+            fe = e;
+            before = bits;
+          }
+          bits += si->pdos[p].entries[e].bit_length;
+        }
+      }
+      if (!found || bits == 0) continue;
+      mo = ecrt_slave_config_reg_pdo_entry_pos(slave->config, si->index, fp, fe, master->domain, &mbit);
+      io = ecrt_slave_config_reg_pdo_entry_pos(slave->config, si->index, fp, fe, master->in_domain, &ibit);
+      ms = mo < 0 ? -1 : ecat_inframe_sm_start((unsigned)mo, mbit, before);
+      is = io < 0 ? -1 : ecat_inframe_sm_start((unsigned)io, ibit, before);
+      if (ms < 0 || is < 0 || ecat_inframe_add(master->inframe, (uint32_t)ms, (uint32_t)is, (uint32_t)((bits + 7) / 8)) != 0) {
+        rtapi_print_msg(RTAPI_MSG_ERR, ECAT_T(LCEC_MSG_PFX "turnaround-cycles 1: slave %s.%s: sync manager %u not in the input frame (its inputs two cycles old)\n",
+                                              LCEC_MSG_PFX "turnaround-cycles 1: SubDevice %s.%s: sync manager %u not in the input frame (its inputs two cycles old)\n"),
+                        master->name, slave->name, si->index);
+        ok = 0;
+        continue;
+      }
+      any = 1;
+    }
+    slave->in_frame = ok && any;
+    slaves += slave->in_frame;
+  }
+  rtapi_print_msg(RTAPI_MSG_INFO, LCEC_MSG_PFX "master %s: two frames a cycle, %d input sync managers of %d slaves in the input frame\n",
+                  master->name, master->inframe->n, slaves);
+}
+
+/// At the start of each read, with turnaround-cycles 1 and every slave in OP:
+/// the input frame, sent and waited for (input-frame-wait at most). The main
+/// frame of the last write is received first. Returns 1 when it came back
+/// complete, 0 when not (late), -1 when none was sent; read_offset is when it
+/// was sent.
+static int inframe_frame(lcec_master_t *master, long period) {
+#ifdef EC_HAVE_FRAME_STATS
+  ec_master_frame_stats_t fs;
+  uint64_t rx0, need;
+#endif
+  ec_domain_state_t ds;
+  long long t0, t1, limit;
+  int back = 0;
+
+  master->read_offset = LCEC_AUTOSHIFT_NO_READ;
+  if (master->turnaround != 1 || master->in_data == NULL || !master->all_op) return -1;
+  limit = hal_get_uint(master->hal_data->input_frame_wait);
+  if (limit <= 0 || limit > period / 2) limit = period / 4;
+  ecrt_master_receive(master->master);
+#ifdef EC_HAVE_FRAME_STATS
+  fs.size = sizeof(fs);
+  if (ecrt_master_frame_stats(master->master, &fs) != 0) return -1;
+  rx0 = fs.rx_frames;
+  need = fs.tx_frames;
+#endif
+  ecrt_domain_queue(master->in_domain);
+#ifndef EC_HAVE_FRAME_STATS
+  ecrt_master_sync_monitor_queue(master->master);  // after the domain: back once it is
+#endif
+  t0 = rtapi_get_time();
+#ifdef RTAPI_TASK_PLL_SUPPORT
+  {
+    long long ref = rtapi_task_pll_get_reference();
+    if (ref > 0) master->read_offset = (int32_t)(t0 - ref);
+  }
+#endif
+  ecrt_master_send(master->master);
+#ifdef EC_HAVE_FRAME_STATS
+  if (ecrt_master_frame_stats(master->master, &fs) != 0) return 0;
+  need = rx0 + (fs.tx_frames - need);   // every frame of this send back
+#endif
+  for (;;) {
+    ecrt_master_receive(master->master);
+    t1 = rtapi_get_time();
+#ifdef EC_HAVE_FRAME_STATS
+    if (ecrt_master_frame_stats(master->master, &fs) == 0 && fs.rx_frames >= need) {
+#else
+    if (ecrt_master_sync_monitor_process(master->master) != 0xffffffffu) {
+#endif
+      back = 1;
+      break;
+    }
+    if (t1 - t0 > limit) break;
+  }
+  ecrt_domain_process(master->in_domain);
+  ecrt_domain_state(master->in_domain, &ds);
+  // an old frame counted as back, or a slave that did not answer: not taken
+  return back && ds.wc_state == EC_WC_COMPLETE;
+}
+
 
 /// After the main frame's domain_process: the input frame's inputs over the main
 /// domain's when it came back, and this cycle's input age (cycles from an output
@@ -510,9 +516,7 @@ static void inframe_take(lcec_master_t *master, int back) {
   }
   master->input_age = ecat_inframe_take(master->inframe, master->process_data, master->in_data, back,
                                         master->auto_shift && master->autoshift.state == LCEC_AUTOSHIFT_ONE);
-#ifdef EC_HAVE_FRAME_STATS
   hal_set_uint(master->hal_data->input_frames_late, (rtapi_u32)master->inframe->late);
-#endif
 }
 
 /// Why ecat.0.ready fell: one line for the operator (motion shows RTAPI_MSG_ERR in the GUI).
@@ -544,14 +548,12 @@ static void ready_report(lcec_master_t *master) {
       rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: no valid process data for 2 cycles\n", master->name);
       return;
     case ECAT_READY_DC:
-#ifdef EC_HAVE_DC_SYNC_FAILED
       for (slave = master->first_slave; slave != NULL; slave = slave->next) {
-        if (!slave->state.dc_sync_failed) continue;
+        if (!slave->dc_sync_failed) continue;
         rtapi_print_msg(RTAPI_MSG_ERR, ECAT_T(LCEC_MSG_PFX "%s: slave %s: DC sync failed\n",
                                               LCEC_MSG_PFX "%s: SubDevice %s: DC sync failed\n"), master->name, slave->name);
         return;
       }
-#endif
       rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: DC sync failed\n", master->name);
       return;
   }
@@ -1674,8 +1676,10 @@ static void ecat_monitor_slave(lcec_master_t *master, lcec_slave_t *slave, uint6
       case 3:  // the system time difference
         st = ecrt_reg_request_state(reg);
         if (st == EC_REQUEST_BUSY) return;
-        if (st == EC_REQUEST_SUCCESS)
+        if (st == EC_REQUEST_SUCCESS) {
           ecat_mon_dc(master->events, &slave->mon, now, EC_READ_U32(ecrt_reg_request_data(reg)), slave->state.operational);
+          ecat_dcsync_read(&slave->dcsync, EC_READ_U32(ecrt_reg_request_data(reg)));
+        }
         slave->mon_step = 4;
         continue;
       case 4:  // every tenth round: the SDOs
@@ -2167,10 +2171,8 @@ static void ecat_config_dc(lcec_master_t *master) {
   hal_set_uint(master->hal_data->auto_shift_margin, lcec_autoshift_default_margin(master->app_time_period));
   hal_set_uint(master->hal_data->auto_shift_input_margin, lcec_autoshift_default_margin(master->app_time_period));
   master->margins_set[0] = master->margins_set[1] = lcec_autoshift_default_margin(master->app_time_period);
-#ifdef EC_HAVE_FRAME_STATS
   // two frames a cycle: measured 2026-12-19, 37 us there and back, 0.2 % over 62 us
   hal_set_uint(master->hal_data->input_frame_wait, master->app_time_period / 4);
-#endif
   hal_set_uint(master->hal_data->shift_time, master->global_shift_time);
   if (master->auto_shift) {
     lcec_autoshift_init(&master->autoshift, master->app_time_period, master->global_shift_time);
@@ -3304,9 +3306,6 @@ void lcec_update_slave_state_hal(lcec_slave_state_t *hal_data, ec_slave_config_s
   hal_set_bool(hal_data->state_preop, (ss->al_state & 0x02) != 0);
   hal_set_bool(hal_data->state_safeop, (ss->al_state & 0x04) != 0);
   hal_set_bool(hal_data->state_op, (ss->al_state & 0x08) != 0);
-#ifdef EC_HAVE_DC_SYNC_FAILED
-  hal_set_bool(hal_data->dc_sync_failed, ss->dc_sync_failed);
-#endif
 }
 
 /// @brief Update all input pins across all masters and slaves.
@@ -3511,13 +3510,16 @@ void lcec_read_master(void *arg, long period) {
     if (check_states) {
       lcec_update_slave_state_hal(slave->hal_state_data, &slave->state);
 #ifdef EC_HAVE_DC_SYNC_FAILED
-      dc_sync_failed = dc_sync_failed || slave->state.dc_sync_failed;
-      ecat_events_slave(master->events, &slave->ev_last, slave->index, slave->state.al_state, slave->state.online,
-          slave->state.operational, slave->state.dc_sync_failed);
+      slave->dc_sync_failed = slave->state.dc_sync_failed;
 #else
-      ecat_events_slave(master->events, &slave->ev_last, slave->index, slave->state.al_state, slave->state.online,
-          slave->state.operational, 0);
+      // the kernel master has no DC sync check for the application: ecat's own
+      // (a DC slave that is not the reference clock: mon.dc)
+      slave->dc_sync_failed = slave->mon.dc && ecat_dcsync_cycle(&slave->dcsync, ecat_events_now(), slave->state.online);
 #endif
+      hal_set_bool(slave->hal_state_data->dc_sync_failed, slave->dc_sync_failed);
+      dc_sync_failed = dc_sync_failed || slave->dc_sync_failed;
+      ecat_events_slave(master->events, &slave->ev_last, slave->index, slave->state.al_state, slave->state.online,
+          slave->state.operational, slave->dc_sync_failed);
     }
 
     // process read function

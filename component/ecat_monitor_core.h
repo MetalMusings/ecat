@@ -187,4 +187,23 @@ void ecat_mon_master_flush(ecat_events_t *log, ecat_mon_master_t *m, uint64_t no
 /// after a receive: the difference grows by the frames lost.
 void ecat_mon_frames(ecat_events_t *log, ecat_mon_master_t *m, uint64_t now_ns, uint64_t tx, uint64_t rx);
 
+/// The DC sync check where the master has none (IgH's kernel master: no
+/// dc_sync_failed): from the monitor's reads of a DC slave's system time
+/// difference (0x092C), the userspace master's rule (EC_DC_MAX_SYNC_DIFF_NS,
+/// EC_DC_SYNC_WAIT_MS): failed when no read within ECAT_DCSYNC_LIMIT_NS came
+/// in the first ECAT_DCSYNC_WAIT_NS since the slave was online. It stays
+/// failed until the slave is offline (the master's stays until it configures
+/// the slave again).
+#define ECAT_DCSYNC_LIMIT_NS 10000u
+#define ECAT_DCSYNC_WAIT_NS 5000000000ull
+typedef struct {
+  uint64_t since_ns;  ///< online since (0: not online)
+  int synced;         ///< a read within the limit came
+  int failed;
+} ecat_dcsync_t;
+/// Every cycle: whether the slave is online; returns failed.
+int ecat_dcsync_cycle(ecat_dcsync_t *d, uint64_t now_ns, int online);
+/// A read of 0x092C (sign bit 31, magnitude below).
+void ecat_dcsync_read(ecat_dcsync_t *d, uint32_t raw);
+
 #endif

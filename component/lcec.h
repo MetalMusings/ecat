@@ -198,7 +198,7 @@ typedef struct lcec_master_data {
   hal_bool_t state_op;
   hal_bool_t link_up;
   hal_bool_t all_op;
-  hal_bool_t dc_sync_failed;       ///< A slave's DC sync check timed out (userspace master only).
+  hal_bool_t dc_sync_failed;       ///< A slave's DC sync check timed out (the master's, or ecat's own).
   hal_bool_t ready;                ///< The bus as the machine needs it (ecat_ready_cycle): for motion.enable.
   hal_bool_t take_down;            ///< In: zero all outputs and take the slaves to PREOP (orderly stop).
   hal_sint_t guard_state;          ///< The stop guard: 0 the servo thread runs, 1 taking the slaves to PREOP, 2 done.
@@ -227,9 +227,9 @@ typedef struct lcec_master_data {
   hal_sint_t input_age;             ///< this cycle's inputs: cycles since the output they answer (1 or 2).
 #ifdef EC_HAVE_FRAME_STATS
   hal_uint_t frames_lost;           ///< ... frames the master sent that never came back, since activation.
+#endif
   hal_uint_t input_frames_late;     ///< turnaround-cycles 1: input frames not back in time (the older inputs used).
   hal_uint_t input_frame_wait;      ///< turnaround-cycles 1: ns the read waits for its input frame at most.
-#endif
 } lcec_master_data_t;
 
 typedef struct lcec_slave_state {
@@ -440,6 +440,8 @@ typedef struct lcec_slave {
   void *serial_data;                         ///< Data of the slave's serial channels (ecat), if any.
   ecat_events_slave_t ev_last;               ///< What the flight recorder last saw of the slave.
   ecat_mon_slave_t mon;                      ///< Long-term monitoring (ecat_monitor_core.h).
+  int dc_sync_failed;                        ///< The DC sync check timed out: the master's, or without it ecat's own (dcsync).
+  ecat_dcsync_t dcsync;                      ///< ... ecat's own, from the monitor's reads of 0x092C (ecat_monitor_core.h)
   ec_reg_request_t *mon_reg;                 ///< ... its register reads, or NULL
   ec_sdo_request_t *mon_sdo[2];              ///< ... 0x1C32:0B and :0C, or NULL (not asked again after an abort)
   int mon_step;                              ///< ... where the round is

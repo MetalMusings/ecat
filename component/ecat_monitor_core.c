@@ -249,3 +249,19 @@ void ecat_mon_frames(ecat_events_t *log, ecat_mon_master_t *m, uint64_t now_ns, 
   m->lost_sum += (uint32_t)grew;
   m->lost_all += (uint32_t)grew;
 }
+
+int ecat_dcsync_cycle(ecat_dcsync_t *d, uint64_t now_ns, int online) {
+  if (!online) {
+    d->since_ns = 0;
+    d->synced = 0;
+    d->failed = 0;
+    return 0;
+  }
+  if (d->since_ns == 0) d->since_ns = now_ns ? now_ns : 1;
+  if (!d->synced && now_ns - d->since_ns >= ECAT_DCSYNC_WAIT_NS) d->failed = 1;
+  return d->failed;
+}
+
+void ecat_dcsync_read(ecat_dcsync_t *d, uint32_t raw) {
+  if (d->since_ns != 0 && !d->failed && (raw & 0x7FFFFFFFu) <= ECAT_DCSYNC_LIMIT_NS) d->synced = 1;
+}

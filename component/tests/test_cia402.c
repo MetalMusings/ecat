@@ -515,10 +515,9 @@ static void test_a_single_missed_cycle_is_held(void) {
   CHECK_EQ(PIN_S32("x.fault-reason"), 2);
 }
 
-#ifdef EC_HAVE_DC_SYNC_FAILED
 static void test_dc_sync_failed_is_not_enabled(void) {
   csp_drive();
-  S->state.dc_sync_failed = 1;  // the master's DC sync check timed out
+  S->dc_sync_failed = 1;  // the master's DC sync check timed out
   PIN_BIT("x.enable") = 1;
   start(SW_READY);
   run(10);
@@ -526,7 +525,7 @@ static void test_dc_sync_failed_is_not_enabled(void) {
   CHECK_EQ(PIN_BIT("x.drv-fault"), 1);
   CHECK_EQ(PIN_S32("x.fault-reason"), 11);
   // synchronized after a new configuration: enabled on a new enable
-  S->state.dc_sync_failed = 0;
+  S->dc_sync_failed = 0;
   run(5);
   CHECK(sw_now != SW_ENABLED);
   PIN_BIT("x.enable") = 0;
@@ -546,16 +545,13 @@ static void test_dc_sync_failed_while_running(void) {
   start(SW_READY);
   run(5);
   CHECK_EQ((int32_t)fake_get(S, 0x607A, 0), 10);
-  S->state.dc_sync_failed = 1;  // reconfigured, e.g. after a bus loss
+  S->dc_sync_failed = 1;  // reconfigured, e.g. after a bus loss
   CHECK_EQ(cycle(SW_ENABLED), 0x06);
   CHECK_EQ(PIN_BIT("x.drv-fault"), 1);
   CHECK_EQ(PIN_S32("x.fault-reason"), 11);
   CHECK_EQ((int32_t)fake_get(S, 0x607A, 0), 3);
 }
 #define DC_SYNC_TESTS test_dc_sync_failed_is_not_enabled, test_dc_sync_failed_while_running,
-#else
-#define DC_SYNC_TESTS
-#endif
 
 static void test_watchdog(void) {
   int i;
