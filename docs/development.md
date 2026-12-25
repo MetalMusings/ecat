@@ -5482,7 +5482,11 @@ Two differences were found and fixed the same day:
   thread of the next activation printed it. The guard now takes that answer
   in before it ends (`lcec_guard_drain()`, half a period, 500 us at most):
   three workbench runs in a row, no unmatched datagram after the first
-  (whose one was the stop before it, with the old build).
+  (whose one was the stop before it, with the old build). The userspace
+  master had it too, at the stop itself (its idle thread starts again at the
+  deactivation): one in two runs with the old build, none in three with the
+  new one. Seen in both and older: the X drive's process data watchdog
+  counter (0x0442) grows by one at every stop.
 - **Stop.** When the servo thread stopped, nothing was sent until the release,
   and the slaves went to SAFEOP+ERROR (0x001A synchronisation error on the
   drives, 0x001B sync manager watchdog on the E7000). The stop guard now runs
