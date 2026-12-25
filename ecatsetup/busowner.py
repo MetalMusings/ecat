@@ -29,6 +29,12 @@ LABELS = {
     LINUXCNC: (N_("LinuxCNC runs"), "blue"),
 }
 
+# IgH's kernel master in place of the idle master (masterkind.py)
+KERNEL_LABEL = N_("Master (kernel)")
+KERNEL_EXPLAIN = N_("IgH's kernel master runs: the slaves wait in PREOP. The bus is read, slaves are "
+                    "examined and SDOs read and written; the workbench and LinuxCNC use it, and it "
+                    "keeps the bus when they stop.")
+
 # one sentence per state: what it means for the user
 EXPLAIN = {
     NONE: N_("No master runs: the files can be edited; reading the bus needs the idle master "
@@ -82,10 +88,18 @@ def why_not(action, state):
     return tr(say)
 
 
-def label(state, detail=""):
-    """The header's text: "● Master (idle) · 4 slaves"."""
+def label(state, detail="", kernel=False):
+    """The header's text: "● Master (idle) · 4 slaves"; with IgH's kernel
+    master "● Master (kernel) · 4 slaves"."""
     text, _ = LABELS[state]
+    if kernel and state == MASTER:
+        text = KERNEL_LABEL
     return "● %s%s" % (tr(text), " · " + detail if detail else "")
+
+
+def explain(state, kernel=False):
+    """What the state means (translated); the kernel master's text for MASTER."""
+    return tr(KERNEL_EXPLAIN if kernel and state == MASTER else EXPLAIN[state])
 
 
 def kind(state):

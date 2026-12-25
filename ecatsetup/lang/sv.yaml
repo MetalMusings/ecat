@@ -3365,7 +3365,6 @@ the idle master (ec_master) runs; %s: idle-mastern (ec_master) körs; %s
 has no link on its network card: har ingen länk på sitt nätverkskort
 sees no slaves: ser inga slavar
 The master is running.: Mastern körs.
-'%s It is stopped first; it may be in use on purpose.': '%s Den stoppas först; den kan vara i bruk med avsikt.'
 runs on another network card (%s) than the file's %s (%s): körs på ett annat nätverkskort (%s) än filens %s (%s)
 The file names the interface %s, which does not exist here; the master's own settings are used.: Filen nämner gränssnittet %s, som inte finns här; masterns egna inställningar används.
 'Could not run sudo: %s': 'Kunde inte köra sudo: %s'
@@ -4648,9 +4647,27 @@ the slaves' times on the master's Synchronisation card; turnaround-cycles in a n
 kernel master: kärnmaster
 the kernel master runs; its messages come from the kernel log: kärnmastern körs; dess meddelanden kommer från kärnans logg
 the kernel master runs; %s: kärnmastern körs; %s
-The userspace master runs; it is stopped first.: Userspace-mastern körs; den stoppas först.
 '%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s anger inget kort (MASTER0_DEVICE): kärnmastern tar inget.'
 '%s gives the kernel master %s, not %s.': '%s ger kärnmastern %s, inte %s.'
 'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'Kärnans EtherCAT-master körs inte: starta den (sudo systemctl start ethercat).'
 ? 'The kernel master makes the network device %s but does not give it the computer''s address: the system does, with these lines in /etc/network/interfaces (as root). Then: ping %s.'
 : 'Kärnmastern gör nätverksenheten %s men ger den inte datorns adress: det gör systemet, med de här raderna i /etc/network/interfaces (som root). Sedan: ping %s.'
+'master.variant: %r is not uspace or kernel': 'master.variant: %r är inte uspace eller kernel'
+Master (kernel): Master (kärna)
+? 'IgH''s kernel master runs: the slaves wait in PREOP. The bus is read, slaves are examined and SDOs read and written; the workbench and LinuxCNC use it, and it keeps the bus when they stop.'
+: 'IgH:s kärnmaster körs: slavarna väntar i PREOP. Bussen läses, slavar undersöks och SDO:er läses och skrivs; Workbench och LinuxCNC använder den, och den behåller bussen när de stoppar.'
+Userspace master (linuxcnc-ethercat-uspace): Userspace-master (linuxcnc-ethercat-uspace)
+IgH kernel master: IgH:s kärnmaster
+'The master ecat uses with this configuration. master: variant': 'Mastern som ecat använder med den här konfigurationen. master: variant'
+EtherCAT master: EtherCAT-master
+The kernel master's configuration (/etc/ethercat.conf) cannot be read.: Kärnmasterns konfiguration (/etc/ethercat.conf) kan inte läsas.
+'Its card driver is not loaded: the kernel master is not running.': 'Dess kortdrivrutin är inte laddad: kärnmastern körs inte.'
+'Not chosen in the configuration: the master that runs is used, now the %s.': 'Inte valt i konfigurationen: mastern som körs används, nu %s.'
+'The other master has the network card. To switch, run these commands in a terminal:': 'Den andra mastern har nätverkskortet. Kör de här kommandona i en terminal för att byta:'
+userspace master: userspace-mastern
+The kernel master takes the network card %s (MASTER0_DEVICE in %s).: Kärnmastern tar nätverkskortet %s (MASTER0_DEVICE i %s).
+'Driver %s: the master sends and receives the frames itself, without the card''s interrupt.': 'Drivrutin %s: mastern skickar och tar emot ramarna själv, utan kortets avbrott.'
+'Driver %s: the frames go through the card''s own driver and its interrupt.': 'Drivrutin %s: ramarna går genom kortets egen drivrutin och dess avbrott.'
+'The userspace master runs: these commands give the network card to the kernel master.': 'Userspace-mastern körs: de här kommandona ger nätverkskortet till kärnmastern.'
+'%s These commands give the network card to the userspace master.': '%s De här kommandona ger nätverkskortet till userspace-mastern.'
+'A switch between the masters is not run from here:': 'Ett byte mellan masterna körs inte härifrån:'

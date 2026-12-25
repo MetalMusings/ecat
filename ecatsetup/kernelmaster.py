@@ -61,27 +61,58 @@ def _mac(interface, sys_net):
         return None
 
 
-def main_device(confs=CONFS):
-    """(path, value) of MASTER0_DEVICE in the kernel master's configuration:
-    value None when the file has none (the master then takes no card), path
-    None when no file can be read."""
+def conf_value(key, confs=CONFS):
+    """(path, value) of a key in the kernel master's configuration: value None
+    when the file has none, path None when no file can be read."""
     path, text = _conf(confs)
     if text is None:
         return None, None
     value = None
     for line in text.splitlines():
         t = line.split("#", 1)[0].strip()
-        if t.startswith("MASTER0_DEVICE="):
+        if t.startswith(key + "="):
             value = t.split("=", 1)[1].strip().strip("\"'") or None
     return path, value
 
 
-def conflict(interface, device=DEVICE, confs=CONFS, sys_net=SYS_NET):
+def main_device(confs=CONFS):
+    """(path, value) of MASTER0_DEVICE: the card the kernel master takes (by
+    MAC address or name; none without it)."""
+    return conf_value("MASTER0_DEVICE", confs)
+
+
+def card_drivers(confs=CONFS):
+    """The card drivers the kernel master's service loads (DEVICE_MODULES:
+    "igc", "generic"), [] when not known."""
+    _path, value = conf_value("DEVICE_MODULES", confs)
+    return (value or "").split()
+
+
+def loaded_drivers(sys="/sys"):
+    """The kernel master's card drivers loaded now ("ec_igc", "ec_generic"):
+    the modules that use ec_master (not ec_sys, the ACPI embedded controller)."""
+    try:
+        names = os.listdir(os.path.join(sys, "module", "ec_master", "holders"))
+    except OSError:
+        return []
+    return sorted(n.replace("-", "_") for n in names)
+
+
+def native(drivers):
+    """Whether the kernel master sends and receives itself, without the card's
+    interrupt (a native driver such as ec_igc, not ec_generic); None when
+    there is no driver."""
+    if not drivers:
+        return None
+    return any(d not in ("ec_generic", "generic") for d in drivers)
+
+
+def conflict(interface, device=DEVICE, confs=CONFS, sys_net=SYS_NET, cfg=None):
     """A sentence on why the loaded kernel master is in the way of ecat on
     `interface`, or None when it is not loaded or has another card. Without
     an interface it cannot be told apart: then it counts as in the way.
     Never with an ecat built for the kernel master: it is ecat's master."""
-    if masterkind.is_kernel() or not os.path.exists(device):
+    if masterkind.is_kernel(cfg) or not os.path.exists(device):
         return None
     if not interface:
         return (tr("The kernel EtherCAT master is loaded (%s), and the network card ecat is to use "

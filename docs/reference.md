@@ -44,10 +44,17 @@ A configuration imported from lcec can keep lcec's pin names by naming
 the slaves `lcec.0.<name>`, so that existing HAL files work with only the
 lines above changed.
 
-Building the component from a checkout needs the userspace master
-package (or a master built from source, with `USPACE_ETHERCAT=<its
-prefix>`), `linuxcnc-uspace-dev` and `libyaml-dev`; see
-[Developing ecat](development.md#build-and-test).
+`ecat.so` is a loader: the component itself is installed once for each
+master beside it, `ecat_uspace.so` and `ecat_kernel.so`, and `loadrt ecat`
+opens the one for the master the configuration names (`master: variant`,
+above); a part whose master is not installed is never opened. The pins,
+functions and parameters are the same with both.
+
+Building the component from a checkout needs at least one master's
+headers: the userspace master package (or a master built from source, with
+`USPACE_ETHERCAT=<its prefix>`) and/or IgH's `libethercat-dev` (1.6 or newer;
+`IGH_INCLUDE=` for another place), plus `linuxcnc-uspace-dev` and
+`libyaml-dev`; see [Developing ecat](development.md#build-and-test).
 
 
 ## The configuration
@@ -182,6 +189,7 @@ run in.
 
 | Key | Meaning |
 |---|---|
+| `variant` | The EtherCAT master: `uspace` (the userspace master, package linuxcnc-ethercat-uspace) or `kernel` (IgH's kernel master, 1.6 or newer, with its `ethercat.service` and `/etc/ethercat.conf`). Without it, ecat takes the master that is installed; with both, the kernel master while it is loaded (`/dev/EtherCAT0`), else the userspace master. *EtherCAT master* on EtherCAT Setup's Master page, shown only when both are installed. With the kernel master, `interface`, `transport`, `irq-cpu` and `cpu` mean nothing: the card and its driver are the kernel master's own (`MASTER0_DEVICE`, `DEVICE_MODULES` in `/etc/ethercat.conf`). |
 | `interface` | Network interface of the bus, such as `enp2s0`. |
 | `transport` | `raw` (default, any network card), `xdp-native` (driver with XDP support, such as `igc` or `igb`) or `xdp-skb`. |
 | `irq-cpu` | The CPU the network card's interrupts are pinned to, when the master starts (default: not pinned, they stay where the system put them). Give the CPU of the servo thread (with `isolcpus=3`: 3), so that the frames' arrival is handled there and not behind the other work of the CPUs the graphics, the mouse and the GUI use. Needs the privilege `rtapi_app` has (run in place: setuid). Without it, a lost cycle now and then (working counter 0 for one cycle, which shuts the drives down) was seen at 250 and 200 us, never in `halrun` without a GUI; see [development.md](development.md#the-servo-period-2026-11-16). On a card whose interrupt has no thread of its own (`r8169`) it matters at longer periods too (about 50 bad cycles a second at 500 us without it), and it helps only when the CPU is isolated ([ecatsetup.md](ecatsetup.md#a-card-whose-interrupt-has-no-thread)). With it, ecat also gives the card's interrupt threads (PREEMPT_RT: `irq/<n>-<card>`, FIFO 50) the highest real-time priority, FIFO 99, one above the servo thread, so that a frame that comes back is not left waiting behind it ([development.md](development.md#a-late-frame-2026-12-05)). When LinuxCNC stops, the master puts both back as they were: the interrupts on their CPUs and the threads at their priority (master 1.10 or newer; with an older master both stay until the computer restarts). |

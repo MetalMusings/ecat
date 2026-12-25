@@ -2208,6 +2208,15 @@ int rtapi_app_main(void) {
   sigaction(SIGKILL, &handler, NULL);
 #endif
 
+#ifndef EC_USPACE_MASTER
+  // IgH's kernel master: 1.6 or newer (the EoE functions, the sync monitor)
+  if (ecrt_version_magic() < ECRT_VERSION(1, 6)) {
+    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "IgH's kernel master is %u.%u: ecat needs 1.6 or newer\n",
+        ecrt_version_magic() >> 8, ecrt_version_magic() & 0xff);
+    return -EINVAL;
+  }
+#endif
+
   // connect to the HAL
   if ((lcec_comp_id = hal_init(LCEC_COMP_NAME)) < 0) {
     rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "hal_init() failed\n");

@@ -45,12 +45,16 @@ gone at the next boot).
 
 ecat needs LinuxCNC 2.9 (2.9.4 or newer) or 2.10 (2.10.0~pre2 or newer: a
 `2.10.0~pre1` is from before 2.10's HAL API change, and ecat does not load in
-it, "HAL: ERROR: component -1 not found"), and the userspace master
+it, "HAL: ERROR: component -1 not found"), and an EtherCAT master: the userspace master
 `linuxcnc-ethercat-uspace` (1.7 or newer, from the
 [releases](https://github.com/MetalMusings/ethercat/releases) of the master;
 1.9 or newer at a servo period under 1 ms, see
-[The master's own traffic at short periods](ecatsetup.md#the-masters-own-traffic-at-short-periods)).
-Both are for Debian 12 or 13. Install the master first:
+[The master's own traffic at short periods](ecatsetup.md#the-masters-own-traffic-at-short-periods)),
+or IgH's kernel master, 1.6 or newer, if the computer already has one set up
+(`libethercat` and `ethercat.service`, such as EtherLab's packages; ecat
+uses it as it is and changes none of its settings). Both are for Debian 12
+or 13. With both installed, the configuration chooses (the Master page's
+*EtherCAT master*). Install the userspace master first, unless IgH's is used:
 
 ```
 sudo apt install ./linuxcnc-ethercat-uspace_*_amd64.deb

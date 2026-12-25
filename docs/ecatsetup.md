@@ -273,7 +273,19 @@ bus matches the configuration. *Read the bus* reads it again;
 changed is listed first); *Add ESI files...* gives the program ESI files
 to propose from.
 
-The **Master** page (on the right) holds the network interface, the
+The **Master** page (on the right) holds, when both EtherCAT masters are
+installed, **EtherCAT master**: the userspace master (linuxcnc-ethercat-uspace)
+or IgH's kernel master; the configuration keeps the choice (`master: variant`),
+and without one the master that runs is used. With the kernel master the page
+shows its card and driver from `/etc/ethercat.conf` in place of the interface,
+transport and interrupt rows, the header says *Master (kernel)*, and the
+Real-time tab has no frame round trip (only the userspace master times the
+frames). Changing from one master to the other moves the network card: *Start
+the master* then shows the commands (`systemctl stop ethercat`, the card's own
+driver loaded again, `ethercat-uspace start`, or the other way round) and runs
+none of them. With one master installed there is nothing to choose.
+
+Otherwise the page holds the network interface, the
 transport, the servo period (taken from the INI file once you have chosen
 one; without an INI file, or one without `SERVO_PERIOD`, typed in, 1 ms
 until then: enough to try slaves on their own with the workbench), **Network card's interrupts** and **Master's own threads**

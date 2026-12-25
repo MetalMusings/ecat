@@ -49,7 +49,7 @@ from . import i18n
 from .i18n import T_, N_, casual_keeps, ntr, tr
 from . import (busowner, config, dcinfo, externaltune, helpdocs, diagnose, drivetest, esi, events, explain, fromlcec, guidance, halcheck, halpins, iniconfig, pdoedit, pdoreq,
                homing,
-               integrate, lcnc_env, lcncstart, livehal, masterkind, masterlog, masterstart, measured,
+               integrate, kernelmaster, lcnc_env, lcncstart, livehal, masterkind, masterlog, masterstart, measured,
                netif, pindocs, propose, quirks, response, sdowatch, settings, switches, symptoms, tasks, testmode, tool, tryconfig,
                tuning,
                update, wiring)
@@ -1378,8 +1378,9 @@ class BusList(Card):
         if s.cfg is not None or s.bus:
             n = len(win.messages_by_slave.get(None, []))
             rows.append((MASTER_ITEM, SlaveRow(
-                "", tr("Master"), " · ".join(x for x in (m.get("interface"), m.get("transport"),
-                                                     tr("cycle %s") % period_text(s.period or 1000000)) if x),
+                "", tr("Master"), " · ".join(x for x in (
+                    *((tr("kernel master"),) if masterkind.is_kernel() else (m.get("interface"), m.get("transport"))),
+                    tr("cycle %s") % period_text(s.period or 1000000)) if x),
                 "", "grey", (ntr("%d error", "%d errors", n) % n, "red") if n else None)))
         file_slaves = {x.get("position"): x for x in (s.cfg or {}).get("slaves") or []}
         for pos in sorted(set(file_slaves) | set(s.bus)):
@@ -1454,6 +1455,20 @@ class MasterView(QWidget):
         lay.addWidget(label(tr("Master"), "bigTitle"))
         card = Card(N_("Master"), tr("The network card and how frames are sent."))
         form = QFormLayout()
+        self.form = form
+        # which master: only when both are installed (masterkind.choosable)
+        self.variant = QuietCombo()
+        self.variant.addItem(tr("Userspace master (linuxcnc-ethercat-uspace)"), "uspace")
+        self.variant.addItem(tr("IgH kernel master"), "kernel")
+        self.variant.setToolTip(tr("The master ecat uses with this configuration. master: variant"))
+        self.variant.currentIndexChanged.connect(self.variant_edited)
+        form.addRow(tr("EtherCAT master"), self.variant)
+        self.variant_hint = label("", "hint", wrap=True)
+        form.addRow("", self.variant_hint)
+        # the kernel master's card and driver, from its own configuration
+        self.kernel_info = label("", "hint", wrap=True)
+        self.kernel_info.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        form.addRow("", self.kernel_info)
         self.interface = QuietCombo()
         self.interface.setEditable(True)
         self.interface.addItems(netif.interfaces())
@@ -1620,6 +1635,67 @@ class MasterView(QWidget):
                 pos, " (%s)" % name if name else "", have, need) for pos, name, have, need in short))
         self.fmmu_warn.setVisible(bool(short))
 
+    def set_row(self, field, visible):
+        """Show or hide a row of the card's form, its name with it."""
+        name = self.form.labelForField(field)
+        if name is not None:
+            name.setVisible(visible)
+        field.setVisible(visible)
+
+    def kernel_text(self):
+        """The kernel master's card and driver, as its configuration and the
+        loaded modules say."""
+        path, device = kernelmaster.main_device()
+        drivers = kernelmaster.loaded_drivers()
+        parts = []
+        if path is None:
+            parts.append(tr("The kernel master's configuration (/etc/ethercat.conf) cannot be read."))
+        elif device:
+            parts.append(tr("The kernel master takes the network card %s (MASTER0_DEVICE in %s).") % (device, path))
+        else:
+            parts.append(tr("%s names no card (MASTER0_DEVICE): the kernel master takes none.") % path)
+        native = kernelmaster.native(drivers)
+        if native is None:
+            parts.append(tr("Its card driver is not loaded: the kernel master is not running."))
+        elif native:
+            parts.append(tr("Driver %s: the master sends and receives the frames itself, without the "
+                            "card's interrupt.") % ", ".join(drivers))
+        else:
+            parts.append(tr("Driver %s: the frames go through the card's own driver and its interrupt.")
+                         % ", ".join(drivers))
+        return " ".join(parts)
+
+    def _show_variant(self):
+        """The choice of master, and the rows that belong to the one in use."""
+        s = self.win.session
+        m = (s.cfg or {}).get("master") or {}
+        both = masterkind.choosable()
+        kernel = masterkind.is_kernel()
+        self.set_row(self.variant, both)
+        self.variant.setCurrentIndex(1 if kernel else 0)
+        hint = ""
+        if both and m.get("variant") not in masterkind.VARIANTS:
+            hint = (tr("Not chosen in the configuration: the master that runs is used, now the %s.")
+                     % (tr("IgH kernel master") if kernel else tr("userspace master")))
+        self.variant_hint.setText(hint)
+        self.set_row(self.variant_hint, bool(hint))
+        self.kernel_info.setText(self.kernel_text() if kernel else "")
+        self.set_row(self.kernel_info, kernel)
+        for w in (self.interface, self.transport, self.irq_cpu, self.cpu):
+            self.set_row(w, not kernel)
+        for w in (self.xdp_hint, self.cpu_hint, self.rx_hint, self.cpu_use):
+            if kernel:
+                self.set_row(w, False)
+
+    def variant_edited(self, *_):
+        if self.loading or self.win.session.cfg is None:
+            return
+        m = self.win.session.cfg.setdefault("master", {})
+        m["variant"] = self.variant.currentData()
+        self.win.changed()
+        self.win.refresh(keep_page=True)
+        self.show_config()      # the rows of the master now in use
+
     def show_config(self):
         self.loading = True
         s = self.win.session
@@ -1646,6 +1722,7 @@ class MasterView(QWidget):
         self.turnaround.setCurrentIndex(1 if dc.get("turnaround-cycles") == 1 else 0)
         self._enable_dc()
         self._show_xdp()
+        self._show_variant()
         self.setEnabled(s.cfg is not None)
         self.loading = False
 
@@ -1777,6 +1854,7 @@ class MasterView(QWidget):
             m.pop("dc", None)
         self._enable_dc()
         self._show_xdp()
+        self._show_variant()
         self.win.changed()
 
 
@@ -10840,6 +10918,10 @@ class TimingPage(QWidget):
         self.root.setEnabled(bool(self.sudo_ok) and not running and not lock)
         self.root.setText(tr(ROOT_TEXT) + (tr(" (locked by baseline)") if lock and self.sudo_ok else ""))
         self.roundtrip.setEnabled(not running and self.way.currentData() == "attach")
+        # the frames' times come from the userspace master only
+        self.roundtrip.setVisible(not masterkind.is_kernel())
+        if masterkind.is_kernel():
+            self.roundtrip.setChecked(False)
         self.show_load_warning()
         if not self.sudo_ok:
             self.root.setChecked(False)
@@ -12612,8 +12694,9 @@ class MainWindow(QMainWindow):
         cfg_name = os.path.basename(os.path.dirname(os.path.abspath(s.path))) if s.path else (
             "new" if s.cfg else "none")
         self.header.info.setText("   ".join(x for x in (
-            tr("config: %s%s") % (cfg_name, " *" if s.dirty and s.path else ""), m.get("interface"),
-            m.get("transport"), tr("cycle %s%s") % (period_text(s.period or 1000000),
+            tr("config: %s%s") % (cfg_name, " *" if s.dirty and s.path else ""),
+            *((tr("kernel master"), None) if masterkind.is_kernel() else (m.get("interface"), m.get("transport"))),
+            tr("cycle %s%s") % (period_text(s.period or 1000000),
                                                 tr(" (from INI)") if s.period_from_ini else
                                                 "" if s.period else tr(" (default)"))) if x))
         self.header.info.setToolTip(self.header.info.text())
@@ -12637,8 +12720,8 @@ class MainWindow(QMainWindow):
                     kind = "amber"
             else:
                 detail = tr("bus not read") if self.owner != busowner.NONE else ""
-            set_pill(self.header.status, busowner.label(self.owner, detail), kind)
-        self.header.status.setToolTip(tr(busowner.EXPLAIN[self.owner]) + tr("\nClick for what can be "
+            set_pill(self.header.status, busowner.label(self.owner, detail, masterkind.is_kernel()), kind)
+        self.header.status.setToolTip(busowner.explain(self.owner, masterkind.is_kernel()) + tr("\nClick for what can be "
                                       "started or stopped from here."))
         has_cfg = s.cfg is not None
         # the technical line (file, card, transport, cycle) is the advanced view's; the step
@@ -12936,6 +13019,17 @@ class MainWindow(QMainWindow):
             if nic is None:
                 return
             p = masterstart.plan(self.session.cfg, interface=nic)
+        if p.switch:
+            # from one master to the other: shown, never run from here (the user, 2026-12-25)
+            box = QMessageBox(self)
+            box.setWindowTitle(TITLE)
+            box.setIcon(QMessageBox.Information)
+            box.setText(tr("The other master has the network card. To switch, run these commands in a terminal:"))
+            box.setInformativeText("\n".join(p.notes + ([""] if p.notes else []) + [masterstart.text(p)]))
+            box.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            box.setStandardButtons(QMessageBox.Close)
+            box.exec_()
+            return
         box = QMessageBox(self)
         box.setWindowTitle(TITLE)
         box.setIcon(QMessageBox.Question)
@@ -14209,7 +14303,7 @@ class MainWindow(QMainWindow):
         stopped from here."""
         self.update_owner()
         menu = QMenu(self)
-        info = menu.addAction(tr(busowner.EXPLAIN[self.owner]))
+        info = menu.addAction(busowner.explain(self.owner, masterkind.is_kernel()))
         info.setEnabled(False)
         menu.addSeparator()
 
@@ -14231,17 +14325,20 @@ class MainWindow(QMainWindow):
                  enabled=self.session.cfg is not None)
             item(tr("Watch LinuxCNC"), self.start_watch, "watch",
                  enabled=self.session.cfg is not None)
-        menu.addSeparator()
-        again = menu.addAction(tr("Start the idle master again after the workbench"))
-        again.setCheckable(True)
-        again.setChecked(master_back_wanted())
-        again.toggled.connect(set_master_back)
+        if not masterkind.is_kernel():      # the kernel master never goes away
+            menu.addSeparator()
+            again = menu.addAction(tr("Start the idle master again after the workbench"))
+            again.setCheckable(True)
+            again.setChecked(master_back_wanted())
+            again.toggled.connect(set_master_back)
         menu.exec_(where)
 
     def master_back(self):
         """After the workbench: the idle master does not come back by itself.
         Start it again without asking when that is wanted and sudo needs no
-        password; otherwise offer it."""
+        password; otherwise offer it. The kernel master stays loaded: nothing to do."""
+        if masterkind.is_kernel():
+            return
         if not master_back_wanted() or masterstart.linuxcnc_running():
             QTimer.singleShot(0, self.offer_master_start)
             return

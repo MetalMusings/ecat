@@ -919,6 +919,8 @@ def check(cfg, series=None):
     master = cfg.get("master") or {}
     if master.get("transport", "raw") not in TRANSPORTS:
         err(tr("master: unknown transport %r") % master.get("transport"))
+    if "variant" in master and master["variant"] not in ("uspace", "kernel"):
+        err(tr("master.variant: %r is not uspace or kernel") % (master["variant"],))
     if not isinstance(master.get("start-check", True), bool):
         err(tr("master.start-check: must be true or false"))
     for key in ("irq-cpu", "cpu"):

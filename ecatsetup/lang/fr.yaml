@@ -3364,7 +3364,6 @@ the idle master (ec_master) runs; %s: le Master (idle) (ec_master) tourne ; %s
 has no link on its network card: n'a pas de lien sur sa carte réseau
 sees no slaves: ne voit aucun esclave
 The master is running.: Le maître tourne.
-'%s It is stopped first; it may be in use on purpose.': '%s Il est d''abord arrêté ; il est peut-être utilisé exprès.'
 runs on another network card (%s) than the file's %s (%s): tourne sur une autre carte réseau (%s) que celle du fichier, %s (%s)
 The file names the interface %s, which does not exist here; the master's own settings are used.: Le fichier nomme l'interface %s, qui n'existe pas ici ; les paramètres propres du maître sont utilisés.
 'Could not run sudo: %s': 'Impossible d''exécuter sudo : %s'
@@ -4647,9 +4646,27 @@ the slaves' times on the master's Synchronisation card; turnaround-cycles in a n
 kernel master: maître noyau
 the kernel master runs; its messages come from the kernel log: le maître noyau tourne ; ses messages viennent du journal du noyau
 the kernel master runs; %s: le maître noyau tourne ; %s
-The userspace master runs; it is stopped first.: Le maître en espace utilisateur tourne ; il est arrêté d'abord.
 '%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s ne nomme aucune carte (MASTER0_DEVICE) : le maître noyau n''en prend aucune.'
 '%s gives the kernel master %s, not %s.': '%s donne au maître noyau %s, pas %s.'
 'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'Le maître EtherCAT du noyau ne tourne pas : le démarrer (sudo systemctl start ethercat).'
 ? 'The kernel master makes the network device %s but does not give it the computer''s address: the system does, with these lines in /etc/network/interfaces (as root). Then: ping %s.'
 : 'Le maître noyau crée le périphérique réseau %s mais ne lui donne pas l''adresse de l''ordinateur : le système le fait, avec ces lignes dans /etc/network/interfaces (en root). Ensuite : ping %s.'
+'master.variant: %r is not uspace or kernel': 'master.variant : %r n''est ni uspace ni kernel'
+Master (kernel): Maître (noyau)
+? 'IgH''s kernel master runs: the slaves wait in PREOP. The bus is read, slaves are examined and SDOs read and written; the workbench and LinuxCNC use it, and it keeps the bus when they stop.'
+: 'Le maître noyau IgH tourne : les esclaves attendent en PREOP. Le bus est lu, les esclaves examinés et les SDO lus et écrits ; le Workbench et LinuxCNC l''utilisent, et il garde le bus quand ils s''arrêtent.'
+Userspace master (linuxcnc-ethercat-uspace): Maître en espace utilisateur (linuxcnc-ethercat-uspace)
+IgH kernel master: Maître noyau IgH
+'The master ecat uses with this configuration. master: variant': 'Le maître qu''ecat utilise avec cette configuration. master: variant'
+EtherCAT master: Maître EtherCAT
+The kernel master's configuration (/etc/ethercat.conf) cannot be read.: La configuration du maître noyau (/etc/ethercat.conf) ne peut pas être lue.
+'Its card driver is not loaded: the kernel master is not running.': 'Son pilote de carte n''est pas chargé : le maître noyau ne tourne pas.'
+'Not chosen in the configuration: the master that runs is used, now the %s.': 'Non choisi dans la configuration : le maître qui tourne est utilisé, maintenant le %s.'
+'The other master has the network card. To switch, run these commands in a terminal:': 'L''autre maître a la carte réseau. Pour changer, exécuter ces commandes dans un terminal :'
+userspace master: maître en espace utilisateur
+The kernel master takes the network card %s (MASTER0_DEVICE in %s).: Le maître noyau prend la carte réseau %s (MASTER0_DEVICE dans %s).
+'Driver %s: the master sends and receives the frames itself, without the card''s interrupt.': 'Pilote %s : le maître envoie et reçoit les trames lui-même, sans l''interruption de la carte.'
+'Driver %s: the frames go through the card''s own driver and its interrupt.': 'Pilote %s : les trames passent par le pilote propre de la carte et son interruption.'
+'The userspace master runs: these commands give the network card to the kernel master.': 'Le maître en espace utilisateur tourne : ces commandes donnent la carte réseau au maître noyau.'
+'%s These commands give the network card to the userspace master.': '%s Ces commandes donnent la carte réseau au maître en espace utilisateur.'
+'A switch between the masters is not run from here:': 'Un changement entre les maîtres n''est pas exécuté d''ici :'

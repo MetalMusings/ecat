@@ -92,20 +92,34 @@ echo "ecat $REV"
 
 step "Tests"
 # the summary only, unless a test fails: then each failure in full
-(cd "$WORK/ecat" && python3 -m unittest discover -s tests -q) >"$WORK/tests.log" 2>&1 || {
+(cd "$WORK/ecat" && ECAT_MASTER=uspace python3 -m unittest discover -s tests -q) >"$WORK/tests.log" 2>&1 || {
     grep -A40 -E '^(ERROR|FAIL):' "$WORK/tests.log" | head -200; tail -3 "$WORK/tests.log"; exit 1; }
 tail -3 "$WORK/tests.log"
 make -s -C "$WORK/ecat/component" USPACE_ETHERCAT=$MASTER check 2>&1 | grep -v -e '^Compiling' -e '^Linking' -e 'warning:' -e 'varning:'
 
 step "Component"
+# the loader ecat.so and a part for each master (component/ecat_variant.h): IgH's
+# kernel master's headers (libethercat-dev, 1.6 or newer) are needed too
 make -s -C "$WORK/ecat/component" USPACE_ETHERCAT=$MASTER \
     >"$WORK/component.log" 2>&1 || { tail -30 "$WORK/component.log"; exit 1; }
+for part in ecat_uspace.so ecat_kernel.so; do
+    [ -f "$WORK/ecat/component/$part" ] || {
+        echo "$part was not built: the package needs both masters' headers (linuxcnc-ethercat-uspace, libethercat-dev)" >&2; exit 1; }
+done
+# IgH 1.6 is the oldest kernel master ecat runs on: its library's symbol
+# versions (LIBETHERCAT_1.5.2 ... _1.6) are all the kernel part may need, also
+# when it is built against newer headers
+newer=$(nm -D --undefined-only "$WORK/ecat/component/ecat_kernel.so" | sed -n 's/.*@LIBETHERCAT_//p' | sort -u \
+    | grep -v -x -e '1\.5\.[0-9]*' -e '1\.6' -e '1\.6\.[0-9]*' || true)
+[ -z "$newer" ] || { echo "ecat_kernel.so needs IgH $newer, newer than 1.6" >&2; exit 1; }
 
 step "Package tree"
 install -d "$ROOT/usr/lib/linuxcnc/modules" "$ROOT/usr/bin" "$PY/ecatsetup" "$DOC" "$ROOT/DEBIAN"
-install -m 644 "$WORK/ecat/component/ecat.so" "$WORK/ecat/component/ecat_rtprobe.so" \
-    "$ROOT/usr/lib/linuxcnc/modules/"
-strip --strip-unneeded "$ROOT/usr/lib/linuxcnc/modules/ecat.so" "$ROOT/usr/lib/linuxcnc/modules/ecat_rtprobe.so"
+MODULES="ecat.so ecat_uspace.so ecat_kernel.so ecat_rtprobe.so"
+for m in $MODULES; do
+    install -m 644 "$WORK/ecat/component/$m" "$ROOT/usr/lib/linuxcnc/modules/"
+    strip --strip-unneeded "$ROOT/usr/lib/linuxcnc/modules/$m"
+done
 install -m 644 "$WORK/ecat"/ecatsetup/*.py "$PY/ecatsetup/"
 # every data folder (devices, explain, lang, lcec, measured, pdoreq, rtrules, ...): each
 # one with YAML files, so that a new one is not left out (lang was, in 0.35's debs)
@@ -147,12 +161,13 @@ SERIES_MARK=
 VERSION=$BASE_VERSION+git$(date -u +%Y%m%d)$WORKTREE.$REV$SERIES_MARK~$ID$VERSION_ID
 MAINTAINER="$(git -C "$SRC" log -1 --format='%an <%ae>')"
 
-# Library dependencies of ecat.so, without libethercat.so.2 (from
-# linuxcnc-ethercat-uspace, below).
+# Library dependencies of the modules, without the masters' libethercat.so.2
+# and .so.1: no master is required (the user, 2026-12-25); the part for the
+# master that is installed loads.
 mkdir -p "$WORK/shlibs/debian"
 printf 'Source: %s\n\nPackage: %s\nArchitecture: any\n' $PKG $PKG >"$WORK/shlibs/debian/control"
 SHLIBS=$(cd "$WORK/shlibs" && dpkg-shlibdeps -O --ignore-missing-info \
-    -l"$MASTER/lib" -l/usr/lib "$ROOT/usr/lib/linuxcnc/modules/ecat.so" 2>/dev/null \
+    -l"$MASTER/lib" -l/usr/lib $(for m in $MODULES; do echo "$ROOT/usr/lib/linuxcnc/modules/$m"; done) 2>/dev/null \
     | sed -n 's/^shlibs:Depends=//p')
 # The master's library comes from its package, not from a shlibs file.
 SHLIBS=$(echo "$SHLIBS" | sed -E 's/(^|, )[^,]*ethercat[^,]*//g; s/^, //')
@@ -174,14 +189,15 @@ Package: $PKG
 Version: $VERSION
 Architecture: $ARCH
 Maintainer: $MAINTAINER
-Depends: $SHLIBS, $MASTER_PKG (>= $MASTER_MIN), python3, python3-yaml
-Recommends: python3-pyqt5, stress-ng, ethtool
+Depends: $SHLIBS, python3, python3-yaml
+Recommends: python3-pyqt5, stress-ng, ethtool, $MASTER_PKG (>= $MASTER_MIN) | libethercat (>= 1.6)
 Section: misc
 Priority: optional
 Homepage: https://github.com/MetalMusings/ecat
 Description: EtherCAT for LinuxCNC $SERIES configured without XML, experimental
- The ecat HAL component, which runs the userspace IgH EtherCAT master in
- LinuxCNC and is configured from ethercat.yaml, and EtherCAT Setup
+ The ecat HAL component, which runs the userspace IgH EtherCAT master
+ ($MASTER_PKG) or IgH's kernel master (1.6 or newer) in LinuxCNC and is
+ configured from the INI file, and EtherCAT Setup
  (ecatsetup), which proposes, checks, updates and diagnoses that file from
  the slaves on the bus. See /usr/share/doc/$PKG/README.md.
 EOF

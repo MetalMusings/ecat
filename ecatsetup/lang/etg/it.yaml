@@ -762,9 +762,27 @@ the slaves' times on the master's Synchronisation card; turnaround-cycles in a n
 kernel master: MainDevice del kernel
 the kernel master runs; its messages come from the kernel log: il MainDevice del kernel è in funzione; i suoi messaggi vengono dal log del kernel
 the kernel master runs; %s: il MainDevice del kernel è in funzione; %s
-The userspace master runs; it is stopped first.: Il MainDevice in spazio utente è in funzione; viene fermato prima.
 '%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s non nomina nessuna scheda (MASTER0_DEVICE): il MainDevice del kernel non ne prende.'
 '%s gives the kernel master %s, not %s.': '%s dà al MainDevice del kernel %s, non %s.'
 'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'Il MainDevice EtherCAT del kernel non è in funzione: avviarlo (sudo systemctl start ethercat).'
 ? 'The kernel master makes the network device %s but does not give it the computer''s address: the system does, with these lines in /etc/network/interfaces (as root). Then: ping %s.'
 : 'Il MainDevice del kernel crea il dispositivo di rete %s ma non gli dà l''indirizzo del computer: lo fa il sistema, con queste righe in /etc/network/interfaces (come root). Poi: ping %s.'
+'master.variant: %r is not uspace or kernel': 'maindevice.variant: %r non è uspace né kernel'
+Master (kernel): MainDevice (kernel)
+? 'IgH''s kernel master runs: the slaves wait in PREOP. The bus is read, slaves are examined and SDOs read and written; the workbench and LinuxCNC use it, and it keeps the bus when they stop.'
+: 'Il MainDevice del kernel IgH è in funzione: gli SubDevice attendono in PREOP. Il bus viene letto, gli SubDevice esaminati e gli SDO letti e scritti; il Workbench e LinuxCNC lo usano, e tiene il bus quando si fermano.'
+Userspace master (linuxcnc-ethercat-uspace): MainDevice in spazio utente (linuxcnc-ethercat-uspace)
+IgH kernel master: MainDevice del kernel IgH
+'The master ecat uses with this configuration. master: variant': 'Il MainDevice che ecat usa con questa configurazione. maindevice: variant'
+EtherCAT master: MainDevice EtherCAT
+The kernel master's configuration (/etc/ethercat.conf) cannot be read.: La configurazione del MainDevice del kernel (/etc/ethercat.conf) non si può leggere.
+'Its card driver is not loaded: the kernel master is not running.': 'Il suo driver di scheda non è caricato: il MainDevice del kernel non è in funzione.'
+'Not chosen in the configuration: the master that runs is used, now the %s.': 'Non scelto nella configurazione: si usa il MainDevice in funzione, ora il %s.'
+'The other master has the network card. To switch, run these commands in a terminal:': 'L''altro MainDevice ha la scheda di rete. Per cambiare, eseguire questi comandi in un terminale:'
+userspace master: MainDevice in spazio utente
+The kernel master takes the network card %s (MASTER0_DEVICE in %s).: Il MainDevice del kernel prende la scheda di rete %s (MASTER0_DEVICE in %s).
+'Driver %s: the master sends and receives the frames itself, without the card''s interrupt.': 'Driver %s: il MainDevice invia e riceve i frame da sé, senza l''interrupt della scheda.'
+'Driver %s: the frames go through the card''s own driver and its interrupt.': 'Driver %s: i frame passano per il driver proprio della scheda e il suo interrupt.'
+'The userspace master runs: these commands give the network card to the kernel master.': 'Il MainDevice in spazio utente è in funzione: questi comandi danno la scheda di rete al MainDevice del kernel.'
+'%s These commands give the network card to the userspace master.': '%s Questi comandi danno la scheda di rete al MainDevice in spazio utente.'
+'A switch between the masters is not run from here:': 'Un cambio tra i MainDevice non viene eseguito da qui:'

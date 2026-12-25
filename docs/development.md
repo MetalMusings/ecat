@@ -10,7 +10,7 @@ a machine.
 scripts/run-tests                          # Python tests, modules in parallel
 scripts/run-tests gui wiring               # only some modules
 python3 -m unittest discover -s tests      # Python tests, one process
-make -C component                          # ecat.so
+make -C component                          # ecat.so (the loader), ecat_uspace.so, ecat_kernel.so
 make -C component check                    # C unit tests
 scripts/check-component-2.9                # the same against LinuxCNC 2.9 (in a copy)
 scripts/build-deb.sh -w -o <dir>           # package from the working tree
@@ -5513,11 +5513,28 @@ Two more substitutes (also 2026-12-25):
   with "DC sync failed". It stays so until the slave is offline. On the
   plasma bus it stayed false (not provoked: unit tests only).
 
-EtherCAT Setup with the kernel master (2026-12-25, `ecatsetup/masterkind.py`):
-the installed `ecat.so` decides which master it is built for (it needs
-`libethercat.so.1`, the kernel master's library; the userspace master's is
-`.so.2`); `ECAT_MASTER=kernel` or `uspace` overrides that (tests, a checkout
-tried against the other master). With the kernel master:
+One package for both masters (the user, 2026-12-25): ecat installs and runs
+on an IgH system or on a userspace-master system, and where both are
+installed the configuration chooses (`master: variant`). `ecat.so` is a loader
+(component/ecat_loader.c, ecat_variant.c): `make` builds the component once
+for each master whose headers are there, `ecat_uspace.so` and `ecat_kernel.so`
+(object files in `build/uspace`, `build/kernel`), and the loader opens one
+with `dlopen(RTLD_LOCAL)`, so that the two `libethercat` (`.so.2` and `.so.1`)
+never meet; it sets the part's `config` parameter and calls its
+`rtapi_app_main`. Without `master.variant` it takes the part there is, with
+both the kernel master's while `/dev/EtherCAT0` exists. A part whose master is
+missing does not open (dlopen names the library); the kernel part refuses IgH
+before 1.6 (`ecrt_version_magic()`). The package has all three and depends on
+neither master (`Recommends`). `build-deb.sh` needs both masters' headers
+(libethercat-dev from EtherLab's OBS repository, science:EtherLab).
+
+EtherCAT Setup (`ecatsetup/masterkind.py`): a master counts as installed when
+its part is there and so is its master (`ethercat-uspace` on the PATH;
+`libethercat.so.1` in the library cache); an ecat.so without parts (before
+the loader) counts as the master it is linked to. The window's master is
+`ECAT_MASTER` if set (the tests: `scripts/run-tests` sets `uspace`), else
+the session's configuration's `master.variant` when that master is
+installed, else the loader's rule. With the kernel master:
 
 - the bus is read with IgH's own tool `ethercat`: what EtherCAT Setup reads
   (slaves, `slaves -v`, `master`, PDOs, SDOs, SII, upload, register reads)
@@ -5545,10 +5562,20 @@ tried against the other master). With the kernel master:
   reg_read ...`) in every language; the translations keep the userspace
   master's.
 
+- a switch from one master to the other (*Start the master* while the other
+  one has the card) is a plan that is shown, never run (`Plan.switch`; the
+  user, 2026-12-25): the kernel master's service stopped, the card's own
+  driver loaded again (from the loaded `ec_*` drivers and `DEVICE_MODULES`),
+  the card up, the userspace master started; or `ethercat-uspace stop` and
+  `systemctl start ethercat`;
+- the Real-time check counts the kernel master's card for the interrupt rules
+  only while it is still a system network card (`ec_generic`); a native
+  driver takes it away and needs no interrupt.
+
 Tried with the kernel master loaded by hand: `ecatsetup` (a proposal from the
 bus), `--diagnose` and `--report`. Not tried: the window on the bus, the
 I/O test (it needs the kernel build of `ecat.so` in LinuxCNC's modules),
 `systemctl start ethercat` (here the master is loaded by hand). The tests
-assume the userspace master unless they set `ECAT_MASTER`; on a computer
-with a kernel build of `ecat.so` installed, run them with
-`ECAT_MASTER=uspace`.
+assume the userspace master unless they set `ECAT_MASTER`; `scripts/run-tests` sets
+`ECAT_MASTER=uspace`; give it to `python3 -m unittest discover` too on a
+computer with the kernel master's part installed.

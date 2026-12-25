@@ -1093,7 +1093,7 @@ class TestRoundtrip(TestAttach):
         self.toollog = os.path.join(d, "tool.log")
         os.environ["FAKE_TOOL_LOG"] = self.toollog
         from ecatsetup import tool
-        self.tool = mock.patch.object(tool, "TOOL", p)
+        self.tool = mock.patch.dict(os.environ, {"ECAT_TOOL": p})
         self.tool.start()
 
     def tearDown(self):

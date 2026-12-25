@@ -452,6 +452,32 @@ def routes(roots):
     return out, default
 
 
+def kernel_master_nics(roots, confs=None):
+    """The network card of IgH's kernel master that is still a network card
+    of the system: with ec_generic it is (its own driver and interrupt), a
+    native driver (ec_igc, ec_r8169, ...) takes it away from the system, and
+    the master sends and receives without its interrupt (nothing for the
+    interrupt rules)."""
+    from . import kernelmaster
+    _path, device = kernelmaster.main_device(confs or kernelmaster.CONFS)
+    if not device:
+        return []
+    net = os.path.join(roots.sys, "class", "net")
+    try:
+        names = sorted(os.listdir(net))
+    except OSError:
+        return []
+    out = []
+    for name in names:          # MASTER0_DEVICE is a MAC address
+        try:
+            with open(os.path.join(net, name, "address")) as f:
+                if f.read().strip().lower() == device.lower():
+                    out.append(name)
+        except OSError:
+            continue
+    return out
+
+
 def io_nics(ini, roots):
     """The network cards the I/O uses: ecat's master interface, or the one
     whose subnet holds hm2_eth's board_ip (192.168.1.121 by default)."""
@@ -464,10 +490,14 @@ def io_nics(ini, roots):
         if tok[1] == "ecat":
             path = os.path.join(d, args.get("config", "ethercat.yaml"))
             try:
-                from . import config
-                iface = ((config.load(path) or {}).get("master") or {}).get("interface")
-                if iface:
-                    out.append(iface)
+                from . import config, masterkind
+                cfg = config.load(path) or {}
+                if masterkind.is_kernel(cfg):
+                    out += kernel_master_nics(roots)
+                else:
+                    iface = (cfg.get("master") or {}).get("interface")
+                    if iface:
+                        out.append(iface)
             except (OSError, ValueError, AttributeError, ImportError):
                 pass
         elif tok[1] == "hm2_eth":

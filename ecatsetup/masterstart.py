@@ -19,6 +19,7 @@ from . import config, kernelmaster, masterkind, tool
 from .i18n import T_, tr
 
 SYS_NET = "/sys/class/net"
+SYS = "/sys"
 KERNEL_MASTER_DEVICE = "/dev/EtherCAT0"
 # processes that mean LinuxCNC owns the bus: no master is to be started
 LINUXCNC_PROCESSES = {"linuxcncsvr", "milltask", "linuxcnc"}
@@ -27,18 +28,21 @@ LINUXCNC_PROCESSES = {"linuxcncsvr", "milltask", "linuxcnc"}
 class Plan:
     """The commands to run, in order, and what the user should know first."""
 
-    def __init__(self, commands, notes, interface=None, needs_interface=False):
+    def __init__(self, commands, notes, interface=None, needs_interface=False, switch=False):
         self.commands = commands    # list of argv lists, without "sudo"
         self.notes = notes          # list of text lines
         self.interface = interface  # the network card passed with -i, if any
         # neither the file, the caller nor ethercat-uspace.conf names a card:
         # the master would not start, so the user is asked for one
         self.needs_interface = needs_interface
+        # from one master to the other: only shown, never run from here (the
+        # user, 2026-12-25): it takes the network card from one to the other
+        self.switch = switch
 
 
 def conf_path():
     """ethercat-uspace.conf of the installed tool (<prefix>/etc), or None."""
-    exe = shutil.which(tool.TOOL)
+    exe = shutil.which("ethercat-uspace")
     if not exe:
         return None
     prefix = os.path.dirname(os.path.dirname(os.path.realpath(exe)))
@@ -120,13 +124,15 @@ def uspace_master_running(proc="/proc"):
 
 def kernel_plan(cfg=None, sys_net=SYS_NET, interface=None, kernel_confs=kernelmaster.CONFS,
                 proc="/proc"):
-    """The plan for an ecat built for IgH's kernel master: its service. The
-    card is the one its configuration names (MASTER0_DEVICE); the file's or
-    the chosen interface is only compared with it."""
+    """The plan for IgH's kernel master: its service. The card is the one its
+    configuration names (MASTER0_DEVICE); the file's or the chosen interface
+    is only compared with it. While the userspace master runs it is a switch
+    (shown only)."""
     commands, notes = [], []
-    if uspace_master_running(proc):
+    switch = uspace_master_running(proc)
+    if switch:
         commands.append([os.path.abspath(shutil.which("ethercat-uspace") or "ethercat-uspace"), "stop"])
-        notes.append(tr("The userspace master runs; it is stopped first."))
+        notes.append(tr("The userspace master runs: these commands give the network card to the kernel master."))
     commands.append(["systemctl", "start", "ethercat"])
     path, device = kernelmaster.main_device(kernel_confs)
     if path and not device:
@@ -136,7 +142,21 @@ def kernel_plan(cfg=None, sys_net=SYS_NET, interface=None, kernel_confs=kernelma
         mac = kernelmaster._mac(str(nic), sys_net)
         if device not in (nic, mac) and (not mac or device.lower() != mac.lower()):
             notes.append(tr("%s gives the kernel master %s, not %s.") % (path, device, nic))
-    return Plan(commands, notes)
+    return Plan(commands, notes, switch=switch)
+
+
+def from_kernel_commands(nic, kernel_confs=kernelmaster.CONFS, sys=None):
+    """The commands that take the network card from the kernel master back to
+    its own driver: the service stopped, the card's driver loaded again when
+    the kernel master had replaced it (igc for ec_igc), the card up."""
+    commands = [["systemctl", "stop", "ethercat"]]
+    own = sorted({d[3:] for d in kernelmaster.loaded_drivers(sys or SYS) if d != "ec_generic"} |
+                 {d for d in kernelmaster.card_drivers(kernel_confs) if d != "generic"})
+    for d in own:
+        commands.append(["modprobe", d.replace("_", "-") if d == "dwmac_intel" else d])
+    if nic and "/" not in str(nic):
+        commands.append(["ip", "link", "set", str(nic), "up"])
+    return commands
 
 
 def plan(cfg=None, sys_net=SYS_NET, kernel_device=KERNEL_MASTER_DEVICE, interface=None,
@@ -146,10 +166,10 @@ def plan(cfg=None, sys_net=SYS_NET, kernel_device=KERNEL_MASTER_DEVICE, interfac
     Interface and transport are passed only when they are valid (an existing
     NIC, a known transport); nothing else is ever passed on. conf: the path of
     ethercat-uspace.conf (default: the installed tool's)."""
-    if masterkind.is_kernel():
+    if masterkind.is_kernel(cfg):
         return kernel_plan(cfg, sys_net, interface, kernel_confs)
     master = (cfg or {}).get("master") or {}
-    start = [os.path.abspath(shutil.which(tool.TOOL) or tool.TOOL), "start"]
+    start = [os.path.abspath(shutil.which(tool.name()) or tool.name()), "start"]
     notes, extra = [], []
     nic, transport = master.get("interface"), master.get("transport")
     if interface:
@@ -169,12 +189,13 @@ def plan(cfg=None, sys_net=SYS_NET, kernel_device=KERNEL_MASTER_DEVICE, interfac
     passed = extra[1] if extra else None
     # the kernel master only when it is in the way of this card (kernelmaster.py)
     in_way = kernelmaster.conflict(passed or conf_interface(conf), device=kernel_device,
-                                   confs=kernel_confs, sys_net=sys_net)
+                                   confs=kernel_confs, sys_net=sys_net, cfg=cfg)
     if in_way:
-        commands.insert(0, ["systemctl", "stop", "ethercat"])
-        notes.append(tr("%s It is stopped first; it may be in use on purpose.") % in_way)
+        # a switch from the kernel master: shown, not run (it may be in use on purpose)
+        commands[:0] = from_kernel_commands(passed or conf_interface(conf), kernel_confs)
+        notes.append(tr("%s These commands give the network card to the userspace master.") % in_way)
     needs = passed is None and not conf_interface(conf)
-    return Plan(commands, notes, passed, needs)
+    return Plan(commands, notes, passed, needs, switch=bool(in_way))
 
 
 def master_status(text):
@@ -217,10 +238,10 @@ def stale_reason(status, cfg=None, sys_net=SYS_NET):
 
 def restart_plan(cfg=None, sys_net=SYS_NET, kernel_device=KERNEL_MASTER_DEVICE):
     """The plan of `plan`, with the running master stopped first."""
-    if masterkind.is_kernel():
+    if masterkind.is_kernel(cfg):
         return Plan([["systemctl", "restart", "ethercat"]], [])
     p = plan(cfg, sys_net, kernel_device)
-    stop = [os.path.abspath(shutil.which(tool.TOOL) or tool.TOOL), "stop"]
+    stop = [os.path.abspath(shutil.which(tool.name()) or tool.name()), "stop"]
     return Plan([stop] + p.commands, p.notes)
 
 
@@ -236,7 +257,10 @@ def text(p):
 def run(p, noninteractive=True, runner=subprocess.run):
     """Run the plan. With `noninteractive` (the window) sudo never asks for a
     password: if one is needed the answer says so. Without it (a terminal)
-    sudo asks by itself. Returns (ok, message)."""
+    sudo asks by itself. Returns (ok, message). A switch from one master to
+    the other is never run here."""
+    if p.switch:
+        return False, tr("A switch between the masters is not run from here:") + "\n" + text(p)
     for command in p.commands:
         try:
             if noninteractive:
@@ -294,6 +318,13 @@ def offer_terminal(cfg=None, stdin=None, stderr=None, input_fn=input, out=print,
             out("%s is not one of them." % nic)
             return False
         p = plan(cfg, sys_net=sys_net, interface=nic, conf=conf)
+    if p.switch:
+        out(T_("The other master has the network card. To switch, run:"))
+        for line in p.notes:
+            out("  " + line)
+        for line in text(p).splitlines():
+            out("  " + line)
+        return False
     if not confirm_terminal(p, input_fn, out):
         return False
     ok, msg = run(p, noninteractive=False, runner=runner)

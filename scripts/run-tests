@@ -40,6 +40,9 @@ def modules(names):
 
 
 ENV = dict(os.environ, QT_QPA_PLATFORM="offscreen", PYTHONDONTWRITEBYTECODE="1")
+# the tests are written for the userspace master unless they set it themselves
+# (ecatsetup/masterkind.py), whatever ecat parts this computer has installed
+ENV.setdefault("ECAT_MASTER", "uspace")
 
 
 def test_ids(module):

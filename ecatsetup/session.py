@@ -11,7 +11,7 @@ import shutil
 
 import yaml
 
-from . import coe as coe_mod, config, dcinfo, esi, guidance, importxml, iniconfig, integrate, lcecxml, measured, netif, pdoreq, propose, \
+from . import coe as coe_mod, config, masterkind, dcinfo, esi, guidance, importxml, iniconfig, integrate, lcecxml, measured, netif, pdoreq, propose, \
     quirks, sii as sii_mod, tool, update
 from .i18n import T_, tr
 
@@ -238,6 +238,8 @@ class Session:
         self.mode = mode
         self.path = None        # the file the configuration came from, or is saved to
         self.cfg = None         # the configuration (the file's YAML structure)
+        # its master.variant chooses the master the window works with (masterkind)
+        masterkind.follow(lambda: self.cfg)
         self.saved = None       # a copy of cfg as last loaded or saved
         self.bus = {}           # position -> BusSlave
         self.bus_error = None   # why the bus could not be read, or None

@@ -1257,6 +1257,12 @@ static void test_master_cpus(void) {
   CHECK_EQ(MASTER->irqCpu, 3);
   CHECK_EQ(MASTER->cpu, 1);
   CHECK_FAILS("ecat: 1\nmaster: {irq-cpu: -2}\nslaves:\n- position: 0\n  name: a\n  profile: generic\n", "master.irq-cpu");
+  // master.variant: the part the loader opened (these tests are the userspace master's)
+  CHECK_EQ(load("ecat: 1\nmaster: {variant: uspace}\nslaves:\n- position: 0\n  name: a\n  profile: generic\n"), 0);
+  CHECK_FAILS("ecat: 1\nmaster: {variant: kernel}\nslaves:\n- position: 0\n  name: a\n  profile: generic\n",
+              "this is the uspace master's part");
+  CHECK_FAILS("ecat: 1\nmaster: {variant: igh}\nslaves:\n- position: 0\n  name: a\n  profile: generic\n",
+              "is not uspace or kernel");
   CHECK_FAILS("ecat: 1\nmaster: {cpu: 5000}\nslaves:\n- position: 0\n  name: a\n  profile: generic\n", "master.cpu");
 }
 

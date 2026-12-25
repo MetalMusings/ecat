@@ -48,9 +48,12 @@ comes as an archive with an installer, tested against one LinuxCNC commit
 55 (`ecatsetup --check` names a pin that is too long); otherwise ecat does the
 same on both.
 
-1. the userspace EtherCAT master, `linuxcnc-ethercat-uspace`, from the
-   `uspace-v*` releases of
+1. an EtherCAT master: the userspace master, `linuxcnc-ethercat-uspace`,
+   from the `uspace-v*` releases of
    [MetalMusings/ethercat](https://github.com/MetalMusings/ethercat/releases);
+   or IgH's kernel master, 1.6 or newer (`libethercat`, with its
+   `ethercat.service`), already set up on the computer. With both installed,
+   the configuration chooses ([master: variant](docs/reference.md#master));
 2. ecat from this repository's `ecat-v*`
    [releases](https://github.com/MetalMusings/ecat/releases):
    - LinuxCNC 2.9 (Debian's or linuxcnc.org's packages):

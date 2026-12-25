@@ -84,6 +84,10 @@ class PlanTest(unittest.TestCase):
         os.mkdir(os.path.join(d.name, "enp2s0"))
         os.makedirs(os.path.join(d.name, "sub", "dev"))     # exists, but is not a NIC name
         self.nokernel = os.path.join(d.name, "no-device")
+        # the kernel master's drivers: none loaded (not this computer's)
+        p = mock.patch.object(masterstart, "SYS", os.path.join(d.name, "sys"))
+        p.start()
+        self.addCleanup(p.stop)
 
     def plan(self, cfg=None, kernel=None):
         return masterstart.plan(cfg, sys_net=self.net, kernel_device=kernel or self.nokernel)
@@ -174,12 +178,41 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(p.commands[0], ["systemctl", "stop", "ethercat"])
         self.assertIn("uses enp2s0", " ".join(p.notes))
 
-    def test_kernel_master_is_stopped_first_and_visibly(self):
+    def test_from_the_kernel_master_is_a_switch_shown_only(self):
         p = self.plan(kernel=self.net)      # any path that exists; the card is not known
+        self.assertTrue(p.switch)
         self.assertEqual(p.commands[0], ["systemctl", "stop", "ethercat"])
         self.assertEqual(len(p.commands), 2)
         self.assertIn("sudo systemctl stop ethercat", masterstart.text(p))
         self.assertTrue(p.notes)
+        ran = []
+        ok, msg = masterstart.run(p, runner=lambda *a, **k: ran.append(a))
+        self.assertFalse(ok)
+        self.assertEqual(ran, [])
+        self.assertIn("sudo systemctl stop ethercat", msg)
+
+    def test_the_cards_own_driver_comes_back(self):
+        sysd = os.path.join(self.net, "sys")
+        os.makedirs(os.path.join(sysd, "module", "ec_master", "holders", "ec_igc"))
+        conf = os.path.join(self.net, "ethercat.conf")
+        with open(conf, "w") as f:
+            f.write("MASTER0_DEVICE=enp2s0\nDEVICE_MODULES=\"generic r8169\"\n")
+        p = masterstart.plan({"master": {"interface": "enp2s0"}}, sys_net=self.net, kernel_device=self.net,
+                             kernel_confs=(conf,))
+        self.assertEqual(p.commands[:4], [["systemctl", "stop", "ethercat"], ["modprobe", "igc"],
+                                          ["modprobe", "r8169"], ["ip", "link", "set", "enp2s0", "up"]])
+        self.assertEqual(p.commands[4][-4:], ["start", "--", "-i", "enp2s0"])
+        self.assertTrue(p.switch)
+
+    def test_a_switch_is_shown_on_the_terminal_not_run(self):
+        p = masterstart.Plan([["systemctl", "start", "ethercat"]], [], switch=True)
+        out = []
+        with mock.patch.object(masterstart, "plan", return_value=p), \
+                mock.patch.object(masterstart, "linuxcnc_running", return_value=False):
+            started = masterstart.offer_terminal(stdin=Tty(True), stderr=Tty(True), input_fn=lambda q: "y",
+                                                 out=out.append, runner=lambda *a, **k: self.fail("ran"))
+        self.assertFalse(started)
+        self.assertIn("  sudo systemctl start ethercat", out)
 
 
 class RunTest(unittest.TestCase):

@@ -102,7 +102,10 @@ EOF
 fi
 
 # --- warnings that do not stop the install
-[ -f /opt/linuxcnc-ethercat-uspace/lib/libethercat.so.2 ] || echo "WARNING: the userspace master is not installed: sudo apt install ./linuxcnc-ethercat-uspace_*.deb (from https://github.com/MetalMusings/ethercat/releases). ecat.so will not load without it." >&2
+# ecat runs with either master: the userspace master or IgH's kernel master (1.6 or newer)
+if [ ! -f /opt/linuxcnc-ethercat-uspace/lib/libethercat.so.2 ] && ! /sbin/ldconfig -p 2>/dev/null | grep -q 'libethercat\.so\.1 '; then
+    echo "WARNING: no EtherCAT master is installed: the userspace master (sudo apt install ./linuxcnc-ethercat-uspace_*.deb, from https://github.com/MetalMusings/ethercat/releases) or IgH's kernel master 1.6 or newer (libethercat). ecat.so will not load without one." >&2
+fi
 python3 -c 'import yaml' 2>/dev/null || echo "WARNING: python3-yaml is missing: sudo apt install python3-yaml" >&2
 python3 -c 'import PyQt5' 2>/dev/null || echo "WARNING: python3-pyqt5 is missing, the window (ecatsetup --gui) will not start: sudo apt install python3-pyqt5" >&2
 
@@ -114,6 +117,16 @@ note() { echo "$1" >>"$STATE/manifest"; }
 install -m 644 "$HERE/ecat.so" "$RIP/rtlib/ecat.so"
 note "$RIP/rtlib/ecat.so"
 echo "installed $RIP/rtlib/ecat.so"
+# the loader's parts, one per master (older archives had none: ecat.so was the component)
+for part in ecat_uspace.so ecat_kernel.so; do
+    if [ -f "$HERE/$part" ]; then
+        install -m 644 "$HERE/$part" "$RIP/rtlib/$part"
+        note "$RIP/rtlib/$part"
+        echo "installed $RIP/rtlib/$part"
+    else
+        rm -f "$RIP/rtlib/$part"
+    fi
+done
 # the real-time check's probe (EtherCAT Setup's Timing tab); older archives had none
 if [ -f "$HERE/ecat_rtprobe.so" ]; then
     install -m 644 "$HERE/ecat_rtprobe.so" "$RIP/rtlib/ecat_rtprobe.so"

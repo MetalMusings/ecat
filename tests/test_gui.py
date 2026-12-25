@@ -2497,6 +2497,79 @@ class TestWindow(WindowBase):
                 page.sdo_run_command()
             self.assertEqual(calls, [(0, 0x2000, 2, "1", None)])
 
+    def test_master_variant(self):
+        from ecatsetup import busowner, kernelmaster, masterkind
+        w = self.window()
+        w.select_slave(gui.MASTER_ITEM)
+        m = w.master_page
+        env = mock.patch.dict(os.environ, {"ECAT_MASTER": ""})
+        env.start()
+        self.addCleanup(env.stop)
+        nodev = mock.patch.object(masterkind, "KERNEL_DEVICE", "/nonexistent/EtherCAT0")
+
+        def shown(widget):
+            return widget.isVisibleTo(m)
+        # one master installed: no choice
+        with mock.patch.object(masterkind, "installed", lambda: ["uspace"]):
+            m.show_config()
+            self.assertFalse(shown(m.variant))
+            self.assertTrue(shown(m.transport))
+            self.assertFalse(shown(m.kernel_info))
+        with mock.patch.object(masterkind, "installed", lambda: ["kernel"]), \
+                mock.patch.object(kernelmaster, "main_device", lambda: ("/etc/ethercat.conf", "c4:62:37:06:66:54")), \
+                mock.patch.object(kernelmaster, "loaded_drivers", lambda: ["ec_igc"]):
+            m.show_config()
+            self.assertFalse(shown(m.variant))
+            self.assertFalse(shown(m.transport))
+            self.assertFalse(shown(m.interface))
+            self.assertFalse(shown(m.irq_cpu))
+            self.assertTrue(shown(m.kernel_info))
+            self.assertIn("c4:62:37:06:66:54", m.kernel_info.text())
+            self.assertIn("ec_igc", m.kernel_info.text())
+            self.assertIn("without the card's interrupt", m.kernel_info.text())
+            self.assertEqual(busowner.label(busowner.MASTER, "", masterkind.is_kernel()), "● Master (kernel)")
+        # both: the choice, written into the configuration
+        with mock.patch.object(masterkind, "installed", lambda: ["uspace", "kernel"]), nodev, \
+                mock.patch.object(kernelmaster, "loaded_drivers", lambda: []):
+            w.session.cfg["master"].pop("variant", None)
+            m.show_config()
+            self.assertTrue(shown(m.variant))
+            self.assertEqual(m.variant.currentData(), "uspace")
+            self.assertIn("Not chosen", m.variant_hint.text())
+            self.assertNotIn("variant", w.session.cfg["master"])
+            m.variant.setCurrentIndex(1)
+            self.assertEqual(w.session.cfg["master"]["variant"], "kernel")
+            self.assertTrue(masterkind.is_kernel())
+            self.assertFalse(shown(m.transport))
+            self.assertIn("not running", m.kernel_info.text())
+            self.assertIn("kernel master", w.header.info.text())
+            self.assertFalse(shown(m.variant_hint))
+            m.variant.setCurrentIndex(0)
+            self.assertEqual(w.session.cfg["master"]["variant"], "uspace")
+            self.assertTrue(shown(m.transport))
+
+    def test_a_master_switch_is_only_shown(self):
+        w = self.window()
+        masterstart = gui.masterstart
+        p = masterstart.Plan([["systemctl", "stop", "ethercat"], ["ethercat-uspace", "start"]], ["note"],
+                             switch=True)
+        shown = []
+
+        def exec_(box):
+            shown.append(box.informativeText())
+            self.assertIn("To switch", box.text())
+            return gui.QMessageBox.Yes          # even a Yes runs nothing
+        ran = []
+        w.run = lambda *a, **k: ran.append(a)
+        with mock.patch.object(masterstart, "plan", lambda *a, **k: p), \
+                mock.patch.object(masterstart, "linuxcnc_running", lambda: False), \
+                mock.patch.object(masterstart, "run", lambda *a, **k: self.fail("ran")), \
+                mock.patch.object(gui.QMessageBox, "exec_", exec_):
+            w.offer_master_start(force=True)
+        self.assertEqual(len(shown), 1)
+        self.assertIn("sudo systemctl stop ethercat", shown[0])
+        self.assertEqual(ran, [])
+
     def test_master_page(self):
         w = self.window()
         w.select_slave(gui.MASTER_ITEM)
@@ -4340,6 +4413,10 @@ class TestTimingPage(WindowBase):
             m = mock.patch(target, return_value=value)
             m.start()
             self.addCleanup(m.stop)
+        # not this computer's kernel master
+        m = mock.patch("ecatsetup.rtstate.KERNEL_MASTER_DEVICE", os.path.join(self.tmp.name, "no-EtherCAT0"))
+        m.start()
+        self.addCleanup(m.stop)
 
     def test_measuring_state_cells(self):
         from ecatsetup import rtcheck, rtstate

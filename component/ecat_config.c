@@ -1660,6 +1660,20 @@ char *ecat_config_load(const char *path, size_t *length) {
   copy_str(mc->name, "0");
   copy_str(mc->interface, get_str(&c, master, "interface"));
   copy_str(mc->transport, get_str(&c, master, "transport"));
+  {
+    // which master: the loader (ecat_loader.c) opened the part for it
+    const char *variant = get_str(&c, master, "variant");
+#ifdef EC_USPACE_MASTER
+    const char *built = "uspace";
+#else
+    const char *built = "kernel";
+#endif
+    if (variant != NULL && strcmp(variant, "uspace") && strcmp(variant, "kernel"))
+      error(&c, ECAT_T("master.variant: %s is not uspace or kernel", "maindevice.variant: %s is not uspace or kernel"), variant);
+    else if (variant != NULL && strcmp(variant, built))
+      error(&c, ECAT_T("master.variant: %s, but this is the %s master's part", "maindevice.variant: %s, but this is the %s MainDevice's part"),
+          variant, built);
+  }
   mc->startCheck = get_bool(&c, master, "start-check", 1);
   mc->irqCpu = get_int(&c, master, "irq-cpu", -1);
   mc->cpu = get_int(&c, master, "cpu", -1);

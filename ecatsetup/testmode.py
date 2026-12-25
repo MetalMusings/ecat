@@ -317,7 +317,7 @@ def interface_problem(cfg):
     None: not given, not there, or xdp-native on a driver without XDP. With
     an ecat built for IgH's kernel master the card is the kernel master's
     (its configuration): only that it is loaded counts."""
-    if masterkind.is_kernel():
+    if masterkind.is_kernel(cfg):
         if not os.path.exists(KERNEL_MASTER):
             return tr("The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).")
         return None
@@ -373,7 +373,7 @@ class TestRun:
 
     def _start(self, progress, timeout):
         in_way = kernelmaster.conflict(((self.cfg or {}).get("master") or {}).get("interface"),
-                                       device=KERNEL_MASTER, confs=KERNEL_CONFS)
+                                       device=KERNEL_MASTER, confs=KERNEL_CONFS, cfg=self.cfg)
         if in_way:
             raise TestError(in_way + "\n" + tr(kernelmaster.FIX))
         if hal_running():

@@ -3364,7 +3364,6 @@ the idle master (ec_master) runs; %s: il Master (idle) (ec_master) è in esecuzi
 has no link on its network card: non ha link sulla sua scheda di rete
 sees no slaves: non vede nessuno slave
 The master is running.: Il master è in esecuzione.
-'%s It is stopped first; it may be in use on purpose.': '%s Prima viene fermato; potrebbe essere in uso di proposito.'
 runs on another network card (%s) than the file's %s (%s): gira su un'altra scheda di rete (%s) rispetto a quella del file, %s (%s)
 The file names the interface %s, which does not exist here; the master's own settings are used.: Il file nomina l'interfaccia %s, che qui non esiste; si usano le impostazioni proprie del master.
 'Could not run sudo: %s': 'Impossibile eseguire sudo: %s'
@@ -4647,9 +4646,27 @@ the slaves' times on the master's Synchronisation card; turnaround-cycles in a n
 kernel master: master del kernel
 the kernel master runs; its messages come from the kernel log: il master del kernel è in funzione; i suoi messaggi vengono dal log del kernel
 the kernel master runs; %s: il master del kernel è in funzione; %s
-The userspace master runs; it is stopped first.: Il master in spazio utente è in funzione; viene fermato prima.
 '%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s non nomina nessuna scheda (MASTER0_DEVICE): il master del kernel non ne prende.'
 '%s gives the kernel master %s, not %s.': '%s dà al master del kernel %s, non %s.'
 'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'Il master EtherCAT del kernel non è in funzione: avviarlo (sudo systemctl start ethercat).'
 ? 'The kernel master makes the network device %s but does not give it the computer''s address: the system does, with these lines in /etc/network/interfaces (as root). Then: ping %s.'
 : 'Il master del kernel crea il dispositivo di rete %s ma non gli dà l''indirizzo del computer: lo fa il sistema, con queste righe in /etc/network/interfaces (come root). Poi: ping %s.'
+'master.variant: %r is not uspace or kernel': 'master.variant: %r non è uspace né kernel'
+Master (kernel): Master (kernel)
+? 'IgH''s kernel master runs: the slaves wait in PREOP. The bus is read, slaves are examined and SDOs read and written; the workbench and LinuxCNC use it, and it keeps the bus when they stop.'
+: 'Il master del kernel IgH è in funzione: gli slave attendono in PREOP. Il bus viene letto, gli slave esaminati e gli SDO letti e scritti; il Workbench e LinuxCNC lo usano, e tiene il bus quando si fermano.'
+Userspace master (linuxcnc-ethercat-uspace): Master in spazio utente (linuxcnc-ethercat-uspace)
+IgH kernel master: Master del kernel IgH
+'The master ecat uses with this configuration. master: variant': 'Il master che ecat usa con questa configurazione. master: variant'
+EtherCAT master: Master EtherCAT
+The kernel master's configuration (/etc/ethercat.conf) cannot be read.: La configurazione del master del kernel (/etc/ethercat.conf) non si può leggere.
+'Its card driver is not loaded: the kernel master is not running.': 'Il suo driver di scheda non è caricato: il master del kernel non è in funzione.'
+'Not chosen in the configuration: the master that runs is used, now the %s.': 'Non scelto nella configurazione: si usa il master in funzione, ora il %s.'
+'The other master has the network card. To switch, run these commands in a terminal:': 'L''altro master ha la scheda di rete. Per cambiare, eseguire questi comandi in un terminale:'
+userspace master: master in spazio utente
+The kernel master takes the network card %s (MASTER0_DEVICE in %s).: Il master del kernel prende la scheda di rete %s (MASTER0_DEVICE in %s).
+'Driver %s: the master sends and receives the frames itself, without the card''s interrupt.': 'Driver %s: il master invia e riceve i frame da sé, senza l''interrupt della scheda.'
+'Driver %s: the frames go through the card''s own driver and its interrupt.': 'Driver %s: i frame passano per il driver proprio della scheda e il suo interrupt.'
+'The userspace master runs: these commands give the network card to the kernel master.': 'Il master in spazio utente è in funzione: questi comandi danno la scheda di rete al master del kernel.'
+'%s These commands give the network card to the userspace master.': '%s Questi comandi danno la scheda di rete al master in spazio utente.'
+'A switch between the masters is not run from here:': 'Un cambio tra i master non viene eseguito da qui:'

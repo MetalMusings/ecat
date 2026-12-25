@@ -42,10 +42,14 @@ fi
 echo "=== Building ecat.so (libyaml linked in)"
 make -C "$WORK/src/component" YAML_STATIC=1 >/dev/null
 cp "$WORK/src/component/ecat.so" "$WORK/src/component/ecat_rtprobe.so" "$WORK/$NAME/"
+# the loader's parts, one per master whose headers were there at the build
+for part in ecat_uspace.so ecat_kernel.so; do
+    [ ! -f "$WORK/src/component/$part" ] || cp "$WORK/src/component/$part" "$WORK/$NAME/"
+done
 
 echo "=== The LinuxCNC headers ecat.so was built against"
 # the .d files list every header a source file includes
-(cd "$WORK/src/component" && cat *.d devices/*.d) | tr ' \\' '\n\n' | grep "^$EMC2_HOME/include/" \
+(cd "$WORK/src/component" && find . -name '*.d' -exec cat {} +) | tr ' \\' '\n\n' | grep "^$EMC2_HOME/include/" \
     | sed 's/:$//' | sort -u | sed "s|^$EMC2_HOME/include/||" >"$WORK/headers"
 [ -s "$WORK/headers" ] || { echo "no LinuxCNC headers found in the dependency files" >&2; exit 1; }
 (cd "$EMC2_HOME/include" && xargs sha256sum <"$WORK/headers") >"$WORK/$NAME/ecat-abi.sha256"

@@ -16,8 +16,10 @@ from .i18n import T_
 
 from . import masterkind
 
-# the userspace master's tool, or IgH's (`ethercat`) for an ecat built for the kernel master
-TOOL = os.environ.get("ECAT_TOOL") or masterkind.tool()
+def name():
+    """The tool of the master in use (masterkind): ethercat-uspace, or IgH's
+    `ethercat`; ECAT_TOOL replaces it (tests, captures)."""
+    return os.environ.get("ECAT_TOOL") or masterkind.tool()
 
 
 class ToolError(Exception):
@@ -27,9 +29,10 @@ class ToolError(Exception):
 def run(*args, binary=False):
     # The tool offers to start a master on a terminal; ecatsetup asks for itself.
     env = dict(os.environ, ETHERCAT_USPACE_NO_PROMPT="1")
-    proc = subprocess.run([TOOL] + [str(a) for a in args], capture_output=True, env=env)
+    tool = name()
+    proc = subprocess.run([tool] + [str(a) for a in args], capture_output=True, env=env)
     if proc.returncode != 0:
-        raise ToolError("%s %s: %s" % (TOOL, " ".join(map(str, args)),
+        raise ToolError("%s %s: %s" % (tool, " ".join(map(str, args)),
                                        proc.stderr.decode(errors="replace").strip()))
     return proc.stdout if binary else proc.stdout.decode(errors="replace")
 
