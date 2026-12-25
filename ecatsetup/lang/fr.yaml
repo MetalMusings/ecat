@@ -4665,7 +4665,7 @@ No messages from the last two runs.: Aucun message des deux dernières exécutio
 Master can not be switched: Le maître ne peut pas être changé
 'No master running: Start the master (sudo systemctl start ethercat), then Read the bus.': 'Aucun maître actif : démarrer le maître (sudo systemctl start ethercat), puis lire le bus.'
 The kernel master waits for its network card (%s).: Le maître noyau attend sa carte réseau (%s).
-'The kernel master waits for %s: its own driver %s still has it, so ec_%s cannot take it.': 'Le maître noyau attend %s : son propre pilote %s la détient encore, ec_%s ne peut pas la prendre.'
+'%s still has its own driver %s: ec_%s cannot take the card.': '%s a encore son propre pilote %s : ec_%s ne peut pas prendre la carte.'
 'The kernel master waits for its network card: DEVICE_MODULES has %s, but %s is not loaded.': 'Le maître noyau attend sa carte réseau : DEVICE_MODULES indique %s, mais %s n''est pas chargé.'
 'The kernel master waits for %s: no network card has this address.': 'Le maître noyau attend %s : aucune carte réseau n''a cette adresse.'
 The kernel master is not running.: Le maître noyau ne tourne pas.
@@ -4673,7 +4673,7 @@ The kernel master is not running.: Le maître noyau ne tourne pas.
 'ethercat.service failed:': 'ethercat.service a échoué :'
 'IgH %d.%d is loaded: ecat needs 1.6 or newer.': 'IgH %d.%d est chargé : ecat demande 1.6 ou plus récent.'
 ec_master is loaded, but %s is missing.: ec_master est chargé, mais %s manque.
-'%s cannot be written by this user: settings cannot be written.': '%s n''est pas accessible en écriture pour cet utilisateur : les réglages ne peuvent pas être écrits.'
+'%s: no permission to write': '%s : pas de droit d''écriture'
 IgH's kernel module (ec_master) is not built for the running kernel %s.: Le module noyau d'IgH (ec_master) n'est pas compilé pour le noyau en cours %s.
 The kernel master's network card has no link.: La carte réseau du maître noyau n'a pas de lien.
 The kernel master sees no slaves.: Le maître noyau ne voit aucun esclave.

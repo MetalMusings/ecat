@@ -774,7 +774,6 @@ The master ecat uses with this configuration.: Le MainDevice qu'ecat utilise ave
 Master can not be switched: Le MainDevice ne peut pas être changé
 'No master running: Start the master (sudo systemctl start ethercat), then Read the bus.': 'Aucun MainDevice actif : démarrer le MainDevice (sudo systemctl start ethercat), puis lire le bus.'
 The kernel master waits for its network card (%s).: Le MainDevice noyau attend sa carte réseau (%s).
-'The kernel master waits for %s: its own driver %s still has it, so ec_%s cannot take it.': 'Le MainDevice noyau attend %s : son propre pilote %s la détient encore, ec_%s ne peut pas la prendre.'
 'The kernel master waits for its network card: DEVICE_MODULES has %s, but %s is not loaded.': 'Le MainDevice noyau attend sa carte réseau : DEVICE_MODULES indique %s, mais %s n''est pas chargé.'
 'The kernel master waits for %s: no network card has this address.': 'Le MainDevice noyau attend %s : aucune carte réseau n''a cette adresse.'
 The kernel master is not running.: Le MainDevice noyau ne tourne pas.

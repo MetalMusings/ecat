@@ -144,8 +144,7 @@ def _waiting_why(device, roots):
     card = card_of(device, roots.sys_net)
     own = card_driver(card, roots.sys_net) if card else None
     if card and own and own in drivers:
-        return Finding(tr("The kernel master waits for %s: its own driver %s still has it, "
-                          "so ec_%s cannot take it.") % (card, own, own),
+        return Finding(tr("%s still has its own driver %s: ec_%s cannot take the card.") % (card, own, own),
                        ["readlink /sys/class/net/%s/device/driver" % card])
     missing = [d for d in drivers if "ec_" + d not in loaded]
     if missing:
@@ -193,7 +192,7 @@ def check(roots=None, run=subprocess.run, access=None, writable=None):
         elif status.get("slaves") == 0:
             out.append(Finding(tr("The kernel master sees no slaves."), ["ethercat master"]))
     if not (writable(roots.device) if writable else os.access(roots.device, os.W_OK)):
-        out.append(Finding(tr("%s cannot be written by this user: settings cannot be written.")
+        out.append(Finding(tr("%s: no permission to write")
                            % roots.device, ["ls -l %s" % roots.device], stop=False))
     return out
 

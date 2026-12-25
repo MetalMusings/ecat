@@ -142,12 +142,12 @@ class LadderTest(unittest.TestCase):
     def test_waiting_while_the_cards_own_driver_has_it(self):
         self.t.card("enp2s0", "c4:62:37:06:66:54", "igc")
         self.assertEqual(texts(self.t, runner(WAITING)), [
-            "The kernel master waits for enp2s0: its own driver igc still has it, so ec_igc cannot take it."])
+            "enp2s0 still has its own driver igc: ec_igc cannot take the card."])
 
     def test_waiting_by_name(self):
         self.t.write("etc/ethercat.conf", 'MASTER0_DEVICE="enp2s0"\nDEVICE_MODULES="igc"\n')
         self.t.card("enp2s0", "c4:62:37:06:66:54", "igc")
-        self.assertIn("its own driver igc", texts(self.t, runner(WAITING))[0])
+        self.assertIn("own driver igc", texts(self.t, runner(WAITING))[0])
 
     def test_waiting_without_the_masters_driver(self):
         os.rmdir(self.t.path("sys/module/ec_master/holders/ec_igc"))
@@ -177,7 +177,7 @@ class LadderTest(unittest.TestCase):
                               writable=lambda p: False)
         self.assertEqual([x.text for x in f], [
             "The kernel master sees no slaves.",
-            "%s cannot be written by this user: settings cannot be written." % self.t.device])
+            "%s: no permission to write" % self.t.device])
         self.assertEqual([x.stop for x in f], [True, False])
 
     def test_explain_points_at_igh_documentation(self):

@@ -887,7 +887,6 @@ Master can not be switched: MainDevice can not be switched
 The kernel master's messages (kernel log, since it was loaded): The kernel MainDevice's messages (kernel log, since it was loaded)
 'No master running: Start the master (sudo systemctl start ethercat), then Read the bus.': 'No MainDevice running: Start the MainDevice (sudo systemctl start ethercat), then Read the bus.'
 The kernel master waits for its network card (%s).: The kernel MainDevice waits for its network card (%s).
-'The kernel master waits for %s: its own driver %s still has it, so ec_%s cannot take it.': 'The kernel MainDevice waits for %s: its own driver %s still has it, so ec_%s cannot take it.'
 'The kernel master waits for its network card: DEVICE_MODULES has %s, but %s is not loaded.': 'The kernel MainDevice waits for its network card: DEVICE_MODULES has %s, but %s is not loaded.'
 'The kernel master waits for %s: no network card has this address.': 'The kernel MainDevice waits for %s: no network card has this address.'
 The kernel master is not running.: The kernel MainDevice is not running.

@@ -763,7 +763,6 @@ The master ecat uses with this configuration.: MainDevicen som ecat använder me
 Master can not be switched: MainDevicen kan inte bytas
 'No master running: Start the master (sudo systemctl start ethercat), then Read the bus.': 'Ingen MainDevice körs: starta MainDevicen (sudo systemctl start ethercat) och läs sedan bussen.'
 The kernel master waits for its network card (%s).: Kärn-MainDevicen väntar på sitt nätverkskort (%s).
-'The kernel master waits for %s: its own driver %s still has it, so ec_%s cannot take it.': 'Kärn-MainDevicen väntar på %s: kortets egen drivrutin %s har det fortfarande, så ec_%s kan inte ta det.'
 'The kernel master waits for its network card: DEVICE_MODULES has %s, but %s is not loaded.': 'Kärn-MainDevicen väntar på sitt nätverkskort: DEVICE_MODULES har %s, men %s är inte laddad.'
 'The kernel master waits for %s: no network card has this address.': 'Kärn-MainDevicen väntar på %s: inget nätverkskort har den adressen.'
 The kernel master is not running.: Kärn-MainDevicen körs inte.
