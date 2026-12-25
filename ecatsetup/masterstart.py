@@ -136,7 +136,7 @@ def kernel_plan(cfg=None, sys_net=SYS_NET, interface=None, kernel_confs=kernelma
     commands.append(["systemctl", "start", "ethercat"])
     path, device = kernelmaster.main_device(kernel_confs)
     if path and not device:
-        notes.append(tr("%s names no card (MASTER0_DEVICE): the kernel master takes none.") % path)
+        notes.append(tr("%s: MASTER0_DEVICE not set") % path)
     nic = interface or ((cfg or {}).get("master") or {}).get("interface")
     if device and nic and "/" not in str(nic):
         mac = kernelmaster._mac(str(nic), sys_net)

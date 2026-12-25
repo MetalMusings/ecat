@@ -1582,7 +1582,7 @@ class MasterView(QWidget):
         self.variant = QuietCombo()
         self.variant.addItem(tr("Userspace master (linuxcnc-ethercat-uspace)"), "uspace")
         self.variant.addItem(tr("IgH kernel master"), "kernel")
-        self.variant.setToolTip(tr("The master ecat uses with this configuration. master: variant"))
+        self.variant.setToolTip(tr("The master ecat uses with this configuration."))
         self.variant.currentIndexChanged.connect(self.variant_edited)
         form.addRow(tr("EtherCAT master"), self.variant)
         # the kernel master's card and driver, from its own configuration
@@ -3226,10 +3226,7 @@ class SlaveView(QWidget):
             device = config.eoe_device(s)
             lines = config.eoe_system_lines(s) if masterkind.is_kernel() else None
             if lines:
-                hint = (tr("The kernel master makes the network device %s but does not give it the "
-                           "computer's address: the system does, with these lines in "
-                           "/etc/network/interfaces (as root). Then: ping %s.") % (device, net.ip)
-                        + "\n\n" + lines)
+                hint = tr("%s gets its address from /etc/network/interfaces:") % device + "\n\n" + lines
             elif "host-ip" in eoe:
                 hint = (tr("The computer reaches the slave through its own network device %s, which the "
                         "master sets up while LinuxCNC or a test runs. Try it then: ping %s, or "
@@ -6157,9 +6154,7 @@ class TroubleshootPage(QWidget):
         if said and path and path.endswith(".prev"):
             notes.append(tr("From the run before (%s).") % path)
         if not rows:
-            notes.append(tr("The master said nothing about this slave in the last two runs of ecat "
-                         "(its messages are recorded by ecat 0.16 and later), nor while the idle "
-                         "master ran with this window open."))
+            notes.append(tr("No messages from the last two runs."))
         if self.win.master_log.note:
             notes.append(tr("The %s.") % self.win.master_log.note)
         self.master_none.setText(" ".join(notes))

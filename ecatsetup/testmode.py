@@ -319,7 +319,7 @@ def interface_problem(cfg):
     (its configuration): only that it is loaded counts."""
     if masterkind.is_kernel(cfg):
         if not os.path.exists(KERNEL_MASTER):
-            return tr("The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).")
+            return tr("Kernel master not running: sudo systemctl start ethercat")
         return None
     master = cfg.get("master") or {}
     iface = master.get("interface")

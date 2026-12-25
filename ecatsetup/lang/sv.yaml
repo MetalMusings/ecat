@@ -1785,8 +1785,6 @@ ecat %s since %s, %s%s%s: ecat %s sedan %s, %s%s%s
 'The bus: event log and symptoms': 'Bussen: händelselogg och symptom'
 The slave keeps no diagnosis history (0x10F3).: Slaven har ingen diagnoshistorik (0x10F3).
 PDI running: PDI körs
-? The master said nothing about this slave in the last two runs of ecat (its messages are recorded by ecat 0.16 and later), nor while the idle master ran with this window open.
-: Mastern sa inget om den här slaven under ecats två senaste körningar (dess meddelanden registreras av ecat 0.16 och senare), inte heller medan idle-mastern körde med det här fönstret öppet.
 one cycle (%s µs): en cykel (%s µs)
 ? 'Every button here enables the drive only while it is held; release to stop. Use one at a time: the jog buttons enable the drive by themselves.'
 : 'Varje knapp här aktiverar drivenheten bara medan den hålls; släpp för att stoppa. Använd en i taget: joggknapparna aktiverar drivenheten själva.'
@@ -4648,17 +4646,12 @@ kernel master: kärnmaster
 the kernel master runs; its messages come from the kernel log: kärnmastern körs; dess meddelanden kommer från kärnans logg
 the kernel master runs; %s: kärnmastern körs; %s
 '%s gives the kernel master %s, not %s.': '%s ger kärnmastern %s, inte %s.'
-'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'Kärnans EtherCAT-master körs inte: starta den (sudo systemctl start ethercat).'
-? 'The kernel master makes the network device %s but does not give it the computer''s address: the system does, with these lines in /etc/network/interfaces (as root). Then: ping %s.'
-: 'Kärnmastern gör nätverksenheten %s men ger den inte datorns adress: det gör systemet, med de här raderna i /etc/network/interfaces (som root). Sedan: ping %s.'
 'master.variant: %r is not uspace or kernel': 'master.variant: %r är inte uspace eller kernel'
 Master (kernel): Master (kärna)
 Userspace master (linuxcnc-ethercat-uspace): Userspace-master (linuxcnc-ethercat-uspace)
 IgH kernel master: IgH:s kärnmaster
-'The master ecat uses with this configuration. master: variant': 'Mastern som ecat använder med den här konfigurationen. master: variant'
 EtherCAT master: EtherCAT-master
 'A switch between the masters is not run from here:': 'Ett byte mellan masterna körs inte härifrån:'
-'%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s anger inget kort (MASTER0_DEVICE): kärnmastern tar inget.'
 /etc/ethercat.conf cannot be read: /etc/ethercat.conf kan inte läsas
 Network card: Nätverkskort
 no driver loaded: ingen drivrutin laddad
@@ -4666,3 +4659,8 @@ no driver loaded: ingen drivrutin laddad
 The userspace master has the network card.: Userspace-mastern har nätverkskortet.
 'The other master has the network card. To switch, in a terminal:': 'Den andra mastern har nätverkskortet. För att byta, i en terminal:'
 'The kernel master has the network card (master: variant is uspace).': 'Kärnmastern har nätverkskortet (master: variant är uspace).'
+The master ecat uses with this configuration.: Mastern som ecat använder med den här konfigurationen.
+No messages from the last two runs.: Inga meddelanden från de två senaste körningarna.
+'Kernel master not running: sudo systemctl start ethercat': 'Kärnmastern körs inte: sudo systemctl start ethercat'
+'%s: MASTER0_DEVICE not set': '%s: MASTER0_DEVICE inte satt'
+'%s gets its address from /etc/network/interfaces:': '%s får sin adress från /etc/network/interfaces:'

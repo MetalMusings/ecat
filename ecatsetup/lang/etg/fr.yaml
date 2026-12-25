@@ -447,8 +447,6 @@ The kernel EtherCAT master starts with the computer (ethercat.service is enabled
 : 'Les fichiers HAL de la machine, ecatsetup-load.hal et ecatsetup.hal confrontés à cette configuration, tels que LinuxCNC les lirait : pins inexistantes (un SubDevice renommé, une entrée retirée), pins sur deux nets, deux écrivains.'
 The master has no network interface. Give the one the bus is on, on the Master page (Network interface).: Le MainDevice n'a pas d'interface réseau. Indiquer celle du bus sur la page MainDevice (Interface réseau).
 The master is running.: Le MainDevice tourne.
-? The master said nothing about this slave in the last two runs of ecat (its messages are recorded by ecat 0.16 and later), nor while the idle master ran with this window open.
-: Le MainDevice n'a rien dit sur ce SubDevice lors des deux derniers passages d'ecat (ses messages sont enregistrés par ecat 0.16 et suivants), ni pendant que le MainDevice (idle) tournait avec cette fenêtre ouverte.
 ? 'The master sends each frame and reads its answer in the next cycle. The slaves answer in microseconds (the time on the wire), so an answer that comes later than a cycle has waited in the computer, between the network card and the master: in the card''s interrupt or in the kernel''s receive path (ksoftirqd, at normal priority, on a PREEMPT_RT kernel when the card''s interrupt has no thread of its own, as with Realtek''s r8169). The master then counts the frame as lost or skipped and the working counter is wrong for that cycle. The servo thread itself can be on time.'
 : 'Le MainDevice envoie chaque trame et lit sa réponse au cycle suivant. Les SubDevices répondent en microsecondes (le temps sur le câble), donc une réponse qui arrive plus tard qu''un cycle a attendu dans l''ordinateur, entre la carte réseau et le MainDevice : dans l''interruption de la carte ou dans le chemin de réception du noyau (ksoftirqd, en priorité normale, sur un noyau PREEMPT_RT quand l''interruption de la carte n''a pas de thread propre, comme avec le r8169 de Realtek). Le MainDevice compte alors la trame comme perdue ou sautée et le working counter est faux pour ce cycle. Le thread servo lui-même peut être à l''heure.'
 The master stopped bringing the slave up: Le MainDevice a cessé de monter le SubDevice
@@ -763,18 +761,15 @@ kernel master: MainDevice noyau
 the kernel master runs; its messages come from the kernel log: le MainDevice noyau tourne ; ses messages viennent du journal du noyau
 the kernel master runs; %s: le MainDevice noyau tourne ; %s
 '%s gives the kernel master %s, not %s.': '%s donne au MainDevice noyau %s, pas %s.'
-'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'Le MainDevice EtherCAT du noyau ne tourne pas : le démarrer (sudo systemctl start ethercat).'
-? 'The kernel master makes the network device %s but does not give it the computer''s address: the system does, with these lines in /etc/network/interfaces (as root). Then: ping %s.'
-: 'Le MainDevice noyau crée le périphérique réseau %s mais ne lui donne pas l''adresse de l''ordinateur : le système le fait, avec ces lignes dans /etc/network/interfaces (en root). Ensuite : ping %s.'
 'master.variant: %r is not uspace or kernel': 'maindevice.variant : %r n''est ni uspace ni kernel'
 Master (kernel): MainDevice (noyau)
 Userspace master (linuxcnc-ethercat-uspace): MainDevice en espace utilisateur (linuxcnc-ethercat-uspace)
 IgH kernel master: MainDevice noyau IgH
-'The master ecat uses with this configuration. master: variant': 'Le MainDevice qu''ecat utilise avec cette configuration. maindevice: variant'
 EtherCAT master: MainDevice EtherCAT
 'A switch between the masters is not run from here:': 'Un changement entre les MainDevices n''est pas exécuté d''ici :'
-'%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s ne nomme aucune carte (MASTER0_DEVICE) : le MainDevice noyau n''en prend aucune.'
 'IgH''s kernel master runs: slaves in PREOP. It keeps the bus when the workbench or LinuxCNC stops.': 'Le MainDevice noyau IgH tourne : SubDevices en PREOP. Il garde le bus quand le Workbench ou LinuxCNC s''arrête.'
 The userspace master has the network card.: Le MainDevice en espace utilisateur a la carte réseau.
 'The other master has the network card. To switch, in a terminal:': 'L''autre MainDevice a la carte réseau. Pour changer, dans un terminal :'
 'The kernel master has the network card (master: variant is uspace).': 'Le MainDevice noyau a la carte réseau (maindevice: variant vaut uspace).'
+The master ecat uses with this configuration.: Le MainDevice qu'ecat utilise avec cette configuration.
+'Kernel master not running: sudo systemctl start ethercat': 'MainDevice noyau arrêté : sudo systemctl start ethercat'

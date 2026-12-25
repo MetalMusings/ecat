@@ -1784,8 +1784,6 @@ ecat %s since %s, %s%s%s: ecat %s desde %s, %s%s%s
 'The bus: event log and symptoms': 'El bus: registro de eventos y síntomas'
 The slave keeps no diagnosis history (0x10F3).: El esclavo no guarda historial de diagnóstico (0x10F3).
 PDI running: PDI en marcha
-? The master said nothing about this slave in the last two runs of ecat (its messages are recorded by ecat 0.16 and later), nor while the idle master ran with this window open.
-: El maestro no dijo nada sobre este esclavo en las dos últimas ejecuciones de ecat (sus mensajes los registra ecat 0.16 y posteriores), ni mientras el Master (idle) funcionaba con esta ventana abierta.
 one cycle (%s µs): un ciclo (%s µs)
 ? 'Every button here enables the drive only while it is held; release to stop. Use one at a time: the jog buttons enable the drive by themselves.'
 : 'Cada botón aquí habilita el accionamiento solo mientras se mantiene pulsado; soltar para detener. Usar uno cada vez: los botones de jog habilitan el accionamiento por sí mismos.'
@@ -4647,17 +4645,12 @@ kernel master: maestro de kernel
 the kernel master runs; its messages come from the kernel log: el maestro de kernel funciona; sus mensajes vienen del registro del kernel
 the kernel master runs; %s: el maestro de kernel funciona; %s
 '%s gives the kernel master %s, not %s.': '%s da al maestro de kernel %s, no %s.'
-'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'El maestro EtherCAT del kernel no funciona: arrancarlo (sudo systemctl start ethercat).'
-? 'The kernel master makes the network device %s but does not give it the computer''s address: the system does, with these lines in /etc/network/interfaces (as root). Then: ping %s.'
-: 'El maestro de kernel crea el dispositivo de red %s pero no le da la dirección del ordenador: lo hace el sistema, con estas líneas en /etc/network/interfaces (como root). Después: ping %s.'
 'master.variant: %r is not uspace or kernel': 'master.variant: %r no es uspace ni kernel'
 Master (kernel): Maestro (kernel)
 Userspace master (linuxcnc-ethercat-uspace): Maestro en espacio de usuario (linuxcnc-ethercat-uspace)
 IgH kernel master: Maestro de kernel IgH
-'The master ecat uses with this configuration. master: variant': 'El maestro que ecat usa con esta configuración. master: variant'
 EtherCAT master: Maestro EtherCAT
 'A switch between the masters is not run from here:': 'Un cambio entre los maestros no se ejecuta desde aquí:'
-'%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s no nombra ninguna tarjeta (MASTER0_DEVICE): el maestro de kernel no toma ninguna.'
 /etc/ethercat.conf cannot be read: /etc/ethercat.conf no se puede leer
 Network card: Tarjeta de red
 no driver loaded: ningún controlador cargado
@@ -4665,3 +4658,8 @@ no driver loaded: ningún controlador cargado
 The userspace master has the network card.: El maestro en espacio de usuario tiene la tarjeta de red.
 'The other master has the network card. To switch, in a terminal:': 'El otro maestro tiene la tarjeta de red. Para cambiar, en un terminal:'
 'The kernel master has the network card (master: variant is uspace).': 'El maestro de kernel tiene la tarjeta de red (master: variant es uspace).'
+The master ecat uses with this configuration.: El maestro que ecat usa con esta configuración.
+No messages from the last two runs.: Ningún mensaje de las dos últimas ejecuciones.
+'Kernel master not running: sudo systemctl start ethercat': 'El maestro de kernel no funciona: sudo systemctl start ethercat'
+'%s: MASTER0_DEVICE not set': '%s: MASTER0_DEVICE no definido'
+'%s gets its address from /etc/network/interfaces:': '%s recibe su dirección de /etc/network/interfaces:'

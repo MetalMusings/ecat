@@ -521,8 +521,6 @@ The kernel EtherCAT master starts with the computer (ethercat.service is enabled
 : 'The machine''s HAL files, ecatsetup-load.hal and ecatsetup.hal against this configuration, as LinuxCNC would read them: pins that do not exist (a SubDevice renamed, an entry removed), pins on two nets, two writers.'
 The master has no network interface. Give the one the bus is on, on the Master page (Network interface).: The MainDevice has no network interface. Give the one the bus is on, on the MainDevice page (Network interface).
 The master is running.: The MainDevice is running.
-? The master said nothing about this slave in the last two runs of ecat (its messages are recorded by ecat 0.16 and later), nor while the idle master ran with this window open.
-: The MainDevice said nothing about this SubDevice in the last two runs of ecat (its messages are recorded by ecat 0.16 and later), nor while the idle MainDevice ran with this window open.
 ? 'The master sends each frame and reads its answer in the next cycle. The slaves answer in microseconds (the time on the wire), so an answer that comes later than a cycle has waited in the computer, between the network card and the master: in the card''s interrupt or in the kernel''s receive path (ksoftirqd, at normal priority, on a PREEMPT_RT kernel when the card''s interrupt has no thread of its own, as with Realtek''s r8169). The master then counts the frame as lost or skipped and the working counter is wrong for that cycle. The servo thread itself can be on time.'
 : 'The MainDevice sends each frame and reads its answer in the next cycle. The SubDevices answer in microseconds (the time on the wire), so an answer that comes later than a cycle has waited in the computer, between the network card and the MainDevice: in the card''s interrupt or in the kernel''s receive path (ksoftirqd, at normal priority, on a PREEMPT_RT kernel when the card''s interrupt has no thread of its own, as with Realtek''s r8169). The MainDevice then counts the frame as lost or skipped and the working counter is wrong for that cycle. The servo thread itself can be on time.'
 The master stopped bringing the slave up: The MainDevice stopped bringing the SubDevice up
@@ -875,19 +873,16 @@ kernel master: kernel MainDevice
 the kernel master runs; its messages come from the kernel log: the kernel MainDevice runs; its messages come from the kernel log
 the kernel master runs; %s: the kernel MainDevice runs; %s
 '%s gives the kernel master %s, not %s.': '%s gives the kernel MainDevice %s, not %s.'
-'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'The kernel EtherCAT MainDevice is not running: start it (sudo systemctl start ethercat).'
-? 'The kernel master makes the network device %s but does not give it the computer''s address: the system does, with these lines in /etc/network/interfaces (as root). Then: ping %s.'
-: 'The kernel MainDevice makes the network device %s but does not give it the computer''s address: the system does, with these lines in /etc/network/interfaces (as root). Then: ping %s.'
 'master.variant: %r is not uspace or kernel': 'maindevice.variant: %r is not uspace or kernel'
 Master (kernel): MainDevice (kernel)
 Userspace master (linuxcnc-ethercat-uspace): Userspace MainDevice (linuxcnc-ethercat-uspace)
 IgH kernel master: IgH kernel MainDevice
-'The master ecat uses with this configuration. master: variant': 'The MainDevice ecat uses with this configuration. maindevice: variant'
 EtherCAT master: EtherCAT MainDevice
 'A switch between the masters is not run from here:': 'A switch between the MainDevices is not run from here:'
 'The other master has the network card. To switch, run:': 'The other MainDevice has the network card. To switch, run:'
-'%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s names no card (MASTER0_DEVICE): the kernel MainDevice takes none.'
 'IgH''s kernel master runs: slaves in PREOP. It keeps the bus when the workbench or LinuxCNC stops.': 'IgH''s kernel MainDevice runs: SubDevices in PREOP. It keeps the bus when the workbench or LinuxCNC stops.'
 The userspace master has the network card.: The userspace MainDevice has the network card.
 'The other master has the network card. To switch, in a terminal:': 'The other MainDevice has the network card. To switch, in a terminal:'
 'The kernel master has the network card (master: variant is uspace).': 'The kernel MainDevice has the network card (maindevice: variant is uspace).'
+The master ecat uses with this configuration.: The MainDevice ecat uses with this configuration.
+'Kernel master not running: sudo systemctl start ethercat': 'Kernel MainDevice not running: sudo systemctl start ethercat'

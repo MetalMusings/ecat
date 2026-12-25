@@ -442,8 +442,6 @@ The file names the interface %s, which does not exist here; the master's own set
 : 'Maskinens HAL-filer, ecatsetup-load.hal och ecatsetup.hal mot den här konfigurationen, som LinuxCNC skulle läsa dem: pinnar som inte finns (en SubDevice omdöpt, en post borttagen), pinnar på två nät, två skrivare.'
 The master has no network interface. Give the one the bus is on, on the Master page (Network interface).: MainDevicen har inget nätverksgränssnitt. Ange det som bussen sitter på, på sidan MainDevice (Nätverksgränssnitt).
 The master is running.: MainDevicen körs.
-? The master said nothing about this slave in the last two runs of ecat (its messages are recorded by ecat 0.16 and later), nor while the idle master ran with this window open.
-: MainDevicen sa inget om den här SubDevicen under ecats två senaste körningar (dess meddelanden registreras av ecat 0.16 och senare), inte heller medan idle-MainDevicen körde med det här fönstret öppet.
 ? 'The master sends each frame and reads its answer in the next cycle. The slaves answer in microseconds (the time on the wire), so an answer that comes later than a cycle has waited in the computer, between the network card and the master: in the card''s interrupt or in the kernel''s receive path (ksoftirqd, at normal priority, on a PREEMPT_RT kernel when the card''s interrupt has no thread of its own, as with Realtek''s r8169). The master then counts the frame as lost or skipped and the working counter is wrong for that cycle. The servo thread itself can be on time.'
 : 'MainDevicen skickar varje ram och läser dess svar i nästa cykel. SubDevices svarar på mikrosekunder (tiden på kabeln), så ett svar som kommer senare än en cykel har väntat i datorn, mellan nätverkskortet och MainDevicen: i kortets avbrott eller i kärnans mottagningsväg (ksoftirqd, med normal prioritet, på en PREEMPT_RT-kärna när kortets avbrott inte har någon egen tråd, som med Realteks r8169). MainDevicen räknar då ramen som förlorad eller skipped och working counter är fel för den cykeln. Servotråden själv kan vara i tid.'
 The master stopped bringing the slave up: MainDevicen slutade ta upp SubDevicen
@@ -752,15 +750,15 @@ Slaves need {slave_need_us} µs of the {period_us} µs cycle: SubDevices behöve
 : Ramen måste nå SubDevices så långt före SYNC0, och nästa läsning måste komma så långt efter. Då går mer än halva cykeln åt; servotråden och ramarna delar på resten, och en sen ram kostar en cykel turn-around.
 A servo period of at least {slave_period_us} µs for these slaves, or Turn-around "2 cycles".: En servoperiod på minst {slave_period_us} µs för de här SubDevices, eller Turn-around "2 cycles".
 the slaves' times on the master's Synchronisation card; turnaround-cycles in a new measurement.: SubDevices tider på MainDevicens kort Synchronisation; turnaround-cycles i en ny mätning.
-'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'Kärnans EtherCAT-MainDevice körs inte: starta den (sudo systemctl start ethercat).'
 'master.variant: %r is not uspace or kernel': 'maindevice.variant: %r är inte uspace eller kernel'
 Master (kernel): MainDevice (kärna)
 Userspace master (linuxcnc-ethercat-uspace): Userspace-MainDevice (linuxcnc-ethercat-uspace)
 IgH kernel master: IgH:s kärn-MainDevice
-'The master ecat uses with this configuration. master: variant': 'MainDevicen som ecat använder med den här konfigurationen. maindevice: variant'
 EtherCAT master: EtherCAT-MainDevice
 'A switch between the masters is not run from here:': 'Ett byte mellan MainDevices körs inte härifrån:'
 'IgH''s kernel master runs: slaves in PREOP. It keeps the bus when the workbench or LinuxCNC stops.': 'IgH:s kärn-MainDevice körs: SubDevices i PREOP. Den behåller bussen när Workbench eller LinuxCNC stoppar.'
 The userspace master has the network card.: Userspace-MainDevicen har nätverkskortet.
 'The other master has the network card. To switch, in a terminal:': 'Den andra MainDevicen har nätverkskortet. För att byta, i en terminal:'
 'The kernel master has the network card (master: variant is uspace).': 'Kärn-MainDevicen har nätverkskortet (maindevice: variant är uspace).'
+The master ecat uses with this configuration.: MainDevicen som ecat använder med den här konfigurationen.
+'Kernel master not running: sudo systemctl start ethercat': 'Kärn-MainDevicen körs inte: sudo systemctl start ethercat'

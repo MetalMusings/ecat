@@ -1784,8 +1784,6 @@ ecat %s since %s, %s%s%s: ecat %s depuis %s, %s%s%s
 'The bus: event log and symptoms': 'Le bus : journal des événements et symptômes'
 The slave keeps no diagnosis history (0x10F3).: L'esclave ne garde pas d'historique de diagnostic (0x10F3).
 PDI running: PDI en marche
-? The master said nothing about this slave in the last two runs of ecat (its messages are recorded by ecat 0.16 and later), nor while the idle master ran with this window open.
-: Le maître n'a rien dit sur cet esclave lors des deux derniers passages d'ecat (ses messages sont enregistrés par ecat 0.16 et suivants), ni pendant que le Master (idle) tournait avec cette fenêtre ouverte.
 one cycle (%s µs): un cycle (%s µs)
 ? 'Every button here enables the drive only while it is held; release to stop. Use one at a time: the jog buttons enable the drive by themselves.'
 : 'Chaque bouton ici n''active le variateur que tant qu''il est maintenu ; relâcher pour arrêter. Un seul à la fois : les boutons de jog activent le variateur d''eux-mêmes.'
@@ -4647,17 +4645,12 @@ kernel master: maître noyau
 the kernel master runs; its messages come from the kernel log: le maître noyau tourne ; ses messages viennent du journal du noyau
 the kernel master runs; %s: le maître noyau tourne ; %s
 '%s gives the kernel master %s, not %s.': '%s donne au maître noyau %s, pas %s.'
-'The kernel EtherCAT master is not running: start it (sudo systemctl start ethercat).': 'Le maître EtherCAT du noyau ne tourne pas : le démarrer (sudo systemctl start ethercat).'
-? 'The kernel master makes the network device %s but does not give it the computer''s address: the system does, with these lines in /etc/network/interfaces (as root). Then: ping %s.'
-: 'Le maître noyau crée le périphérique réseau %s mais ne lui donne pas l''adresse de l''ordinateur : le système le fait, avec ces lignes dans /etc/network/interfaces (en root). Ensuite : ping %s.'
 'master.variant: %r is not uspace or kernel': 'master.variant : %r n''est ni uspace ni kernel'
 Master (kernel): Maître (noyau)
 Userspace master (linuxcnc-ethercat-uspace): Maître en espace utilisateur (linuxcnc-ethercat-uspace)
 IgH kernel master: Maître noyau IgH
-'The master ecat uses with this configuration. master: variant': 'Le maître qu''ecat utilise avec cette configuration. master: variant'
 EtherCAT master: Maître EtherCAT
 'A switch between the masters is not run from here:': 'Un changement entre les maîtres n''est pas exécuté d''ici :'
-'%s names no card (MASTER0_DEVICE): the kernel master takes none.': '%s ne nomme aucune carte (MASTER0_DEVICE) : le maître noyau n''en prend aucune.'
 /etc/ethercat.conf cannot be read: /etc/ethercat.conf illisible
 Network card: Carte réseau
 no driver loaded: aucun pilote chargé
@@ -4665,3 +4658,8 @@ no driver loaded: aucun pilote chargé
 The userspace master has the network card.: Le maître en espace utilisateur a la carte réseau.
 'The other master has the network card. To switch, in a terminal:': 'L''autre maître a la carte réseau. Pour changer, dans un terminal :'
 'The kernel master has the network card (master: variant is uspace).': 'Le maître noyau a la carte réseau (master: variant vaut uspace).'
+The master ecat uses with this configuration.: Le maître qu'ecat utilise avec cette configuration.
+No messages from the last two runs.: Aucun message des deux dernières exécutions.
+'Kernel master not running: sudo systemctl start ethercat': 'Maître noyau arrêté : sudo systemctl start ethercat'
+'%s: MASTER0_DEVICE not set': '%s: MASTER0_DEVICE non défini'
+'%s gets its address from /etc/network/interfaces:': '%s reçoit son adresse de /etc/network/interfaces :'
