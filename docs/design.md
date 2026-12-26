@@ -580,6 +580,12 @@ calls only fill the slave configuration's request; the master sends it in the
 slave's configuration. No HAL pins. Without `gateway`, `host-ip` is sent as the
 gateway: only the computer reaches the slave.
 
+A setting written at load whose download gets no answer (no abort code) is
+still given to the master (`ecrt_slave_config_sdo()`), with a warning. With
+IgH 1.6 the EoE thread drops other protocols' mail from the shared mailbox
+(`ethernet.c`, "FIXME mailbox handler necessary"), so a CoE answer to an EoE
+slave can be lost; IgH 1.7 keeps a buffer per protocol.
+
 - **Userspace master**: without application callbacks (ecat's case), the
   master's EoE thread only runs the EoE state machines; its datagrams ride in
   ecat's cyclic frames within the send interval's budget, and the replies come
