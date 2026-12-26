@@ -10,7 +10,7 @@
 /// @file
 /// @brief ecat.so is a loader: the component itself is built once for each
 /// master, ecat_uspace.so (the userspace master, linuxcnc-ethercat-uspace)
-/// and ecat_kernel.so (IgH's kernel master, 1.6 or newer), and the loader
+/// and ecat_kernel.so (IgH's kernel master, 1.7 or newer), and the loader
 /// opens the one the configuration's master.variant names. Without
 /// master.variant it takes the part there is; with both, the kernel master's
 /// when that master is loaded (/dev/EtherCAT0), else the userspace master's.
@@ -34,5 +34,14 @@ int ecat_config_variant(const char *path, char *out, size_t outlen);
 /// whether the kernel master is loaded. NULL when want names a part that is
 /// not there, or there is none.
 const char *ecat_variant_choose(const char *want, int have_uspace, int have_kernel, int kernel_loaded);
+/// IgH's oldest kernel master ecat runs on: 1.7 (a mailbox buffer per protocol;
+/// 1.6's EoE thread drops CoE answers while an EoE device is up).
+#define ECAT_KERNEL_MIN_MAJOR 1
+#define ECAT_KERNEL_MIN_MINOR 7
+/// Whether the loaded kernel master's version, as in path
+/// (/sys/module/ec_master/version: "1.7.0 1.7.0.g16a51c3"), is too old for ecat:
+/// 1 too old (major.minor into version), 0 new enough, -1 unknown (no file,
+/// or not "major.minor...").
+int ecat_kernel_too_old(const char *path, char *version, size_t versionlen);
 
 #endif

@@ -41,29 +41,9 @@ static void lcec_guard_event(struct lcec_master *master, int state, unsigned al_
 // slaves the start check compares at most
 #define LCEC_START_CHECK_MAX 512
 
-// Exported by the userspace master from linuxcnc-ethercat-uspace 1.1. Weak,
-// so that ecat still loads with an older master; the start check then only
-// checks for the kernel master.
-#pragma weak ecrt_master
-#pragma weak ecrt_master_get_slave
-// In the userspace master 1.6 (fork: ecrt_master_get_sync_manager & co.); without
-// them a slave's own PDO mapping (configure-pdos: false) is not compared at start.
-#pragma weak ecrt_master_get_sync_manager
-#pragma weak ecrt_master_get_pdo
-#pragma weak ecrt_master_get_pdo_entry
-// In the userspace master 1.7; without it (an ecat.so built against 1.7, run
-// with 1.6) the frames lost are not counted and frames-lost stays 0.
-#ifdef EC_HAVE_FRAME_STATS
-#pragma weak ecrt_master_frame_stats
-#endif
-// Declared by every master, implemented in the userspace master from 1.9;
-// without it the master assumes a cycle of 4 ms (see lcec_activator_main).
-#pragma weak ecrt_master_set_send_interval
-// In the userspace master 1.10: the master raises the card's interrupt threads when it pins them
-// and puts them back when it stops; without it ecat raises them itself and they stay raised.
-#ifdef EC_HAVE_IRQ_THREAD_PRIORITY
-#pragma weak ecrt_lib_set_irq_thread_priority
-#endif
+// The masters: the userspace master 1.11 or newer (linuxcnc-ethercat-uspace), IgH's
+// kernel master 1.7 or newer (ecat_loader.c checks its version). Every function used
+// here is in both, except those under EC_HAVE_* (the userspace master's own).
 #include "lcec.h"
 #include "ecat_sdoparam.h"
 #include "rtapi_app.h"
@@ -246,7 +226,7 @@ static void fprobe_setup(lcec_master_t *master) {
   lcec_slave_t *slave;
   int fd;
 
-  if (env == NULL || !*env || fprobe.master != NULL || ecrt_master_frame_stats == NULL) return;
+  if (env == NULL || !*env || fprobe.master != NULL) return;
   if (master->turnaround == 1) {
     rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "frame probe: not with turnaround-cycles 1 (it sends its own input frame)\n");
     return;
@@ -389,13 +369,6 @@ static void inframe_setup(lcec_master_t *master) {
   int slaves = 0;
 
   if (master->turnaround != 1) return;
-#ifdef EC_HAVE_FRAME_STATS
-  if (ecrt_master_frame_stats == NULL) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "turnaround-cycles 1 needs the master's frame statistics (linuxcnc-ethercat-uspace 1.7 or newer): one frame a cycle\n");
-    master->turnaround = 2;
-    return;
-  }
-#endif
   master->inframe = lcec_zalloc(sizeof(ecat_inframe_t));
   if (master->inframe != NULL) master->in_domain = ecrt_master_create_domain(master->master);
   if (master->in_domain == NULL) {
@@ -819,15 +792,6 @@ static int lcec_start_check_own_pdos(lcec_master_t *master, int *stop) {
     unsigned s_i, p_i, e_i;
 
     if (slave->sync_info != NULL || slave->generic_sync_managers == NULL) continue;  // ecat writes its mapping
-    if (ecrt_master_get_sync_manager == NULL || ecrt_master_get_pdo == NULL || ecrt_master_get_pdo_entry == NULL) {
-      rtapi_print_msg(RTAPI_MSG_WARN, ECAT_T(LCEC_MSG_PFX
-          "start check: slave %d (%s) runs on its own PDO mapping (configure-pdos: false), which is not "
-          "compared with the configuration: that needs linuxcnc-ethercat-uspace 1.6 or later\n", LCEC_MSG_PFX
-          "start check: SubDevice %d (%s) runs on its own PDO mapping (configure-pdos: false), which is not "
-          "compared with the configuration: that needs linuxcnc-ethercat-uspace 1.6 or later\n"),
-          slave->index, slave->name);
-      continue;
-    }
     for (sm = slave->generic_sync_managers; sm->index != 0xff && n_want < LCEC_OWN_PDOS_MAX; sm++) {
       for (p_i = 0; p_i < sm->n_pdos && n_want < LCEC_OWN_PDOS_MAX; p_i++) {
         const ec_pdo_info_t *p = &sm->pdos[p_i];
@@ -879,11 +843,6 @@ static int lcec_start_check(lcec_master_t *master) {
   int n_expect = 0, need = 0, waited = 0, link_at = -1, settled = 0, n_found, i, errors;
   int stop = master->start_check;
 
-  if (ecrt_master == NULL || ecrt_master_get_slave == NULL) {
-    rtapi_print_msg(RTAPI_MSG_WARN, LCEC_MSG_PFX
-        "start check: the bus is not compared with the configuration: it needs linuxcnc-ethercat-uspace 1.1 or later\n");
-    return 0;
-  }
   for (slave = master->first_slave; slave != NULL && n_expect < LCEC_START_CHECK_MAX; slave = slave->next) {
     expect[n_expect].position = slave->index;
     expect[n_expect].vid = slave->vid;
@@ -1067,7 +1026,7 @@ static ec_master_t *lcec_request_master(lcec_master_t *master) {
   // (see lcec_raise_irq_threads()), and puts them back when it is released.
   int master_raises = 0;
 #ifdef EC_HAVE_IRQ_THREAD_PRIORITY
-  if (master->irq_cpu >= 0 && ecrt_lib_set_irq_thread_priority != NULL)
+  if (master->irq_cpu >= 0)
     master_raises = ecrt_lib_set_irq_thread_priority(sched_get_priority_max(SCHED_FIFO)) == 0;
 #endif
   ec_master = ecrt_startup_master(master->index, transport, NULL, 0, master->cpu, master->irq_cpu);
@@ -1078,7 +1037,7 @@ static ec_master_t *lcec_request_master(lcec_master_t *master) {
     return NULL;
   }
   rtapi_print_msg(RTAPI_MSG_INFO, ECAT_T(LCEC_MSG_PFX "userspace master started on %s (%s)\n", LCEC_MSG_PFX "userspace MainDevice started on %s (%s)\n"), interface, transport_name);
-  // an older master: raised here, and left raised when LinuxCNC stops
+  // the master could not take them: raised here, and left raised when LinuxCNC stops
   if (master->irq_cpu >= 0 && !master_raises) lcec_raise_irq_threads(master, interface);
   return ec_master;
 }
@@ -1128,15 +1087,7 @@ static void *lcec_activator_main(void *arg) {
   // partway into the cycle and must be back when the next one starts, so the
   // whole period is too much (still ~115 lost cycles at 125 us, 2026-12-04);
   // half of it lost none and still read every dictionary.
-  if (ecrt_master_set_send_interval == NULL) {
-    if (master->app_time_period < 4000000) {
-      rtapi_print_msg(RTAPI_MSG_WARN,
-                      ECAT_T(LCEC_MSG_PFX "master %s: this EtherCAT master cannot be told the servo period; "
-                                   "its own SDO traffic may make frames late (linuxcnc-ethercat-uspace 1.9 can)\n", LCEC_MSG_PFX "MainDevice %s: this EtherCAT MainDevice cannot be told the servo period; "
-                                   "its own SDO traffic may make frames late (linuxcnc-ethercat-uspace 1.9 can)\n"),
-                      master->name);
-    }
-  } else if (ecrt_master_set_send_interval(master->master, master->app_time_period / 2000)) {
+  if (ecrt_master_set_send_interval(master->master, master->app_time_period / 2000)) {
     rtapi_print_msg(RTAPI_MSG_WARN, ECAT_T(LCEC_MSG_PFX "master %s: could not set the send interval\n", LCEC_MSG_PFX "MainDevice %s: could not set the send interval\n"), master->name);
   }
   if (ecrt_master_activate(master->master)) {

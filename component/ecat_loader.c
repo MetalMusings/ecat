@@ -31,6 +31,7 @@ RTAPI_MP_STRING(config, "INI file with the configuration in [ETHERCAT]");
 
 #define PFX "ecat: "
 #define KERNEL_DEVICE "/dev/EtherCAT0"
+#define KERNEL_VERSION "/sys/module/ec_master/version"
 
 static void *part = NULL;
 
@@ -79,14 +80,22 @@ int rtapi_app_main(void) {
       rtapi_print_msg(RTAPI_MSG_ERR, PFX "neither %s nor %s is installed\n", us, k);
     return -ENOENT;
   }
+  if (!strcmp(variant, ECAT_VARIANT_KERNEL)) {
+    char v[32];
+    if (ecat_kernel_too_old(KERNEL_VERSION, v, sizeof(v)) == 1) {
+      rtapi_print_msg(RTAPI_MSG_ERR, PFX "IgH's kernel master %s is loaded: ecat needs %d.%d or newer\n", v,
+          ECAT_KERNEL_MIN_MAJOR, ECAT_KERNEL_MIN_MINOR);
+      return -ENOENT;
+    }
+  }
   part_path(path, sizeof(path), dir, variant);
   // local: the two masters' libraries (both libethercat) never meet
   if ((part = dlopen(path, RTLD_NOW | RTLD_LOCAL)) == NULL) {
     if (!strcmp(variant, ECAT_VARIANT_KERNEL))
-      rtapi_print_msg(RTAPI_MSG_ERR, PFX "IgH's kernel master is needed, version 1.6 or newer (its libethercat.so.1): %s\n",
+      rtapi_print_msg(RTAPI_MSG_ERR, PFX "IgH's kernel master is needed, version 1.7 or newer (its libethercat.so.1): %s\n",
           dlerror());
     else
-      rtapi_print_msg(RTAPI_MSG_ERR, PFX "the userspace master is needed (package linuxcnc-ethercat-uspace): %s\n", dlerror());
+      rtapi_print_msg(RTAPI_MSG_ERR, PFX "the userspace master is needed (package linuxcnc-ethercat-uspace 1.11 or newer): %s\n", dlerror());
     return -ENOENT;
   }
   part_config = dlsym(part, "rtapi_info_address_config");

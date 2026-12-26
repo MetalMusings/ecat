@@ -105,3 +105,16 @@ const char *ecat_variant_choose(const char *want, int have_uspace, int have_kern
   if (have_kernel) return ECAT_VARIANT_KERNEL;
   return NULL;
 }
+
+int ecat_kernel_too_old(const char *path, char *version, size_t versionlen) {
+  char line[128];
+  int major, minor;
+  FILE *f = fopen(path, "r");
+
+  if (f == NULL) return -1;
+  if (fgets(line, sizeof(line), f) == NULL) line[0] = 0;
+  fclose(f);
+  if (sscanf(line, "%d.%d", &major, &minor) != 2) return -1;
+  if (version != NULL && versionlen > 0) snprintf(version, versionlen, "%d.%d", major, minor);
+  return major < ECAT_KERNEL_MIN_MAJOR || (major == ECAT_KERNEL_MIN_MAJOR && minor < ECAT_KERNEL_MIN_MINOR);
+}

@@ -71,7 +71,7 @@ static void setup(void) {
 }
 
 static void cleanup(void) {
-  const char *names[] = {"a.yaml", "b.ini", "c.ini", "m.ini", "bad.yaml"};
+  const char *names[] = {"a.yaml", "b.ini", "c.ini", "m.ini", "bad.yaml", "v170", "v168", "v152", "v180", "v200", "vbad", "v09"};
   char path[256];
   size_t i;
   for (i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
@@ -81,10 +81,27 @@ static void cleanup(void) {
   rmdir(dir);
 }
 
+static void test_kernel_version(void) {
+  char v[32];
+  // /sys/module/ec_master/version as IgH writes it
+  CHECK(ecat_kernel_too_old(file("v170", "1.7.0 1.7.0.g16a51c3\n"), v, sizeof(v)) == 0);
+  CHECK(!strcmp(v, "1.7"));
+  CHECK(ecat_kernel_too_old(file("v168", "1.6.8 1.6.8.g2543cc5\n"), v, sizeof(v)) == 1);
+  CHECK(!strcmp(v, "1.6"));
+  CHECK(ecat_kernel_too_old(file("v152", "1.5.2\n"), v, sizeof(v)) == 1);
+  CHECK(ecat_kernel_too_old(file("v180", "1.8.0\n"), v, sizeof(v)) == 0);
+  CHECK(ecat_kernel_too_old(file("v09", "0.9\n"), v, sizeof(v)) == 1);
+  CHECK(ecat_kernel_too_old(file("v200", "2.0.1\n"), v, sizeof(v)) == 0);
+  // unknown: no file, or not a version
+  CHECK(ecat_kernel_too_old("/nonexistent/version", v, sizeof(v)) == -1);
+  CHECK(ecat_kernel_too_old(file("vbad", "stable\n"), v, sizeof(v)) == -1);
+}
+
 static void test_all(void) {
   setup();
   test_choose();
   test_read();
+  test_kernel_version();
   cleanup();
 }
 
