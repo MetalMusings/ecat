@@ -933,6 +933,12 @@ replaced by the profile; every other old pin becomes a row with a suggestion
 (`linuxcnc.old-pins`), and the plan comments the old lines and adds them back
 with new pins. What could not be carried over is named. One master only.
 
+The import keeps lcec's function, also where lcec differs from ETG. Example: lcec
+writes `sync1Cycle` (plus `sync1Shift`, on the linuxcnc-ethercat IgH fork) into
+the SYNC1 register 0x09A4 as it is; the import makes `sync1-cycles` and
+`sync1-shift-ns` that give the same register. lcec's `sync1Cycle="*1"` is
+therefore `sync1-cycles: 2` (SYNC1 at every second SYNC0, by ETG.2000).
+
 ## Test mode and the workbench
 
 The workbench runs `ecat` in `halrun` with the configuration (the I/O test), so

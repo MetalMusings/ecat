@@ -56,6 +56,8 @@ class LcecSlave:
     assign_activate: int = None
     sync0_cycle: str = None
     sync0_shift: int = None
+    sync1_cycle: str = None      # as in the file: ns, or "*n" servo periods
+    sync1_shift: int = 0
     sdos: list = field(default_factory=list)      # (index, subindex or "complete", bytes)
     pdo_list: list = field(default_factory=list)  # [LcecPdo], in file order
     modparams: list = field(default_factory=list)    # (name, value text), in file order
@@ -120,6 +122,8 @@ def load(path):
             slave.assign_activate = _hex(dc.get("assignActivate"))
             slave.sync0_cycle = dc.get("sync0Cycle")
             slave.sync0_shift = int(dc.get("sync0Shift", "0"))
+            slave.sync1_cycle = dc.get("sync1Cycle")
+            slave.sync1_shift = int(dc.get("sync1Shift", "0"))
         for sdo in s.findall("sdoConfig"):
             raw = sdo.find("sdoDataRaw")
             data = bytes.fromhex(raw.get("data")) if raw is not None else b""

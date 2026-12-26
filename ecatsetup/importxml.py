@@ -102,6 +102,37 @@ def _setting(index, sub, data, coe):
     return s
 
 
+def _import_sync1(dc, x, sync0_cycles, period, where, notes):
+    """lcec's sync1Cycle and sync1Shift as ecat's sync1-cycles and sync1-shift-ns,
+    so that the slave gets the SYNC1 register it had with lcec (the user, 2026-12-27:
+    the same function as before, even where lcec differs from ETG). lcec gave the
+    master sync1Cycle as it is ("*n": n servo periods) and the shift apart; the
+    linuxcnc-ethercat IgH fork writes their sum into 0x09A4. ecat writes
+    (n - 1) x SYNC0 + shift: n - 1 whole SYNC0 cycles of that sum, the rest as shift."""
+    cyc = (x.sync1_cycle or "").strip()
+    if not cyc and not x.sync1_shift:
+        return
+    if not period:
+        notes.append("%s: sync1Cycle %s not imported: no servo period" % (where, cyc))
+        return
+    if cyc.startswith("*"):
+        ns = int(cyc[1:]) * period if cyc[1:] else 0     # lcec: atoi("") = 0
+    else:
+        ns = int(cyc or 0)
+    total = ns + (x.sync1_shift or 0)
+    sync0 = sync0_cycles * period
+    if total < 0:
+        notes.append("%s: sync1Cycle %s with sync1Shift %d not imported: SYNC1 before SYNC0"
+                     % (where, cyc, x.sync1_shift))
+        return
+    whole, rest = divmod(total, sync0)
+    dc["sync1-cycles"] = whole + 1
+    dc["sync1-shift-ns"] = rest
+    if ns % sync0:
+        notes.append("%s: sync1Cycle %d ns is no multiple of the SYNC0 cycle (%d ns): imported as "
+                     "%d cycles and shift %d ns" % (where, ns, sync0, whole + 1, rest))
+
+
 def import_lcec(xml_cfg, bus=None, servo_period=None):
     """Make an ecat configuration from an lcecxml.LcecConfig.
 
@@ -187,6 +218,7 @@ def import_lcec(xml_cfg, bus=None, servo_period=None):
                 notes.append("%s: sync0Cycle %s ns imported as 1 servo period" % (where, cyc))
             s["dc"] = {"assign-activate": "0x%04X" % x.assign_activate,
                        "sync0-cycles": cycles, "sync0-shift-ns": x.sync0_shift or 0}
+            _import_sync1(s["dc"], x, cycles, servo_period or xml_cfg.app_time_period, where, notes)
         elif x.type != "generic" and prop and "dc" in s:
             pass   # from the slave's own data
         settings = []

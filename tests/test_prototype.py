@@ -1317,6 +1317,26 @@ class TestImport(unittest.TestCase):
         self.assertIn("0x2010:00", [x["object"] for x in s["settings"]])
         self.assertIn("0x2000:00", [x["object"] for x in s["settings"]])
 
+    def test_sync1_gives_the_register_lcec_gave(self):
+        # lcec's register 0x09A4 (sync1Cycle + sync1Shift on the fork) = ecat's
+        # (sync1-cycles - 1) x SYNC0 + sync1-shift-ns; SYNC0 here 1 ms
+        def dc(attrs):
+            cfg, notes = self.load(LCEC.replace('sync0Shift="0"/>', 'sync0Shift="0" %s/>' % attrs))
+            d = cfg["slaves"][0]["dc"]
+            return (d.get("sync1-cycles"), d.get("sync1-shift-ns")), notes
+        self.assertEqual(dc('')[0], (None, None))
+        self.assertEqual(dc('sync1Cycle="*1"')[0], (2, 0))      # Leadshine in lcec: every 2nd SYNC0
+        self.assertEqual(dc('sync1Cycle="0" sync1Shift="1000"')[0], (1, 1000))
+        self.assertEqual(dc('sync1Cycle="*2" sync1Shift="250000"')[0], (3, 250000))
+        got, notes = dc('sync1Cycle="1500000"')
+        self.assertEqual(got, (2, 500000))
+        self.assertTrue(any("no multiple of the SYNC0 cycle" in n for n in notes))
+        got, notes = dc('sync1Cycle="0" sync1Shift="-5"')
+        self.assertEqual(got, (None, None))
+        self.assertTrue(any("SYNC1 before SYNC0" in n for n in notes))
+        cfg, _ = self.load(LCEC.replace('sync0Shift="0"/>', 'sync0Shift="0" sync1Cycle="*1"/>'))
+        self.assertEqual(config.check(cfg), [])
+
     def test_auto_shift(self):
         xml = LCEC.replace("<master idx", '<master globalShiftTime="auto" idx')
         with tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False) as f:
