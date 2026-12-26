@@ -1463,8 +1463,8 @@ static int ecat_state_timeouts(ec_slave_config_t *sc, const LCEC_CONF_STATE_TIME
   if (t->sdo_response && ecrt_slave_config_sdo_timeout(sc, t->sdo_response) != 0) return -1;
 #else
   if (t->sdo_response)
-    rtapi_print_msg(RTAPI_MSG_WARN, ECAT_T(LCEC_MSG_PFX "this master has no per-slave SDO timeout (1.6 or later): "
-        "sdo-timeout-ms ignored, the master's 1000 ms is used\n", LCEC_MSG_PFX "this MainDevice has no per-slave SDO timeout (1.6 or later): "
+    rtapi_print_msg(RTAPI_MSG_WARN, ECAT_T(LCEC_MSG_PFX "IgH's kernel master has no per-slave SDO timeout: "
+        "sdo-timeout-ms ignored, the master's 1000 ms is used\n", LCEC_MSG_PFX "IgH's kernel MainDevice has no per-slave SDO timeout: "
         "sdo-timeout-ms ignored, the MainDevice's 1000 ms is used\n"));
 #endif
   return 0;
@@ -2191,9 +2191,10 @@ int rtapi_app_main(void) {
 #endif
 
 #ifndef EC_USPACE_MASTER
-  // IgH's kernel master: 1.6 or newer (the EoE functions, the sync monitor)
+  // IgH's kernel master: its application interface 1.6 or newer (the EoE functions, the sync
+  // monitor; IgH 1.7 still has 1.6). The loader refuses a master release before 1.7.
   if (ecrt_version_magic() < ECRT_VERSION(1, 6)) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "IgH's kernel master is %u.%u: ecat needs 1.6 or newer\n",
+    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "IgH's kernel master has the interface %u.%u: ecat needs IgH 1.7 or newer\n",
         ecrt_version_magic() >> 8, ecrt_version_magic() & 0xff);
     return -EINVAL;
   }
