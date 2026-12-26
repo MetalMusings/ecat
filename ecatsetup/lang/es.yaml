@@ -4667,3 +4667,4 @@ No half duplex on this terminal, or its dictionary is not read: Sin semidúplex 
 ? Put these lines in the port's first transaction; later transactions use them. The HAL check warns when mb2hal's frame differs.
 : Poner estas líneas en la primera transacción del puerto; las siguientes las usan. La comprobación HAL avisa cuando la trama de mb2hal es otra.
 'EoE: the card Network settings for EoE gives the slave an IP address (docs/ecatsetup.md, A device''s web page over EoE)': 'EoE: la tarjeta Ajustes de red para EoE da al esclavo una dirección IP (docs/ecatsetup.md, A device''s web page over EoE)'
+'%s is up: IgH %d.%d loses this slave''s SDO answers while it is up.': '%s está activo: IgH %d.%d pierde las respuestas SDO de este esclavo mientras está activo.'

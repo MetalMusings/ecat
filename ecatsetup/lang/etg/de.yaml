@@ -770,3 +770,4 @@ IgH's kernel master cannot measure it: IgHs Kernel-MainDevice kann es nicht mess
 'the SII lists no EoE: the master cannot set the IP address': 'die SII nennt kein EoE: das MainDevice kann die IP-Adresse nicht setzen'
 '%s is left down: give the computer''s address to reach the slave.': '%s bleibt inaktiv: die Adresse des Rechners angeben, um das SubDevice zu erreichen.'
 'EoE: the card Network settings for EoE gives the slave an IP address (docs/ecatsetup.md, A device''s web page over EoE)': 'EoE: die Karte Netzwerkeinstellungen für EoE gibt dem SubDevice eine IP-Adresse (docs/ecatsetup.md, A device''s web page over EoE)'
+'%s is up: IgH %d.%d loses this slave''s SDO answers while it is up.': '%s ist aktiv: IgH %d.%d verliert die SDO-Antworten dieses SubDevice, solange es aktiv ist.'

@@ -4667,3 +4667,4 @@ No half duplex on this terminal, or its dictionary is not read: Nessun half dupl
 ? Put these lines in the port's first transaction; later transactions use them. The HAL check warns when mb2hal's frame differs.
 : Mettere queste righe nella prima transazione della porta; le successive le usano. Il controllo HAL avvisa quando il frame di mb2hal è diverso.
 'EoE: the card Network settings for EoE gives the slave an IP address (docs/ecatsetup.md, A device''s web page over EoE)': 'EoE: la scheda Impostazioni di rete per EoE dà allo slave un indirizzo IP (docs/ecatsetup.md, A device''s web page over EoE)'
+'%s is up: IgH %d.%d loses this slave''s SDO answers while it is up.': '%s è attivo: IgH %d.%d perde le risposte SDO di questo slave finché è attivo.'

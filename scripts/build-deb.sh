@@ -141,6 +141,8 @@ sys.exit(main())
 EOF
 chmod 755 "$ROOT/usr/bin/ecatsetup"
 install -m 755 "$WORK/ecat/scripts/ecat-take-down" "$ROOT/usr/bin/"
+install -d "$ROOT/usr/lib/udev/rules.d"
+install -m 644 "$WORK/ecat/udev/90-ecat-eoe.rules" "$ROOT/usr/lib/udev/rules.d/"
 
 install -m 644 "$WORK/ecat/README.md" "$DOC/"
 # the documents among the program's own files, for the window's Help tab (Debian may

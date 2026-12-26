@@ -237,6 +237,9 @@ Before every pre-release:
   measurement helpers (`dc-jitter-measure`, `frame-probe-report`,
   `ecat-events-follow`, `serial-mb2hal-test`), `devices-repo-build` (the shared
   device data prototype).
+- `udev/90-ecat-eoe.rules`: in the deb (`/usr/lib/udev/rules.d/`), keeps IgH's
+  EoE devices out of NetworkManager (design.md "EoE"); not in the run-in-place
+  archive (no root).
 - `tools/`: measurement components and plots (`loopdelay.comp`,
   `loopdelay-ecat`, `loopdelay-mesa`, `response-plot`, `turnaround-table`).
 - `packaging/install-rip`, `release-notes/`, `devices-repo/`.

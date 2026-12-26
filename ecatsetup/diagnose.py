@@ -7,6 +7,7 @@ against a idle master or against the master inside a running
 LinuxCNC.
 """
 
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -548,12 +549,30 @@ def mailbox_note(r):
                "may refuse SAFEOP or OP") % "; ".join(parts))
 
 
+def _eoe_notes():
+    """{position: [kernelcheck.Finding]}: the slaves whose EoE device is up while IgH's
+    kernel master is older than 1.7 (eoe0s<position>)."""
+    from . import kernelcheck, masterkind
+    if not masterkind.is_kernel():
+        return {}
+    out = {}
+    for f in kernelcheck.eoe_notes():
+        m = re.fullmatch(r"eoe\d+s(\d+)", f.device)
+        if m:
+            out.setdefault(int(m.group(1)), []).append(f)
+    return out
+
+
 def diagnose(positions, seconds=2.0, out=print):
     """Report on the slaves; return the number of problems found."""
     problems = 0
     reports = examine(positions, seconds)
+    eoe_up = _eoe_notes()
     for r in reports:
         out(T_("Slave %d: %s") % (r.position, r.name))
+        for f in eoe_up.get(r.position, ()):
+            out("  Note: " + f.text)
+            out("    -> " + f.more[0])
 
         # application layer state
         text, hint = al_hint(r.code, r.position)

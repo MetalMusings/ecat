@@ -4667,3 +4667,4 @@ No half duplex on this terminal, or its dictionary is not read: This module cann
 ? Put these lines in the port's first transaction; later transactions use them. The HAL check warns when mb2hal's frame differs.
 : 'Several exchanges on one port: give these in the first one; the others take them over. The Check the HAL files warns when mb2hal''s character format differs from this one.'
 'EoE: the card Network settings for EoE gives the slave an IP address (docs/ecatsetup.md, A device''s web page over EoE)': 'This device can carry network traffic over EtherCAT (EoE): the Network (Ethernet through EtherCAT) card gives it an IP address (docs/ecatsetup.md, A device''s web page over EoE)'
+'%s is up: IgH %d.%d loses this slave''s SDO answers while it is up.': '%s is up, and while it is, IgH %d.%d loses this slave''s SDO answers.'
