@@ -1323,7 +1323,7 @@ If it does not work:
 |---|---|
 | no *Network settings for EoE* card | the slave has no EoE (step 1) |
 | `ping`: "Network is unreachable", or `ip addr show eoe0s4` has no address | LinuxCNC or the workbench is not running, the *computer's address* field is empty, or the master package is older than 1.4 (`ecat` then prints "this master cannot set eoe.host-ip" at start) |
-| `ping`: no answer, the device has the address | the slave did not take the address (*Diagnose* tab, "Master messages": a set-IP error), has a fixed address of its own, or the subnet is also the computer's ordinary network (`ip route`) |
+| `ping`: no answer, the device has the address | the slave needs its *MAC address* field, the slave did not take the address (*Diagnose* tab, "Master messages": a set-IP error), has a fixed address of its own, or the subnet is also the computer's ordinary network (`ip route`) |
 | `ping` answers, the browser does not | `http://` and port (the device's manual), a proxy setting in the browser |
 | the master's log says "No EoE processing because of missing callbacks!" | the master package is 1.3 or older |
 
