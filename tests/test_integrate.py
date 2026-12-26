@@ -115,19 +115,19 @@ class TestIni(Folder):
             os.path.join(self.dir.name, "postgui.hal")])
 
     def test_ini_text(self):
-        text = integrate.ini_text(self.ini, "ethercat.yaml")
+        text = integrate.ini_text(self.ini, "machine.ini")
         hal = text[text.index("[HAL]"):text.index("[JOINT_0]")].split("\n")
         # ecatsetup-load.hal first, ecatsetup.hal after the last HALFILE,
         # before POSTGUI_HALFILE
         self.assertEqual([x for x in hal if x.startswith("HALFILE") or x.startswith("POSTGUI")], [
             "HALFILE = ecatsetup-load.hal", "HALFILE = machine.hal", "HALFILE = LIB:basic.hal",
             "HALFILE = ecatsetup.hal", "POSTGUI_HALFILE = postgui.hal"])
-        self.assertIn("[ETHERCAT]\nCONFIG = ethercat.yaml\n\n[HAL]", text)
+        # no CONFIG line since 1.0; without a configuration no [ETHERCAT] either
+        self.assertNotIn("CONFIG", text)
+        self.assertNotIn("[ETHERCAT]", text)
         # once is enough
         self.write("machine.ini", text)
-        self.assertEqual(integrate.ini_text(self.ini, "ethercat.yaml"), text)
-        # the file name changes
-        self.assertIn("CONFIG = plasma.yaml", integrate.ini_text(self.ini, "plasma.yaml"))
+        self.assertEqual(integrate.ini_text(self.ini, "machine.ini"), text)
 
 
 class TestIniInclude(Folder):
@@ -170,7 +170,7 @@ class TestIniInclude(Folder):
         self.assertNotIn(os.path.join(self.dir.name, "extra.hal"), integrate.user_hal_files(self.ini))
 
     def test_the_halfiles_go_into_the_included_file(self):
-        texts = integrate.ini_texts(self.ini, "ethercat.yaml")
+        texts = integrate.ini_texts(self.ini, "machine.ini")
         inc = os.path.join(self.dir.name, "machine.inc")
         # the main file has no [HAL]: it stays as it was
         self.assertEqual(texts[self.ini], self.main)
@@ -179,15 +179,18 @@ class TestIniInclude(Folder):
         self.assertEqual([x for x in hal if x.startswith("HALFILE") or x.startswith("POSTGUI")], [
             "HALFILE = ecatsetup-load.hal", "HALFILE = machine.hal", "HALFILE = LIB:basic.hal",
             "HALFILE = ecatsetup.hal", "POSTGUI_HALFILE = postgui.hal"])
-        self.assertIn("[ETHERCAT]\nCONFIG = ethercat.yaml\n\n[HAL]", text)
+        self.assertNotIn("[ETHERCAT]", text)
         # once is enough
         self.write("machine.inc", text)
-        self.assertEqual(integrate.ini_texts(self.ini, "ethercat.yaml")[inc], text)
+        self.assertEqual(integrate.ini_texts(self.ini, "machine.ini")[inc], text)
 
     def test_ethercat_section_in_the_main_file_is_used(self):
+        # the configuration goes into the main file's [ETHERCAT], its CONFIG line out
         self.write("machine.ini", "[ETHERCAT]\nCONFIG = old.yaml\n\n" + self.main)
-        texts = integrate.ini_texts(self.ini, "ethercat.yaml")
-        self.assertIn("[ETHERCAT]\nCONFIG = ethercat.yaml\n", texts[self.ini])
+        texts = integrate.ini_texts(self.ini, "machine.ini", cfg=cfg())
+        self.assertIn("[ETHERCAT]\n", texts[self.ini])
+        self.assertIn("FORMAT = 1", texts[self.ini])
+        self.assertNotIn("CONFIG = old.yaml", texts[self.ini])
         self.assertNotIn("[ETHERCAT]", texts[os.path.join(self.dir.name, "machine.inc")])
 
     def test_plan_and_apply_change_the_included_file(self):

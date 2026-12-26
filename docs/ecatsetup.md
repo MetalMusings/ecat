@@ -2693,10 +2693,10 @@ With changes in the window that are not saved, it asks first:
 
 Nothing is written back unseen.
 
-`ecatsetup-load.hal` and `ecatsetup.hal` are the program's own: a change there
-by hand is found by their checksum, and *Apply* names the file and asks before
-replacing it. Put lasting changes in your own HAL files, or (the scale) in the
-INI file.
+`ecatsetup-load.hal` and `ecatsetup.hal` are the program's own. The program
+reads them back: a line changed by hand applies. A line it cannot make again is
+named, and *Write* asks before it takes it out. Put such lines in your own HAL
+files, or (the scale) in the INI file.
 
 ### Settings set in HAL
 
@@ -3243,10 +3243,10 @@ instead of halcmd's "pin not found". It takes about a second.
 The tooltip of a pin on the *EtherCAT pins* card shows every line where your HAL
 files use it.
 
-**Hand edits of `ecatsetup.hal`.** The program writes a checksum into
-`ecatsetup-load.hal` and `ecatsetup.hal`. When one was changed since, the check
-says so, and writing asks first (`--apply` needs `--overwrite-edited`): the
-change would be lost. Move it into a HAL file of your own.
+**Hand edits of `ecatsetup.hal`.** The program reads `ecatsetup-load.hal` and
+`ecatsetup.hal` back. A line it cannot make again is named, and writing asks
+first (`--apply` needs `--overwrite-edited`): the line would be lost. Move it
+into a HAL file of your own.
 
 **The bus changed.** *Update the file from the bus* (and `--update`) matches the
 bus to the file by type and order: slaves moved by a slave put in or taken out

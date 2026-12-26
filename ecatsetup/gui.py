@@ -10241,11 +10241,8 @@ class HalPage(QWidget):
             tr("Written in the configuration folder %s. In the machine's own HAL files only what stands in "
             "for hardware is commented out (the simulation's lines, lcec's); their other lines "
             "stay and apply before the window's. Every changed file is kept as .bak.") % d)
-        dest = os.path.join(d, self.yaml_name())
-        # in the INI file's [ETHERCAT] (branch ini-config), the INI file's row says so
-        rows = [] if integrate.in_ini(ini, self.yaml_name()) else \
-            [("change" if os.path.exists(dest) else "new", self.yaml_name(), tr("the bus"))]
-        rows += [(c.kind, c.name, c.what) for c in p.changes]
+        # the configuration is in the INI file's [ETHERCAT]: the INI file's row says so
+        rows = [(c.kind, c.name, c.what) for c in p.changes]
         for kind, name, what in rows:
             r = QWidget()
             rl = QHBoxLayout(r)
@@ -10380,18 +10377,10 @@ class HalPage(QWidget):
                 self, TITLE, tr("%s\n\nWrite here anyway?") % "\n\n".join(self.plan.warnings),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             return False
-        in_ini = integrate.in_ini(ini, self.yaml_name())
-        if self.plan.edited and in_ini and QMessageBox.warning(
-                # the HAL files are read back (branch ini-config): only these lines go
+        if self.plan.edited and QMessageBox.warning(
+                # the HAL files are read back: only these lines go
                 self, TITLE, tr("%s\n\nWrite anyway?") % "\n\n".join(
                     n[0].upper() + n[1:] for n in self.plan.lost),
-                QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
-            return False
-        if self.plan.edited and not in_ini and QMessageBox.warning(
-                self, TITLE, tr("%s was changed by hand since EtherCAT Setup wrote it. Writing "
-                "replaces the change (Show all changes shows it as removed); move it into a "
-                "HAL file of the machine's own first if it is needed.\n\nWrite anyway?")
-                % ", ".join(self.plan.edited),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             return False
         try:

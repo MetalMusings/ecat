@@ -2315,7 +2315,6 @@ Net with another writer: Net con un altro scrittore
 ? '%s is the file LinuxCNC writes from %s at every start. It may be out of date (joints that were removed since), and nothing can be written into it: choose %s with INI file...'
 : '%s è il file che LinuxCNC scrive da %s a ogni avvio. Può essere superato (joint rimossi nel frattempo), e non vi si può scrivere nulla: scegliere %s con File INI...'
 Joints from %s. Choose the drive for each; ecatsetup.hal connects them.: Joint da %s. Scegliere l'azionamento di ognuno; ecatsetup.hal li collega.
-the bus: il bus
 '✗ %d thing to settle before writing: %s': '✗ %d cosa da sistemare prima di scrivere: %s'
 '✗ %d things to settle before writing: %s': '✗ %d cose da sistemare prima di scrivere: %s'
 Ready to write %d file into %s.: Pronto per scrivere %d file in %s.
@@ -2732,14 +2731,6 @@ Only a bit pin can be inverted: Solo un pin di bit può essere invertito
 
   Write anyway?'
 : '%s
-
-
-  Scrivere comunque?'
-? '%s was changed by hand since EtherCAT Setup wrote it. Writing replaces the change (Show all changes shows it as removed); move it into a HAL file of the machine''s own first if it is needed.
-
-
-  Write anyway?'
-: '%s è stato modificato a mano da quando EtherCAT Setup lo ha scritto. La scrittura sostituisce la modifica (Mostrare tutte le modifiche la mostra come rimossa); spostarla prima in un file HAL proprio della macchina se serve.
 
 
   Scrivere comunque?'

@@ -977,8 +977,8 @@ ecatsetup --gui [--ini] <machine>.ini --esi <ESI folder>
   HAL files against the file ([Writing the configuration into
   LinuxCNC](ecatsetup.md#writing-the-configuration-into-linuxcnc)); `--net
   PIN=PIN` connects I/O pins, `--take-over-io` reads the connections your HAL
-  files already make, `--yes` does not ask, and `--overwrite-edited` replaces
-  files edited by hand. The bus goes into the INI file's `[ETHERCAT]` ([the
+  files already make, `--yes` does not ask, and `--overwrite-edited` takes out
+  lines in ecat's HAL files that the program cannot make again. The bus goes into the INI file's `[ETHERCAT]` ([the
   lines](#the-lines)); an `ethercat.yaml` the INI file named is kept as `.bak`
   ([before](#ethercatyaml-before)). `ecatsetup --help` lists them all.
 - `--export-hal FILE DIR` writes the HAL files of a configuration into a folder

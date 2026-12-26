@@ -2313,7 +2313,6 @@ Net with another writer: Connection with another source
 ? '%s is the file LinuxCNC writes from %s at every start. It may be out of date (joints that were removed since), and nothing can be written into it: choose %s with INI file...'
 : '%s is the file LinuxCNC writes from %s at every start. It may be out of date, and nothing can be written into it: choose %s with INI file...'
 Joints from %s. Choose the drive for each; ecatsetup.hal connects them.: Axes from %s. Choose the drive for each; ecat's file connects them.
-the bus: the devices
 '✗ %d thing to settle before writing: %s': '✗ %d thing to sort out before writing: %s'
 '✗ %d things to settle before writing: %s': '✗ %d things to sort out before writing: %s'
 Ready to write %d file into %s.: Ready to write %d file into %s.
@@ -2730,14 +2729,6 @@ Only a bit pin can be inverted: Only a single-bit signal can be turned around
 
   Write anyway?'
 : '%s
-
-
-  Write anyway?'
-? '%s was changed by hand since EtherCAT Setup wrote it. Writing replaces the change (Show all changes shows it as removed); move it into a HAL file of the machine''s own first if it is needed.
-
-
-  Write anyway?'
-: '%s was changed by hand since EtherCAT Setup wrote it. Writing replaces the change (Show all changes shows it as removed); if it is needed, move it into one of the machine''s own wiring files (HAL) first.
 
 
   Write anyway?'

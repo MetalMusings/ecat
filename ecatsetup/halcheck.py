@@ -45,16 +45,6 @@ def checksum(text):
     return hashlib.sha256(body.encode()).hexdigest()[:16]
 
 
-def with_checksum(text):
-    """A HAL file's text with its checksum line after the first comment block."""
-    lines = text.splitlines(keepends=True)
-    i = 0
-    while i < len(lines) and lines[i].startswith("#"):
-        i += 1
-    lines.insert(i, "%s%s\n" % (CHECKSUM, checksum(text)))
-    return "".join(lines)
-
-
 def edited(text):
     """True if a file ecatsetup wrote has been changed since; None if it has
     no checksum (not written by this version)."""

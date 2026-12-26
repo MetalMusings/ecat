@@ -197,12 +197,6 @@ def ini_holds_config(ini):
         return False
 
 
-def in_ini(ini_path, yaml_name):
-    """Whether the configuration is written into the INI file's [ETHERCAT]
-    (its name is the INI file's) instead of a file of its own."""
-    return iniconfig.is_ini(yaml_name)
-
-
 def ini_get(entries, section, key, default=None):
     for s, k, v in entries:
         if s == section and k == key:
@@ -413,7 +407,7 @@ def _number(text):
 
 def ini_texts(ini_path, yaml_name, replace=None, homemod=None, names=None, scales=None, cfg=None):
     """{file: new text} of the INI file and the files it includes, with
-    [ETHERCAT]CONFIG and the two HALFILEs; replace: {HALFILE value: new
+    the configuration in [ETHERCAT] and the two HALFILEs; replace: {HALFILE value: new
     value} (a file copied into the folder). The HALFILEs go into the first
     [HAL] section, in the file that holds it (an #INCLUDEd one too), since
     LinuxCNC reads only that one; a new [ETHERCAT] goes just before it.
@@ -421,8 +415,8 @@ def ini_texts(ini_path, yaml_name, replace=None, homemod=None, names=None, scale
     cia402_homecomp (which only ecatsetup puts there) is taken out. names:
     target_names()'s, the HAL files ecat's own are written under. scales:
     {joint: scale}, written as [JOINT_n]SCALE (ecatsetup.hal reads them).
-    cfg: with yaml_name the INI file's own name, the configuration written
-    into its [ETHERCAT] section instead of CONFIG (branch ini-config)."""
+    cfg: the configuration written into its [ETHERCAT] section (none: that
+    section as it is)."""
     nl = "\n"
     names = names or target_names(ini_path)
     d = os.path.dirname(os.path.abspath(ini_path))
@@ -496,38 +490,18 @@ def ini_texts(ini_path, yaml_name, replace=None, homemod=None, names=None, scale
             tagged[keys[0]][1] = re.sub(r"(=\s*)[^\s#;]+", lambda m: m.group(1) + str(MIN_COMM_TIMEOUT),
                                         tagged[keys[0]][1], count=1)
 
-    # [ETHERCAT]CONFIG, in the first [ETHERCAT], or a new one before [HAL]
-    eth = in_first("ETHERCAT")
-    if in_ini(ini_path, yaml_name):
-        # the configuration itself in [ETHERCAT] (iniconfig.section_text, below)
-        eth = []
-    else:
-        _set_config(tagged, eth, yaml_name, in_first, hal_file, key_of)
-
     if scales:
         tagged = _set_scales(tagged, scales, ini_path)
 
     out = {}
     for f, line in tagged:
         out[f] = out.get(f, "") + line
-    if in_ini(ini_path, yaml_name) and cfg is not None:
-        # the wiring is the HAL files' (halwiring), the scales [JOINT_n]'s
+    if cfg is not None:
+        # the configuration itself in [ETHERCAT] (iniconfig.section_text); the
+        # wiring is the HAL files' (halwiring), the scales [JOINT_n]'s
         out[ini_path] = iniconfig.section_text(out.get(ini_path, ""),
                                                halwiring.without_wiring(without_scales(cfg)))
     return out
-
-
-def _set_config(tagged, eth, yaml_name, in_first, hal_file, key_of):
-    nl = "\n"
-    cfg_line = "CONFIG = %s%s" % (yaml_name, nl)
-    keys = [i for i in eth if key_of(tagged[i][1]) == "CONFIG"]
-    if keys:
-        tagged[keys[0]][1] = cfg_line
-    elif eth:
-        tagged.insert(eth[0] + 1, [tagged[eth[0]][0], cfg_line])
-    else:
-        at = in_first("HAL")[0]
-        tagged[at:at] = [[hal_file, "[ETHERCAT]" + nl], [hal_file, cfg_line], [hal_file, nl]]
 
 
 def ini_text(ini_path, yaml_name, replace=None, homemod=None):
@@ -1574,7 +1548,7 @@ def plan(ini_path, cfg, yaml_name=None, max_counts=None, lost=True):
     if not os.path.exists(ini_path):
         p.errors.append(tr("%s does not exist") % ini_path)
         return p
-    if in_ini(ini_path, yaml_name) and yaml_name != os.path.basename(ini_path):
+    if yaml_name != os.path.basename(ini_path):
         p.errors.append(tr("the configuration goes into the INI file's [ETHERCAT], not into %s")
                         % yaml_name)
         return p
@@ -2027,7 +2001,6 @@ def plan(ini_path, cfg, yaml_name=None, max_counts=None, lost=True):
             for pin in pins:
                 before[pin] = name
     ctx = Context()
-    ctx.in_ini = in_ini(ini_path, yaml_name)
     ctx.ini_name = os.path.basename(ini_path) if ini_twopass(ini_path) else None
     ctx.letters = {j: letter for j, letter, _ in ini_joints(ini_path)}
     ctx.before = before
@@ -2088,8 +2061,8 @@ def plan(ini_path, cfg, yaml_name=None, max_counts=None, lost=True):
     load, main = ecat_hal(cfg, ctx, p)
     prm = params(cfg)
     from . import halcheck
-    moved = ctx.in_ini and not ini_holds_config(ini_path)
-    unknown = halwiring.unknown_lines(ini_path) if ctx.in_ini and lost and not moved else {}
+    moved = not ini_holds_config(ini_path)
+    unknown = halwiring.unknown_lines(ini_path) if lost and not moved else {}
     def name_lost(role, old, text, name, renamed=False):
         # read back as the configuration (halwiring): only lines it cannot make again are lost;
         # moved from a file of its own, or from its old name: what the old file has that
@@ -2106,26 +2079,19 @@ def plan(ini_path, cfg, yaml_name=None, max_counts=None, lost=True):
             p.notes.append(p.lost[-1])
 
     for role, text, what in (("load", load, tr("loads ecat")), ("main", main, tr("functions and joints"))):
-        if not ctx.in_ini:
-            text = halcheck.with_checksum(text)
         path = os.path.join(d, names[role])
         old = read_text(path) if os.path.exists(path) else ""
         was = own_now[role]
         if was and os.path.exists(was) and os.path.abspath(was) != os.path.abspath(path):
             # moved from its old name (ethercat.hal up to 0.27.1): the old file goes
             gone = read_text(was)
-            if ctx.in_ini:
-                name_lost(role, gone, text, os.path.basename(was), renamed=True)
-            elif halcheck.edited(gone):
-                p.edited.append(os.path.basename(was))
+            name_lost(role, gone, text, os.path.basename(was), renamed=True)
             p.changes.append(FileChange(was, "remove", gone, "", tr("now %s (kept as %s.bak)")
                                         % (names[role], os.path.basename(was))))
             if not old:
                 what += tr(", was %s") % os.path.basename(was)
-        elif old and ctx.in_ini:
+        elif old:
             name_lost(role, old, text, names[role])
-        elif old and halcheck.edited(old):
-            p.edited.append(names[role])
         if old != text:
             p.changes.append(FileChange(path, "change" if old else "new", old, text, what))
         if names[role] != {"load": LOAD_FILE, "main": MAIN_FILE}[role]:
@@ -2165,7 +2131,7 @@ def plan(ini_path, cfg, yaml_name=None, max_counts=None, lost=True):
                                    cfg).items():
         old_ini = read_text(path)
         if new_ini != old_ini:
-            first = tr("[ETHERCAT] (the bus)") if in_ini(ini_path, yaml_name) else "[ETHERCAT]CONFIG"
+            first = tr("[ETHERCAT] (the bus)")
             what = tr("%s, the HAL files and the joints' SCALE") % first if scales \
                 else tr("%s and the HAL files") % first
             p.changes.append(FileChange(path, "change", old_ini, new_ini,
@@ -2225,7 +2191,6 @@ class Context:
         self.user_loaded = set() # components the user's files load
         self.ini_entries = None  # the INI file's entries; None: there is no INI file
         self.more = None         # callable(driven, io_signals) -> lines after the I/O
-        self.in_ini = False      # the configuration is the INI file's [ETHERCAT] (branch ini-config)
 
 
 def ecat_hal(cfg, ctx, p):
@@ -2478,7 +2443,7 @@ def ecat_hal(cfg, ctx, p):
         body[0:0] = ["loadrt %s names=%s" % (comp, ",".join(names))
                      for comp, names in sorted(q_loads.items())]
 
-    hdr = HEADER_INI if getattr(ctx, "in_ini", False) else HEADER
+    hdr = HEADER_INI
     load = hdr + T_("\n# Loads the component before the other HAL files, so that the slaves'\n" \
         "# pins exist for them.\n")
     if check_at_start(cfg):
@@ -2486,10 +2451,8 @@ def ecat_hal(cfg, ctx, p):
             "# anything is loaded (ecatsetup --check-hal reads INI_FILE_NAME)\n" \
             "loadusr -w ecatsetup --check-hal\n"
     # twopass ([HAL]TWOPASS) reads the HAL files as Tcl, where $(INI_FILE_NAME) is no
-    # variable: the INI file's own name then, relative like [ETHERCAT]CONFIG
-    load += "loadrt ecat config=%s\n" % (
-        (getattr(ctx, "ini_name", None) or "$(INI_FILE_NAME)") if getattr(ctx, "in_ini", False)
-        else "[ETHERCAT]CONFIG")
+    # variable: the INI file's own name then
+    load += "loadrt ecat config=%s\n" % (getattr(ctx, "ini_name", None) or "$(INI_FILE_NAME)")
     if first:
         load += "\n# Values from the configuration, set here before the machine's HAL files: a\n" \
             "# line there that sets one of them comes later and applies.\n" + "\n".join(first).rstrip() + "\n"
@@ -2562,7 +2525,6 @@ def export_hal(cfg, directory):
     if uses_homecomp(cfg):
         p.notes.append(tr("a joint homes through %s: [EMCMOT]HOMEMOD in %s") % (HOMECOMP, INI_SNIPPET))
     ctx = Context()
-    ctx.in_ini = True
     load, main = ecat_hal(cfg, ctx, p)
     texts = [(LOAD_FILE, load, tr("loads ecat")),
              (MAIN_FILE, main, tr("functions and joints")),
