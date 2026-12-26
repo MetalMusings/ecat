@@ -3843,13 +3843,16 @@ void lcec_write_master(void *arg, long period) {
   }
 
 #ifdef RTAPI_TASK_PLL_SUPPORT
-  // Get reference clock time (always needed for DC phase checking, regardless of sync_to_ref_clock mode)
+  // Get reference clock time (always needed for DC phase checking, regardless of sync_to_ref_clock mode).
+  // The time comes back in the sync datagram of the last cycle: none in the first cycle, where IgH's
+  // library would print "Failed to get reference clock time: Input/output error" from this thread.
   dc_time = 0;
-  dc_time_valid = (ecrt_master_reference_clock_time(master->master, &dc_time) == 0);
+  dc_time_valid = master->sync_sent && (ecrt_master_reference_clock_time(master->master, &dc_time) == 0);
 #endif
 
   // sync slaves to ref clock
   ecrt_master_sync_slave_clocks(master->master);
+  master->sync_sent = 1;
 
   // send domain data
   ecrt_master_send(master->master);

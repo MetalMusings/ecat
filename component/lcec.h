@@ -283,6 +283,7 @@ typedef struct lcec_master {
   int sync_ref_cnt;
   int sync_ref_cycles;
   int sync_to_ref_clock;
+  int sync_sent;                    ///< The slaves' clock sync datagram went out once: the reference clock time can be asked.
   uint32_t global_shift_time;       ///< SYNC0 offset from the nominal servo thread start (ns).
   int auto_shift;                   ///< globalShiftTime="auto": global_shift_time is chosen at run time.
   int turnaround;                   ///< master.dc.turnaround-cycles: 2, or 1 (an input frame at each read).
