@@ -1684,7 +1684,6 @@ a card: eine Karte
 for LinuxCNC: für LinuxCNC
 ' (isolated for real time: recommended)': ' (für Echtzeit isoliert: empfohlen)'
 ' (isolated: keep it for the servo thread)': ' (isoliert: für den Servo-Thread behalten)'
-'%s: the bus': '%s: der Bus'
 'Not read from the bus: Read the bus to see the slave''s own data': 'Nicht vom Bus gelesen: den Bus lesen, um die eigenen Daten des Slaves zu sehen'
 'CoE dictionary read from the slave: settings with their names and types': 'CoE-Verzeichnis vom Slave gelesen: Einstellungen mit Namen und Typen'
 'No CoE dictionary: names come from the SII': 'Kein CoE-Verzeichnis: Namen kommen aus dem SII'
@@ -3992,7 +3991,7 @@ A pin does nothing in LinuxCNC: Ein Pin bewirkt nichts in LinuxCNC
 Nothing writes its net, it is renamed, or two nets fight over it.: Nichts schreibt sein Netz, er ist umbenannt, oder zwei Netze streiten sich um ihn.
 'LinuxCNC tab, HAL check: the HAL files against the configuration; or Watch LinuxCNC and look at the pin under Bus, Run.': 'Reiter LinuxCNC, HAL-Prüfung: die HAL-Dateien gegen die Konfiguration; oder LinuxCNC beobachten und den Pin unter Bus, Run ansehen.'
 LinuxCNC will not start ecat, or says the slaves do not match: LinuxCNC startet ecat nicht oder meldet, dass die Slaves nicht passen
-The start check found other slaves on the bus than ethercat.yaml describes.: Die Startprüfung fand andere Slaves am Bus, als ethercat.yaml beschreibt.
+The start check found other slaves on the bus than the configuration describes.: Die Startprüfung fand andere Slaves am Bus, als die Konfiguration beschreibt.
 'Bus tab, Update the file from the bus: what moved, is new, or is gone, and what depends on it.': 'Reiter Bus, Datei aus dem Bus aktualisieren: was verschoben, neu oder weg ist, und was davon abhängt.'
 Save a report now (Save report...).: Jetzt einen Bericht speichern (Bericht speichern...).
 ? 'It holds the event log of this run and the one before, which is what happened while nobody looked. Only this run and the one before are kept: each start of LinuxCNC drops the older of the two, so save the report before restarting.'
@@ -4672,3 +4671,5 @@ No half duplex on this terminal, or its dictionary is not read: Kein Halbduplex 
 : Diese Zeilen in die erste Transaktion des Ports setzen; spätere Transaktionen übernehmen sie. Die HAL-Prüfung warnt, wenn der Rahmen von mb2hal abweicht.
 'EoE: the card Network settings for EoE gives the slave an IP address (docs/ecatsetup.md, A device''s web page over EoE)': 'EoE: die Karte Netzwerkeinstellungen für EoE gibt dem Slave eine IP-Adresse (docs/ecatsetup.md, A device''s web page over EoE)'
 '%s is up: IgH %d.%d loses this slave''s SDO answers while it is up.': '%s ist aktiv: IgH %d.%d verliert die SDO-Antworten dieses Slaves, solange es aktiv ist.'
+'%s is not written since 1.0: write the configuration into an INI file (.ini)': '%s wird seit 1.0 nicht mehr geschrieben: die Konfiguration in eine INI-Datei (.ini) schreiben'
+'%s is not written since 1.0: the configuration goes into the INI file''s [ETHERCAT]': '%s wird seit 1.0 nicht mehr geschrieben: die Konfiguration kommt in [ETHERCAT] der INI-Datei'

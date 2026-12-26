@@ -3,6 +3,7 @@
 Run with: python3 -m unittest discover -s tests
 """
 
+import copy
 import os
 import sys
 import tempfile
@@ -1093,9 +1094,13 @@ class TestConfig(unittest.TestCase):
         cfg = self.easercat_config()
         self.assertEqual(config.check(cfg), [])
         with tempfile.TemporaryDirectory() as tmp:
-            path = os.path.join(tmp, "ethercat.yaml")
+            path = os.path.join(tmp, "ethercat.ini")
             config.write(cfg, path)
-            self.assertEqual(config.load(path), cfg)
+            want = copy.deepcopy(cfg)
+            for s in want["slaves"]:
+                if s.get("settings") == []:
+                    del s["settings"]       # an empty list: no SETTING lines
+            self.assertEqual(config.load(path), want)
         self.assertEqual(cfg["slaves"][0]["name"], "io-3")
         self.assertEqual(cfg["slaves"][0]["profile"], "mdp")
 

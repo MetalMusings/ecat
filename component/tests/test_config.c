@@ -44,7 +44,7 @@ static int load_as(const char *yaml, const char *suffix) {
   free(buf);
   fake_msgs[0] = 0;
   n_rec = 0;
-  buf = ecat_config_load(path, &len);
+  buf = strcmp(suffix, ".ini") ? ecat_config_load_yaml(path, &len) : ecat_config_load(path, &len);
   unlink(path);
   if (buf == NULL) return -1;
 
@@ -429,8 +429,18 @@ static void test_file_errors(void) {
   CHECK(ecat_config_load("", &l) == NULL);
   CHECK(strstr(fake_msgs, "loadrt ecat config=") != NULL);
   fake_msgs[0] = 0;
-  CHECK(ecat_config_load("/nonexistent/ethercat.yaml", &l) == NULL);
-  CHECK(strstr(fake_msgs, "cannot open /nonexistent/ethercat.yaml") != NULL);
+  CHECK(ecat_config_load("/nonexistent/machine.ini", &l) == NULL);
+  CHECK(strstr(fake_msgs, "cannot open /nonexistent/machine.ini") != NULL);
+  // ethercat.yaml is not read since 1.0, even when it is there: EtherCAT Setup moves it
+  fake_msgs[0] = 0;
+  CHECK(ecat_config_load("ethercat.yaml", &l) == NULL);
+  CHECK(strstr(fake_msgs, "ethercat.yaml is no longer read: open the INI file in EtherCAT Setup") != NULL);
+  fake_msgs[0] = 0;
+  CHECK(ecat_config_load("old.yml", &l) == NULL);
+  CHECK(strstr(fake_msgs, "old.yml is no longer read") != NULL);
+  fake_msgs[0] = 0;
+  CHECK(ecat_config_load("machine.conf", &l) == NULL);
+  CHECK(strstr(fake_msgs, "machine.conf: not an INI file") != NULL);
   CHECK_FAILS("ecat: 1\nslaves: [\n- a\n", "line ");
   CHECK_FAILS("master: {}\nslaves: []\n", "not an ecat configuration of format version 1");
   CHECK_FAILS("ecat: 2\nslaves: []\n", "format version 1");

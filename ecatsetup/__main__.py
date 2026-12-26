@@ -139,7 +139,8 @@ def main(argv=None):
                     help=T_("use the ESI's predefined PDO assignment NAME for slave POS"))
     ap.add_argument("-p", "--position", type=int, action="append", help=T_("only these slaves"))
     ap.add_argument("--json", action="store_true", help="the proposals as JSON")
-    ap.add_argument("--write", metavar="FILE", help="write the proposals as an ecat configuration")
+    ap.add_argument("--write", metavar="FILE.ini", help="write the proposals as an ecat configuration "
+                    "(an INI file of the bus alone, [ETHERCAT])")
     ap.add_argument("--interface", help=T_("network interface, for --write (default: the one the "
                     "master reads the bus through)"))
     ap.add_argument("--transport", choices=sorted(config.TRANSPORTS),
@@ -222,7 +223,7 @@ def main(argv=None):
                          "proposal, --diagnose, --check, --gui); its ESI files are added"))
     ap.add_argument("--check-hal", nargs="?", const="", metavar="INI",
                     help="check the HAL files of a LinuxCNC configuration against its "
-                         "ethercat.yaml: pins that do not exist, pins on two signals, two "
+                         "[ETHERCAT]: pins that do not exist, pins on two signals, two "
                          "writers; INI defaults to --ini or $INI_FILE_NAME (as LinuxCNC sets it)")
     ap.add_argument("--diagnose", action="store_true",
                     help=T_("diagnose the slaves: state, cables, the slave's messages, CiA 402"))

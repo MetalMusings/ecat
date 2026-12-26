@@ -17,7 +17,7 @@
 ///
 /// The profile owns the drive's control and status words, modes of
 /// operation, target and actual position and velocity, and error code.
-/// Their entries are `use: profile` in ethercat.yaml; the slave's other
+/// Their entries are `use: profile` in the configuration; the slave's other
 /// entries get ordinary pins from the generic driver.
 ///
 /// The pins follow the cia402 HAL component (hal-cia402), so that a HAL

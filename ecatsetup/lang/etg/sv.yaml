@@ -473,7 +473,7 @@ The slaves follow the servo thread (the servo period is not adjusted; %s is only
 ? 'The slaves give no bit pins yet: on the Bus tab, choose "bit field" as the HAL type of a digital input or output entry to get one pin per bit.'
 : 'SubDevices ger inga bitpinnar än: på fliken Bus, välj "bit field" som HAL-typ för en digital in- eller utgångspost för att få en pinne per bit.'
 The slaves' pins, from the Bus tab.: SubDevices pinnar, från fliken Bus.
-The start check found other slaves on the bus than ethercat.yaml describes.: Startkontrollen hittade andra SubDevices på bussen än ethercat.yaml beskriver.
+The start check found other slaves on the bus than the configuration describes.: Startkontrollen hittade andra SubDevices på bussen än konfigurationen beskriver.
 'The start of the slave''s HAL pin names: <name>.<pin>': 'Början på SubDevicens HAL-pinnamn: <name>.<pin>'
 ? 'The time on the wire is the slaves and the cables alone: the card stamps the frame when it leaves and the answer when it comes in. When it is a large part of the cycle, the answer, the computer''s own receive time and the next cycle''s start come close together: little room is left for the computer, and a short delay there makes a frame late. More slaves, longer cables, and long frames (many PDOs) lengthen it.'
 : 'Tiden på kabeln är enbart SubDevices och kablarna: kortet tidsstämplar ramen när den lämnar och svaret när det kommer in. När den är en stor del av cykeln hamnar svaret, datorns egen mottagningstid och nästa cykels start nära varandra: lite utrymme blir kvar för datorn, och en kort fördröjning där gör en ram sen. Fler SubDevices, längre kablar och långa ramar (många PDO:er) förlänger den.'

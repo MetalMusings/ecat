@@ -1,7 +1,7 @@
 //
 //    A setting whose value comes from a HAL parameter: the parameter's value
 //    as the setting's bytes, and back. ecat_config.c gives such a setting
-//    (param: in ethercat.yaml) its kind; lcec_main.c makes the parameter
+//    (param= in [ETHERCAT]) its kind; lcec_main.c makes the parameter
 //    <slave>.<param> of HAL's type for it (bool, sint, uint, real) with the
 //    file's value, and writes the setting from it once, just before the master
 //    is activated, after the HAL files have set it. HAL itself refuses what is

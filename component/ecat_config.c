@@ -1,5 +1,5 @@
 //
-//    ecat: read the configuration file (ethercat.yaml).
+//    ecat: read the configuration (an INI file's [ETHERCAT], turned into YAML text).
 //
 //    This program is free software; you can redistribute it and/or modify
 //    it under the terms of the GNU General Public License as published by
@@ -8,7 +8,7 @@
 //
 
 /// @file
-/// @brief Read ethercat.yaml into lcec's configuration records. See ecat_config.h.
+/// @brief Read the configuration (as YAML text) into lcec's configuration records. See ecat_config.h.
 
 #include "ecat_config.h"
 
@@ -1584,7 +1584,33 @@ static char *read_all(FILE *f) {
   return data;
 }
 
+/// Whether the file is an old configuration file of its own (ethercat.yaml):
+/// not read since 1.0, EtherCAT Setup moves it into the INI file.
+static int is_yaml(const char *path) {
+  size_t n = strlen(path);
+  return (n > 5 && !strcmp(path + n - 5, ".yaml")) || (n > 4 && !strcmp(path + n - 4, ".yml"));
+}
+
+static char *load(const char *path, size_t *length, int yaml_file);
+
 char *ecat_config_load(const char *path, size_t *length) {
+  if (path != NULL && is_yaml(path)) {
+    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s is no longer read: open the INI file in EtherCAT Setup to "
+        "move it into [ETHERCAT], then loadrt ecat config=$(INI_FILE_NAME)\n", path);
+    return NULL;
+  }
+  if (path != NULL && path[0] && !is_ini(path)) {
+    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: not an INI file (loadrt ecat config=$(INI_FILE_NAME))\n", path);
+    return NULL;
+  }
+  return load(path, length, 0);
+}
+
+char *ecat_config_load_yaml(const char *path, size_t *length) {
+  return load(path, length, 1);
+}
+
+static char *load(const char *path, size_t *length, int yaml_file) {
   FILE *f;
   yaml_parser_t parser;
   yaml_document_t doc;
@@ -1597,14 +1623,14 @@ char *ecat_config_load(const char *path, size_t *length) {
   int *where = NULL, nwhere = 0;
 
   if (path == NULL || !path[0]) {
-    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "no configuration file: loadrt ecat config=ethercat.yaml\n");
+    rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "no configuration file: loadrt ecat config=$(INI_FILE_NAME)\n");
     return NULL;
   }
   if ((f = fopen(path, "r")) == NULL) {
     rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "cannot open %s: %s\n", path, strerror(errno));
     return NULL;
   }
-  if (is_ini(path)) {
+  if (!yaml_file) {
     // the INI file's [ETHERCAT] section, as the YAML text of the same configuration
     char err[256];
     if ((ini_text = read_all(f)) == NULL) {
@@ -1615,7 +1641,8 @@ char *ecat_config_load(const char *path, size_t *length) {
     fclose(f);
     f = NULL;
     if (!ecat_ini_has_config(ini_text)) {
-      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: no configuration in [ETHERCAT] (SLAVE = ... lines)\n", path);
+      rtapi_print_msg(RTAPI_MSG_ERR, LCEC_MSG_PFX "%s: no configuration in [ETHERCAT] (SLAVE = ... lines; "
+          "EtherCAT Setup moves an old ethercat.yaml into it)\n", path);
       free(ini_text);
       return NULL;
     }

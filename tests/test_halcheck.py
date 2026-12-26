@@ -224,25 +224,23 @@ class TestCheck(Folder):
 
 
 class TestHandEdits(Folder):
-    def test_checksum_and_overwrite(self):
+    def test_a_hand_edit_applies(self):
+        # the configuration in the INI file: ecat's HAL files are read back, no checksum
         c = cfg()
         integrate.set_joint(c, 0, "x", 100.0)
         integrate.apply(integrate.plan(self.ini, c))
         main = self.read("ecatsetup.hal")
-        self.assertIn(halcheck.CHECKSUM, main)
-        self.assertFalse(halcheck.edited(main))
+        self.assertNotIn(halcheck.CHECKSUM, main)
         self.assertEqual(halcheck.check(self.ini, c), [])
         self.write("ecatsetup.hal", main + "net mine x.stat-fault => halui.machine.off\n")
-        found = halcheck.check(self.ini, c)
-        self.assertEqual([(f.severity, f.file) for f in found], [("warn", "ecatsetup.hal")])
+        self.assertEqual(halcheck.check(self.ini, c), [])
+        # read again, the net is the configuration's, and Write keeps it
+        c = config.load(self.ini)
         integrate.set_joint(c, 0, "x", 50.0)
         p = integrate.plan(self.ini, c)
-        self.assertEqual(p.edited, ["ecatsetup.hal"])
-        with self.assertRaisesRegex(ValueError, "changed by hand"):
-            integrate.apply(p)
-        integrate.apply(p, overwrite_edited=True)
-        self.assertNotIn("net mine", self.read("ecatsetup.hal"))
-        self.assertEqual(integrate.plan(self.ini, c).edited, [])
+        self.assertEqual((p.edited, p.lost), ([], []))
+        integrate.apply(p)
+        self.assertIn("x.stat-fault", self.read("ecatsetup.hal"))
 
     def test_check_at_start(self):
         c = cfg()
@@ -277,15 +275,12 @@ class TestRename(Folder):
 class TestCommand(Folder):
     def test_check_hal(self):
         c = cfg()
-        config.write(c, os.path.join(self.dir.name, "ethercat.yaml"))
-        with open(self.ini) as f:
-            ini = f.read().replace("[HAL]", "[ETHERCAT]\nCONFIG = ethercat.yaml\n\n[HAL]")
-        self.write("machine.ini", ini)
+        integrate.apply(integrate.plan(self.ini, c))
         out = []
         with mock.patch.dict(os.environ, {"INI_FILE_NAME": self.ini}), \
                 mock.patch("builtins.print", out.append):
             self.assertEqual(cli.check_hal(cli.argparse.Namespace(check_hal="", ini=None)), 0)
-        self.assertEqual(out, ["ecatsetup: the HAL files match ethercat.yaml"])
+        self.assertEqual(out, ["ecatsetup: the HAL files match machine.ini"])
         self.write("machine.hal", "net a io.out-2 <= motion.digital-out-00\n")
         out = []
         with mock.patch.dict(os.environ, {"INI_FILE_NAME": self.ini}), \

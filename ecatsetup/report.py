@@ -22,7 +22,7 @@ import re
 import subprocess
 import time
 
-from . import config, diagnose, events, integrate, kernelmaster, masterkind, masterstart, netif, quirks, tool
+from . import config, diagnose, events, iniconfig, integrate, kernelmaster, masterkind, masterstart, netif, quirks, tool
 from .i18n import T_
 
 PACKAGES = ["linuxcnc-ecat", "linuxcnc-ethercat-uspace", "ethercat-master", "ethercat-dkms", "libethercat",
@@ -250,13 +250,17 @@ def _section(out, title):
     out.append("")
 
 
-def _file(out, path):
+def _file(out, path, section=None):
+    """The file in a code block; section: only that [SECTION] of an INI file."""
     try:
         with open(path, errors="replace") as f:
             text = f.read()
     except OSError as e:
         out.append("(cannot read %s: %s)" % (path, e.strerror))
         return
+    if section:
+        m = re.search(r"(?ms)^\[%s\][^\n]*\n.*?(?=^\[|\Z)" % re.escape(section), text)
+        text = m.group(0) if m else "(no [%s] section)" % section
     out.append("```")
     out.append(text.rstrip())
     out.append("```")
@@ -282,7 +286,8 @@ def build(cfg_path=None, ini_path=None, bus=True, seconds=2.0):
         cfg_path = integrate.ini_config(ini_path)
     _section(out, "Configuration %s" % (cfg_path or "(none given)"))
     if cfg_path:
-        _file(out, cfg_path)
+        # an INI file's [ETHERCAT]: its other lines about EtherCAT come under INI below
+        _file(out, cfg_path, "ETHERCAT" if iniconfig.is_ini(cfg_path) else None)
         try:
             cfg = config.load(cfg_path)
             errs = config.check(cfg)

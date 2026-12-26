@@ -195,10 +195,13 @@ class TestIniInclude(Folder):
         self.assertEqual(p.errors, [])
         inc = os.path.join(self.dir.name, "machine.inc")
         self.assertIn(inc, [c.path for c in p.changes])
-        self.assertNotIn(self.ini, [c.path for c in p.changes])
         integrate.apply(p)
         self.assertIn("HALFILE = ecatsetup-load.hal", self.read("machine.inc"))
-        self.assertEqual(self.read("machine.ini"), self.main)
+        # the main file gets the configuration, and keeps its #INCLUDE
+        main = self.read("machine.ini")
+        self.assertIn("\nSLAVE = 0 x ", main.split("[ETHERCAT]")[1])
+        self.assertIn("#INCLUDE machine.inc", main)
+        self.assertNotIn("[ETHERCAT]", self.read("machine.inc"))
 
     def test_the_expanded_file_is_refused(self):
         exp = self.ini + ".expanded"
@@ -268,9 +271,9 @@ class TestPlan(Folder):
         self.assertNotIn("setp", main)
         # the scales come first, before the user's files: a line of the user's applies
         load = self.read("ecatsetup-load.hal")
-        self.assertLess(load.index("loadrt ecat config=[ETHERCAT]CONFIG"),
+        self.assertLess(load.index("loadrt ecat config=machine.ini"),
                         load.index("setp x.pos-scale [JOINT_0]SCALE\nsetp y.pos-scale [JOINT_1]SCALE\n"))
-        self.assertIn("loadrt ecat config=[ETHERCAT]CONFIG", self.read("ecatsetup-load.hal"))
+        self.assertIn("loadrt ecat config=machine.ini", self.read("ecatsetup-load.hal"))
         # the scales are in the INI file only: joint 0's was 100 there already
         # (the same number, the line stays), joint 1 gets its 50
         self.assertEqual(integrate.ini_scales(self.ini), {0: 100.0, 1: 50.0})
@@ -818,8 +821,7 @@ class TestNets(Folder):
         # the slave renamed in the configuration but not in the user's files:
         # the plan names each line LinuxCNC would stop at, with the new name
         old = cfg()
-        config.write(old, os.path.join(self.dir.name, "ethercat.yaml"))
-        self.write("machine.ini", INI.replace("[HAL]", "[ETHERCAT]\nCONFIG = ethercat.yaml\n\n[HAL]"))
+        integrate.apply(integrate.plan(self.ini, old))
         c = cfg()
         c["slaves"][0]["name"] = "gantry"
         p = integrate.plan(self.ini, c)
@@ -1081,7 +1083,7 @@ class TestOwnFileNamedAsOurs(Folder):
         self.assertIn("\naddf motion-command-handler servo-thread", mine)
         self.assertIn(integrate.COMMENT + "loadrt lcec\n", mine)
         self.assertIn(integrate.COMMENT + "initf lcec.activate servo-thread\n", mine)
-        self.assertTrue(self.read("ecatsetup.hal").startswith(integrate.HEADER))
+        self.assertTrue(self.read("ecatsetup.hal").startswith(integrate.HEADER_INI))
         self.assertEqual(self.halfiles(), ["ecatsetup-load.hal", "ethercat.hal", "ecatsetup.hal"])
         # written again: nothing changes
         _, p = self.plan()
@@ -1538,13 +1540,41 @@ class TestParams(Folder):
         self.assertNotIn("# parameters", main)
 
 
+class TestNoYaml(Folder):
+    """ethercat.yaml is not written since 1.0: only read, to be moved into the INI file."""
+
+    def test_the_plan_refuses_a_file_of_its_own(self):
+        p = integrate.plan(self.ini, cfg(), "ethercat.yaml")
+        self.assertEqual(p.errors, ["ethercat.yaml is not written since 1.0: the configuration goes into "
+                                    "the INI file's [ETHERCAT]"])
+        self.assertEqual(p.changes, [])
+        self.assertEqual(integrate.plan(self.ini, cfg()).errors, [])     # the INI file itself
+
+    def test_config_write_refuses_it(self):
+        path = os.path.join(self.dir.name, "ethercat.yaml")
+        with self.assertRaisesRegex(ValueError, "ethercat.yaml is not written since 1.0"):
+            config.write(cfg(), path)
+        self.assertFalse(os.path.exists(path))
+        config.write(cfg(), os.path.join(self.dir.name, "bus.ini"))      # an INI file of the bus alone
+
+    def test_an_old_file_is_still_read(self):
+        path = os.path.join(self.dir.name, "ethercat.yaml")
+        with open(path, "w") as f:
+            f.write(config.dumps(cfg()))
+        self.assertEqual([s["name"] for s in config.load(path)["slaves"]], ["x", "io", "y"])
+
+
 class TestScaleInIni(Folder):
-    """The joints' scales live in the INI file ([JOINT_n]SCALE), not the YAML."""
+    """The joints' scales live in the INI file ([JOINT_n]SCALE), not in [ETHERCAT]."""
 
     def setUp(self):
         super().setUp()
         self.write("machine.ini", INI + "\n[ETHERCAT]\nCONFIG = ethercat.yaml\n")
         self.yaml = os.path.join(self.dir.name, "ethercat.yaml")
+
+    def written(self, c):
+        """The machine with c written into its INI file (the scales into [JOINT_n])."""
+        integrate.apply(integrate.plan(self.ini, c), overwrite_edited=True)
 
     def test_set_in_the_ini_file(self):
         texts = integrate.scale_texts(self.ini, {0: 100.0, 1: 2000.0, 2: 66.666666})
@@ -1569,18 +1599,17 @@ class TestScaleInIni(Folder):
     def test_session_reads_and_writes_the_ini_file(self):
         from ecatsetup import session
         c = cfg()
-        integrate.set_joint(c, 0, "x", 400.0)
-        config.write(integrate.without_scales(c), self.yaml)
-        self.assertNotIn("scale", self.read("ethercat.yaml"))
+        integrate.set_joint(c, 0, "x", 100.0)
+        self.written(c)
+        self.assertNotIn("scale", self.read("machine.ini").split("[ETHERCAT]")[1].split("\n[")[0])
         s = session.Session(ini_path=self.ini)
-        s.load(self.yaml)
-        # the INI file's 100, not a number of the YAML's
+        s.load(self.ini)
         self.assertEqual(integrate.joints(s.cfg)[0]["scale"], 100.0)
         self.assertFalse(s.dirty)
         integrate.set_joint(s.cfg, 0, "x", 250.0)
         s.save()
         self.assertEqual(integrate.ini_scales(self.ini), {0: 250.0})
-        self.assertNotIn("scale", self.read("ethercat.yaml"))
+        self.assertNotIn("scale", self.read("machine.ini").split("[ETHERCAT]")[1].split("\n[")[0])
         self.assertIn("SCALE = 100\n", self.read("machine.ini.bak"))
         self.assertEqual(s.changed_on_disk(), [])
 
@@ -1588,7 +1617,8 @@ class TestScaleInIni(Folder):
         from ecatsetup import session
         c = cfg()
         integrate.set_joint(c, 0, "x", 400.0)
-        config.write(c, self.yaml)                          # with scale: 400.0, as up to 0.29
+        with open(self.yaml, "w") as f:                     # with scale: 400.0, as up to 0.29
+            f.write(config.dumps(c))
         s = session.Session(ini_path=self.ini)
         s.load(self.yaml)
         self.assertEqual(integrate.joints(s.cfg)[0]["scale"], 400.0)
@@ -1602,9 +1632,9 @@ class TestScaleInIni(Folder):
         from ecatsetup import session
         c = cfg()
         integrate.set_joint(c, 0, "x", 100.0)
-        config.write(integrate.without_scales(c), self.yaml)
+        self.written(c)
         s = session.Session(ini_path=self.ini)
-        s.load(self.yaml)
+        s.load(self.ini)
         self.assertEqual(s.changed_on_disk(), [])
         # the user changes the scale in the INI file with an editor
         self.write("machine.ini", self.read("machine.ini").replace("SCALE = 100", "SCALE = 2000"))
@@ -1620,9 +1650,9 @@ class TestScaleInIni(Folder):
         self.app = QApplication.instance() or QApplication([])
         c = cfg()
         integrate.set_joint(c, 0, "x", 100.0)
-        config.write(integrate.without_scales(c), self.yaml)
+        self.written(c)
         s = session.Session(ini_path=self.ini)
-        s.load(self.yaml)
+        s.load(self.ini)
         w = gui.MainWindow(s)
         self.addCleanup(w.close)
         self.write("machine.ini", self.read("machine.ini").replace("SCALE = 100", "SCALE = 2000"))

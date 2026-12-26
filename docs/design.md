@@ -150,7 +150,7 @@ component when it loads. LinuxCNC sets `INI_FILE_NAME`, and halcmd substitutes
 it.
 
 **One reader, two languages.** The section is turned into the YAML text of the
-same configuration, which is then read as an `ethercat.yaml` always was:
+same configuration, which is then read as an `ethercat.yaml` was before 1.0:
 
 - in the component by `ecat_iniconfig.c`, before `ecat_config.c`'s YAML
   reader, which makes lcec's `LCEC_CONF_*` record stream in memory (so the
@@ -186,10 +186,12 @@ Details:
 - Write sets `[EMCMOT]COMM_TIMEOUT` to at least 3 s (`MIN_COMM_TIMEOUT`): task
   starts before the HAL files and its first motion command waits only that
   long, while `loadrt ecat` starts the master and scans the bus.
-- `ethercat.yaml` is still read during a transition: a `config=` file that
-  does not end in `.ini` is read as YAML, and the window offers once to move
-  an `[ETHERCAT]CONFIG = ethercat.yaml` into the INI file (changes shown, the
-  file kept as `.bak`).
+- `ethercat.yaml` is not read since 1.0: the component refuses a `config=`
+  file that does not end in `.ini` (`.yaml` with the move named), and
+  EtherCAT Setup reads one only to move an `[ETHERCAT]CONFIG = ethercat.yaml`
+  into the INI file (changes shown, the file kept as `.bak`). `config.write`,
+  `Session.save` and `integrate.plan` refuse any other target. The reader's C
+  tests load YAML text through `ecat_config_load_yaml` (tests only).
 - The terms: `MAINDEVICE`/`SUBDEVICE` lines are read as `MASTER`/`SLAVE`, and
   a file written with them gives the component ETG's terms in its messages and
   aliases for the slave state pins (`ecat_terms.c`).

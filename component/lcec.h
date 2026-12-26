@@ -360,7 +360,7 @@ typedef struct {
   uint8_t data[];
 } lcec_slave_sdoconf_t;
 
-/// A setting from a HAL parameter (param: in ethercat.yaml; ecat_sdoparam.h).
+/// A setting from a HAL parameter (param= in [ETHERCAT]; ecat_sdoparam.h).
 typedef struct {
   lcec_slave_sdoconf_t *sdo;           ///< its record: the bytes are written from the parameter before queueing
   uint8_t kind;                        ///< ECAT_SDOPARAM_*
@@ -410,7 +410,7 @@ typedef struct lcec_slave {
   ec_slave_config_t *config;                 ///< Configuration data.
   ec_slave_config_state_t state;             ///< Slave state.
   lcec_slave_dc_t *dc_conf;                  ///< Distributed Clock configuration.
-  LCEC_CONF_EOE_T *eoe_conf;                 ///< EoE settings (ethercat.yaml eoe:), NULL if none.
+  LCEC_CONF_EOE_T *eoe_conf;                 ///< EoE settings (EOE lines), NULL if none.
   LCEC_CONF_STATE_TIMEOUTS_T *state_timeouts;  ///< state change timeouts (state-timeouts-ms), NULL if none.
   LCEC_CONF_SDO_CYCLE_T *cycle_sdos[4];       ///< init-cmds from: cycle-time, written once the period is known
   int n_cycle_sdos;

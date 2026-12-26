@@ -1678,7 +1678,6 @@ a card: a card
 for LinuxCNC: for LinuxCNC
 ' (isolated for real time: recommended)': ' (kept for machine control: recommended)'
 ' (isolated: keep it for the servo thread)': ' (kept free: leave it for machine control)'
-'%s: the bus': '%s: the bus'
 'Not read from the bus: Read the bus to see the slave''s own data': 'Not read from the device: read the devices to see what it says about itself'
 'CoE dictionary read from the slave: settings with their names and types': The device's list of settings, with names and types
 'No CoE dictionary: names come from the SII': 'No list of settings: names come from the device''s memory'
@@ -3986,7 +3985,7 @@ A pin does nothing in LinuxCNC: A signal does nothing in LinuxCNC
 Nothing writes its net, it is renamed, or two nets fight over it.: Nothing writes to it, it is renamed, or two connections fight over it.
 'LinuxCNC tab, HAL check: the HAL files against the configuration; or Watch LinuxCNC and look at the pin under Bus, Run.': 'LinuxCNC tab, Check the HAL files: LinuxCNC''s wiring files (HAL) against the settings; or Watch LinuxCNC and look at the signal under Bus, Run.'
 LinuxCNC will not start ecat, or says the slaves do not match: LinuxCNC will not start ecat, or says the devices do not match
-The start check found other slaves on the bus than ethercat.yaml describes.: The start check found other devices on the bus than ethercat.yaml describes.
+The start check found other slaves on the bus than the configuration describes.: The start check found other devices on the bus than ethercat.yaml describes.
 'Bus tab, Update the file from the bus: what moved, is new, or is gone, and what depends on it.': 'Bus tab, Use the found devices: what moved, is new, or is gone, and what depends on it.'
 Save a report now (Save report...).: Save a report now (Save report...).
 ? 'It holds the event log of this run and the one before, which is what happened while nobody looked. Only this run and the one before are kept: each start of LinuxCNC drops the older of the two, so save the report before restarting.'
@@ -4668,3 +4667,5 @@ No half duplex on this terminal, or its dictionary is not read: This module cann
 : 'Several exchanges on one port: give these in the first one; the others take them over. The Check the HAL files warns when mb2hal''s character format differs from this one.'
 'EoE: the card Network settings for EoE gives the slave an IP address (docs/ecatsetup.md, A device''s web page over EoE)': 'This device can carry network traffic over EtherCAT (EoE): the Network (Ethernet through EtherCAT) card gives it an IP address (docs/ecatsetup.md, A device''s web page over EoE)'
 '%s is up: IgH %d.%d loses this slave''s SDO answers while it is up.': '%s is up, and while it is, IgH %d.%d loses this slave''s SDO answers.'
+'%s is not written since 1.0: write the configuration into an INI file (.ini)': '%s is not written any more since 1.0: write the configuration into an INI file (.ini) instead'
+'%s is not written since 1.0: the configuration goes into the INI file''s [ETHERCAT]': '%s is not written any more since 1.0: the configuration goes into the INI file''s [ETHERCAT] section'

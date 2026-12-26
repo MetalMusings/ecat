@@ -171,7 +171,7 @@ class TestCommandLine(Dir):
         return e.exception.code
 
     def test_export_hal(self):
-        src = os.path.join(self.dir, "bus.yaml")
+        src = os.path.join(self.dir, "bus.ini")
         config.write(machine_cfg(), src)
         out = os.path.join(self.dir, "out")
         os.mkdir(out)

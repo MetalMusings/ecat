@@ -1681,7 +1681,6 @@ a card: ett kort
 for LinuxCNC: för LinuxCNC
 ' (isolated for real time: recommended)': ' (isolerad för realtid: rekommenderas)'
 ' (isolated: keep it for the servo thread)': ' (isolerad: behåll den för servotråden)'
-'%s: the bus': '%s: bussen'
 'Not read from the bus: Read the bus to see the slave''s own data': 'Inte läst från bussen: läs bussen för att se slavens egna data'
 'CoE dictionary read from the slave: settings with their names and types': 'CoE-katalog läst från slaven: inställningar med namn och typer'
 'No CoE dictionary: names come from the SII': 'Ingen CoE-katalog: namnen kommer från SII'
@@ -3989,7 +3988,7 @@ A pin does nothing in LinuxCNC: En pinne gör ingenting i LinuxCNC
 Nothing writes its net, it is renamed, or two nets fight over it.: Inget skriver dess nät, den har bytt namn, eller två nät slåss om den.
 'LinuxCNC tab, HAL check: the HAL files against the configuration; or Watch LinuxCNC and look at the pin under Bus, Run.': 'Fliken LinuxCNC, HAL-kontroll: HAL-filerna mot konfigurationen; eller Bevaka LinuxCNC och titta på pinnen under Bus, Run.'
 LinuxCNC will not start ecat, or says the slaves do not match: LinuxCNC startar inte ecat, eller säger att slavarna inte stämmer
-The start check found other slaves on the bus than ethercat.yaml describes.: Startkontrollen hittade andra slavar på bussen än ethercat.yaml beskriver.
+The start check found other slaves on the bus than the configuration describes.: Startkontrollen hittade andra slavar på bussen än konfigurationen beskriver.
 'Bus tab, Update the file from the bus: what moved, is new, or is gone, and what depends on it.': 'Fliken Bus, Uppdatera filen från bussen: vad som flyttats, är nytt eller saknas, och vad som beror på det.'
 Save a report now (Save report...).: Spara en rapport nu (Spara rapport...).
 ? 'It holds the event log of this run and the one before, which is what happened while nobody looked. Only this run and the one before are kept: each start of LinuxCNC drops the older of the two, so save the report before restarting.'
@@ -4669,3 +4668,5 @@ No half duplex on this terminal, or its dictionary is not read: Ingen halv duple
 : Lägg raderna i portens första transaktion; senare transaktioner använder dem. HAL-kontrollen varnar när mb2hal:s ram skiljer sig.
 'EoE: the card Network settings for EoE gives the slave an IP address (docs/ecatsetup.md, A device''s web page over EoE)': 'EoE: kortet Nätverksinställningar för EoE ger slaven en IP-adress (docs/ecatsetup.md, A device''s web page over EoE)'
 '%s is up: IgH %d.%d loses this slave''s SDO answers while it is up.': '%s är uppe: IgH %d.%d tappar den här slavens SDO-svar medan den är uppe.'
+'%s is not written since 1.0: write the configuration into an INI file (.ini)': '%s skrivs inte sedan 1.0: skriv konfigurationen i en INI-fil (.ini)'
+'%s is not written since 1.0: the configuration goes into the INI file''s [ETHERCAT]': '%s skrivs inte sedan 1.0: konfigurationen hamnar i INI-filens [ETHERCAT]'

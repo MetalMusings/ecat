@@ -23,7 +23,7 @@ int main(int argc, char **argv) {
     fprintf(stderr, "usage: config_compare FILE.yaml FILE.ini\n");
     return 2;
   }
-  a = ecat_config_load(argv[1], &la);
+  a = ecat_config_load_yaml(argv[1], &la);
   if (a == NULL) {
     printf("%s does not load:\n%s", argv[1], fake_msgs);
     return 1;

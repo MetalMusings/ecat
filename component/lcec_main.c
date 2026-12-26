@@ -76,10 +76,10 @@ MODULE_LICENSE("GPL")
 MODULE_AUTHOR("Sascha Ittner <sascha.ittner@modusoft.de>")
 MODULE_DESCRIPTION("Driver for EtherCAT devices")
 
-/// @brief The configuration file (ethercat.yaml), relative to the
-/// directory LinuxCNC is started from: loadrt ecat config=ethercat.yaml
+/// @brief The INI file with the configuration in [ETHERCAT]:
+/// loadrt ecat config=$(INI_FILE_NAME)
 static char *config = "";
-RTAPI_MP_STRING(config, "configuration file (ethercat.yaml)");
+RTAPI_MP_STRING(config, "INI file with the configuration in [ETHERCAT]");
 
 /// The stop guard (see lcec_guard_tick()), with either master: it changes
 /// the slaves' requested state (lcec_guard_request()).

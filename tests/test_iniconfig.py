@@ -4,6 +4,7 @@ component/ecat_iniconfig.c; experiment, branch ini-config)."""
 import contextlib
 import io
 import os
+import shutil
 # the user's own settings.yaml (theme, language) must not count
 os.environ["ECATSETUP_SETTINGS"] = os.path.join(os.path.dirname(__file__), "no-such-dir", "settings.yaml")
 import subprocess
@@ -341,6 +342,16 @@ class Writing(unittest.TestCase):
                 config.load(path)
 
 
+OLD = os.path.join(os.path.dirname(__file__), "data", "old-yaml")
+
+
+def old_machine(name, directory):
+    """A machine of ecat before 1.0, written by its code: ethercat.yaml beside the
+    INI file, which names it ([ETHERCAT]CONFIG); tests/data/old-yaml/<name>."""
+    shutil.copytree(os.path.join(OLD, name), directory)
+    return os.path.join(directory, "ecat-try.ini")
+
+
 class IntoLinuxCNC(unittest.TestCase):
     """A LinuxCNC configuration whose INI file holds the bus."""
 
@@ -349,8 +360,7 @@ class IntoLinuxCNC(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.dir = os.path.join(self.tmp.name, "m")
         # the way it was: ethercat.yaml beside the INI file
-        p = tryconfig.make(drives(2), self.dir, yaml_name="ethercat.yaml")
-        self.ini, _ = tryconfig.write(p, "ethercat.yaml")
+        self.ini = old_machine("basic", self.dir)
         self.yaml = os.path.join(self.dir, "ethercat.yaml")
 
     def read(self, name):
@@ -469,10 +479,10 @@ class HalIsTheWiring(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.dir = os.path.join(self.tmp.name, "m")
-        p = tryconfig.make(drives(2), self.dir, yaml_name="ethercat.yaml")
+        p = tryconfig.make(drives(2), self.dir)
         self.assertEqual(p.errors, [])
-        self.ini, _ = tryconfig.write(p, "ethercat.yaml")
-        c = config.load(os.path.join(self.dir, "ethercat.yaml"))
+        self.ini, _ = tryconfig.write(p)
+        c = config.load(self.ini)
         integrate.set_net(c, "io.out-1", ["motion.digital-out-00"], "spark")
         d0 = next(x for x in c["slaves"] if x["name"] == "d0")
         d0.setdefault("settings", []).append(
@@ -637,16 +647,11 @@ class MovedFromItsOwnFile(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.dir = os.path.join(self.tmp.name, "m")
-        p = tryconfig.make(drives(2), self.dir, yaml_name="ethercat.yaml")
-        self.ini, _ = tryconfig.write(p, "ethercat.yaml")
+        # written by ecat before 1.0: a net and a parameter in ethercat.yaml
+        self.ini = old_machine("moved", self.dir)
         self.yaml = os.path.join(self.dir, "ethercat.yaml")
         c = config.load(self.yaml)
         integrate.fill_scales(self.ini, c)
-        integrate.set_net(c, "io.out-1", ["motion.digital-out-00"], "spark")
-        c["linuxcnc"]["params"] = [{"pin": "d1.watchdog-ms", "value": 7}]
-        plan = integrate.plan(self.ini, c, "ethercat.yaml")
-        integrate.apply(plan, overwrite_edited=True)
-        config.write(integrate.without_scales(c), self.yaml)
         self.before = c
 
     def session(self):
@@ -691,8 +696,15 @@ class MovedFromItsOwnFile(unittest.TestCase):
         s.ini_path = self.ini
         s.load(self.yaml + "")
         other = os.path.join(self.dir, "other.yaml")
-        s.save(other)
+        shutil.copyfile(self.yaml, other)
+        s.load(other)
         self.assertIsNone(s.yaml_to_move())         # not the file the INI file names
+        # and it is not written
+        with self.assertRaises(ValueError) as e:
+            s.save(other)
+        self.assertEqual(str(e.exception), "%s is not written since 1.0: write the configuration into an "
+                         "INI file (.ini)" % other)
+        self.assertEqual(os.path.getsize(other), os.path.getsize(self.yaml))     # as it was
 
     def test_the_window_asks_first(self):
         try:

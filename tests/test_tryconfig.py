@@ -182,7 +182,7 @@ class TestCommandLine(Dir):
         return e.exception.code, out.getvalue()
 
     def test_try_config(self):
-        src = os.path.join(self.tmp.name, "bus.yaml")
+        src = os.path.join(self.tmp.name, "bus.ini")
         config.write(drives(2), src)
         with mock.patch("builtins.input", side_effect=EOFError):
             code, _ = self.run_cli("--try-config", src, self.dir)

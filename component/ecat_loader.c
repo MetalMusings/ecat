@@ -27,7 +27,7 @@ MODULE_AUTHOR("MetalMusings");
 MODULE_DESCRIPTION("EtherCAT for LinuxCNC (loads the part for the userspace or IgH's kernel master)");
 
 static char *config = "";
-RTAPI_MP_STRING(config, "configuration file (the INI file, or ethercat.yaml)");
+RTAPI_MP_STRING(config, "INI file with the configuration in [ETHERCAT]");
 
 #define PFX "ecat: "
 #define KERNEL_DEVICE "/dev/EtherCAT0"

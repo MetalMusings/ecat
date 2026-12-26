@@ -60,7 +60,7 @@ SYMPTOMS = [
      N_("LinuxCNC tab, HAL check: the HAL files against the configuration; or Watch "
      "LinuxCNC and look at the pin under Bus, Run.")),
     (N_("LinuxCNC will not start ecat, or says the slaves do not match"),
-     N_("The start check found other slaves on the bus than ethercat.yaml describes."),
+     N_("The start check found other slaves on the bus than the configuration describes."),
      N_("Bus tab, Update the file from the bus: what moved, is new, or is gone, and what depends on it.")),
 ]
 

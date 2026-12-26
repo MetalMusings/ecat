@@ -2457,7 +2457,7 @@ ecatsetup --apply <machine>.ini --ini <machine>.ini
 ```
 
 (or `--apply` an INI file of the bus alone, or an old `ethercat.yaml`, into the
-machine). `--apply` shows every change as a diff and asks before writing
+machine). EtherCAT Setup does not write `ethercat.yaml` since 1.0. `--apply` shows every change as a diff and asks before writing
 (`--yes` writes without asking). Nothing is written while the configuration has
 errors.
 
@@ -2501,14 +2501,16 @@ machine's own HAL files are not compared.
 ### A configuration with ethercat.yaml
 
 Up to version 0.32 the bus was in a file of its own, `ethercat.yaml`, which the
-INI file named (`[ETHERCAT]CONFIG`). When the window opens such a machine it
-offers once to move it into the INI file: *Move into
-<machine>.ini* shows every change first; the file is kept as
-`ethercat.yaml.bak`, the bus goes into `[ETHERCAT]` and the joints and
-connections into ecat's two HAL files. Lines of those HAL files that were
-changed by hand and that the program cannot make again are named in the offer.
-*Not now* keeps the machine as it is: LinuxCNC still starts with it for a while
-(the component reads the old file too), and *Write* moves it as well.
+INI file named (`[ETHERCAT]CONFIG`). Since 1.0 the ecat component does not read
+it: LinuxCNC stops at `loadrt ecat` with "ethercat.yaml is no longer read".
+
+- Open the machine's INI file in EtherCAT Setup.
+- Choose *Move into <machine>.ini*. It shows every change first.
+- Alternatively, run `ecatsetup --apply ethercat.yaml --ini <machine>.ini`.
+
+The old file is kept as `ethercat.yaml.bak`. The bus goes into `[ETHERCAT]`,
+the joints and connections into ecat's two HAL files. The move names the lines
+of those HAL files that were changed by hand and that it cannot make again.
 
 ### What is written
 

@@ -79,7 +79,8 @@ int ecat_config_variant(const char *path, char *out, size_t outlen) {
     free(text);
     if (yaml_text == NULL) return 0;
   } else {
-    yaml_text = text;
+    free(text);     // not an INI file: the component refuses it and says why
+    return 0;
   }
   yaml_parser_initialize(&parser);
   yaml_parser_set_input_string(&parser, (const unsigned char *)yaml_text, strlen(yaml_text));

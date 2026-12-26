@@ -1,7 +1,7 @@
 """EtherCAT Setup's window (PyQt5): a header with the configuration and who
 drives the bus, and the tabs Start, Bus, LinuxCNC, Computer and Help.
 
-    ecatsetup --gui [ethercat.yaml] [--ini machine.ini] [--esi DIR]
+    ecatsetup --gui [machine.ini] [--esi DIR]
 
 - Start: the next step from where things stand, and the tasks.
 - Bus: the slaves on the left (the master first); the chosen one on the
@@ -1966,7 +1966,7 @@ def write_summary(yaml_name, plan):
     """What the question before writing lists: each file with what is done
     to it, then the plan's notes (a .tcl file turned into .hal, ...)."""
     # in the INI file's [ETHERCAT] (branch ini-config): the INI file's line says so
-    lines = [] if iniconfig.is_ini(yaml_name) else [tr("%s: the bus") % yaml_name]
+    lines = []
     lines += ["%s: %s" % (c.name, c.what) if c.what else c.name for c in plan.changes]
     if plan.notes:
         lines += [""] + ["- " + n for n in plan.notes]
@@ -10188,12 +10188,9 @@ class HalPage(QWidget):
 
     def yaml_name(self):
         """Where Write puts the configuration: the INI file itself ([ETHERCAT];
-        ethercat.yaml is being moved out, the user 2026-12-14)."""
+        ethercat.yaml is not written since 1.0)."""
         ini = self.ini()
-        if ini:
-            return os.path.basename(ini)
-        return os.path.basename(self.win.session.path) if self.win.session.path \
-            else "ethercat.ini"
+        return os.path.basename(ini) if ini else "ethercat.ini"
 
     def show_plan(self):
         s, ini = self.win.session, self.ini()
@@ -10398,19 +10395,15 @@ class HalPage(QWidget):
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             return False
         try:
-            # the plan writes the INI file, with the joints' scales
-            if integrate.in_ini(ini, self.yaml_name()):
-                # and the configuration in its [ETHERCAT]; the file of its own the INI
-                # file named before is kept as .bak
-                moved = s.yaml_to_move()
-                written = integrate.apply(self.plan, overwrite_edited=True)
-                if moved:
-                    os.replace(moved, moved + ".bak")
-                    written.append(moved + ".bak")
-                s.written_by_plan(dest)
-            else:
-                s.save(dest, write_ini=False, beside=True)
-                written = integrate.apply(self.plan, overwrite_edited=True)
+            # the plan writes the INI file, with the joints' scales and the
+            # configuration in its [ETHERCAT]; the ethercat.yaml the INI file named
+            # before is kept as .bak
+            moved = s.yaml_to_move()
+            written = integrate.apply(self.plan, overwrite_edited=True)
+            if moved:
+                os.replace(moved, moved + ".bak")
+                written.append(moved + ".bak")
+            s.written_by_plan(dest)
         except (OSError, ValueError) as e:
             QMessageBox.warning(self, TITLE, tr("Not all was written:\n%s") % e)
             s.stamp()
@@ -14364,12 +14357,8 @@ class MainWindow(QMainWindow):
             return None
         name = self.hal_page.yaml_name()
         try:
-            p = integrate.plan(ini, s.cfg, name, s.drive_max_counts())
-            if integrate.in_ini(ini, name):
-                same = True     # in the INI file's [ETHERCAT]: the plan's INI change says it
-            else:
-                with open(os.path.join(os.path.dirname(os.path.abspath(ini)), name)) as f:
-                    same = f.read() == s.dumps()
+            # the configuration is the INI file's [ETHERCAT]: the plan's INI change says it
+            p, same = integrate.plan(ini, s.cfg, name, s.drive_max_counts()), True
         except OSError:
             p, same = None, False
         if p is not None and p.errors:

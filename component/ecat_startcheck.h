@@ -1,6 +1,6 @@
 //
 //  The start check: before the slaves are configured, the component
-//  compares the bus with ethercat.yaml and stops with a clear message if
+//  compares the bus with the configuration and stops with a clear message if
 //  they differ, and refuses to share the network card with the kernel
 //  master.
 //

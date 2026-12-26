@@ -16,7 +16,7 @@ that opens `ecat_uspace.so` or `ecat_kernel.so` (`master.variant`, else the
 one installed, the kernel master's while `/dev/EtherCAT0` exists). The package
 only `Recommends` the masters. In EtherCAT Setup, switching master shows a
 plan; it never runs it. Replaces "only the userspace master" (2026-11-08).
-Branch `igh-kernel`, not yet on `main`.
+Released in 1.0, built against uspace-v1.11 (the user, 2026-12-26).
 
 ### Free joints kept apart from main (2026-12-24)
 
@@ -129,14 +129,17 @@ config=$(INI_FILE_NAME)`; the wiring (joints, nets, params, `hal-value`) only
 in ecat's two HAL files, read back (`halwiring.py`) instead of a checksum.
 Why: one place, where LinuxCNC's own files are, with no fact written twice and
 a hand change that applies. HAL alone cannot hold it: the pins must exist at
-`loadrt`. Replaces `ethercat.yaml` (2026-11-08), which is still read and
-offered into the INI file during a transition.
+`loadrt`. Replaces `ethercat.yaml` (2026-11-08); from 1.0 it is only moved
+into the INI file (below).
 
-### YAML stays readable for several months (2026-12-15)
+### `ethercat.yaml` not read from 1.0 (2026-12-26)
 
-The component and `config.load` keep reading `ethercat.yaml` for a transition
-of several months; then they stop, the move offer goes and the test fixtures
-become INI. libyaml stays (the INI lines are turned into YAML text inside).
+The component refuses an `ethercat.yaml` and names the move; EtherCAT Setup
+reads one only to move it into the INI file, and never writes one. The YAML
+text inside stays: the INI lines are turned into it, and libyaml reads it (a
+new parser gives risk, no gain). Tests of the reader still use YAML text
+(`ecat_config_load_yaml`). Replaces "YAML stays readable for several months"
+(2026-12-15), shortened by the user for 1.0.
 
 ### `[ETHERCAT]` placed last in the INI file (2026-12-15)
 

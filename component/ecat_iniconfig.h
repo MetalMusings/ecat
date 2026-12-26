@@ -17,7 +17,7 @@
 #include <stddef.h>
 
 /// Whether the INI text's [ETHERCAT] holds the configuration itself (and not
-/// only CONFIG = ethercat.yaml).
+/// only the old format's CONFIG = ethercat.yaml, which is not read since 1.0).
 int ecat_ini_has_config(const char *text);
 
 /// The YAML text (malloc'd) of the configuration in the INI text's [ETHERCAT]

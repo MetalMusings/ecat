@@ -232,6 +232,8 @@ def lost_lines(old, new):
             return True
         if t[0] == "net" and len(t) > 2:
             name, pins = integrate.net_pins(t)
+            if len(pins) == 1 and name == pins[0].replace(".", "-"):
+                return True     # an open net the program makes (net y-pp-target y.pp-target)
             return set(pins) <= sig.get(name, set())
         return False
     lines = old.splitlines()

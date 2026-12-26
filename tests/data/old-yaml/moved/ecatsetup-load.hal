@@ -1,0 +1,16 @@
+# Written by EtherCAT Setup; it is rewritten when the program writes the
+# configuration again. Change the joints and drives in the program.
+# ecatsetup-checksum: 544d564262856164
+
+# Loads the component before the other HAL files, so that the slaves'
+# pins exist for them.
+loadrt ecat config=[ETHERCAT]CONFIG
+
+# Values from the configuration, set here before the machine's HAL files: a
+# line there that sets one of them comes later and applies.
+# the joints' scales
+setp d0.pos-scale [JOINT_0]SCALE
+setp d1.pos-scale [JOINT_1]SCALE
+
+# parameters
+setp d1.watchdog-ms 7

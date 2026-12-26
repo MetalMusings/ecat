@@ -430,13 +430,14 @@ class TestReport(unittest.TestCase):
         from ecatsetup import config, report, tool
         sys.path.insert(0, os.path.dirname(__file__))
         from test_integrate import INI, cfg
+        from ecatsetup import integrate
         with tempfile.TemporaryDirectory() as d:
             ini = os.path.join(d, "machine.ini")
             with open(ini, "w") as f:
-                f.write(INI.replace("[HAL]", "[ETHERCAT]\nCONFIG = ethercat.yaml\n\n[HAL]"))
+                f.write(INI)
             c = cfg()
             c.setdefault("master", {})["interface"] = "lo"
-            config.write(c, os.path.join(d, "ethercat.yaml"))
+            integrate.apply(integrate.plan(ini, c))
             write_log(os.path.join(d, "ev"), [(0, events.START, -1, 3, 0),
                                               (1, events.DRIVE_FAULT, 0, 0x7500, 0x218)])
 
@@ -489,7 +490,7 @@ class TestReport(unittest.TestCase):
         self.assertIn("[x]  The IgH kernel master is loaded beside the userspace master: The kernel EtherCAT "
                       "master is loaded and uses enp1s0", lost)
         # the configuration found from the INI file, checked
-        self.assertIn("## Configuration %s" % os.path.join(d, "ethercat.yaml"), text)
+        self.assertIn("## Configuration %s" % os.path.join(d, "machine.ini"), text)
         self.assertIn("Check: no errors", text)
         self.assertRegex(text, r"(?m)^Interface lo: driver .*; transport raw$")
         # with the kernel master: its card and drivers, not the configuration's interface

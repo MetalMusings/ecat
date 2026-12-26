@@ -68,8 +68,8 @@ reads it:
 loadrt ecat config=$(INI_FILE_NAME)
 ```
 
-A `config=` file whose name ends in `.ini` is read this way; any other is an
-[old `ethercat.yaml`](#ethercatyaml-before). EtherCAT identifiers (vendor,
+The `config=` file must be an INI file (`.ini`). The component refuses an
+[old `ethercat.yaml`](#ethercatyaml-before) and names the move. EtherCAT identifiers (vendor,
 product, object indexes) are written as `0x...`, as in vendor documentation.
 
 ### Example
@@ -582,7 +582,7 @@ drivers](decisions.md#decision-profiles-with-quirks-no-product-drivers)).
 
 ### In the component
 
-The `ecat` component reads the configuration with `loadrt ecat config=<file>`.
+The `ecat` component reads the configuration with `loadrt ecat config=<file>.ini`.
 It supports the profiles `cia402` ([cia402](ecatsetup.md#cia-402-drives)), `mdp`
 and `generic`, and encoder channels on any of them ([encoder
 channels](ecatsetup.md#encoder-channels)). 64-bit integer entries are
@@ -602,12 +602,13 @@ HAL.
 
 Up to version 0.32 the configuration was a file of its own, `ethercat.yaml`,
 beside the INI file (`[ETHERCAT]CONFIG = ethercat.yaml`, `loadrt ecat
-config=[ETHERCAT]CONFIG`), in YAML with the same keys. The component still reads
-such a file for a while, so that a machine not yet moved starts as before.
+config=[ETHERCAT]CONFIG`), in YAML with the same keys. Since 1.0 the component
+does not read it, and EtherCAT Setup does not write it.
 
-When EtherCAT Setup opens a machine whose INI file names one, it offers to move
-it into the INI file, with the changes shown first; Write does the same. The
-file is kept as `ethercat.yaml.bak`. On the command line:
+- Move it into the INI file: open the machine in EtherCAT Setup and choose
+  *Move into <machine>.ini*. The changes are shown first.
+- The file is kept as `ethercat.yaml.bak`.
+- On the command line:
 
 ```
 ecatsetup --apply ethercat.yaml --ini machine.ini

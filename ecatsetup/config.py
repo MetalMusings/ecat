@@ -823,13 +823,12 @@ def write(cfg, path):
     if errors:
         raise ValueError(tr("not written, the configuration has errors:\n  ") + "\n  ".join(errors))
     from . import iniconfig
-    if iniconfig.is_ini(path):
-        # the INI file's [ETHERCAT] section; a machine's wiring is its HAL files'
-        # (integrate.plan writes both), the bus alone keeps it in the section
-        iniconfig.write(cfg, path, without_check=True)
-        return
-    with open(path, "w") as f:
-        f.write(dumps(cfg))
+    if not iniconfig.is_ini(path):
+        raise ValueError(tr("%s is not written since 1.0: write the configuration into an INI file (.ini)")
+                         % path)
+    # the INI file's [ETHERCAT] section; a machine's wiring is its HAL files'
+    # (integrate.plan writes both), the bus alone keeps it in the section
+    iniconfig.write(cfg, path, without_check=True)
 
 
 def canonical_hal_types(cfg):

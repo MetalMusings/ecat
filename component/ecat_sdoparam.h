@@ -1,6 +1,6 @@
 //
 //    A setting whose value comes from a HAL parameter (a setting with
-//    `ini:` in ethercat.yaml, which ecatsetup.hal sets from the INI file):
+//    `ini:` in the configuration, which ecatsetup.hal sets from the INI file):
 //    the parameter's value as the setting's bytes (ecat_sdoparam.c).
 //
 //    This program is free software; you can redistribute it and/or modify

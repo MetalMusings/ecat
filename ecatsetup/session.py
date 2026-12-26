@@ -7,7 +7,6 @@ The command line uses the same functions.
 
 import copy
 import os
-import shutil
 
 import yaml
 
@@ -624,38 +623,24 @@ class Session:
                     problems.append(tr("slave %d (%s): %s") % (s["position"], s.get("name"), text))
         return errors, problems, notes
 
-    def save(self, path=None, write_ini=True, beside=None):
-        """Write the configuration; an existing file is kept as .bak.
-        Raises ValueError if it has errors. Beside the INI file that names
-        it, the joints' scales go into the INI file ([JOINT_n]SCALE, kept as
-        .bak), not the YAML; write_ini False leaves the INI file to the
-        caller (Apply writes it). beside: whether the INI file names the
-        file (default: as it does now; Apply makes it so)."""
+    def save(self, path=None):
+        """Write the configuration into an INI file's [ETHERCAT] (a machine's
+        through the plan, with ecat's HAL files; ethercat.yaml is not written
+        since 1.0). Raises ValueError if it has errors."""
         path = path or self.path
         if not path:
             raise ValueError(tr("no file name"))
         errors = config.check(self.cfg)
         if errors:
             raise ValueError(tr("not saved, the configuration has errors:\n  ") + "\n  ".join(errors))
-        if beside is None:
-            beside = integrate.belongs(self.ini_path, path)
-        if iniconfig.is_ini(path):
-            if iniconfig.is_bus_only(path) and not (
-                    self.ini_path and os.path.abspath(path) == os.path.abspath(self.ini_path)):
-                # the bus alone, without a machine (loaded by hand: loadrt ecat config=FILE)
-                config.write(self.cfg, path)
-                self.path, self.saved = path, copy.deepcopy(self.cfg)
-                self.stamp()
-            else:
-                self._save_into_ini(path)
-            return
-        if beside and write_ini:
-            integrate.write_scales(self.ini_path, integrate.scales_of(self.cfg))
-        if os.path.exists(path) and not iniconfig.is_ini(path):
-            shutil.copyfile(path, path + ".bak")
-        config.write(integrate.without_scales(self.cfg) if beside else self.cfg, path)
-        self.path, self.saved = path, copy.deepcopy(self.cfg)
-        self.stamp()
+        if iniconfig.is_bus_only(path) and not (
+                self.ini_path and os.path.abspath(path) == os.path.abspath(self.ini_path)):
+            # the bus alone, without a machine (loaded by hand: loadrt ecat config=FILE)
+            config.write(self.cfg, path)
+            self.path, self.saved = path, copy.deepcopy(self.cfg)
+            self.stamp()
+        else:
+            self._save_into_ini(path)
 
     def yaml_to_move(self):
         """The configuration file of its own (ethercat.yaml) the INI file names,

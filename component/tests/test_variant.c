@@ -42,13 +42,14 @@ static void test_read(void) {
   char v[32];
   const char *p;
 
+  // ethercat.yaml is not read (the component refuses it and says why)
   p = file("a.yaml", "ecat: 1\nmaster:\n  interface: enp2s0\n  variant: kernel\nslaves: []\n");
   CHECK_EQ(ecat_config_variant(p, v, sizeof(v)), 0);
-  CHECK(!strcmp(v, "kernel"));
-  p = file("b.yaml", "ecat: 1\nmaster:\n  interface: enp2s0\nslaves: []\n");
+  CHECK(!strcmp(v, ""));
+  p = file("b.ini", "[ETHERCAT]\nMASTER = interface=enp2s0\nSLAVE = 3 io profile=generic\n");
   CHECK_EQ(ecat_config_variant(p, v, sizeof(v)), 0);
   CHECK(!strcmp(v, ""));
-  p = file("c.yaml", "ecat: 1\nmaster:\n  variant: igh\n");
+  p = file("c.ini", "[ETHERCAT]\nMASTER = variant=igh\nSLAVE = 3 io profile=generic\n");
   CHECK_EQ(ecat_config_variant(p, v, sizeof(v)), -1);
   CHECK(!strcmp(v, "igh"));
   // an INI file's [ETHERCAT]
@@ -70,7 +71,7 @@ static void setup(void) {
 }
 
 static void cleanup(void) {
-  const char *names[] = {"a.yaml", "b.yaml", "c.yaml", "m.ini", "bad.yaml"};
+  const char *names[] = {"a.yaml", "b.ini", "c.ini", "m.ini", "bad.yaml"};
   char path[256];
   size_t i;
   for (i = 0; i < sizeof(names) / sizeof(names[0]); i++) {

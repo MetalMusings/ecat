@@ -1554,10 +1554,17 @@ def _is_ecat_line(t):
     return False
 
 
-def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
-    """What writing the configuration into the INI file's configuration
-    would change. Nothing is written. max_counts: see joint_checks()."""
+def plan(ini_path, cfg, yaml_name=None, max_counts=None, lost=True):
+    """What writing the configuration into the INI file's [ETHERCAT] would
+    change. Nothing is written. yaml_name: the INI file's own name (None);
+    a file of its own (ethercat.yaml) is not written since 1.0. max_counts:
+    see joint_checks()."""
     p = Plan()
+    yaml_name = yaml_name or os.path.basename(ini_path)
+    if not iniconfig.is_ini(yaml_name) and yaml_name != os.path.basename(ini_path):
+        p.errors.append(tr("%s is not written since 1.0: the configuration goes into the INI file's [ETHERCAT]")
+                        % yaml_name)
+        return p
     # the joints' scales: the INI file's [JOINT_n]SCALE, or (a file older than
     # 0.30) the YAML's, which this writes into the INI file
     cfg = fill_scales(ini_path, copy.deepcopy(cfg))
@@ -2083,6 +2090,21 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
     from . import halcheck
     moved = ctx.in_ini and not ini_holds_config(ini_path)
     unknown = halwiring.unknown_lines(ini_path) if ctx.in_ini and lost and not moved else {}
+    def name_lost(role, old, text, name, renamed=False):
+        # read back as the configuration (halwiring): only lines it cannot make again are lost;
+        # moved from a file of its own, or from its old name: what the old file has that
+        # Write does not make
+        gone = (unknown.get(role) if moved is False and not renamed
+                else halwiring.lost_lines(old, text)) or []
+        if gone:
+            p.edited.append(name)
+            p.lost.append(ntr("%s has a line EtherCAT Setup cannot make again, which Write "
+                              "takes out: %s (move it into a HAL file of the machine's own)",
+                              "%s has lines EtherCAT Setup cannot make again, which Write "
+                              "takes out: %s (move them into a HAL file of the machine's own)",
+                              len(gone)) % (name, "; ".join(gone)))
+            p.notes.append(p.lost[-1])
+
     for role, text, what in (("load", load, tr("loads ecat")), ("main", main, tr("functions and joints"))):
         if not ctx.in_ini:
             text = halcheck.with_checksum(text)
@@ -2092,24 +2114,16 @@ def plan(ini_path, cfg, yaml_name="ethercat.yaml", max_counts=None, lost=True):
         if was and os.path.exists(was) and os.path.abspath(was) != os.path.abspath(path):
             # moved from its old name (ethercat.hal up to 0.27.1): the old file goes
             gone = read_text(was)
-            if halcheck.edited(gone):
+            if ctx.in_ini:
+                name_lost(role, gone, text, os.path.basename(was), renamed=True)
+            elif halcheck.edited(gone):
                 p.edited.append(os.path.basename(was))
             p.changes.append(FileChange(was, "remove", gone, "", tr("now %s (kept as %s.bak)")
                                         % (names[role], os.path.basename(was))))
             if not old:
                 what += tr(", was %s") % os.path.basename(was)
         elif old and ctx.in_ini:
-            # read back as the configuration (halwiring): only lines it cannot make again are lost
-            # moved from a file of its own: what the old file has that Write does not make
-            gone = (unknown.get(role) if moved is False else halwiring.lost_lines(old, text)) or []
-            if gone:
-                p.edited.append(names[role])
-                p.lost.append(ntr("%s has a line EtherCAT Setup cannot make again, which Write "
-                                  "takes out: %s (move it into a HAL file of the machine's own)",
-                                  "%s has lines EtherCAT Setup cannot make again, which Write "
-                                  "takes out: %s (move them into a HAL file of the machine's own)",
-                                  len(gone)) % (names[role], "; ".join(gone)))
-                p.notes.append(p.lost[-1])
+            name_lost(role, old, text, names[role])
         elif old and halcheck.edited(old):
             p.edited.append(names[role])
         if old != text:

@@ -99,7 +99,7 @@ def guess_text(letter):
     return "%g counts per %s, a plain guess" % (COUNTS_PER_UNIT, "degree" if angular(letter) else "mm")
 
 
-def ini_text(cfg, letters, guessed, simulated, period_ns=PERIOD_NS, yaml_name="ethercat.yaml",
+def ini_text(cfg, letters, guessed, simulated, period_ns=PERIOD_NS,
              in_bus_order=True):
     out = [
         "# A configuration to try the EtherCAT bus in, made by EtherCAT Setup.",
@@ -217,11 +217,7 @@ def ini_text(cfg, letters, guessed, simulated, period_ns=PERIOD_NS, yaml_name="e
                 integrate.scale_text(scales[n]), "guessed" if n in guessed else "kept",
                 "-" if pos is None else pos))
     # last, as Write puts it (iniconfig.section_text): long, and seldom changed by hand
-    out += ["", "[ETHERCAT]"] + (
-        # the configuration itself, or the file it is in
-        iniconfig.lines(halwiring.without_wiring(integrate.without_scales(cfg)))
-        if iniconfig.is_ini(yaml_name)
-        else ["CONFIG = %s" % yaml_name])
+    out += ["", "[ETHERCAT]"] + iniconfig.lines(halwiring.without_wiring(integrate.without_scales(cfg)))
     out.append("")
     return "\n".join(out)
 
@@ -313,15 +309,13 @@ def machine_hal(letters, simulated):
     return "\n".join(out)
 
 
-def make(cfg, directory=None, period_ns=PERIOD_NS, yaml_name=None, ini_name=None):
+def make(cfg, directory=None, period_ns=PERIOD_NS, ini_name=None):
     """The plan of a configuration to try the bus in, in directory (default:
     the first free ~/linuxcnc/configs/ecat-try[-n]), its INI file named
     ini_name (default ecat-try.ini; the window lets the user choose both).
     Nothing is written."""
     directory = directory or free_folder()
     ini_name = ini_name or NAME + ".ini"
-    # the configuration in the INI file's [ETHERCAT] (branch ini-config)
-    yaml_name = yaml_name or ini_name
     p = TryPlan(directory=directory, cfg={}, ini_name=ini_name)
     if cfg is None:
         p.errors.append(tr("there is no configuration: read the bus first"))
@@ -352,15 +346,15 @@ def make(cfg, directory=None, period_ns=PERIOD_NS, yaml_name=None, ini_name=None
     if left:
         p.notes.append(tr("not on a joint (more drives than %d): %s") % (len(LETTERS), ", ".join(left)))
     p.files = {
-        ini_name: ini_text(p.cfg, p.letters, p.guessed, p.simulated, period_ns, yaml_name,
-                                 p.in_bus_order),
+        ini_name: ini_text(p.cfg, p.letters, p.guessed, p.simulated, period_ns,
+                           in_bus_order=p.in_bus_order),
         MACHINE_HAL: machine_hal(p.letters, p.simulated),
         TOOL_TABLE: "T1 P1 D0 ;the only tool, of no size\n",
     }
     return p
 
 
-def write(p, yaml_name=None):
+def write(p):
     """Write the plan: the template's files into the new folder, then the
     configuration and ecat's HAL files as Write into LinuxCNC writes them.
     Returns (INI file, [files written]). Raises ValueError on an error."""
@@ -374,14 +368,9 @@ def write(p, yaml_name=None):
             f.write(text)
         written.append(path)
     ini = os.path.join(p.directory, p.ini_name)
-    yaml_name = yaml_name or p.ini_name
-    plan = integrate.plan(ini, p.cfg, yaml_name)
+    plan = integrate.plan(ini, p.cfg)
     if plan.errors:
         raise ValueError("\n".join(plan.errors))
-    if not iniconfig.is_ini(yaml_name):
-        yaml_path = os.path.join(p.directory, yaml_name)
-        config.write(integrate.without_scales(p.cfg), yaml_path)
-        written.append(yaml_path)
     # the template has what Write puts into the INI file: the plan writes only
     # ecat's two HAL files, and nothing is kept as .bak in the new folder
     written += [x for x in integrate.apply(plan) if x not in written]

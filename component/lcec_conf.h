@@ -135,7 +135,7 @@ typedef struct {
   char hostname[LCEC_CONF_STR_MAXLEN];
 } LCEC_CONF_EOE_T;
 
-/// A slave's state change timeouts (ethercat.yaml state-timeouts-ms) and its SDO
+/// A slave's state change timeouts (state-timeouts-ms) and its SDO
 /// response timeout (sdo-timeout-ms), in ms; 0 is the master's default (ETG.2000:
 /// 3000, 10000, 5000, 200; SDOs 1000).
 typedef struct {

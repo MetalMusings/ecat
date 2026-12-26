@@ -160,10 +160,10 @@ class TestSession(BusTest):
         self.assertEqual([x["name"] for x in s.cfg["slaves"]], ["io-0", "io-1"])
         self.assertEqual(s.check(), ([], [], []))
         self.assertTrue(s.dirty)
-        path = os.path.join(self.dir.name, "ethercat.yaml")
+        path = os.path.join(self.dir.name, "ethercat.ini")
         s.save(path)
         self.assertFalse(s.dirty)
-        self.assertEqual(config.load(path), s.cfg)
+        self.assertEqual([x["name"] for x in config.load(path)["slaves"]], ["io-0", "io-1"])
         s.cfg["slaves"][0]["name"] = "thc"
         s.save()
         self.assertTrue(os.path.exists(path + ".bak"))
@@ -710,7 +710,7 @@ class TestWindow(WindowBase):
         self.assertEqual(w.header.save.text(), "Save as...")
         self.assertEqual(w.header.save.objectName(), "saveclean")
         self.assertNotIn("*", w.header.info.text())
-        w.session.save(os.path.join(self.dir.name, "x.yaml"))
+        w.session.save(os.path.join(self.dir.name, "x.ini"))
         w.refresh()
         self.assertEqual(w.header.save.text(), "Saved")
         self.assertEqual(w.header.save.objectName(), "saveclean")
@@ -722,7 +722,7 @@ class TestWindow(WindowBase):
     def test_save_offers_to_create_a_missing_folder(self):
         from unittest import mock
         w = self.window()
-        path = os.path.join(self.dir.name, "new", "deeper", "ethercat.yaml")
+        path = os.path.join(self.dir.name, "new", "deeper", "ethercat.ini")
         with mock.patch.object(gui.QMessageBox, "question", return_value=gui.QMessageBox.Cancel):
             self.assertFalse(w._save(path))
         self.assertFalse(os.path.exists(os.path.dirname(path)))
@@ -1526,7 +1526,7 @@ class TestWindow(WindowBase):
         self.assertEqual((steps["ini"], steps["joints"], steps["connect"], steps["write"]),
                          ("done", "done", "now", "later"))
         self.assertIn("Common LinuxCNC pins has 1", gui.guide_step(w, "connect")[0])
-        s.save(os.path.join(self.dir.name, "ethercat.yaml"))
+        s.save(os.path.join(self.dir.name, "ethercat.ini"))
         with mock.patch.object(gui.MainWindow, "linuxcnc_stale", return_value=None):
             self.assertEqual(gui.path_steps(w)["try"], "now")
             w.start_page.show_state(w)

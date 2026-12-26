@@ -1,0 +1,71 @@
+# ecat configuration, written by EtherCAT Setup.
+# Read by the ecat HAL component: loadrt ecat config=<this file>
+# Format: https://github.com/MetalMusings/ecat/blob/main/docs/reference.md#the-configuration
+# The program rewrites this file; comments added by hand are not kept.
+ecat: 1
+master:
+  interface: enp1s0
+  transport: raw
+slaves:
+- position: 1
+  name: io
+  device: d
+  profile: generic
+  identity: {vendor: '0x00000A88', product: '0x0A880002'}
+  configure-pdos: false
+  process-data:
+    outputs:
+    - pdo: '0x1600'
+      sm: 2
+      entries:
+      - {object: '0x7000:01', bits: 1, type: BOOL, pin: out-1, hal-type: bool}
+- position: 10
+  name: d0
+  device: d
+  profile: cia402
+  identity: {vendor: '0x00000A88', product: '0x0A880002'}
+  configure-pdos: false
+  process-data:
+    outputs:
+    - pdo: '0x1600'
+      sm: 2
+      entries:
+      - {object: '0x6040:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x607A:00', bits: 32, type: DINT, use: profile}
+    inputs:
+    - pdo: '0x1A00'
+      sm: 3
+      entries:
+      - {object: '0x6041:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x6064:00', bits: 32, type: DINT, use: profile}
+  cia402:
+    mode: csp
+  settings:
+  - {object: '0x6060:00', type: SINT, value: 8}
+- position: 11
+  name: d1
+  device: d
+  profile: cia402
+  identity: {vendor: '0x00000A88', product: '0x0A880002'}
+  configure-pdos: false
+  process-data:
+    outputs:
+    - pdo: '0x1600'
+      sm: 2
+      entries:
+      - {object: '0x6040:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x607A:00', bits: 32, type: DINT, use: profile}
+    inputs:
+    - pdo: '0x1A00'
+      sm: 3
+      entries:
+      - {object: '0x6041:00', bits: 16, type: UINT, use: profile}
+      - {object: '0x6064:00', bits: 32, type: DINT, use: profile}
+  cia402:
+    mode: csp
+  settings:
+  - {object: '0x6060:00', type: SINT, value: 8}
+linuxcnc:
+  joints:
+  - {joint: 0, slave: d0}
+  - {joint: 1, slave: d1}
