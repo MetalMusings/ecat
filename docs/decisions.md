@@ -8,10 +8,20 @@ where something did. Grouped by subject; newest first within each group.
 
 ## Scope and architecture
 
+### IgH 1.7 and the userspace master 1.11 at least (2026-12-26)
+
+1.0 needs IgH's kernel master 1.7 or newer and the userspace master 1.11 or
+newer. The loader refuses an older kernel master; an older userspace master
+stops the load with the missing function's name. IgH 1.6's EoE thread drops
+CoE answers while an EoE device is up, and openSUSE's `science:EtherLab` offers
+only 1.7. The fallbacks for older masters, the EoE note in *Diagnose* and its
+udev instruction are gone (the user: "vi kräver igh 1.7"). Replaces "1.6 or
+newer" in the decision below.
+
 ### One package for both masters (2026-12-25)
 
-ecat runs on IgH's kernel master (1.6 or newer, the master lcec users already
-have) and on the userspace master, from one package. `ecat.so` is a loader
+ecat runs on IgH's kernel master (1.6 or newer at first, 1.7 since 2026-12-26,
+the master lcec users already have) and on the userspace master, from one package. `ecat.so` is a loader
 that opens `ecat_uspace.so` or `ecat_kernel.so` (`master.variant`, else the
 one installed, the kernel master's while `/dev/EtherCAT0` exists). The package
 only `Recommends` the masters. In EtherCAT Setup, switching master shows a

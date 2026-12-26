@@ -1322,29 +1322,9 @@ If it does not work:
 | What you see | Look at |
 |---|---|
 | no *Network settings for EoE* card | the slave has no EoE (step 1) |
-| `ping`: "Network is unreachable", or `ip addr show eoe0s4` has no address | LinuxCNC or the workbench is not running, the *computer's address* field is empty, or the master package is older than 1.4 (`ecat` then prints "this master cannot set eoe.host-ip" at start) |
+| `ping`: "Network is unreachable", or `ip addr show eoe0s4` has no address | LinuxCNC or the workbench is not running, or the *computer's address* field is empty |
 | `ping`: no answer, the device has the address | the slave needs its *MAC address* field, the slave did not take the address (*Diagnose* tab, "Master messages": a set-IP error), has a fixed address of its own, or the subnet is also the computer's ordinary network (`ip route`) |
 | `ping` answers, the browser does not | `http://` and port (the device's manual), a proxy setting in the browser |
-| the master's log says "No EoE processing because of missing callbacks!" | the master package is 1.3 or older |
-| the slave's SDOs fail or it does not reach OP (kernel master) | IgH 1.6 with its EoE device up ([With IgH's kernel master](#with-ighs-kernel-master)) |
-
-#### With IgH's kernel master
-
-IgH's kernel master makes a network device `eoe0s<n>` for every slave with EoE,
-also when EoE is not used. With IgH 1.6, the slave's SDOs fail while that device
-is up.
-
-- Build IgH without EoE (`--disable-eoe`, IgH's documentation) when no slave
-  uses EoE.
-- Otherwise keep the EoE devices out of NetworkManager, in
-  `/etc/udev/rules.d/90-ethercat-eoe.rules`:
-  ```
-  ACTION=="add", SUBSYSTEM=="net", KERNEL=="eoe*", ENV{NM_UNMANAGED}="1"
-  ```
-  Then bring up only the device of a slave whose EoE you use.
-- IgH 1.7 has the fix.
-
-*Diagnose* names a slave whose EoE device is up.
 
 ### Distributed clocks
 

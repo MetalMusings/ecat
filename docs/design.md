@@ -52,7 +52,7 @@ Non-goals:
 | CiA 402 safety | in hal-cia402, outside the bus driver | in the profile, cycle by cycle, with the bus state |
 | Stop | slaves lose process data in OP | stop guard and take-down: outputs zero, slaves to PREOP |
 | Encoders | the driver may set the counter | the counter is never set; a reference moves |
-| Masters | IgH's kernel master | IgH's kernel master (1.6 or newer) or the userspace master, from one package |
+| Masters | IgH's kernel master | IgH's kernel master (1.7 or newer) or the userspace master (1.11 or newer), from one package |
 | Help | forum and source | EtherCAT Setup: proposal, check, diagnosis, event log, report |
 
 ecat began as lcec's code (moved with its history) and keeps lcec's internal
@@ -355,7 +355,7 @@ so that *Update* does not bring a row back).
   0x1xxx communication objects the master fills in, 0xFxxx, states other than
   IP and PS).
 - Complete access from subindex 0 or 1 is passed on; from subindex 1 needs the
-  userspace master (IgH 1.6 has only from 0).
+  userspace master (IgH, 1.7 too, has only from 0).
 - A new proposal takes the InitCmds directly (marked, removable); *Update* and
   *Add what the device needs* only recommend.
 
@@ -591,10 +591,9 @@ and drops other protocols' mail (`ethernet.c`, "FIXME mailbox handler
 necessary"): the slave's SDOs fail, in ecat's load and in the master's
 configuration, and the slave may not reach OP. Measured on an EaserCAT 3000:
 0-8 of 20 downloads with the device up, 20 of 20 with it down; all slaves in OP
-after 2.2 s instead of 10-21 s. IgH 1.7 keeps a buffer per protocol. A udev
-rule setting `NM_UNMANAGED` on `eoe*` keeps NetworkManager from bringing the
-devices up (ecatsetup.md, the user's to install: few use EoE);
-`kernelcheck.eoe_notes()` names one that is up (*Diagnose*, the report).
+after 2.2 s instead of 10-21 s. IgH 1.7 keeps a buffer per protocol, so ecat
+needs 1.7: the loader refuses an older kernel master
+(`/sys/module/ec_master/version`), and `kernelcheck` names it.
 
 - **Userspace master**: without application callbacks (ecat's case), the
   master's EoE thread only runs the EoE state machines; its datagrams ride in
@@ -1159,8 +1158,8 @@ messages (`ecat_terms.c`, `lang/etg`).
 
 ## The IgH kernel master
 
-ecat runs on an unmodified IgH kernel master 1.6 or newer (the master lcec
-users already have) as well as on the userspace master
+ecat runs on an unmodified IgH kernel master 1.7 or newer (openSUSE's
+`science:EtherLab` packages, which lcec users already have) as well as on the userspace master
 ([MetalMusings/ethercat](https://github.com/MetalMusings/ethercat)), from one
 package (see [The loader and the two masters](#the-loader-and-the-two-masters)).
 What only the userspace master has is left out by the `EC_HAVE_*` flags its

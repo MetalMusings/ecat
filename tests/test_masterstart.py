@@ -90,7 +90,8 @@ class PlanTest(unittest.TestCase):
         self.addCleanup(p.stop)
 
     def plan(self, cfg=None, kernel=None):
-        return masterstart.plan(cfg, sys_net=self.net, kernel_device=kernel or self.nokernel)
+        # no ethercat.conf of this computer's (its DEVICE_MODULES adds a modprobe)
+        return masterstart.plan(cfg, sys_net=self.net, kernel_device=kernel or self.nokernel, kernel_confs=())
 
     def test_plain_start_without_a_file(self):
         p = self.plan()

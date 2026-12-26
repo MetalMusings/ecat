@@ -48,7 +48,7 @@ Requirements:
 - Debian 12 or 13;
 - LinuxCNC 2.9 (2.9.4 or newer, as packages) or LinuxCNC 2.10 (run-in-place, see
   [Developing ecat](docs/development.md#linuxcnc-210));
-- IgH's kernel master 1.6 or newer, installed and running as [IgH's
+- IgH's kernel master 1.7 or newer, installed and running as [IgH's
   documentation](https://gitlab.com/etherlab.org/ethercat) describes. For the
   userspace master instead, see [With the userspace
   master](docs/getting-started.md#with-the-userspace-master).

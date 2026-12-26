@@ -4642,7 +4642,7 @@ The kernel master waits for its network card (%s).: Le maître noyau attend sa c
 The kernel master is not running.: Le maître noyau ne tourne pas.
 'Setting up the kernel master: IgH''s documentation, %s': 'Mise en place du maître noyau : la documentation d''IgH, %s'
 'ethercat.service failed:': 'ethercat.service a échoué :'
-'IgH %d.%d is loaded: ecat needs 1.6 or newer.': 'IgH %d.%d est chargé : ecat demande 1.6 ou plus récent.'
+'IgH %d.%d is loaded: ecat needs 1.7 or newer.': 'IgH %d.%d est chargé : ecat demande 1.7 ou plus récent.'
 ec_master is loaded, but %s is missing.: ec_master est chargé, mais %s manque.
 '%s: no permission to write': '%s : pas de droit d''écriture'
 IgH's kernel module (ec_master) is not built for the running kernel %s.: Le module noyau d'IgH (ec_master) n'est pas compilé pour le noyau en cours %s.
@@ -4666,6 +4666,5 @@ No half duplex on this terminal, or its dictionary is not read: Pas de semi-dupl
 ? Put these lines in the port's first transaction; later transactions use them. The HAL check warns when mb2hal's frame differs.
 : Mettre ces lignes dans la première transaction du port ; les suivantes les reprennent. La vérification HAL avertit quand la trame de mb2hal diffère.
 'EoE: the card Network settings for EoE gives the slave an IP address (docs/ecatsetup.md, A device''s web page over EoE)': 'EoE : la carte Paramètres réseau pour EoE donne une adresse IP à l''esclave (docs/ecatsetup.md, A device''s web page over EoE)'
-'%s is up: IgH %d.%d loses this slave''s SDO answers while it is up.': '%s est actif : IgH %d.%d perd les réponses SDO de cet esclave tant qu''il est actif.'
 '%s is not written since 1.0: write the configuration into an INI file (.ini)': '%s n''est plus écrit depuis 1.0 : écrire la configuration dans un fichier INI (.ini)'
 '%s is not written since 1.0: the configuration goes into the INI file''s [ETHERCAT]': '%s n''est plus écrit depuis 1.0 : la configuration va dans la section [ETHERCAT] du fichier INI'

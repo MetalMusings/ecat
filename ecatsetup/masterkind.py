@@ -1,5 +1,5 @@
 """Which EtherCAT master ecat works with: the userspace master
-(linuxcnc-ethercat-uspace) or IgH's kernel master (1.6 or newer).
+(linuxcnc-ethercat-uspace) or IgH's kernel master (1.7 or newer).
 
 ecat is installed with a part for each master (component/ecat_variant.h):
 ecat_uspace.so and ecat_kernel.so beside the loader ecat.so. A part counts

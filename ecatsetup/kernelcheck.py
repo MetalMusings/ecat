@@ -10,7 +10,7 @@ bottom up, and the command that shows more:
 2. the module is not loaded: the service failed (its log, read with
    sudo -n like the kernel log) or was not started; the userspace master
    may have the card;
-3. the module is older than 1.6;
+3. the module is older than 1.7;
 4. its device file is missing;
 5. its configuration names no card (MASTER0_DEVICE);
 6. it waits for its card: the card's own driver still has it, or the
@@ -18,9 +18,7 @@ bottom up, and the command that shows more:
 7. the card has no link; 8. no slaves answer.
 
 After the ladder, not stopping it: the device file not writable for this
-user (settings cannot be written), and an EoE network device that is up
-with IgH older than 1.7 (eoe_notes: its EoE thread then drops the slave's
-CoE answers from the shared mailbox). Nothing here changes anything.
+user (settings cannot be written). Nothing here changes anything.
 """
 
 import glob
@@ -32,8 +30,7 @@ from . import kernelmaster, masterlog, masterstart
 from .i18n import tr
 
 DOCS = "https://gitlab.com/etherlab.org/ethercat"
-MIN_VERSION = (1, 6)
-EOE_FIXED = (1, 7)      # IgH 1.7 keeps a mailbox buffer per protocol
+MIN_VERSION = (1, 7)    # ecat_loader.c refuses an older one (1.6: EoE drops CoE answers)
 LOG_LINES = 15
 
 
@@ -178,7 +175,7 @@ def check(roots=None, run=subprocess.run, access=None, writable=None):
         return [Finding(tr("The kernel master is not running."), ["sudo systemctl start ethercat"])]
     v = version(_read(os.path.join(roots.sys, "module", "ec_master", "version")))
     if v is not None and v < MIN_VERSION:
-        return [Finding(tr("IgH %d.%d is loaded: ecat needs 1.6 or newer.") % v,
+        return [Finding(tr("IgH %d.%d is loaded: ecat needs 1.7 or newer.") % v,
                         ["cat /sys/module/ec_master/version"])]
     if not os.path.exists(roots.device):
         return [Finding(tr("ec_master is loaded, but %s is missing.") % roots.device, ["ls -l /dev/EtherCAT*"])]
@@ -197,32 +194,8 @@ def check(roots=None, run=subprocess.run, access=None, writable=None):
     if not (writable(roots.device) if writable else os.access(roots.device, os.W_OK)):
         out.append(Finding(tr("%s: no permission to write")
                            % roots.device, ["ls -l %s" % roots.device], stop=False))
-    return out + eoe_notes(roots, v)
-
-
-def eoe_notes(roots=None, v=None):
-    """EoE network devices (eoe0s<n>) that are up while IgH is older than 1.7: its EoE
-    thread reads the slave's mailbox and drops the CoE answers (SDOs) it finds there.
-    Not stopping; [] without the kernel master."""
-    roots = roots or Roots()
-    if v is None:
-        v = version(_read(os.path.join(roots.sys, "module", "ec_master", "version")))
-    if v is None or v >= EOE_FIXED:
-        return []
-    out = []
-    for name in sorted(os.listdir(roots.sys_net)) if os.path.isdir(roots.sys_net) else []:
-        if not name.startswith("eoe"):
-            continue
-        try:
-            up = int(_read(os.path.join(roots.sys_net, name, "flags")) or "0", 16) & 0x1
-        except ValueError:
-            continue
-        if up:
-            f = Finding(tr("%s is up: IgH %d.%d loses this slave's SDO answers while it is up.")
-                        % ((name,) + v), ["sudo ip link set %s down" % name], stop=False)
-            f.device = name
-            out.append(f)
     return out
+
 
 
 def explain(findings):

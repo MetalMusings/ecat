@@ -5,7 +5,7 @@ SDO uploads. The userspace master's tool (ethercat-uspace) talks to a running
 master over its IPC socket, which can be a free-running ec_master
 ("ethercat-uspace start") or the master inside a running LinuxCNC; IgH's
 kernel master's tool (ethercat, masterkind.py) to the kernel module. Their
-output is the same for what is read here (compared 2026-12-25, IgH 1.6.8).
+output is the same for what is read here (compared 2026-12-25, IgH 1.6.8; 1.7.0 since 2026-12-26).
 """
 
 import os

@@ -58,7 +58,7 @@ Requirements:
 - LinuxCNC 2.9 (2.9.4 or newer) or 2.10 (2.10.0~pre2 or newer). A `2.10.0~pre1`
   predates 2.10's HAL API change: ecat does not load in it ("HAL: ERROR:
   component -1 not found").
-- IgH's kernel master 1.6 or newer, installed and running. Install and set it up
+- IgH's kernel master 1.7 or newer, installed and running. Install and set it up
   as [IgH's documentation](https://gitlab.com/etherlab.org/ethercat) describes.
   ecat uses the master as it is and changes none of its settings.
 

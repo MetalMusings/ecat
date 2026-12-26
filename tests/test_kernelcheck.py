@@ -51,9 +51,9 @@ class Tree:
             f.write(text)
 
     def working(self):
-        """A kernel master that works: built, loaded 1.6.8, its device, a card."""
+        """A kernel master that works: built, loaded 1.7.0, its device, a card."""
         self.write("lib/modules/%s/updates/dkms/ec_master.ko.xz" % RELEASE)
-        self.write("sys/module/ec_master/version", "1.6.8 1.6.8.g2543cc5\n")
+        self.write("sys/module/ec_master/version", "1.7.0 1.7.0.g16a51c3\n")
         self.write("dev/EtherCAT0")
         self.write("etc/ethercat.conf", 'MASTER0_DEVICE="c4:62:37:06:66:54"\nDEVICE_MODULES="igc"\n')
         os.makedirs(self.path("sys/module/ec_master/holders/ec_igc"))
@@ -128,8 +128,8 @@ class LadderTest(unittest.TestCase):
         self.assertEqual(texts(self.t), ["The userspace master has the network card."])
 
     def test_too_old(self):
-        self.t.write("sys/module/ec_master/version", "1.5.2 1.5.2.gabc\n")
-        self.assertEqual(texts(self.t), ["IgH 1.5 is loaded: ecat needs 1.6 or newer."])
+        self.t.write("sys/module/ec_master/version", "1.6.8 1.6.8.g2543cc5\n")
+        self.assertEqual(texts(self.t), ["IgH 1.6 is loaded: ecat needs 1.7 or newer."])
 
     def test_no_device_file(self):
         os.remove(self.t.device)
@@ -187,57 +187,6 @@ class LadderTest(unittest.TestCase):
         # only a note: no pointer
         self.assertEqual(kernelcheck.explain([kernelcheck.Finding("note", stop=False)]), ["note"])
         self.assertEqual(kernelcheck.explain([]), [])
-
-
-class EoeTest(unittest.TestCase):
-    """An EoE device that is up with IgH older than 1.7: its slave's SDO answers get lost."""
-
-    def setUp(self):
-        self.t = Tree().working()
-        self.addCleanup(self.t.dir.cleanup)
-
-    def eoe(self, name, flags):
-        self.t.write("sys/class/net/%s/flags" % name, flags + "\n")
-
-    def test_an_eoe_device_up_is_noted(self):
-        self.eoe("eoe0s5", "0x1003")     # IFF_UP
-        self.eoe("eoe0s2", "0x1002")     # down: nothing
-        self.t.write("sys/class/net/enp2s0/flags", "0x1003\n")   # not EoE
-        f = kernelcheck.check(self.t.roots, runner(), access=lambda: (["sudo", "-n"], None),
-                              writable=lambda path: True)
-        self.assertEqual([x.text for x in f], ["eoe0s5 is up: IgH 1.6 loses this slave's SDO answers while it is up."])
-        self.assertEqual(f[0].more, ["sudo ip link set eoe0s5 down"])
-        self.assertFalse(f[0].stop)
-        self.assertEqual(f[0].device, "eoe0s5")
-        # not a stopping finding: no pointer to IgH's documentation
-        self.assertNotIn("IgH's documentation", "\n".join(kernelcheck.explain(f)))
-
-    def test_igh_1_7_has_the_fix(self):
-        self.eoe("eoe0s5", "0x1003")
-        self.t.write("sys/module/ec_master/version", "1.7.0 1.7.0.gabc\n")
-        self.assertEqual(kernelcheck.eoe_notes(self.t.roots), [])
-
-    def test_without_the_kernel_master(self):
-        self.eoe("eoe0s5", "0x1003")
-        os.rename(self.t.path("sys/module/ec_master"), self.t.path("sys/module/gone"))
-        self.assertEqual(kernelcheck.eoe_notes(self.t.roots), [])
-
-
-class DiagnoseTest(unittest.TestCase):
-    """The note under its slave in the bus diagnosis."""
-
-    def test_the_note_goes_to_its_slave(self):
-        from ecatsetup import diagnose, masterkind
-        f = kernelcheck.Finding("eoe0s5 is up: ...", ["sudo ip link set eoe0s5 down"], stop=False)
-        f.device = "eoe0s5"
-        g = kernelcheck.Finding("eoe0a7 is up: ...", [], stop=False)    # by alias: not a position
-        g.device = "eoe0a7"
-        with mock.patch.object(masterkind, "is_kernel", lambda cfg=None: True), \
-                mock.patch.object(kernelcheck, "eoe_notes", lambda: [f, g]):
-            self.assertEqual(diagnose._eoe_notes(), {5: [f]})
-        with mock.patch.object(masterkind, "is_kernel", lambda cfg=None: False), \
-                mock.patch.object(kernelcheck, "eoe_notes", lambda: [f]):
-            self.assertEqual(diagnose._eoe_notes(), {})
 
 
 class VersionTest(unittest.TestCase):

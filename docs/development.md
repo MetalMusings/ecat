@@ -33,7 +33,7 @@ scripts/build-deb.sh -w -o <dir>           # package from the working tree
   - one master's headers or both. `ecat_uspace.so` is built against the
     userspace master in `/opt/linuxcnc-ethercat-uspace` (package
     `linuxcnc-ethercat-uspace`; `USPACE_ETHERCAT=` for another install),
-    `ecat_kernel.so` against IgH's kernel master 1.6 or newer (`ecrt.h` from
+    `ecat_kernel.so` against IgH's kernel master 1.7 or newer (`ecrt.h` from
     `libethercat-dev`; `IGH_INCLUDE=` for another place). `make` builds every
     part whose headers are there; `ETHERCAT_MASTER=uspace` or `kernel` builds
     that one only, and fails without its master.

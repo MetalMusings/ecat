@@ -100,19 +100,19 @@ make -s -C "$WORK/ecat/component" USPACE_ETHERCAT=$MASTER check 2>&1 | grep -v -
 
 step "Component"
 # the loader ecat.so and a part for each master (component/ecat_variant.h): IgH's
-# kernel master's headers (libethercat-dev, 1.6 or newer) are needed too
+# kernel master's headers (libethercat-dev, 1.7 or newer) are needed too
 make -s -C "$WORK/ecat/component" USPACE_ETHERCAT=$MASTER \
     >"$WORK/component.log" 2>&1 || { tail -30 "$WORK/component.log"; exit 1; }
 for part in ecat_uspace.so ecat_kernel.so; do
     [ -f "$WORK/ecat/component/$part" ] || {
         echo "$part was not built: the package needs both masters' headers (linuxcnc-ethercat-uspace, libethercat-dev)" >&2; exit 1; }
 done
-# IgH 1.6 is the oldest kernel master ecat runs on: its library's symbol
-# versions (LIBETHERCAT_1.5.2 ... _1.6) are all the kernel part may need, also
-# when it is built against newer headers
+# IgH 1.7 is the oldest kernel master ecat runs on (the loader refuses an older one): its
+# library's symbol versions (LIBETHERCAT_1.5.2 ... _1.7) are all the kernel part may need,
+# also when it is built against newer headers
 newer=$(nm -D --undefined-only "$WORK/ecat/component/ecat_kernel.so" | sed -n 's/.*@LIBETHERCAT_//p' | sort -u \
-    | grep -v -x -e '1\.5\.[0-9]*' -e '1\.6' -e '1\.6\.[0-9]*' || true)
-[ -z "$newer" ] || { echo "ecat_kernel.so needs IgH $newer, newer than 1.6" >&2; exit 1; }
+    | grep -v -x -e '1\.5\.[0-9]*' -e '1\.[67]' -e '1\.[67]\.[0-9]*' || true)
+[ -z "$newer" ] || { echo "ecat_kernel.so needs IgH $newer, newer than 1.7" >&2; exit 1; }
 
 step "Package tree"
 install -d "$ROOT/usr/lib/linuxcnc/modules" "$ROOT/usr/bin" "$PY/ecatsetup" "$DOC" "$ROOT/DEBIAN"
@@ -201,7 +201,7 @@ Priority: optional
 Homepage: https://github.com/MetalMusings/ecat
 Description: EtherCAT for LinuxCNC $SERIES configured without XML, experimental
  The ecat HAL component, which runs the userspace IgH EtherCAT master
- ($MASTER_PKG) or IgH's kernel master (1.6 or newer) in LinuxCNC and is
+ ($MASTER_PKG) or IgH's kernel master (1.7 or newer) in LinuxCNC and is
  configured from the INI file, and EtherCAT Setup
  (ecatsetup), which proposes, checks, updates and diagnoses that file from
  the slaves on the bus. See /usr/share/doc/$PKG/README.md.
