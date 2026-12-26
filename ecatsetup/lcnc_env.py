@@ -25,10 +25,25 @@ def _is_tree(p):
     return bool(p) and os.path.isfile(os.path.join(p, "scripts", "rip-environment"))
 
 
+def packaged():
+    """The LinuxCNC series ("2.9", "2.10") the Debian package of this EtherCAT
+    Setup was built for (ecatsetup/packaged.py, written by build-deb.sh), or
+    None: a checkout or a run-in-place archive."""
+    try:
+        from . import packaged as p
+    except ImportError:
+        return None
+    return getattr(p, "SERIES", None)
+
+
 def tree():
-    """The run-in-place tree to use, or None for an installed LinuxCNC."""
-    for p in (os.environ.get("ECATSETUP_LINUXCNC"), settings.load().get("linuxcnc"),
-              os.environ.get("EMC2_HOME")):
+    """The run-in-place tree to use, or None for an installed LinuxCNC. The
+    package's EtherCAT Setup goes with the installed LinuxCNC its ecat.so was
+    built for: a tree in the settings (linuxcnc:, which a run-in-place archive's
+    installer writes) does not count for it; $ECATSETUP_LINUXCNC still does."""
+    named = None if packaged() else settings.load().get("linuxcnc")
+    for p in (os.environ.get("ECATSETUP_LINUXCNC"), named,
+              None if packaged() else os.environ.get("EMC2_HOME")):
         if isinstance(p, str) and _is_tree(os.path.expanduser(p)):
             return os.path.realpath(os.path.expanduser(p))
     return None

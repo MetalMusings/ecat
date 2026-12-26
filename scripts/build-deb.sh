@@ -122,6 +122,10 @@ for m in $MODULES; do
     strip --strip-unneeded "$ROOT/usr/lib/linuxcnc/modules/$m"
 done
 install -m 644 "$WORK/ecat"/ecatsetup/*.py "$PY/ecatsetup/"
+# the package belongs to the installed LinuxCNC: EtherCAT Setup then leaves a
+# run-in-place tree named in its settings (linuxcnc:) alone (lcnc_env.tree)
+printf '"""Written by build-deb.sh: this EtherCAT Setup is the package'"'"'s."""\nSERIES = "%s"\n' "$SERIES" \
+    >"$PY/ecatsetup/packaged.py"
 # every data folder (devices, explain, lang, lcec, measured, pdoreq, rtrules, ...): each
 # one with YAML files, so that a new one is not left out (lang was, in 0.35's debs)
 for dir in "$WORK/ecat"/ecatsetup/*/; do

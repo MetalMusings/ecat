@@ -4526,7 +4526,9 @@ class TestTimingPage(WindowBase):
         p.start()
         self.addCleanup(p.stop)
         self.roots = fake_tree(os.path.join(self.tmp.name, "tree"))
-        for target, value in (("ecatsetup.rtflow.can_sudo", False), ("ecatsetup.rtcheck.hal_running", False)):
+        # nothing of this computer's: a LinuxCNC running here must not count
+        for target, value in (("ecatsetup.rtflow.can_sudo", False), ("ecatsetup.rtcheck.hal_running", False),
+                              ("ecatsetup.rtcheck.running_linuxcnc", None)):
             m = mock.patch(target, return_value=value)
             m.start()
             self.addCleanup(m.stop)

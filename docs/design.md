@@ -186,6 +186,10 @@ Details:
 - Write sets `[EMCMOT]COMM_TIMEOUT` to at least 3 s (`MIN_COMM_TIMEOUT`): task
   starts before the HAL files and its first motion command waits only that
   long, while `loadrt ecat` starts the master and scans the bus.
+- The Debian package's EtherCAT Setup has `ecatsetup/packaged.py` (the LinuxCNC
+  series, written by `build-deb.sh`): it uses the installed LinuxCNC and its
+  series for the checks (such as HAL's 47-character names on 2.9), not a
+  run-in-place tree named in the settings or the shell.
 - `ethercat.yaml` is not read since 1.0: the component refuses a `config=`
   file that does not end in `.ini` (`.yaml` with the move named), and
   EtherCAT Setup reads one only to move an `[ETHERCAT]CONFIG = ethercat.yaml`

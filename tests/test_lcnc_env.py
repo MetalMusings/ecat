@@ -79,5 +79,24 @@ class TestLcncEnv(unittest.TestCase):
             self.assertEqual(lcnc_env.tree(), other)
 
 
+    def test_the_package_goes_with_the_installed_linuxcnc(self):
+        # the deb's EtherCAT Setup (packaged.py): its ecat.so is the installed LinuxCNC's,
+        # so a run-in-place tree in the settings or the shell does not count
+        self.assertIsNone(lcnc_env.packaged())          # a checkout
+        settings.save({"linuxcnc": self.root})
+        with mock.patch.object(lcnc_env, "packaged", lambda: "2.9"):
+            self.assertIsNone(lcnc_env.tree())
+            with mock.patch.dict(os.environ, {"EMC2_HOME": self.root}):
+                self.assertIsNone(lcnc_env.tree())
+            with mock.patch.dict(os.environ, {"ECATSETUP_LINUXCNC": self.root}):
+                self.assertEqual(lcnc_env.tree(), self.root)    # asked for by name
+        self.assertEqual(lcnc_env.tree(), self.root)
+
+    def test_packaged_reads_the_file(self):
+        import sys
+        import types
+        with mock.patch.dict(sys.modules, {"ecatsetup.packaged": types.SimpleNamespace(SERIES="2.9")}):
+            self.assertEqual(lcnc_env.packaged(), "2.9")
+
 if __name__ == "__main__":
     unittest.main()

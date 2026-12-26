@@ -2345,6 +2345,10 @@ With a run-in-place build, tell EtherCAT Setup the tree in one of these ways:
 - `ECATSETUP_LINUXCNC=<tree>` in the environment;
 - start it from a shell that has read the tree's `scripts/rip-environment`.
 
+The EtherCAT Setup of the Debian package always uses the installed LinuxCNC,
+the one its `ecat.so` is built for. Only `ECATSETUP_LINUXCNC` points it to a
+run-in-place tree.
+
 EtherCAT Setup then reads that file itself for the programs it starts. The
 status bar of the window says which LinuxCNC it uses, with its version.
 
