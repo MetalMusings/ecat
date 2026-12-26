@@ -1,0 +1,71 @@
+# Leadshine 2CS3E (closed loop) and 2EM3E (open loop), two-axis CiA 402 stepper
+# drives. A quirk file: what EtherCAT Setup knows about a device beyond its ESI
+# file, SII and dictionary. See docs/ecatsetup.md. From the manuals (2CS3E User
+# Manual V1.4, 2EM3E User Manual) and the ESI files 2CS3E-Flat_V1.00.xml and
+# 2EM3E-Flat_V1.01.xml; not tried on a bus. Product codes: 2CS3E-D507 0x3100
+# (ESI file), 2EM3E-556 0xB100 and 2EM3E-870 0xB200 (ESI file); the older codes
+# 0x2100 (2CS3E-D507), 0x2200 (2CS3E-D503), 0xA100 (2EM3E-D556), 0xA200
+# (2EM3E-D870) and 0xA300 (2EM3E-D522) are lcec's, without an ESI file here.
+format: 1
+name: Leadshine 2CS3E / 2EM3E
+match:
+  vendor: '0x00004321'
+  product: ['0x00003100', '0x00002100', '0x00002200', '0x0000B100', '0x0000B200',
+            '0x0000A100', '0x0000A200', '0x0000A300']
+
+notes: |
+  Two axes: axis 2's objects are axis 1's + 0x800 (0x6840, 0x2800, 0x2952 ...). Each
+  axis is a CiA 402 drive of its own, with its own enable, mode and fault.
+
+  Servo period: the drive takes 250, 500, 750, 1000, 2000, 4000 and 8000 us in CSP.
+  0x5400:01 (axis 2 0x5C00:01) is the shortest period it accepts, factory 500 us;
+  set it to 250 for 250 us. 0x5400:02 / 0x5C00:02 is the longest (factory 8000).
+
+  Lag: 0x2010:01 (axis 2 0x2810:01) smooths the command, in 0.1 ms, factory 100
+  (10 ms). It delays motion by about half its time; lower it for a short following
+  error (the Response card measures it).
+
+  Peak current: 0x2000 (axis 2 0x2800). 2CS3E: in 0.1 A, 0-70, factory 25 on the
+  D503 and 60 on the D507. 2EM3E: in mA, 1000-5600. Set it for the motor; EtherCAT
+  Setup does not propose it.
+
+  Control mode (2CS3E): 0x2024 (axis 2 0x2824), 0 open loop, 2 closed loop
+  (factory). Encoder resolution 0x608F:01 (4 x the encoder lines, factory 4000),
+  steps per revolution 0x6092:01 (200-51200, factory 10000): they give the scale in
+  counts per revolution. 0x2030 is the following error that trips the drive, in
+  pulses (factory 4000, one revolution).
+
+  Inputs IN1-IN4: function in 0x2152:01-04 (axis 2 0x2952:01-04): 0x17 probe 1,
+  0x18 probe 2, 0x16 home, 0x01 positive limit, 0x02 negative limit, 0x14 quick
+  stop, 0x19 GPIO, 0 none; + 128 for normally closed, + 256 per filter step. A new
+  function needs saving (0x1010:04 = 0x65766173) and the power switched off and on.
+  Factory functions: IN1 probe 1, IN2 home, IN3 positive limit, IN4 negative limit
+  (manual 4.2); the table in 4.3.1 gives other values for IN2-IN4 (0x18, 0x16,
+  0x01): read 0x2152 on the drive. 0x2155 shows the inputs as wired (bits 0-3).
+
+  0x60FD (axis 2 0x68FD) has the functions as CiA 402 has them: bit 0 negative
+  limit, bit 1 positive limit, bit 2 home, bit 23 quick stop, bit 26 probe 1, bit 27
+  probe 2. An input set to GPIO is bit 4 (IN1) to bit 7 (IN4), where CiA 402 has
+  reserved bits; map them with bit pins for a free input in LinuxCNC.
+
+  Outputs OUT1-OUT2: function in 0x2156:01-02 (1 alarm, 3 brake, 5 main control
+  output; + 128 normally closed); as main control output they are 0x60FE bits 16 and
+  17 (set 0x60FE:01 and :02).
+
+  Faults: 0x603F, and the drive's own alarm code in 0x3FFE:01 (axis 2 0x47FE:01),
+  with the ten before it in :02-:0B (manual chapter 5.2). 0x2057 = 1 also clears an
+  alarm; CiA 402's fault reset (controlword bit 7) is the manual's way.
+
+  Keep these out of the settings: 0x2073 (1 = the motor runs by itself after power
+  on, factory 0) and 0x2013 (1 = auto-tuning at power on, factory 1; it may move or
+  energise the motor at power on).
+
+  DC: the ESI files give 0x0700 (SYNC0 and SYNC1) with SYNC1 at every SYNC0 and no
+  SYNC1 shift; the manuals name only SYNC0.
+
+sources:
+  notes:
+    kind: manual
+    ref: 2CS3E User Manual V1.4 (4.2, 4.3, 5.2, 6.1, 6.2); 2EM3E User Manual (4.2, 4.3, 6.2); ESI files 2CS3E-Flat_V1.00.xml, 2EM3E-Flat_V1.01.xml
+    date: '2026-12-26'
+    relation: completes

@@ -53,7 +53,7 @@ class TestFiles(unittest.TestCase):
     def test_shipped_files_read(self):
         qs = quirks.load(reload=True)
         self.assertEqual(quirks.problems, [])
-        self.assertEqual(len(qs), 5)
+        self.assertEqual(len(qs), 6)
         # the same product code from two vendors: each its own file
         self.assertEqual(quirks.of((0xA79, 0x1000))["name"], "Lichuan CL3-E57H")
         self.assertEqual(quirks.of((0xAB5, 0x1000))["name"], "GeRui EC1 series")
@@ -61,6 +61,7 @@ class TestFiles(unittest.TestCase):
         self.assertEqual(quirks.of((0xAB5, 0x980))["name"], "GeRui EC1 series")
         self.assertEqual(quirks.of((0xAB5, 0x1030))["name"], "GeRui EC1 series")
         self.assertEqual(quirks.of((0xAB5, 0x69673537)), {})
+        self.assertEqual(quirks.of((0x4321, 0xA300))["name"], "Leadshine 2CS3E / 2EM3E")
         # the shipped files hold notes, pins and HAL lines only (2026-11-28)
         for q in qs:
             self.assertFalse(set(q["raw"]) & quirks.RETIRED, q["path"])

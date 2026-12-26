@@ -5822,7 +5822,7 @@ lcec*.
 | Folder | |
 |---|---|
 | `~/.config/ecatsetup/devices/*.yaml` (or `$ECATSETUP_DEVICES`) | Your own. A file here for a vendor and product is laid over the one that comes with the program, fact by fact: where both say something, yours is used; the rest of the shipped file stays. |
-| `ecatsetup/devices/*.yaml` in the program | Those that come with EtherCAT Setup: `rtelligent-ect60.yaml`, `stepperonline-a6.yaml`, `gerui-ec1.yaml`, `lichuan-cl3.yaml`, `beckhoff-el7041.yaml`. |
+| `ecatsetup/devices/*.yaml` in the program | Those that come with EtherCAT Setup: `rtelligent-ect60.yaml`, `stepperonline-a6.yaml`, `gerui-ec1.yaml`, `lichuan-cl3.yaml`, `beckhoff-el7041.yaml`, `leadshine-2cs3e-2em3e.yaml`. |
 
 *Save as device file...* in the window *Notes and device data* writes one from a
 slave as you have configured it: its identity, the pin names, HAL types, scales
@@ -5945,6 +5945,11 @@ development, and may change.
 - `beckhoff-el7041.yaml`: pin names and the velocity scale; HAL lines that reset
   an error when `enable` comes on again (as lcec's driver did). See [stepper
   terminals](#stepper-and-dc-motor-terminals).
+- `leadshine-2cs3e-2em3e.yaml` (2CS3E, 2EM3E, two axes): notes from the manuals:
+  the shortest servo period `0x5400:01` (factory 500 us), the command smoothing
+  `0x2010:01`, peak current, control mode, the input functions `0x2152` and the
+  GPIO bits 4 to 7 of `0x60FD`, the alarm code `0x3FFE:01`, and two objects to keep
+  out of the settings (`0x2073`, `0x2013`). Not tried on a bus.
 
 ## Command line
 
