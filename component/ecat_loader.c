@@ -31,7 +31,7 @@ RTAPI_MP_STRING(config, "INI file with the configuration in [ETHERCAT]");
 
 #define PFX "ecat: "
 #define KERNEL_DEVICE "/dev/EtherCAT0"
-#define KERNEL_VERSION "/sys/module/ec_master/version"
+#define MASTER_VERSION_FILE "/sys/module/ec_master/version"
 
 static void *part = NULL;
 
@@ -82,7 +82,7 @@ int rtapi_app_main(void) {
   }
   if (!strcmp(variant, ECAT_VARIANT_KERNEL)) {
     char v[32];
-    if (ecat_kernel_too_old(KERNEL_VERSION, v, sizeof(v)) == 1) {
+    if (ecat_kernel_too_old(MASTER_VERSION_FILE, v, sizeof(v)) == 1) {
       rtapi_print_msg(RTAPI_MSG_ERR, PFX "IgH's kernel master %s is loaded: ecat needs %d.%d or newer\n", v,
           ECAT_KERNEL_MIN_MAJOR, ECAT_KERNEL_MIN_MINOR);
       return -ENOENT;

@@ -1827,7 +1827,7 @@ static void ecat_monitor(lcec_master_t *master) {
     master->mon_started = 1;
     ecat_mon_master_init(&master->mon, now);
 #ifdef EC_HAVE_FRAME_STATS
-    ecat_events_add(master->events, ECAT_EV_MON_START, -1, ecrt_master_frame_stats != NULL, 0);
+    ecat_events_add(master->events, ECAT_EV_MON_START, -1, 1, 0);
 #else
     ecat_events_add(master->events, ECAT_EV_MON_START, -1, 0, 0);
 #endif
@@ -1857,7 +1857,7 @@ static void ecat_monitor(lcec_master_t *master) {
   }
 #ifdef EC_HAVE_FRAME_STATS
   // the frames the master lost: once a second, after this cycle's receive
-  if (ecrt_master_frame_stats != NULL && now - master->mon_frames_ns >= 1000000000ull) {
+  if (now - master->mon_frames_ns >= 1000000000ull) {
     ec_master_frame_stats_t fs;
     master->mon_frames_ns = now;
     fs.size = sizeof(fs);
@@ -2338,9 +2338,8 @@ int rtapi_app_main(void) {
           goto fail2;
         }
         // PDOs the SII puts on a mailbox sync manager (not standard) are taken
-        // out, and the event log says so (ecat_syncs.h); needs the master's
-        // ecrt_master_get_sync_manager (1.6)
-        if (ecrt_master_get_sync_manager != NULL) {
+        // out, and the event log says so (ecat_syncs.h)
+        {
           uint8_t configured[EC_MAX_SYNC_MANAGERS], clear[2];
           unsigned default_pdos[2] = {0, 0};
           int n_configured = 0, i;
