@@ -21,7 +21,8 @@ ignores `sync1_shift`; the linuxcnc-ethercat IgH fork adds `sync1_shift` to the
 register. So the register is ETG's value on the fork only. On IgH 1.7 and the
 userspace master SYNC1 comes the shift early (EL72xx 1 us, ELM 10-20 us). A slave
 without a SYNC1 shift (all slaves tried so far) gets the same register on every
-master. The user chose this (2026-12-27: IgH will not be changed, something that
+master. The userspace master writes ETG's register too from the version after
+1.11 on (cycle + shift, as the fork). The user chose this (2026-12-27: IgH will not be changed, something that
 works). Replaces the register value of 2026-11-21.
 
 ### IgH 1.7 and the userspace master 1.11 at least (2026-12-26)
