@@ -367,8 +367,9 @@ With several modes, 0x6060 and 0x6061 are process data.
 
 **Other parts of the ESI file in use:**
 
-- SYNC1: `dc.sync1-cycles` and `dc.sync1-shift-ns`; the register value is
-  (n - 1) x SYNC0 + shift, made once the SYNC0 cycle is known. Proposed only
+- SYNC1: `dc.sync1-cycles` and `dc.sync1-shift-ns`; the master gets
+  (n - 1) x SYNC0 as the SYNC1 cycle, made once the SYNC0 cycle is known, and the
+  shift apart (IgH's start time grid; docs/decisions.md 2026-12-27). Proposed only
   where AssignActivate has 0x0400.
 - State change timeouts (`Info/StateMachine/Timeout`, longer than the
   master's defaults in about a thousand devices): `state-timeouts-ms`, passed

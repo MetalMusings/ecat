@@ -1552,11 +1552,16 @@ static void slave(ctx_t *c, buf_t *b, yaml_node_t *s) {
   c->where[0] = 0;
 }
 
-uint32_t ecat_sync1_cycle(uint32_t n, uint32_t sync0_ns, int32_t shift_ns) {
-  // ETG.2000 (OpMode:CycleTimeSync1): the register is CycleTimeSync1 - CycleTimeSync0
-  // + ShiftTimeSync1; SYNC1 every n SYNC0 cycles: (n - 1) * SYNC0 + shift. 0: no SYNC1 cycle
+uint32_t ecat_sync1_cycle(uint32_t n, uint32_t sync0_ns) {
+  // The SYNC1 cycle given to the master: (n - 1) * SYNC0, without the shift, which goes
+  // to the master as sync1_shift. ETG.2000 (OpMode:CycleTimeSync1) wants the register
+  // 0x09A4 = CycleTimeSync1 - CycleTimeSync0 + ShiftTimeSync1, but IgH also rounds the
+  // DC start time to steps of sync0_cycle + sync1_cycle: with the shift in it the step is
+  // no multiple of the cycle and SYNC0 starts at a random phase. So the shift stays out:
+  // the linuxcnc-ethercat IgH fork adds sync1_shift to the register (ETG's value), IgH 1.7
+  // ignores it (SYNC1 then comes the shift early). docs/decisions.md, 2026-12-27.
   if (n == 0) return 0;
-  return (uint32_t)((int64_t)(n - 1) * sync0_ns + shift_ns);
+  return (uint32_t)((int64_t)(n - 1) * sync0_ns);
 }
 
 /// Whether the file is an INI file (its configuration in [ETHERCAT]).

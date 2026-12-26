@@ -943,10 +943,11 @@ static void test_state_timeouts(void) {
 
 static void test_sync1(void) {
   // the register value (ETG.2000 CycleTime1): (n - 1) * SYNC0 + shift
-  CHECK_EQ(ecat_sync1_cycle(0, 1000000, 0), 0);
-  CHECK_EQ(ecat_sync1_cycle(1, 1000000, 250000), 250000);
-  CHECK_EQ(ecat_sync1_cycle(2, 1000000, 0), 1000000);
-  CHECK_EQ(ecat_sync1_cycle(4, 500000, 10000), 1510000);
+  // whole SYNC0 cycles only: the shift goes to the master on its own (IgH's start time grid)
+  CHECK_EQ(ecat_sync1_cycle(0, 1000000), 0);
+  CHECK_EQ(ecat_sync1_cycle(1, 1000000), 0);
+  CHECK_EQ(ecat_sync1_cycle(2, 1000000), 1000000);
+  CHECK_EQ(ecat_sync1_cycle(4, 500000), 1500000);
 }
 
 static void test_cia402_mode_setting(void) {

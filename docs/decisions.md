@@ -8,6 +8,22 @@ where something did. Grouped by subject; newest first within each group.
 
 ## Scope and architecture
 
+### The SYNC1 shift apart from the SYNC1 cycle (2026-12-27)
+
+ecat gives `ecrt_slave_config_dc()` (n - 1) x SYNC0 as the SYNC1 cycle and the
+SYNC1 shift as `sync1_shift`. IgH rounds the DC start time to steps of the SYNC0
+cycle plus the SYNC1 cycle. With the shift in the SYNC1 cycle, the step is no
+multiple of the cycle, and SYNC0 starts at a random phase at each start.
+
+Conflict with ETG.2000: the register 0x09A4 should be CycleTimeSync1 -
+CycleTimeSync0 + ShiftTimeSync1. IgH documents that value for `sync1_cycle` and
+ignores `sync1_shift`; the linuxcnc-ethercat IgH fork adds `sync1_shift` to the
+register. So the register is ETG's value on the fork only. On IgH 1.7 and the
+userspace master SYNC1 comes the shift early (EL72xx 1 us, ELM 10-20 us). A slave
+without a SYNC1 shift (all slaves tried so far) gets the same register on every
+master. The user chose this (2026-12-27: IgH will not be changed, something that
+works). Replaces the register value of 2026-11-21.
+
 ### IgH 1.7 and the userspace master 1.11 at least (2026-12-26)
 
 1.0 needs IgH's kernel master 1.7 or newer and the userspace master 1.11 or

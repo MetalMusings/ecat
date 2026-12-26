@@ -38,6 +38,6 @@ char *ecat_config_load_yaml(const char *path, size_t *length);
 /// @brief A slave's SYNC1 register value (ESC 0x09A4, ETG.2000's CycleTime1) for
 /// SYNC1 every n SYNC0 cycles of sync0_ns, shift_ns after SYNC0; 0 for n = 0.
 /// The configuration's sync1Cycle is n until the SYNC0 cycle is known.
-uint32_t ecat_sync1_cycle(uint32_t n, uint32_t sync0_ns, int32_t shift_ns);
+uint32_t ecat_sync1_cycle(uint32_t n, uint32_t sync0_ns);
 
 #endif
