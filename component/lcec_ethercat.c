@@ -351,8 +351,6 @@ int lcec_read_sdo32_pin_S32(lcec_slave_t *slave, uint16_t index, uint8_t subinde
 /// @param subindex The SDO sub-index to be set.
 /// @param value A pointer to the value to be set.
 /// @param size The number of bytes to set.
-/// With no answer (no abort code) the value is still given to the master (a warning).
-///
 /// @return 0 for success or -1 for failure.
 int lcec_write_sdo(lcec_slave_t *slave, uint16_t index, uint8_t subindex, uint8_t *value, size_t size) {
   lcec_master_t *master = slave->master;
@@ -360,16 +358,6 @@ int lcec_write_sdo(lcec_slave_t *slave, uint16_t index, uint8_t subindex, uint8_
   uint32_t abort_code;
 
   if ((err = ecrt_master_sdo_download(master->master, slave->index, index, subindex, value, size, &abort_code))) {
-    // No answer, no abort code (IgH 1.6: its EoE thread can take a CoE reply from the shared
-    // mailbox): the value is still given to the master, which writes it when it configures the
-    // slave. A refusal (an abort code) stays an error.
-    if (abort_code == 0 && ecrt_slave_config_sdo(slave->config, index, subindex, value, size) == 0) {
-      rtapi_print_msg(RTAPI_MSG_WARN,
-          ECAT_T(LCEC_MSG_PFX "slave %s.%s: no answer to SDO 0x%04x:0x%02x (error %d): the master writes it when it configures the slave\n",
-                 LCEC_MSG_PFX "SubDevice %s.%s: no answer to SDO 0x%04x:0x%02x (error %d): the MainDevice writes it when it configures the SubDevice\n"),
-          master->name, slave->name, index, subindex, err);
-      return 0;
-    }
     rtapi_print_msg(RTAPI_MSG_ERR,
         ECAT_T(LCEC_MSG_PFX "slave %s.%s: Failed to execute SDO download (0x%04x:0x%02x, size %d, byte0=%d, error %d, abort_code %08x)\n", LCEC_MSG_PFX "SubDevice %s.%s: Failed to execute SDO download (0x%04x:0x%02x, size %d, byte0=%d, error %d, abort_code %08x)\n"),
         master->name, slave->name, index, subindex, (int)size, (int)value[0], err, abort_code);
