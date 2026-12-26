@@ -1326,7 +1326,25 @@ If it does not work:
 | `ping`: no answer, the device has the address | the slave needs its *MAC address* field, the slave did not take the address (*Diagnose* tab, "Master messages": a set-IP error), has a fixed address of its own, or the subnet is also the computer's ordinary network (`ip route`) |
 | `ping` answers, the browser does not | `http://` and port (the device's manual), a proxy setting in the browser |
 | the master's log says "No EoE processing because of missing callbacks!" | the master package is 1.3 or older |
-| the slave's SDOs fail or it does not reach OP (kernel master) | IgH 1.6 with its EoE device up ([EoE devices with the kernel master](#eoe-devices-with-the-kernel-master)) |
+| the slave's SDOs fail or it does not reach OP (kernel master) | IgH 1.6 with its EoE device up ([With IgH's kernel master](#with-ighs-kernel-master)) |
+
+#### With IgH's kernel master
+
+IgH's kernel master makes a network device `eoe0s<n>` for every slave with EoE,
+also when EoE is not used. With IgH 1.6, the slave's SDOs fail while that device
+is up.
+
+- Build IgH without EoE (`--disable-eoe`, IgH's documentation) when no slave
+  uses EoE.
+- Otherwise keep the EoE devices out of NetworkManager, in
+  `/etc/udev/rules.d/90-ethercat-eoe.rules`:
+  ```
+  ACTION=="add", SUBSYSTEM=="net", KERNEL=="eoe*", ENV{NM_UNMANAGED}="1"
+  ```
+  Then bring up only the device of a slave whose EoE you use.
+- IgH 1.7 has the fix.
+
+*Diagnose* names a slave whose EoE device is up.
 
 ### Distributed clocks
 
@@ -2396,21 +2414,6 @@ The code is in `ecatsetup/masterstart.py`.
 - Use IgH's native driver when available (`ec_igc`, `ec_igb`, etc.).
 - Otherwise use `ec_generic` together with the system's normal network driver.
   For Realtek users, use the `r8168-dkms` driver.
-
-### EoE devices with the kernel master
-
-IgH's kernel master makes a network device `eoe0s<n>` for every slave with EoE.
-With IgH 1.6, the slave's SDOs fail while that device is up.
-
-- Keep the EoE devices down. The package's udev rule
-  (`/usr/lib/udev/rules.d/90-ecat-eoe.rules`) keeps them out of
-  NetworkManager.
-- Bring a device up only for a slave whose EoE you use
-  ([A device's web page over EoE](#a-devices-web-page-over-eoe)).
-- Alternatively, build IgH without EoE (`--disable-eoe`, IgH's documentation).
-- IgH 1.7 has the fix.
-
-*Diagnose* names a slave whose EoE device is up.
 
 ### When IgH's kernel master does not answer
 

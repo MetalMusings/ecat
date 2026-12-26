@@ -585,10 +585,10 @@ and drops other protocols' mail (`ethernet.c`, "FIXME mailbox handler
 necessary"): the slave's SDOs fail, in ecat's load and in the master's
 configuration, and the slave may not reach OP. Measured on an EaserCAT 3000:
 0-8 of 20 downloads with the device up, 20 of 20 with it down; all slaves in OP
-after 2.2 s instead of 10-21 s. IgH 1.7 keeps a buffer per protocol. The
-package's udev rule (`udev/90-ecat-eoe.rules`) sets `NM_UNMANAGED` on `eoe*`,
-so NetworkManager leaves the devices down; `kernelcheck.eoe_notes()` names one
-that is up (*Diagnose*, the report).
+after 2.2 s instead of 10-21 s. IgH 1.7 keeps a buffer per protocol. A udev
+rule setting `NM_UNMANAGED` on `eoe*` keeps NetworkManager from bringing the
+devices up (ecatsetup.md, the user's to install: few use EoE);
+`kernelcheck.eoe_notes()` names one that is up (*Diagnose*, the report).
 
 - **Userspace master**: without application callbacks (ecat's case), the
   master's EoE thread only runs the EoE state machines; its datagrams ride in

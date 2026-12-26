@@ -1,6 +1,0 @@
-# ecat: keep the EoE network devices of IgH's kernel master (eoe0s<n>) out of
-# NetworkManager. While such a device is up, IgH 1.6's EoE thread reads the
-# slave's mailbox and drops the CoE answers (SDOs) it finds there. To use EoE on
-# a slave, bring its device up with /etc/network/interfaces (EtherCAT Setup's
-# EoE card has the lines). Remove: /etc/udev/rules.d/90-ecat-eoe.rules -> /dev/null.
-ACTION=="add", SUBSYSTEM=="net", KERNEL=="eoe*", ENV{NM_UNMANAGED}="1"
