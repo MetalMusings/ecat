@@ -36,6 +36,10 @@ RTAPI_MP_STRING(config, "INI file with the configuration in [ETHERCAT]");
 static void *part = NULL;
 
 /// The folder ecat.so was loaded from: the parts are beside it.
+static void *part_symbol(void *handle, const char *name) {
+  return dlsym(handle, name);   // the part and its libraries (libethercat.so.1)
+}
+
 static int own_dir(char *dir, size_t len) {
   Dl_info info;
   char *slash;
@@ -97,6 +101,16 @@ int rtapi_app_main(void) {
     else
       rtapi_print_msg(RTAPI_MSG_ERR, PFX "the userspace master is needed (package linuxcnc-ethercat-uspace 1.11 or newer): %s\n", dlerror());
     return -ENOENT;
+  }
+  if (!strcmp(variant, ECAT_VARIANT_KERNEL)) {
+    const char *fork = ecat_kernel_fork(part_symbol, part);
+    if (fork != NULL) {
+      rtapi_print_msg(RTAPI_MSG_ERR, PFX "the linuxcnc-ethercat IgH master is installed (its libethercat has %s): "
+          "ecat runs on IgH 1.7 or the userspace master, not on that one (another layout of its data)\n", fork);
+      dlclose(part);
+      part = NULL;
+      return -ENOENT;
+    }
   }
   part_config = dlsym(part, "rtapi_info_address_config");
   start = (int (*)(void))dlsym(part, "rtapi_app_main");

@@ -97,11 +97,33 @@ static void test_kernel_version(void) {
   CHECK(ecat_kernel_too_old(file("vbad", "stable\n"), v, sizeof(v)) == -1);
 }
 
+static const char *fork_has;
+static void *lookup(void *ctx, const char *name) {
+  (void)ctx;
+  return fork_has != NULL && !strcmp(name, fork_has) ? (void *)name : NULL;
+}
+
+static void test_kernel_fork(void) {
+  // IgH 1.7.0's library has none of the fork's functions
+  fork_has = NULL;
+  CHECK(ecat_kernel_fork(lookup, NULL) == NULL);
+  fork_has = "ecrt_master_get_slave";
+  CHECK(ecat_kernel_fork(lookup, NULL) == NULL);
+  // the fork's (1.7.0-rc1 .. dev-1.7): each of them is enough
+  fork_has = "ecrt_slave_config_reinit_done";
+  CHECK(ecat_kernel_fork(lookup, NULL) != NULL && !strcmp(ecat_kernel_fork(lookup, NULL), fork_has));
+  fork_has = "ecrt_master_sii_read";
+  CHECK(ecat_kernel_fork(lookup, NULL) != NULL);
+  fork_has = "ecrt_master_rescan";
+  CHECK(ecat_kernel_fork(lookup, NULL) != NULL);
+}
+
 static void test_all(void) {
   setup();
   test_choose();
   test_read();
   test_kernel_version();
+  test_kernel_fork();
   cleanup();
 }
 

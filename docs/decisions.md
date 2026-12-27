@@ -8,6 +8,19 @@ where something did. Grouped by subject; newest first within each group.
 
 ## Scope and architecture
 
+### The linuxcnc-ethercat IgH master is refused (2026-12-27)
+
+ecat 1.0 does not run on the IgH master of github.com/linuxcnc-ethercat/ethercat.
+Its 1.7 calls itself 1.7.0, but `ec_slave_config_state_t` is 8 bytes instead of
+4 and `ec_slave_info_t`'s fields after `ports` are 2 bytes on, under the same
+`libethercat.so.1`. ecat, built against IgH's headers, would read wrong fields
+and overwrite memory every cycle. That 1.7 is a development branch with release
+candidates only, with few downloads. The loader refuses it when its library has
+one of its own functions (`ecrt_slave_config_reinit_done`,
+`ecrt_master_sii_read`, `ecrt_master_rescan`); the kernel master check of
+EtherCAT Setup says the same. A part built against its headers can come once
+its 1.7 is released (the user, 2026-12-27).
+
 ### No multi-rate bus in ecat (2026-12-27)
 
 A bus faster than motion needs no code in ecat. LinuxCNC's motmod runs the

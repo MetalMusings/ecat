@@ -2,6 +2,7 @@
 fake /sys, /lib/modules and /proc trees and fake commands."""
 
 import os
+import subprocess
 import tempfile
 import types
 import unittest
@@ -36,7 +37,7 @@ class Tree:
         self.device = self.path("dev/EtherCAT0")
         self.roots = kernelcheck.Roots(sys=self.path("sys"), lib_modules=self.path("lib/modules"),
                                        device=self.device, confs=(self.conf,), proc=self.path("proc"),
-                                       release=RELEASE)
+                                       release=RELEASE, libethercat=self.path("lib/libethercat.so.1"))
         os.makedirs(self.path("proc"))
         os.makedirs(self.path("sys/class/net"))
         os.makedirs(self.path("sys/module/ec_master/holders"))
@@ -130,6 +131,23 @@ class LadderTest(unittest.TestCase):
     def test_too_old(self):
         self.t.write("sys/module/ec_master/version", "1.6.8 1.6.8.g2543cc5\n")
         self.assertEqual(texts(self.t), ["IgH 1.6 is loaded: ecat needs 1.7 or newer."])
+
+    def test_the_linuxcnc_ethercat_fork(self):
+        # its library has functions of its own (a C stand-in built here)
+        src, lib = self.t.path("fork.c"), self.t.path("lib/libethercat.so.1")
+        os.makedirs(os.path.dirname(lib), exist_ok=True)
+        with open(src, "w") as f:
+            f.write("int ecrt_slave_config_reinit_done(void *sc) { (void)sc; return 0; }\n")
+        if subprocess.run(["cc", "-shared", "-fPIC", "-o", lib, src], capture_output=True).returncode:
+            self.skipTest("no C compiler")
+        self.assertEqual(texts(self.t), ["The linuxcnc-ethercat IgH master is installed: ecat runs on IgH 1.7 "
+                                         "or the userspace master, not on it."])
+        # IgH's own library has none of them
+        with open(src, "w") as f:
+            f.write("int ecrt_master_get_slave(void *m) { (void)m; return 0; }\n")
+        subprocess.run(["cc", "-shared", "-fPIC", "-o", lib + ".igh", src], check=True)
+        self.assertIsNone(kernelcheck.fork_function(lib + ".igh"))
+        self.assertIsNone(kernelcheck.fork_function(self.t.path("lib/none.so")))
 
     def test_no_device_file(self):
         os.remove(self.t.device)

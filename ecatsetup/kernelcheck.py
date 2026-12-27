@@ -32,14 +32,19 @@ from .i18n import tr
 DOCS = "https://gitlab.com/etherlab.org/ethercat"
 MIN_VERSION = (1, 7)    # ecat_loader.c refuses an older one (1.6: EoE drops CoE answers)
 LOG_LINES = 15
+# functions only the linuxcnc-ethercat IgH fork's libethercat.so.1 has; it calls itself
+# 1.7.0 but lays out ec_slave_config_state_t and ec_slave_info_t otherwise: ecat refuses
+# it (ecat_loader.c, ecat_kernel_fork(); keep the two lists in step)
+FORK_FUNCTIONS = ("ecrt_slave_config_reinit_done", "ecrt_master_sii_read", "ecrt_master_rescan")
 
 
 class Roots:
     """Where the checks look (fake trees in tests)."""
 
     def __init__(self, sys="/sys", lib_modules="/lib/modules", device=kernelmaster.DEVICE,
-                 confs=kernelmaster.CONFS, proc="/proc", release=None):
+                 confs=kernelmaster.CONFS, proc="/proc", release=None, libethercat="libethercat.so.1"):
         self.sys, self.lib_modules, self.device = sys, lib_modules, device
+        self.libethercat = libethercat
         self.confs, self.proc = confs, proc
         self.release = release or os.uname().release
 
@@ -158,6 +163,20 @@ def _waiting_why(device, roots):
                    ["ethercat master"])
 
 
+def fork_function(lib):
+    """The first of the fork's own functions the library lib has, or None (no such
+    library, or IgH's own)."""
+    import ctypes
+    try:
+        handle = ctypes.CDLL(lib)
+    except OSError:
+        return None
+    for name in FORK_FUNCTIONS:
+        if hasattr(handle, name):
+            return name
+    return None
+
+
 def check(roots=None, run=subprocess.run, access=None, writable=None):
     """The findings, the first wrong step first ([] when nothing is wrong)."""
     roots = roots or Roots()
@@ -177,6 +196,10 @@ def check(roots=None, run=subprocess.run, access=None, writable=None):
     if v is not None and v < MIN_VERSION:
         return [Finding(tr("IgH %d.%d is loaded: ecat needs 1.7 or newer.") % v,
                         ["cat /sys/module/ec_master/version"])]
+    fork = fork_function(roots.libethercat)
+    if fork:
+        return [Finding(tr("The linuxcnc-ethercat IgH master is installed: ecat runs on IgH 1.7 or the "
+                           "userspace master, not on it."), ["nm -D %s | grep %s" % (roots.libethercat, fork)])]
     if not os.path.exists(roots.device):
         return [Finding(tr("ec_master is loaded, but %s is missing.") % roots.device, ["ls -l /dev/EtherCAT*"])]
     path, device = kernelmaster.main_device(roots.confs)

@@ -106,6 +106,16 @@ const char *ecat_variant_choose(const char *want, int have_uspace, int have_kern
   return NULL;
 }
 
+const char *ecat_kernel_fork(void *(*lookup)(void *ctx, const char *name), void *ctx) {
+  // functions only the fork's libethercat has (1.7.0-rc1 to dev-1.7, 2026-12)
+  static const char *const own[] = {"ecrt_slave_config_reinit_done", "ecrt_master_sii_read", "ecrt_master_rescan"};
+  size_t i;
+
+  for (i = 0; i < sizeof(own) / sizeof(own[0]); i++)
+    if (lookup(ctx, own[i]) != NULL) return own[i];
+  return NULL;
+}
+
 int ecat_kernel_too_old(const char *path, char *version, size_t versionlen) {
   char line[128];
   int major, minor;

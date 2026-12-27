@@ -61,6 +61,8 @@ Requirements:
 - IgH's kernel master 1.7 or newer, installed and running. Install and set it up
   as [IgH's documentation](https://gitlab.com/etherlab.org/ethercat) describes.
   ecat uses the master as it is and changes none of its settings.
+  Do not use the IgH master from linuxcnc-ethercat
+  (github.com/linuxcnc-ethercat/ethercat): ecat refuses it.
 
 Check that the kernel master sees the slaves (in PREOP):
 

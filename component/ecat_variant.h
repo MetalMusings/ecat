@@ -44,4 +44,12 @@ const char *ecat_variant_choose(const char *want, int have_uspace, int have_kern
 /// or not "major.minor...").
 int ecat_kernel_too_old(const char *path, char *version, size_t versionlen);
 
+/// Whether the kernel master's library is the linuxcnc-ethercat IgH fork's
+/// (github.com/linuxcnc-ethercat/ethercat): lookup(ctx, name) is dlsym on the
+/// part's handle. The fork calls itself 1.7.0 but changed the layout of
+/// ec_slave_config_state_t and ec_slave_info_t under the same libethercat.so.1:
+/// ecat, built against IgH's headers, would read wrong fields and overwrite
+/// memory. Returns the first of its own functions found (name), or NULL.
+const char *ecat_kernel_fork(void *(*lookup)(void *ctx, const char *name), void *ctx);
+
 #endif

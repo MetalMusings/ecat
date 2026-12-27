@@ -4634,6 +4634,7 @@ The kernel master is not running.: The kernel master is not running.
 'Setting up the kernel master: IgH''s documentation, %s': 'How to set up the kernel master: IgH''s documentation, %s'
 'ethercat.service failed:': 'ethercat.service failed:'
 'IgH %d.%d is loaded: ecat needs 1.7 or newer.': IgH %d.%d is loaded, but ecat needs 1.7 or newer.
+'The linuxcnc-ethercat IgH master is installed: ecat runs on IgH 1.7 or the userspace master, not on it.': The IgH master from linuxcnc-ethercat is installed. ecat works with IgH 1.7 or the userspace master, but not with this one.
 ec_master is loaded, but %s is missing.: ec_master is loaded, but %s is missing.
 '%s: no permission to write': This user cannot write to %s, so settings cannot be written.
 IgH's kernel module (ec_master) is not built for the running kernel %s.: IgH's kernel module (ec_master) has not been built for the kernel that runs now, %s.
