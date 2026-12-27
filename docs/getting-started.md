@@ -74,7 +74,8 @@ Give the kernel master the IgH driver of your card. Set it in
 - Intel i210/i211: `ec_igb`.
 - Realtek RTL8111/8168: `ec_r8169`.
 - A card without an IgH driver: `ec_generic`, tuned after each start
-  ([Tuning `ec_generic`](ecatsetup.md#tuning-ec_generic-ighs-kernel-master)).
+  ([Tuning `ec_generic`](ecatsetup.md#tuning-ec_generic-ighs-kernel-master);
+  [why it helps](ecatsetup.md#why-the-cards-work-belongs-on-the-servo-threads-cpu)).
 
 With `ec_generic` on a Realtek card, in this order:
 

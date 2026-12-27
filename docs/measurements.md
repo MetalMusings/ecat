@@ -425,6 +425,8 @@ spare on this computer. Heavy load not tried.
     93 us round trip measured on 2026-11-29. Tuned it is clean at
     turn-around 2.
   - The tuning does not last over a reboot.
+  - Why the CPU and FIFO 99: ecatsetup.md "Why the card's work belongs on the
+    servo thread's CPU".
   - Summary and choice in ecatsetup.md "With IgH's kernel master".
 
 ### Realtek drivers with `ec_generic` under load (2026-12-27)

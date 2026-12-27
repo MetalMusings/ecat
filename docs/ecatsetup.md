@@ -5408,7 +5408,7 @@ What to do, in that order:
 
 1. Isolate a CPU for the servo thread (the *Real-time* tab's kernel findings:
    `isolcpus`, `nohz_full`, `rcu_nocbs`) and set *Network card's interrupts* on
-   the Master page to it.
+   the Master page to it ([why](#why-the-cards-work-belongs-on-the-servo-threads-cpu)).
 2. Without an isolated CPU: threaded NAPI at real-time priority (both as root,
    until the next start):
 
@@ -5427,12 +5427,46 @@ What to do, in that order:
    - Or use a card with an Intel chip (igb, igc), which can also do
      `xdp-native`.
 
+#### Why the card's work belongs on the servo thread's CPU
+
+On a CPU that is not isolated the reception competes with every ordinary
+program (the desktop, a compiler, `stress-ng`) and can wait for milliseconds. On
+the CPU isolated for the servo thread it competes only with the servo thread:
+briefly, and at a known moment.
+
+With turn-around 2 it may run below the servo thread (FIFO 98). A frame that
+comes back while the servo thread still runs waits until the thread has
+finished. That does no harm because of the order within a cycle:
+
+1. The servo thread wakes; ecat reads the previous cycle's answer and sends the
+   next frame.
+2. The frame comes back some tens of microseconds later.
+3. If the servo thread still runs (motion, kinematics), the reception waits for
+   it, then runs at once: nothing else on that CPU competes.
+4. The answer is needed only when the servo thread wakes again, a period after
+   the start.
+
+As long as the servo thread's work and the reception fit in the period, no frame
+is late; when the thread alone does not fit, the period is too short whatever
+the card.
+
+With turn-around 1 the servo thread waits for the input frame within the cycle.
+The reception must then run above it, at FIFO 99, or it cannot run until the
+wait has ended. The userspace master's `irq-cpu` does this; with IgH's kernel
+master and `ec_generic` it is the tuning below. IgH's own drivers (`ec_igc`,
+`ec_r8169`) need none: the master reads the card itself in the servo thread.
+
+What the servo thread does feel is an interrupt without a thread (`r8169`): it
+interrupts the thread for a few microseconds per frame. Measured: 6.5 us a
+cycle on average with the interrupt there, 5.1 us without; the CPU busy 4 % and
+2 %.
+
 #### Tuning `ec_generic` (IgH's kernel master)
 
 With IgH's kernel master and `ec_generic` the card's own driver receives the
 frames, and nothing places its work. Tuning puts the card's receive work on the
-CPU isolated for the servo thread, at FIFO 99, one above the servo thread. The
-userspace master does the same with `irq-cpu`.
+CPU isolated for the servo thread, at FIFO 99, one above the servo thread
+([why](#why-the-cards-work-belongs-on-the-servo-threads-cpu)). The userspace master does the same with `irq-cpu`.
 
 The tuning is a general advice from one computer and one bus: your card, kernel
 and bus can give other results. Measure the result. Which driver to choose:
@@ -5460,7 +5494,8 @@ ethtool --set-eee enp3s0 eee off
 
 - An interrupt thread left at FIFO 50 on the servo thread's CPU makes it worse:
   with turn-around 1 it cannot run while the servo thread waits for the input
-  frame.
+  frame ([Why the card's work belongs on the servo thread's
+  CPU](#why-the-cards-work-belongs-on-the-servo-threads-cpu)).
 - EEE adds about 28 us to every frame. `r8168` switches it on, and the setting
   stays in the card until it is powered off, also with another driver.
 
@@ -5468,39 +5503,6 @@ Measurements: [Network drivers on the kernel
 master](measurements.md#network-drivers-on-the-kernel-master-2026-12-27) and
 [Realtek drivers with `ec_generic` under
 load](measurements.md#realtek-drivers-with-ec_generic-under-load-2026-12-27).
-
-#### Why the frames and the servo thread can share a CPU
-
-With *Network card's interrupts* on the CPU isolated for the servo thread, the
-two share that CPU. The servo thread runs at FIFO 98, above the reception
-(r8169: `ksoftirqd`, normal priority; r8168: its interrupt thread, FIFO 50), so
-a frame that comes back while the servo thread still runs waits until the thread
-has finished. That does no harm because of the order within a cycle:
-
-1. The servo thread wakes; ecat reads the previous cycle's answer and sends the
-   next frame.
-2. The frame comes back about 70-90 us later.
-3. If the servo thread still runs (motion, kinematics), the reception waits for
-   it, then runs at once: nothing else on that CPU competes.
-4. The answer is needed only when the servo thread wakes again, a period after
-   the start.
-
-As long as the servo thread's work and the reception fit in the period, no frame
-is late; when the thread alone does not fit, the period is too short whatever
-the card. What the servo thread does feel is r8169's interrupt itself, which has
-no thread and interrupts it for a few microseconds per frame: a little more
-jitter in the thread (measured: 6.5 us a cycle on average with the interrupt
-there, 5.1 us without; the CPU busy 4 % and 2 %).
-
-On a CPU that is not isolated the reception competes with every ordinary program
-at the same priority (the desktop, a compiler, `stress-ng`) and can wait for
-milliseconds. On the isolated CPU it waits only for the servo thread: briefly,
-and at a known moment.
-
-With turn-around 1 the servo thread waits for the input frame within the cycle.
-The reception must then be above it: FIFO 99 (`irq-cpu` does it for the
-userspace master; [Tuning `ec_generic`](#tuning-ec_generic-ighs-kernel-master)
-for the kernel master).
 
 ## Event log and report
 
