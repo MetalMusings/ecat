@@ -66,30 +66,27 @@ Requirements:
 
 ### The network card
 
-Give the kernel master the IgH driver of your card. Set it in
-`/etc/ethercat.conf` without `ec_`, for example `DEVICE_MODULES="igc"` for
-`ec_igc`:
+Use IgH's own driver for the card. It gives the best performance and needs no
+tuning:
 
 - Intel i225/i226: `ec_igc`.
 - Intel i210/i211: `ec_igb`.
 - Realtek RTL8111/8168: `ec_r8169`.
-- A card without an IgH driver: `ec_generic`, tuned after each start
-  ([Tuning `ec_generic`](ecatsetup.md#tuning-ec_generic-ighs-kernel-master);
-  [why it helps](ecatsetup.md#why-the-cards-work-belongs-on-the-servo-threads-cpu)).
 
-With `ec_generic` on a Realtek card, in this order:
+When the card has no IgH driver, use IgH's `ec_generic` with the card's
+standard driver, tuned. The tuning decides the result ([Tuning
+`ec_generic`](ecatsetup.md#tuning-ec_generic-ighs-kernel-master); [why it
+helps](ecatsetup.md#why-the-cards-work-belongs-on-the-servo-threads-cpu)).
 
-1. `r8169`, tuned.
-2. `r8168` (Debian's `r8168-dkms`), not tuned: turn-around 2 cycles only. Switch
-   EEE off (`ethtool --set-eee <card> eee off`).
-
-Do not use `ec_generic` with `r8169` untuned.
+On a Realtek card, Realtek's own driver (`r8168-dkms`) with `ec_generic` works
+without tuning, often well enough. Use turn-around 2 cycles and switch EEE off
+(`ethtool --set-eee <card> eee off`).
 
 This is a general advice from one computer and one bus; yours can differ.
 Measure your own on the *Real-time* tab ([Real-time
 timing](ecatsetup.md#real-time-timing), [Servo period
-check](ecatsetup.md#servo-period-check)).
-The measurements behind this advice: [Network drivers on the kernel
+check](ecatsetup.md#servo-period-check)). The measurements behind this advice:
+[Network drivers on the kernel
 master](measurements.md#network-drivers-on-the-kernel-master-2026-12-27).
 
 ### Install ecat
