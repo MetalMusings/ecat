@@ -5472,31 +5472,48 @@ same runs:
 #### With IgH's kernel master
 
 The steps above are for the userspace master. With IgH's kernel master the
-driver decides. Measured on the same bus, IgH 1.7.0, 250 us, 50 s a run
-(2026-12-27); "read" is the time from the frame's send until its inputs are
-read:
+driver decides. Measured on the same bus, IgH 1.7.0, 250 us (2026-12-27).
+"Read" is the time from the frame's send until its inputs are read; one cycle
+needs it under about 60 us.
 
-| Card | Driver | Turn-around 1 cycle | Turn-around 2 cycles |
+Intel i226, 50 s at rest:
+
+| Driver | Turn-around 1 cycle | Turn-around 2 cycles |
+|---|---|---|
+| `ec_igc` | fits: read 38 us, at most 75 | no fault |
+| `ec_generic` + igc | 95 % of the input frames late | 9 bad cycles |
+| `ec_generic` + igc, tuned | fits: read 46 us, at most 85 | no fault |
+
+Realtek RTL8111H, EEE off, 60 s at rest and 120 s under `stress-ng`; read
+median and 99.99 %:
+
+| Driver | Read (us) | Turn-around 1 cycle | Turn-around 2 cycles |
 |---|---|---|---|
-| Intel i226 | `ec_igc` | fits: read 38 us, at most 75 | no fault |
-| Intel i226 | `ec_generic` + igc | 95 % of the input frames late | 9 bad cycles |
-| Intel i226 | `ec_generic` + igc, tuned | fits: read 46 us, at most 85 | no fault |
-| RTL8111 | `ec_r8169` | fits: read 40 us, at most 72 | no fault |
-| RTL8111 | `ec_generic` + r8169 | 4 585 bad cycles | 5 056 bad cycles |
-| RTL8111 | `ec_generic` + r8169, tuned | fits: read 46 us, at most 81 | no fault |
-| RTL8111 | `ec_generic` + r8168 | every input frame late | 7 bad cycles |
-| RTL8111 | `ec_generic` + r8168, tuned | every input frame late | no fault |
+| `ec_r8169` | 44, 64 | fits, no fault | no fault |
+| `ec_generic` + r8169 | 48, 144-200 | 949-3 210 bad cycles | 841-4 031 bad cycles |
+| `ec_generic` + r8169, tuned | 50, 72 | fits, 1 bad cycle | no fault |
+| `ec_generic` + r8168 | 50, 240-254 | does not fit: 1 % over 100 us | 31-82 bad cycles |
+| `ec_generic` + r8168, tuned | 52, 126-130 | does not fit: 1 % over 100 us | no fault (once 9 941 bad cycles) |
+
+- Untuned, r8168 gives far fewer bad cycles than r8169: its interrupt has a
+  thread of its own. Tuned, both are clean at turn-around 2.
+- Only r8169 fits turn-around 1: r8168 has a long tail.
+- r8168 switches EEE on. EEE adds about 28 us to every frame (`ec_r8169`:
+  read 72 us instead of 44). The setting stays in the card until it is
+  powered off, also with another driver.
 
 Choose:
 
 - Intel i225/i226: `ec_igc`.
 - Realtek RTL8111/8168: `ec_r8169`.
 - `ec_generic` only when the card has no IgH driver. Tune it after each start:
-  the card's interrupt (Realtek: threaded NAPI and its `napi/<card>` thread)
-  on the servo thread's CPU at FIFO 99, and for igc `ethtool -C <card>
-  rx-usecs 0`.
-- `ec_generic` with `r8168`: turn-around 2 cycles only (round trip about
-  93 us).
+  - the card's interrupt on the servo thread's CPU at FIFO 99 (r8168: its
+    `irq/<n>-<card>` thread too);
+  - Realtek: threaded NAPI (`echo 1 > /sys/class/net/<card>/threaded`), its
+    `napi/<card>` thread on that CPU at FIFO 99;
+  - igc: `ethtool -C <card> rx-usecs 0`.
+- `ec_generic` with `r8168`: turn-around 2 cycles only. Switch EEE off:
+  `ethtool --set-eee <card> eee off`.
 
 #### Why the frames and the servo thread can share a CPU
 

@@ -413,6 +413,39 @@ spare on this computer. Heavy load not tried.
   - The tuning does not last over a reboot.
   - Summary and choice in ecatsetup.md "With IgH's kernel master".
 
+### Realtek drivers with `ec_generic` under load (2026-12-27)
+
+- **Setup:** as above, RTL8111H on `enp3s0`; 60 s at rest and 120 s under
+  `stress-ng --cpu 4 --vm 2 --io 2`. With turn-around 1 the input frame
+  wait raised to 125 us, so that late frames show their time. Tuned as
+  above; for r8168 also its interrupt thread on CPU 3 at FIFO 99.
+- **EEE:** r8168 switched EEE on (`enabled - active` with the ECT60); the
+  setting stayed in the card with r8169 and `ec_r8169`, through a PCI reset.
+  `ec_r8169` with EEE on: read 72 us median, 94 us 99.99 %; off: 44, 64. The
+  morning's r8168 rows above were with EEE on.
+
+| Driver (EEE off) | Read median / 99 % / 99.99 % / max (us), rest; load | Bad cycles, turn-around 1 / 2 |
+|---|---|---|
+| `ec_r8169` | 44 / 52 / 62 / 137; 44 / 54 / 64 / 75 | 0, 0 / 0, 0 |
+| `ec_generic` + r8169 | 48 / 132 / 144 / 249; 48 / 64 / 200 / 342 | 3 210, 949 / 4 031, 841 |
+| `ec_generic` + r8169, tuned | 50 / 58 / 70 / 87; 50 / 60 / 72 / 81 | 0, 1 / 0, 0 |
+| `ec_generic` + r8168 | 50 / 102 / 240 / 280; 52 / 104 / 254 / 381 | 0, 0 / 31, 82 |
+| `ec_generic` + r8168, tuned | 52 / 108 / 126 / 130; 54 / 108 / 130 / 142 | 0, 1 / 9 941, 0 |
+| `ec_generic` + r8168, EEE on | 78 / 102 / 114 / 269; 78 / 104 / 254 / 397 | 6, 2 / 28, 63 |
+
+- **Showed:**
+  - Untuned, the bad cycles of r8169 come in thousands, more at rest than
+    under load; r8168 has tens. Tuned, both are clean at turn-around 2
+    (r8168 once 9 941 bad cycles in 60 s at rest, cause not found; SDO answers
+    to the wrong request at that start).
+  - r8168's tail is long also tuned: 1 % of the frames over 100 us, so no
+    turn-around 1 at 250 us. r8169 tuned is 6 us behind `ec_r8169`.
+  - r8168's interrupt thread on CPU 3 at its FIFO 50 cannot run while the
+    servo thread waits for the input frame: every frame then waits out the
+    wait (132 us). It needs FIFO 99 there too, or to stay off that CPU.
+  - Once halrun's own unload hung after a run under load (`halcmd unload
+    all` and `rtapi_app` spinning, ecat already unloaded); ended by hand.
+
 ## Start time
 
 ### XDP program left on the card (2026-11-15)
