@@ -417,7 +417,7 @@ own pin, in the order of the cycle's samples; EtherCAT Setup names them
 | `sync0-cycles` | SYNC0 period in servo periods. |
 | `sync0-shift-ns` | The slave's own SYNC0 shift. |
 | `sync1-cycles` | For a DC mode that uses SYNC1 (`assign-activate` with bit `0x0400`, such as `0x0700`): SYNC1 every n SYNC0 cycles (0 to 65535). EtherCAT Setup takes it from the ESI file's mode (`CycleTimeSync1`; a negative factor there counts bus cycles). Without it SYNC1 has no cycle of its own, and a slave may refuse SAFEOP (AL `0x0030`): EtherCAT Setup warns. |
-| `sync1-shift-ns` | SYNC1 after SYNC0, in ns (0 or more, less than the SYNC0 cycle); a value other than 0 needs `sync1-cycles`. ecat gives the master (n - 1) x the SYNC0 cycle and this shift apart. On IgH 1.7 and the userspace master, SYNC1 comes this shift early: they do not write the shift. |
+| `sync1-shift-ns` | SYNC1 after SYNC0, in ns (0 or more, less than the SYNC0 cycle); a value other than 0 needs `sync1-cycles`. ecat gives the master (n - 1) x the SYNC0 cycle and this shift apart. On IgH 1.7 and the userspace master before 1.12, SYNC1 comes this shift early: they do not write the shift. |
 
 The **DC reference clock** is the used slave with `dc:` (an `assign-activate`
 other than `0x0000`) that comes first on the bus. ETG.1020 (Protocol
