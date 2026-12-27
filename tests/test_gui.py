@@ -1287,6 +1287,10 @@ class TestWindow(WindowBase):
         w.master_log.pid = 7
         live.show_source()
         self.assertIn("The idle master runs", live.source_text.text())
+        with mock.patch.dict(os.environ, {"ECAT_MASTER": "kernel"}):
+            live.show_source()
+        self.assertIn("Master (kernel)", live.source_text.text())
+        self.assertIn("IgH's kernel master runs", live.source_text.text())
         w.test = mock.Mock(running=True, watching=False)
         try:
             live.show_source()

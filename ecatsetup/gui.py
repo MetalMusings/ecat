@@ -5367,7 +5367,10 @@ class LivePage(QWidget):
         watching = running and run.watching
         win.update_owner(refresh=False)
         title, _ = busowner.LABELS[win.owner]
-        text = tr("<b>%s</b> &nbsp; %s") % (tr(title), tr(busowner.EXPLAIN[win.owner]))
+        kernel = masterkind.is_kernel(win.session.cfg)
+        if kernel and win.owner == busowner.MASTER:
+            title = busowner.KERNEL_LABEL
+        text = tr("<b>%s</b> &nbsp; %s") % (tr(title), busowner.explain(win.owner, kernel))
         if not running:
             text += tr(" Live values need the bus in OP: watch LinuxCNC, or start the workbench.")
         self.source_text.setTextFormat(Qt.RichText)
