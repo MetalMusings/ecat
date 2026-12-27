@@ -369,6 +369,49 @@ spare on this computer. Heavy load not tried.
 - **Not tried:** LinuxCNC on the kernel master, `systemctl start ethercat`
   from the window, EoE, the DC sync check provoked.
 
+### Network drivers on the kernel master (2026-12-27)
+
+- **Setup:** IgH 1.7.0, N100, `isolcpus=3`; plasma bus (three ECT60,
+  EaserCAT 7000) in OP in halrun, 250 us, no motion; 50 s a run.
+  "Read" is `ecat.read-all.time`: with turn-around 1 it holds the wait for the
+  input frame (at most 62.5 us). i226 on `enp2s0`, RTL8111H on `enp3s0`.
+- **Tuned:** `ec_generic` with the card's interrupt (or, for Realtek, threaded
+  NAPI) on CPU 3 at FIFO 99; igc also `rx-usecs 0` (default 3). r8169 has
+  `rx-usecs 0` by default; r8168 has no coalescing setting.
+
+| Driver | Turn-around | Read median / 99.99 % / max (us) | Late input frames | Bad cycles |
+|---|---|---|---|---|
+| `ec_igc` | 1 | 38 / 58 / 75 | 0 | 0 |
+| `ec_igc` | 2 | 4 / 18 / 30 | - | 0 |
+| `ec_generic` + igc | 1 | 68 / 82 / 130 | 95 % | 40 671 |
+| `ec_generic` + igc | 2 | 2 / 30 / 251 | - | 9 |
+| `ec_generic` + igc, `rx-usecs 0` only | 1 | 44 / 138 / 296 | 63 | 1 |
+| `ec_generic` + igc, tuned | 1 | 46 / 68 / 85 | 0 | 0 |
+| `ec_generic` + igc, tuned | 2 | 2 / 14 / 27 | - | 0 |
+| `ec_r8169` | 1 | 40 / 58 / 72 | 0 | 1 |
+| `ec_r8169` | 2 | 6 / 18 / 31 | - | 0 |
+| `ec_generic` + r8169 | 1 | 44 / 152 / 262 | 8 253 | 4 585 |
+| `ec_generic` + r8169 | 2 | 2 / 110 / 184 | - | 5 056 |
+| `ec_generic` + r8169, tuned | 1 | 46 / 70 / 81 | 2 | 1 |
+| `ec_generic` + r8169, tuned | 2 | 2 / 16 / 30 | - | 0 |
+| `ec_generic` + r8168 | 1 | 68 / 152 / 291 | all | 0 |
+| `ec_generic` + r8168 | 2 | 2 / 104 / 269 | - | 7 |
+| `ec_generic` + r8168, tuned | 1 | 70 / 82 / 94 | all | 0 |
+| `ec_generic` + r8168, tuned | 2 | 2 / 14 / 37 | - | 0 |
+
+- **Showed:**
+  - IgH's native drivers (`ec_igc`, `ec_r8169`) need no tuning and fit
+    turn-around 1 at 250 us; the two cards are within 2 us of each other.
+  - `ec_generic` needs the tuning on either card. Untuned, igc's coalescing
+    makes nearly every input frame late; the card's interrupt on CPUs 0-2
+    gives tails up to a whole cycle, and with r8169 thousands of bad cycles
+    also at turn-around 2. Tuned it fits turn-around 1 on igc and r8169,
+    8 us slower than the native driver at the median.
+  - r8168 does not fit turn-around 1: no input frame within 62.5 us, as the
+    93 us round trip measured on 2026-11-29. Tuned it is clean at
+    turn-around 2.
+  - The tuning does not last over a reboot.
+
 ## Start time
 
 ### XDP program left on the card (2026-11-15)
