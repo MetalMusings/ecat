@@ -219,8 +219,22 @@ Shutdown, CSP). Enough to make a fake of a device for the tests.
   ~3 s once with `tcpdump` in promiscuous mode (bracketed values; cause not
   found). CPU 3 load (r8169, 30 s under load): 2 % with the IRQ elsewhere,
   4 % on it (~4000 NET_RX/s); servo thread avg 5.1 / 6.5 us, max 359 / 52 us.
-  Not measured: r8168 without isolated CPU, with LinuxCNC's GUI. Figures in
-  ecatsetup.md "r8169 and r8168 measured".
+  Not measured: r8168 without isolated CPU, with LinuxCNC's GUI.
+
+![r8169 and r8168: bad cycles](images/realtek-drivers.png)
+
+The round trip of each frame, from the moment it is sent to the moment the
+kernel has received it back, taken with `tcpdump` in the same runs (logarithmic
+scale; the dashed curve is the normal distribution with the same mean and
+spread):
+
+![Frame round trip with r8169 and r8168](images/realtek-roundtrip.png)
+
+- r8169 with its interrupt on the desktop's CPUs: the tail runs flat out to
+  4 ms; every frame past the period's line is a bad cycle.
+- r8169 with its interrupt on the isolated CPU: the tightest, 70 us typical
+  and 143 us at most under load.
+- r8168: 93 us at the median, the tail under 300 us wherever its interrupt is.
 
 ### Two frames a cycle (2026-12-19)
 

@@ -2395,11 +2395,8 @@ The code is in `ecatsetup/masterstart.py`.
 
 ### The kernel master's network driver
 
-- Use IgH's native driver when available (`ec_igc`, `ec_igb`, etc.).
-  For Realtek RTL8111/8168 cards, use `ec_r8169`.
-- Otherwise use `ec_generic` together with the system's normal network driver.
-
-Measured drivers: [With IgH's kernel master](#with-ighs-kernel-master).
+Which driver to use: [The network card](getting-started.md#the-network-card).
+Tuning `ec_generic`: [Tuning `ec_generic`](#tuning-ec_generic-ighs-kernel-master).
 
 ### When IgH's kernel master does not answer
 
@@ -5403,19 +5400,9 @@ enabled". The servo thread itself can be on time: a latency test does not show
 it, as it sends no frames.
 
 The *Real-time* tab (rule `ethercat-nic-softirq`), the Master page and the event
-log's *What this means* say so. Measured on the plasma cutter's bus (three ECT60
-and an I/O board, 500 us, raw transport, 60 s at rest and 120 s under
-`stress-ng`, 2026-11-29), with the same bus on the computer's Intel card for
-comparison:
-
-| The Realtek card (r8169) | Bad cycles | Turn-around |
-|---|---|---|
-| Interrupts where the system put them | about 50 a second | often 3 |
-| *Network card's interrupts* on a CPU that is not isolated | about 50 a second | often 3 |
-| Threaded NAPI at FIFO 50, no isolated CPU (bare `halrun`) | 0.3 a second | 3 |
-| The same, from the *Real-time* tab's *Try* beside the workbench (before: 10.8 a second) | none | 2 |
-| *Network card's interrupts* on the CPU isolated for the servo thread | none | 2 |
-| (the Intel card, igc, with `xdp-native`) | none | 2 |
+log's *What this means* say so. Measurements: [Realtek frames at normal
+priority](measurements.md#realtek-frames-at-normal-priority-2026-11-29) and
+[r8168 against r8169](measurements.md#r8168-against-r8169-2026-11-29).
 
 What to do, in that order:
 
@@ -5440,80 +5427,47 @@ What to do, in that order:
    - Or use a card with an Intel chip (igb, igc), which can also do
      `xdp-native`.
 
-#### r8169 and r8168 measured
+#### Tuning `ec_generic` (IgH's kernel master)
 
-The same Realtek card, the plasma cutter's bus without the test board (three
-ECT60 and an I/O board), raw transport, 500 us, `isolcpus=3`, 60 s at rest and
-120 s under `stress-ng --cpu 4 --vm 2 --io 2`, no drive enabled (2026-11-29).
-The driver was changed at run time (`modprobe -r r8169; modprobe r8168`):
+With IgH's kernel master and `ec_generic` the card's own driver receives the
+frames, and nothing places its work. Tuning puts the card's receive work on the
+CPU isolated for the servo thread, at FIFO 99, one above the servo thread. The
+userspace master does the same with `irq-cpu`.
 
-![r8169 and r8168: bad cycles](images/realtek-drivers.png)
+The tuning is a general advice from one computer and one bus: your card, kernel
+and bus can give other results. Measure the result. Which driver to choose:
+[The network card](getting-started.md#the-network-card).
 
-The count of bad cycles shows only the frames that came too late. How close the
-others came shows in each frame's round trip, from the moment it is sent to the
-moment the kernel has received it back, taken with `tcpdump` on the card in the
-same runs:
+Run it as root after the master has started, and again after each start: it is
+lost at a restart and when the driver is loaded again. With the card `enp3s0`
+and the servo thread on CPU 3:
 
-![Frame round trip with r8169 and r8168](images/realtek-roundtrip.png)
+```
+# the card's interrupts on CPU 3
+for i in $(grep enp3s0 /proc/interrupts | cut -d: -f1); do
+  echo 3 > /proc/irq/$i/smp_affinity_list
+done
+# Realtek: receive in a thread of its own (threaded NAPI), on CPU 3 at FIFO 99
+echo 1 > /sys/class/net/enp3s0/threaded
+for p in $(pgrep '^napi/enp3s0'); do taskset -pc 3 $p; chrt -f -p 99 $p; done
+# a driver with interrupt threads (igc, r8168): them too on CPU 3 at FIFO 99
+for p in $(pgrep '^irq/[0-9]*-enp3s0'); do taskset -pc 3 $p; chrt -f -p 99 $p; done
+# igc: no interrupt coalescing
+ethtool -C enp3s0 rx-usecs 0
+# r8168: EEE off
+ethtool --set-eee enp3s0 eee off
+```
 
-- None of them is a normal distribution: a narrow peak and a long tail to the
-  right. The scale is logarithmic so that the tail shows; the dashed curve is
-  the normal distribution with the same mean and spread, for comparison.
-- r8169 with its interrupt on the desktop's CPUs: the tail runs flat out to 4
-  ms. Every frame past the period's line is a bad cycle.
-- r8169 with its interrupt on the isolated CPU: the tightest of the four, 70 us
-  typical and 143 us at most under load.
-- r8168: about 24 us slower at the median (93 us), but the tail stays under 300
-  us wherever its interrupt is: at 500 us more than 200 us to spare.
-- In both runs with the interrupt on CPU 3 the link to the first slave went down
-  once for about 3 s (both drivers, only at rest). It was not seen without
-  `tcpdump`, and its cause was not found; the starred values come from it.
+- An interrupt thread left at FIFO 50 on the servo thread's CPU makes it worse:
+  with turn-around 1 it cannot run while the servo thread waits for the input
+  frame.
+- EEE adds about 28 us to every frame. `r8168` switches it on, and the setting
+  stays in the card until it is powered off, also with another driver.
 
-#### With IgH's kernel master
-
-The steps above are for the userspace master. With IgH's kernel master the
-driver decides. Measured on the same bus, IgH 1.7.0, 250 us (2026-12-27).
-"Read" is the time from the frame's send until its inputs are read; one cycle
-needs it under about 60 us.
-
-Intel i226, 50 s at rest:
-
-| Driver | Turn-around 1 cycle | Turn-around 2 cycles |
-|---|---|---|
-| `ec_igc` | fits: read 38 us, at most 75 | no fault |
-| `ec_generic` + igc | 95 % of the input frames late | 9 bad cycles |
-| `ec_generic` + igc, tuned | fits: read 46 us, at most 85 | no fault |
-
-Realtek RTL8111H, EEE off, 60 s at rest and 120 s under `stress-ng`; read
-median and 99.99 %:
-
-| Driver | Read (us) | Turn-around 1 cycle | Turn-around 2 cycles |
-|---|---|---|---|
-| `ec_r8169` | 44, 64 | fits, no fault | no fault |
-| `ec_generic` + r8169 | 48, 144-200 | 949-3 210 bad cycles | 841-4 031 bad cycles |
-| `ec_generic` + r8169, tuned | 50, 72 | fits, 1 bad cycle | no fault |
-| `ec_generic` + r8168 | 50, 240-254 | does not fit: 1 % over 100 us | 31-82 bad cycles |
-| `ec_generic` + r8168, tuned | 52, 126-130 | does not fit: 1 % over 100 us | no fault (once 9 941 bad cycles) |
-
-- Untuned, r8168 gives far fewer bad cycles than r8169: its interrupt has a
-  thread of its own. Tuned, both are clean at turn-around 2.
-- Only r8169 fits turn-around 1: r8168 has a long tail.
-- r8168 switches EEE on. EEE adds about 28 us to every frame (`ec_r8169`:
-  read 72 us instead of 44). The setting stays in the card until it is
-  powered off, also with another driver.
-
-Choose:
-
-- Intel i225/i226: `ec_igc`.
-- Realtek RTL8111/8168: `ec_r8169`.
-- `ec_generic` only when the card has no IgH driver. Tune it after each start:
-  - the card's interrupt on the servo thread's CPU at FIFO 99 (r8168: its
-    `irq/<n>-<card>` thread too);
-  - Realtek: threaded NAPI (`echo 1 > /sys/class/net/<card>/threaded`), its
-    `napi/<card>` thread on that CPU at FIFO 99;
-  - igc: `ethtool -C <card> rx-usecs 0`.
-- `ec_generic` with `r8168`: turn-around 2 cycles only. Switch EEE off:
-  `ethtool --set-eee <card> eee off`.
+Measurements: [Network drivers on the kernel
+master](measurements.md#network-drivers-on-the-kernel-master-2026-12-27) and
+[Realtek drivers with `ec_generic` under
+load](measurements.md#realtek-drivers-with-ec_generic-under-load-2026-12-27).
 
 #### Why the frames and the servo thread can share a CPU
 
@@ -5542,6 +5496,11 @@ On a CPU that is not isolated the reception competes with every ordinary program
 at the same priority (the desktop, a compiler, `stress-ng`) and can wait for
 milliseconds. On the isolated CPU it waits only for the servo thread: briefly,
 and at a known moment.
+
+With turn-around 1 the servo thread waits for the input frame within the cycle.
+The reception must then be above it: FIFO 99 (`irq-cpu` does it for the
+userspace master; [Tuning `ec_generic`](#tuning-ec_generic-ighs-kernel-master)
+for the kernel master).
 
 ## Event log and report
 

@@ -64,6 +64,31 @@ Requirements:
   Do not use the IgH master from linuxcnc-ethercat
   (github.com/linuxcnc-ethercat/ethercat): ecat refuses it.
 
+### The network card
+
+Give the kernel master the IgH driver of your card. Set it in
+`/etc/ethercat.conf` without `ec_`, for example `DEVICE_MODULES="igc"` for
+`ec_igc`:
+
+- Intel i225/i226: `ec_igc`.
+- Intel i210/i211: `ec_igb`.
+- Realtek RTL8111/8168: `ec_r8169`.
+- A card without an IgH driver: `ec_generic`, tuned after each start
+  ([Tuning `ec_generic`](ecatsetup.md#tuning-ec_generic-ighs-kernel-master)).
+
+With `ec_generic` on a Realtek card, in this order:
+
+1. `r8169`, tuned.
+2. `r8168` (Debian's `r8168-dkms`), not tuned: turn-around 2 cycles only. Switch
+   EEE off (`ethtool --set-eee <card> eee off`).
+
+Do not use `ec_generic` with `r8169` untuned.
+
+This is a general advice from one computer and one bus; yours can differ.
+[Measurements](measurements.md#network-drivers-on-the-kernel-master-2026-12-27).
+
+### Install ecat
+
 Check that the kernel master sees the slaves (in PREOP):
 
 ```
@@ -276,6 +301,11 @@ sudo apt install ./linuxcnc-ethercat-uspace_*_amd64.deb
 It installs `/opt/linuxcnc-ethercat-uspace/` (the master, its tool, headers) and
 `/usr/bin/ethercat-uspace`. Remove it with `sudo apt remove
 linuxcnc-ethercat-uspace`.
+
+**The network card.** Use an Intel card with XDP (igb, igc: transport
+`xdp-native`). On a Realtek card set *Network card's interrupts* (`irq-cpu`) to
+the servo thread's CPU ([A card whose interrupt has no
+thread](ecatsetup.md#a-card-whose-interrupt-has-no-thread)).
 
 **One master per network card.** Stop the kernel master on that card first;
 `ecat` refuses to start while the kernel master has it. With two cards, give
