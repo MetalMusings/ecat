@@ -70,6 +70,11 @@ class TestNetif(unittest.TestCase):
             self.assertEqual(netif.fill_master(cfg, None), [])
             self.assertEqual(netif.default_transport("enp1s0"), "xdp-native")
             self.assertEqual(netif.default_transport("enp2s0"), "raw")
+            # IgH's kernel master takes its card from /etc/ethercat.conf: nothing filled in
+            cfg = {"master": {}}
+            with mock.patch.dict(os.environ, {"ECAT_MASTER": "kernel"}):
+                self.assertEqual(netif.fill_master(cfg, "enp1s0"), [])
+            self.assertEqual(cfg["master"], {})
             self.assertEqual(netif.default_transport(None), "raw")
 
 

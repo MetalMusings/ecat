@@ -16,7 +16,7 @@ import subprocess
 
 import yaml
 
-from . import pdoreq, quirks
+from . import masterkind, pdoreq, quirks
 from .i18n import tr
 from .propose import CIA402_PROFILE, ENCODER_INPUTS, ENCODER_OUTPUTS, PP_LIMITS, \
     PP_REQUIRED
@@ -460,7 +460,7 @@ def slave_from_proposal(p, name=None):
                      for i, sub, t in PP_LIMITS if (i, sub) in p.pp_limits]
     if getattr(p, "state_timeouts", None):
         s["state-timeouts-ms"] = dict(p.state_timeouts)
-    if getattr(p, "sdo_timeout", None):
+    if getattr(p, "sdo_timeout", None) and not masterkind.is_kernel():     # IgH: none per slave
         s["sdo-timeout-ms"] = p.sdo_timeout
     # what the device needs written at start (ESI InitCmds, the drive's mode)
     # what the device's description writes at start (its InitCmds, 0xF030, the drive's mode)
@@ -478,7 +478,8 @@ def from_proposals(proposals, interface=None, transport="raw", servo_period=None
     master = {}
     if interface:
         master["interface"] = interface
-    master["transport"] = transport
+    if transport:
+        master["transport"] = transport
     slaves = [slave_from_proposal(p) for p in proposals]
     if any("dc" in s for s in slaves):
         # Without these the DC slaves' clocks are not kept in step with the

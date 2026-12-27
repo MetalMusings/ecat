@@ -10,7 +10,7 @@ Every import gives a list of notes saying what was changed or left out.
 
 import re
 
-from . import config, lcecmap, propose, quirks
+from . import config, lcecmap, masterkind, propose, quirks
 from .i18n import T_
 
 # lcec hal types -> (hal-type, data type for a given bit length or None)
@@ -143,8 +143,10 @@ def import_lcec(xml_cfg, bus=None, servo_period=None):
     master = {}
     if xml_cfg.interface:
         master["interface"] = xml_cfg.interface
-    master["transport"] = xml_cfg.transport or "raw"
-    if not xml_cfg.transport:
+    kernel = masterkind.is_kernel()     # IgH's kernel master: no interface, no transport
+    if xml_cfg.transport or not kernel:
+        master["transport"] = xml_cfg.transport or "raw"
+    if not xml_cfg.transport and not kernel:
         notes.append(T_("master: no transport in the XML file (lcec_uspace may have taken it from "
                      "LCEC_ETHERCAT_TRANSPORT); imported as raw"))
     dc = {}
@@ -161,7 +163,7 @@ def import_lcec(xml_cfg, bus=None, servo_period=None):
         dc["sync0-shift-ns"] = xml_cfg.global_shift_time
     if dc:
         master["dc"] = dc
-    if not xml_cfg.interface:
+    if not xml_cfg.interface and not kernel:
         notes.append(T_("master: no interface in the XML file; give it before use"))
     if servo_period and xml_cfg.app_time_period and xml_cfg.app_time_period != servo_period:
         notes.append(T_("master: appTimePeriod %d ns differs from the servo period %d ns; ecat uses "

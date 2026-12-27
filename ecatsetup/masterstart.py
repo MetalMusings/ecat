@@ -222,7 +222,7 @@ def stale_reason(status, cfg=None, sys_net=SYS_NET):
     called stale: it is in use."""
     if not status or status.get("active"):
         return ""
-    nic = ((cfg or {}).get("master") or {}).get("interface")
+    nic = None if masterkind.is_kernel(cfg) else ((cfg or {}).get("master") or {}).get("interface")
     mac = status.get("mac")
     if nic and mac and "/" not in str(nic):
         try:

@@ -1922,12 +1922,13 @@ class MasterView(QWidget):
         if self.loading or self.win.session.cfg is None:
             return
         m = self.win.session.cfg.setdefault("master", {})
-        iface = self.interface.currentText().strip()
-        if iface:
-            m["interface"] = iface
-        else:
-            m.pop("interface", None)
-        m["transport"] = self.transport.currentText()
+        if not masterkind.is_kernel(self.win.session.cfg):  # hidden with IgH's kernel master
+            iface = self.interface.currentText().strip()
+            if iface:
+                m["interface"] = iface
+            else:
+                m.pop("interface", None)
+            m["transport"] = self.transport.currentText()
         for key, box in (("irq-cpu", self.irq_cpu), ("cpu", self.cpu)):
             if box.value() >= 0:
                 m[key] = box.value()
@@ -8053,7 +8054,9 @@ class SyncCard(Card):
             self.pll = (self.pll + [int(get("pll-err"))])[-50:]
         except (TypeError, ValueError):
             pass
-        iface = ((self.win.session.cfg or {}).get("master") or {}).get("interface")
+        cfg = self.win.session.cfg
+        # IgH's kernel master: its card is not master.interface, and irq-cpu does not apply
+        iface = None if masterkind.is_kernel(cfg) else ((cfg or {}).get("master") or {}).get("interface")
         rows = sync_rows(self.win.session.cfg, get, self.offsets, period, self.pll, irq_row(iface)) + self.monitor
         for (mark, text), row in zip(self.sync_rows, rows + [None] * len(self.sync_rows)):
             mark.setVisible(row is not None)

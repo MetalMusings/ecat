@@ -2557,6 +2557,12 @@ class TestWindow(WindowBase):
             self.assertTrue(shown(m.kernel_info))
             self.assertEqual(m.kernel_info.text(), "MASTER0_DEVICE c4:62:37:06:66:54, ec_igc")
             self.assertEqual(busowner.label(busowner.MASTER, "", masterkind.is_kernel()), "● Master (kernel)")
+            # an edit on the page leaves the hidden card and transport out of the file
+            w.session.cfg["master"].pop("transport", None)
+            w.session.cfg["master"].pop("interface", None)
+            m.edited()
+            self.assertNotIn("transport", w.session.cfg["master"])
+            self.assertNotIn("interface", w.session.cfg["master"])
         # both: the choice, written into the configuration
         with mock.patch.object(masterkind, "installed", lambda: ["uspace", "kernel"]), nodev, \
                 mock.patch.object(kernelmaster, "loaded_drivers", lambda: []):

@@ -1347,6 +1347,15 @@ class TestImport(unittest.TestCase):
             os.unlink(f.name)
         self.assertEqual(cfg["master"]["dc"]["sync0-shift-ns"], "auto")
 
+    def test_no_interface_or_transport_asked_for_the_kernel_master(self):
+        cfg, notes = self.load(LCEC)
+        self.assertEqual(cfg["master"]["transport"], "raw")
+        with mock.patch.dict(os.environ, {"ECAT_MASTER": "kernel"}):
+            cfg, notes = self.load(LCEC)
+        self.assertNotIn("transport", cfg["master"])
+        self.assertFalse([n for n in notes if "interface" in n or "transport" in n], notes)
+        self.assertEqual(config.check(cfg), [])
+
     def test_generic_slave(self):
         xml = LCEC.replace("<master idx", '<master interface="enp2s0" globalShiftTime="300000" idx')
         xml = xml.replace("</syncManager>", """</syncManager>

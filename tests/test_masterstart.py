@@ -55,6 +55,11 @@ class StaleTest(unittest.TestCase):
         self.assertEqual(self.reason(), "")
         self.assertEqual(self.reason(nic=None), "")
 
+    def test_the_kernel_master_has_no_interface_to_compare(self):
+        self.assertIn("another network card", self.reason(nic="enp2s0"))
+        with mock.patch.dict(os.environ, {"ECAT_MASTER": "kernel"}):
+            self.assertEqual(self.reason(nic="enp2s0"), "")
+
     def test_no_link_no_slaves_or_another_card(self):
         self.assertIn("no link", self.reason(MASTER_TEXT.replace("Link: UP", "Link: DOWN")))
         self.assertIn("no slaves", self.reason(MASTER_TEXT.replace("Slaves: 6", "Slaves: 0")))

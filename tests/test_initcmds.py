@@ -201,6 +201,8 @@ class TestStateTimeouts(unittest.TestCase):
         self.assertEqual(s["sdo-timeout-ms"], 2000)
         short = device([], WITH_MODE, info=TIMEOUTS.replace(">2000<", ">800<"))
         self.assertNotIn("sdo-timeout-ms", config.slave_from_proposal(proposal(short)))
+        with mock.patch.dict(os.environ, {"ECAT_MASTER": "kernel"}):      # IgH: no SDO timeout per slave
+            self.assertNotIn("sdo-timeout-ms", config.slave_from_proposal(proposal(dev)))
         cfg = config.from_proposals([proposal(dev)])
         cfg["slaves"][0]["sdo-timeout-ms"] = 0
         self.assertTrue(any("sdo-timeout-ms must be 1 to 600000" in e for e in config.check(cfg)))

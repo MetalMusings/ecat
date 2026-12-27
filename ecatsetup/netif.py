@@ -127,6 +127,9 @@ def fill_master(cfg, interface, keep_transport=False):
     through, and xdp-native if it can do it. Only a master without an
     interface is changed, and its transport only if it is raw and not
     keep_transport (given on purpose). Returns notes."""
+    from . import masterkind
+    if masterkind.is_kernel(cfg):       # IgH's kernel master: its card is in /etc/ethercat.conf
+        return []
     master = cfg.setdefault("master", {})
     if master.get("interface") or not interface:
         return []

@@ -356,8 +356,11 @@ def main(argv=None):
         sys.exit(update_file(args, proposals, period))
     if args.write:
         try:
-            iface = args.interface or netif.master_interface()
-            transport = args.transport or netif.default_transport(iface)
+            if masterkind.is_kernel():      # IgH's kernel master: its card is in /etc/ethercat.conf
+                iface, transport = args.interface, args.transport
+            else:
+                iface = args.interface or netif.master_interface()
+                transport = args.transport or netif.default_transport(iface)
             config.write(config.from_proposals(proposals, iface, transport, period), args.write)
         except ValueError as e:
             sys.exit(str(e))
