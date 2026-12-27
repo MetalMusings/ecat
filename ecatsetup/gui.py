@@ -1263,7 +1263,7 @@ class Worker(QThread):
             self.done.emit(self.fn(self.progress.emit))
         except tool.ToolError as e:
             self.kind = "master"
-            self.failed.emit(tr("Cannot reach a master: %s\nStart one with: sudo ethercat-uspace start") % e)
+            self.failed.emit(masterkind.commands(tr("Cannot reach a master: %s\nStart one with: sudo ethercat-uspace start")) % e)
         except testmode.TestError as e:
             self.kind, self.detail = "workbench", str(e)
             self.failed.emit(tr("Workbench: %s") % e)
@@ -1444,8 +1444,8 @@ class BusList(Card):
         # in the title row's corner, in Read the bus's place: on two lines, so that it fits
         # the 300 px card in every language (the user, 2026-12-17)
         self.start_master = QPushButton(two_lines(tr("Start the master...")))
-        self.start_master.setToolTip(tr("Run sudo ethercat-uspace start, after the command "
-                                     "is shown and confirmed"))
+        self.start_master.setToolTip(masterkind.commands(tr("Run sudo ethercat-uspace start, after the command "
+                                                         "is shown and confirmed")))
         self.start_master.clicked.connect(lambda: win.offer_master_start(force=True))
         self.start_master.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         self.add_head(self.start_master)
@@ -6019,8 +6019,8 @@ class TroubleshootPage(QWidget):
         for card, (value, step, desc) in zip(self.steps, STEPS):
             card.show_step(tr(step), tr(desc), step_status(r, value))
         self.step_note.setText("\n".join(x for x in (
-            tr("The slave waits in PREOP: normal while only the idle master runs "
-            "(ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP.")
+            masterkind.commands(tr("The slave waits in PREOP: normal while only the idle master runs "
+            "(ethercat-uspace start). LinuxCNC, or the workbench, takes it to OP."), self.win.session.cfg)
             if r.state == 2 and not r.error and not r.last_code else "",
             diagnose.mailbox_note(r) + "." if r.mailbox_pdos else "") if x))
         self.step_note.setVisible(bool(self.step_note.text()))

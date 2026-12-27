@@ -335,7 +335,7 @@ def main(argv=None):
                 raise
             positions = args.position or tool.slave_positions()
     except tool.ToolError as e:
-        sys.exit(T_("Cannot reach a master: %s\nStart one with: sudo ethercat-uspace start") % e)
+        sys.exit(masterkind.commands(T_("Cannot reach a master: %s\nStart one with: sudo ethercat-uspace start")) % e)
 
     out, proposals = [], []
     if args.esi:
@@ -864,8 +864,8 @@ def write_capture(args):
         print("No capture: %s" % e)
         return 1
     except tool.ToolError as e:
-        print(T_("No capture: no master could be reached (%s). Start one with "
-              "`sudo ethercat-uspace start`, or run LinuxCNC.") % str(e).strip())
+        print(masterkind.commands(T_("No capture: no master could be reached (%s). Start one with "
+              "`sudo ethercat-uspace start`, or run LinuxCNC.")) % str(e).strip())
         return 1
     print("\n".join(capture.describe(path)))
     print("Wrote %s. It holds bus data, the configuration and INI lines the report "

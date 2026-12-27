@@ -11,7 +11,7 @@ import re
 import time
 from dataclasses import dataclass, field
 
-from . import coe, dcinfo, sii as sii_mod, tool
+from . import coe, dcinfo, masterkind, sii as sii_mod, tool
 from .i18n import T_, N_, tr
 
 AL_STATES = {1: "INIT", 2: "PREOP", 3: "BOOT", 4: "SAFEOP", 8: "OP"}
@@ -108,7 +108,7 @@ def al_hint(code, position=None):
         hint = tr(hint)
     if position is not None:
         hint = hint.replace("-p N ", "-p %d " % position)
-    return text, hint
+    return text, masterkind.commands(hint)
 
 
 # 0x603F error code classes (CiA 301/402).

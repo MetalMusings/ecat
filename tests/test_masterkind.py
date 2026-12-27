@@ -111,6 +111,14 @@ class KindTest(Dirs):
         with mock.patch.dict(os.environ, KERNEL):
             self.assertTrue(masterkind.is_kernel())
 
+    def test_commands_follow_the_master(self):
+        text = "Start one with: sudo ethercat-uspace start; then ethercat-uspace reg_read -p 1"
+        with mock.patch.dict(os.environ, USPACE):
+            self.assertEqual(masterkind.commands(text), text)
+        with mock.patch.dict(os.environ, KERNEL):
+            self.assertEqual(masterkind.commands(text),
+                             "Start one with: sudo systemctl start ethercat; then ethercat reg_read -p 1")
+
     def test_running(self):
         dev = os.path.join(self.dir, "EtherCAT0")
         proc = os.path.join(self.dir, "proc")

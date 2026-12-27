@@ -1653,6 +1653,10 @@ class TestDiagnose(unittest.TestCase):
             self.assertIn("reg_write -p 7 -t uint16 0x0400 2498", hint)
             self.assertIn("powered off", hint)
             self.assertNotIn("-p N", hint)
+        with mock.patch.dict(os.environ, {"ECAT_MASTER": "kernel"}):
+            _, hint = diagnose.al_hint(0x001F, 7)
+        self.assertIn("ethercat reg_read -p 7 -t uint16 0x0400", hint)
+        self.assertNotIn("ethercat-uspace", hint)
         self.assertEqual(diagnose.al_hint(0x001D, 7), diagnose.AL_CODES[0x001D])
         self.assertEqual(diagnose.al_hint(0x9999), ("unknown code", ""))
 

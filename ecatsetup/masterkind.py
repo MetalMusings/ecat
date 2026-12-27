@@ -117,6 +117,18 @@ def tool(cfg=None):
     return TOOLS[kind(cfg)]
 
 
+USPACE_START = "sudo ethercat-uspace start"
+KERNEL_START = "sudo systemctl start ethercat"
+
+
+def commands(text, cfg=None):
+    """text (translated) with the userspace master's commands made the kernel
+    master's when that is the one in use: its start, and its tool's name."""
+    if not is_kernel(cfg):
+        return text
+    return text.replace(USPACE_START, KERNEL_START).replace(TOOLS[USPACE] + " ", TOOLS[KERNEL] + " ")
+
+
 def running(variant, kernel_device=None, proc="/proc"):
     """Whether that master runs now: the kernel master loaded, or the
     userspace master's idle master (ec_master)."""
