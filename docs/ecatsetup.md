@@ -5469,7 +5469,10 @@ CPU isolated for the servo thread, at FIFO 99, one above the servo thread
 ([why](#why-the-cards-work-belongs-on-the-servo-threads-cpu)). The userspace master does the same with `irq-cpu`.
 
 The tuning is a general advice from one computer and one bus: your card, kernel
-and bus can give other results. Measure the result. Which driver to choose:
+and bus can give other results. Measure the result on the *Real-time* tab
+beside the running LinuxCNC or the workbench: the bad cycles and the late input
+frames ([Real-time timing](#real-time-timing)), and under load ([Servo period
+check](#servo-period-check)). Which driver to choose:
 [The network card](getting-started.md#the-network-card).
 
 Run it as root after the master has started, and again after each start: it is

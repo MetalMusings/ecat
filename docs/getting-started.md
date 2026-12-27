@@ -86,7 +86,11 @@ With `ec_generic` on a Realtek card, in this order:
 Do not use `ec_generic` with `r8169` untuned.
 
 This is a general advice from one computer and one bus; yours can differ.
-[Measurements](measurements.md#network-drivers-on-the-kernel-master-2026-12-27).
+Measure your own on the *Real-time* tab ([Real-time
+timing](ecatsetup.md#real-time-timing), [Servo period
+check](ecatsetup.md#servo-period-check)).
+The measurements behind this advice: [Network drivers on the kernel
+master](measurements.md#network-drivers-on-the-kernel-master-2026-12-27).
 
 ### Install ecat
 
