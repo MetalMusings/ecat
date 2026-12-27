@@ -389,6 +389,11 @@ class TestEndToEnd(unittest.TestCase):
         self.assertIn("IRQ 126", found[0].evidence)
         self.assertEqual(sorted(found[0].keys), ["irq:125", "irq:126"])
         self.assertIn("irq-cpu: 3", found[0].action)
+        # IgH's kernel master has no irq-cpu: the rule is for the userspace master
+        with mock.patch.dict(os.environ, {"ECAT_MASTER": "kernel"}):
+            ctx = rtrules.evidence(inv, None)
+        self.assertTrue(ctx["kernel_master"])
+        self.assertNotIn("ethercat-nic-irq-cpu", [f.id for f in rtrules.analyse(ctx, self.rules)])
         # with irq-cpu set (on the real-time CPU), nothing to say, and the
         # general "move it off" rule leaves EtherCAT's card alone
         for irq in ("125", "126"):

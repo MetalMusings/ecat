@@ -3,7 +3,7 @@
 - id: ethercat-nic-irq-cpu
   title: "EtherCAT network card IRQs not on the real-time CPU"
   each: irqs
-  when: "ethercat and item.io_nic and not item.on_rt and rt_isolated and (item.nic_unthreaded or period_us is None or period_us <= 500 or (measured and late_max_us > 20))"
+  when: "ethercat and not kernel_master and item.io_nic and not item.on_rt and rt_isolated and (item.nic_unthreaded or period_us is None or period_us <= 500 or (measured and late_max_us > 20))"
   evidence: "IRQ {item.irq} ({item.name}) on CPU {item.affinity_text}; servo thread on CPU {rt_cpus_text}"
   keys: ["irq:{item.irq}"]
   gain: high

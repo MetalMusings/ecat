@@ -336,6 +336,11 @@ def load(dirs=None):
 # --------------------------------------------------------------------------
 # evidence: what the inventory and a run show, as names the rules use
 
+def _kernel_master():
+    from . import masterkind
+    return masterkind.is_kernel()
+
+
 def evidence(inv, run=None):
     """The context the rules are evaluated in."""
     d = inv.data
@@ -373,6 +378,8 @@ def evidence(inv, run=None):
         "nvme": d.get("nvme"), "default_route": d.get("default_route"),
         "io": io, "io_nics": io_nics, "mesa_eth": mesa, "ethtool": d.get("ethtool", True), "io_nics_text": ", ".join(io_nics),
         "ethercat": any("EtherCAT" in x for x in io), "parport": any("parport" in x for x in io),
+        # IgH's kernel master: no irq-cpu, no round trip measured (its drivers poll the card)
+        "kernel_master": _kernel_master(),
         "pstate": inv.fact("pstate").value if inv.fact("pstate") else None,
         "last_cpu": cpus[-1] if cpus else 0,
     }
@@ -620,6 +627,8 @@ def evidence(inv, run=None):
                one_wait_text=("" if wait is None or chosen == 1 else
                               "the input frame's wait taken as the round trip measured, %s µs" % wait
                               if ctx.get("rtt") and ctx.get("rtt_computer_median_us") else
+                              "the input frame's wait taken as 40 µs (IgH's kernel master does not measure the round trip)"
+                              if ctx.get("kernel_master") else
                               "the input frame's wait taken as 40 µs (measure the frames' round trip for this bus)"),
                send_max_us=round(tm["send-offset-max"] / 1000.0, 1) if tm.get("send-offset-max") else None,
                read_min_us=round(tm["read-offset-min"] / 1000.0, 1) if tm.get("read-offset-min") else None,

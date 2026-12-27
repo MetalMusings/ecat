@@ -3614,6 +3614,7 @@ enough: tillräckligt
 plenty: gott om
 'EtherCAT frames: %s': 'EtherCAT-ramar: %s'
 '%d cycles with a wrong working counter (%s a second), %d frames lost': '%d cykler med fel arbetsräknare (%s per sekund), %d ramar förlorade'
+'%d cycles with a wrong working counter (%s a second)': '%d cykler med fel arbetsräknare (%s per sekund)'
 'Network link lost during the run: %s': 'Nätverkslänken förlorades under körningen: %s'
 the master's transport cannot measure it: masterns transport kan inte mäta det
 the master cannot measure it (linuxcnc-ethercat-uspace 1.8 or newer is needed): mastern kan inte mäta det (linuxcnc-ethercat-uspace 1.8 eller nyare behövs)

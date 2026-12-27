@@ -3617,6 +3617,7 @@ enough: ausreichend
 plenty: reichlich
 'EtherCAT frames: %s': 'EtherCAT-Frames: %s'
 '%d cycles with a wrong working counter (%s a second), %d frames lost': '%d Zyklen mit falschem Working Counter (%s pro Sekunde), %d Frames verloren'
+'%d cycles with a wrong working counter (%s a second)': '%d Zyklen mit falschem Working Counter (%s pro Sekunde)'
 'Network link lost during the run: %s': 'Netzwerkverbindung während des Laufs verloren: %s'
 the master's transport cannot measure it: der Transport des Masters kann es nicht messen
 the master cannot measure it (linuxcnc-ethercat-uspace 1.8 or newer is needed): der Master kann es nicht messen (linuxcnc-ethercat-uspace 1.8 oder neuer nötig)

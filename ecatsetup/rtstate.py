@@ -41,6 +41,7 @@ class State:
     workbench: bool = False         # this window's workbench (or watching) runs the HAL
     free_master: bool = False       # the idle master (ec_master) runs
     kernel_master: bool = False     # the IgH kernel master holds a card
+    kernel_in_use: bool = False     # ecat runs on the kernel master (masterkind)
     all_op: bool = None             # ecat.all-op (with ecat)
     slaves: int = None              # ecat.slaves-responding
 
@@ -64,7 +65,7 @@ def _pin(name, run=None):
     return text or None
 
 
-def detect(workbench=False, free_master=None, linuxcnc=None, run=None, kernel_device=None):
+def detect(workbench=False, free_master=None, linuxcnc=None, run=None, kernel_device=None, kernel_in_use=None):
     """The State of this computer. free_master and linuxcnc as the window
     sees them (None: looked up here); run is halcmd's runner (tests)."""
     s = State()
@@ -86,6 +87,10 @@ def detect(workbench=False, free_master=None, linuxcnc=None, run=None, kernel_de
         free_master = masterlog.free_master_pid()
     s.free_master = bool(free_master)
     s.kernel_master = os.path.exists(kernel_device or KERNEL_MASTER_DEVICE)
+    if kernel_in_use is None:
+        from . import masterkind
+        kernel_in_use = masterkind.is_kernel()
+    s.kernel_in_use = bool(kernel_in_use)
     if s.ecat:
         op = _pin("ecat.all-op", run)
         s.all_op = None if op is None else op.upper() in ("TRUE", "1")
@@ -139,6 +144,8 @@ def cells(s, can_workbench=None):
     if s.level == CYCLE:
         two = Cell("ok", tr("OK"), tip=tr("the master runs cyclic"))
     elif s.free_master:
+        two = Cell("ok", tr("Master (idle)"), tip=held_text(s))
+    elif s.kernel_master and s.kernel_in_use:
         two = Cell("ok", tr("Master (idle)"), tip=held_text(s))
     elif s.kernel_master:
         two = Cell("warn", tr("Kernel master"), tip=tr(

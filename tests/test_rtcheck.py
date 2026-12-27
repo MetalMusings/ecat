@@ -1338,6 +1338,10 @@ Owner   Type  Dir                 Value  Name
         self.assertEqual(bus["turnaround"], {"2": 1, "3": 3})
         text = rtcheck.bus_text(bus)
         self.assertIn("120 cycles with a wrong working counter (2.0 a second), 2 frames lost", text)
+        with mock.patch.dict(os.environ, {"ECAT_MASTER": "kernel"}):    # it counts no lost frames
+            text = rtcheck.bus_text(bus)
+        self.assertIn("120 cycles with a wrong working counter (2.0 a second)", text)
+        self.assertNotIn("frames lost", text)
         self.assertIn("3 cycles in 3 of 4 samples", text)
         self.assertIsNone(rtcheck.bus_summary({}, after, [], 60.0))
         # kept in the saved run

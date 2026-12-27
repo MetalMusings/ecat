@@ -105,9 +105,10 @@ def run_measure(hal, seconds=4, steps=rtperiod.STEPS, skip=(), cancel_after=None
 
     with mock.patch.object(rtcheck, "hal_running", return_value=True), \
             mock.patch.object(rtperiod, "stop_load", side_effect=stop), \
-            mock.patch.object(rtcheck, "roundtrip_start", side_effect=rtcheck.RoundtripError("no master")):
+            mock.patch.object(rtcheck, "roundtrip_start", side_effect=rtcheck.RoundtripError("no master")) as rt:
         run = rtperiod.measure(seconds, progress=lambda t: None, hal=hal, load=load, clock=clock, wait=wait,
                                steps=steps)
+    run.roundtrip_asked = rt.called
     return run, stopped
 
 
@@ -212,6 +213,13 @@ class TestVerdict(unittest.TestCase):
 
 
 class TestMeasure(unittest.TestCase):
+
+    def test_the_kernel_master_is_not_asked_for_the_round_trip(self):
+        hal = FakeHal({"rest": 70, "memory": 98, "graphics": 95})
+        with mock.patch.dict(os.environ, {"ECAT_MASTER": "kernel"}):
+            run, _ = run_measure(hal, steps=("rest",))
+        self.assertFalse(run.roundtrip_asked)
+        self.assertIn("kernel master", run.rtt["error"])
 
     def test_the_n100_case(self):
         # as on the plasma cutter at 125 us: sent at 70 us at rest, 98 us under memory load, no cycle lost

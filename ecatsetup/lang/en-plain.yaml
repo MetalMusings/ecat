@@ -3611,6 +3611,7 @@ enough: enough
 plenty: plenty
 'EtherCAT frames: %s': 'EtherCAT messages: %s'
 '%d cycles with a wrong working counter (%s a second), %d frames lost': '%d cycles where not every device answered (%s a second), %d messages lost'
+'%d cycles with a wrong working counter (%s a second)': '%d cycles where not every device answered (%s a second)'
 'Network link lost during the run: %s': 'Network link lost during the run: %s'
 the master's transport cannot measure it: the master's transport cannot measure it
 the master cannot measure it (linuxcnc-ethercat-uspace 1.8 or newer is needed): the master cannot measure it (linuxcnc-ethercat-uspace 1.8 or newer is needed)

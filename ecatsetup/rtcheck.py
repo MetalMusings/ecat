@@ -1357,8 +1357,13 @@ def bus_detail(bus, period_us=None, rtt_us=None):
     turn = bus.get("turnaround") or {}
     n = sum(turn.values())
     tt = ", ".join(tr("%s cycles in %d") % (k, v) for k, v in sorted(turn.items()))
-    text = tr("%d cycles with a wrong working counter (%s a second), %d frames lost") % (
-        bus["wc_bad"], number_text(bus["wc_bad_per_s"]), bus["frames_lost"])
+    from . import masterkind
+    if masterkind.is_kernel():      # IgH's kernel master counts no lost frames
+        text = tr("%d cycles with a wrong working counter (%s a second)") % (
+            bus["wc_bad"], number_text(bus["wc_bad_per_s"]))
+    else:
+        text = tr("%d cycles with a wrong working counter (%s a second), %d frames lost") % (
+            bus["wc_bad"], number_text(bus["wc_bad_per_s"]), bus["frames_lost"])
     text += tr("; turn-around %s of %d samples") % (tt, n) if n else ""
     if bus.get("chosen") == 1:
         text += tr("; two frames a cycle, %d input frames late") % bus.get("input_late", 0)

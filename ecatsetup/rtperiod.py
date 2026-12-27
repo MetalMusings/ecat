@@ -358,7 +358,10 @@ def measure(seconds=60, progress=print, cancel=None, steps=STEPS, hal=None, load
     run = PeriodRun(period_ns / 1000.0)
     cpus = free_cpus()
     rt_on = False
-    if roundtrip:
+    from . import masterkind
+    if roundtrip and masterkind.is_kernel():
+        run.rtt = {"error": N_("IgH's kernel master cannot measure it")}
+    elif roundtrip:
         try:
             rtcheck.roundtrip_start()
             rt_on = True

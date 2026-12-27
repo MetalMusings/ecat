@@ -98,6 +98,14 @@ class TestCells(unittest.TestCase):
         c = rtstate.cells(rtstate.State(hal=True, linuxcnc="Mill"))[1]
         self.assertFalse(c.enabled)
 
+    def test_the_kernel_master_in_use_is_its_idle_master(self):
+        c = rtstate.cells(rtstate.State(kernel_master=True, kernel_in_use=True))[1]
+        self.assertEqual((c.kind, c.text), ("ok", "Master (idle)"))
+        self.assertIn("kernel master", c.tip)
+        with tempfile.NamedTemporaryFile() as dev:
+            s = rtstate.detect(free_master=0, linuxcnc="", run=halcmd(), kernel_device=dev.name, kernel_in_use=True)
+        self.assertTrue(s.kernel_in_use)
+
     def test_kernel_master_is_named(self):
         c = rtstate.cells(rtstate.State(kernel_master=True))[1]
         self.assertEqual((c.kind, c.action), ("warn", None))
