@@ -2395,9 +2395,11 @@ The code is in `ecatsetup/masterstart.py`.
 
 ### The kernel master's network driver
 
-- Use IgH's native driver when available (`ec_igc`, `ec_igb`, etc.).
+- Use IgH's native driver when available (`ec_igc`, `ec_igb`, `ec_r8169`, etc.).
 - Otherwise use `ec_generic` together with the system's normal network driver.
   For Realtek users, use the `r8168-dkms` driver.
+
+Measured drivers: [With IgH's kernel master](#with-ighs-kernel-master).
 
 ### When IgH's kernel master does not answer
 
@@ -5466,6 +5468,35 @@ same runs:
 - In both runs with the interrupt on CPU 3 the link to the first slave went down
   once for about 3 s (both drivers, only at rest). It was not seen without
   `tcpdump`, and its cause was not found; the starred values come from it.
+
+#### With IgH's kernel master
+
+The steps above are for the userspace master. With IgH's kernel master the
+driver decides. Measured on the same bus, IgH 1.7.0, 250 us, 50 s a run
+(2026-12-27); "read" is the time from the frame's send until its inputs are
+read:
+
+| Card | Driver | Turn-around 1 cycle | Turn-around 2 cycles |
+|---|---|---|---|
+| Intel i226 | `ec_igc` | fits: read 38 us, at most 75 | no fault |
+| Intel i226 | `ec_generic` + igc | 95 % of the input frames late | 9 bad cycles |
+| Intel i226 | `ec_generic` + igc, tuned | fits: read 46 us, at most 85 | no fault |
+| RTL8111 | `ec_r8169` | fits: read 40 us, at most 72 | no fault |
+| RTL8111 | `ec_generic` + r8169 | 4 585 bad cycles | 5 056 bad cycles |
+| RTL8111 | `ec_generic` + r8169, tuned | fits: read 46 us, at most 81 | no fault |
+| RTL8111 | `ec_generic` + r8168 | every input frame late | 7 bad cycles |
+| RTL8111 | `ec_generic` + r8168, tuned | every input frame late | no fault |
+
+Choose:
+
+- Intel i225/i226: `ec_igc`.
+- Realtek RTL8111/8168: `ec_r8169`.
+- `ec_generic` only when the card has no IgH driver. Tune it after each start:
+  the card's interrupt (Realtek: threaded NAPI and its `napi/<card>` thread)
+  on the servo thread's CPU at FIFO 99, and for igc `ethtool -C <card>
+  rx-usecs 0`.
+- `ec_generic` with `r8168`: turn-around 2 cycles only (round trip about
+  93 us).
 
 #### Why the frames and the servo thread can share a CPU
 

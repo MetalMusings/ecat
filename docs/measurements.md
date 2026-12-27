@@ -411,6 +411,7 @@ spare on this computer. Heavy load not tried.
     93 us round trip measured on 2026-11-29. Tuned it is clean at
     turn-around 2.
   - The tuning does not last over a reboot.
+  - Summary and choice in ecatsetup.md "With IgH's kernel master".
 
 ## Start time
 
