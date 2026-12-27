@@ -3598,6 +3598,19 @@ Measure your own:
    back one step. After a run that was good, use *Remember this period for the
    drives...* in the master's *Run*, so that the slave page knows it next time.
 
+#### Bus faster than the trajectory planner
+
+LinuxCNC can run the trajectory planner and the kinematics slower than the servo
+thread. Motion then interpolates between the planner's points in each servo
+period, so the bus and the drives get a new position every servo period. ecat
+needs no change for this. Not tried with ecat yet.
+
+1. Set `[EMCMOT]SERVO_PERIOD` to the bus period, for example `250000`.
+2. Set `[EMCMOT]TRAJ_PERIOD` to a multiple of it, for example `1000000`.
+3. Give it to motmod: `loadrt [EMCMOT]EMCMOT ... servo_period_nsec=[EMCMOT]SERVO_PERIOD traj_period_nsec=[EMCMOT]TRAJ_PERIOD`.
+4. Measure the drive's response on the *Response* card: the interpolation adds
+   delay.
+
 ### CiA 402 drives
 
 Status: first version, 2026-11-08. It has run a plasma cutter's LinuxCNC

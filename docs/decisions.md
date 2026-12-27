@@ -8,6 +8,14 @@ where something did. Grouped by subject; newest first within each group.
 
 ## Scope and architecture
 
+### No multi-rate bus in ecat (2026-12-27)
+
+A bus faster than motion needs no code in ecat. LinuxCNC's motmod runs the
+trajectory planner and the kinematics every `traj_period_nsec` and interpolates
+between their points in the servo thread; ecat runs in the servo thread at the
+bus period. The user closed the idea with a short note on how to do it
+(docs/ecatsetup.md "Bus faster than the trajectory planner").
+
 ### The SYNC1 shift apart from the SYNC1 cycle (2026-12-27)
 
 ecat gives `ecrt_slave_config_dc()` (n - 1) x SYNC0 as the SYNC1 cycle and the
