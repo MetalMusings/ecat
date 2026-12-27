@@ -760,3 +760,4 @@ IgH's kernel master cannot measure it: IgH:s kärn-MainDevice kan inte mäta det
 'the SII lists no EoE: the master cannot set the IP address': 'SII listar inte EoE: MainDevicen kan inte sätta IP-adressen'
 '%s is left down: give the computer''s address to reach the slave.': '%s lämnas nere: ange datorns adress för att nå SubDevicen.'
 'EoE: the card Network settings for EoE gives the slave an IP address (docs/ecatsetup.md, A device''s web page over EoE)': 'EoE: kortet Nätverksinställningar för EoE ger SubDevicen en IP-adress (docs/ecatsetup.md, A device''s web page over EoE)'
+'The linuxcnc-ethercat IgH master is installed: ecat runs on IgH 1.7 or the userspace master, not on it.': 'IgH-MainDevicen från linuxcnc-ethercat är installerad: ecat går på IgH 1.7 eller userspace-MainDevicen, inte på den.'
