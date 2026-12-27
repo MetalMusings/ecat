@@ -2395,9 +2395,9 @@ The code is in `ecatsetup/masterstart.py`.
 
 ### The kernel master's network driver
 
-- Use IgH's native driver when available (`ec_igc`, `ec_igb`, `ec_r8169`, etc.).
+- Use IgH's native driver when available (`ec_igc`, `ec_igb`, etc.).
+  For Realtek RTL8111/8168 cards, use `ec_r8169`.
 - Otherwise use `ec_generic` together with the system's normal network driver.
-  For Realtek users, use the `r8168-dkms` driver.
 
 Measured drivers: [With IgH's kernel master](#with-ighs-kernel-master).
 
