@@ -2569,6 +2569,7 @@ class TestWindow(WindowBase):
             self.assertNotIn("interface", w.session.cfg["master"])
         # both: the choice, written into the configuration
         with mock.patch.object(masterkind, "installed", lambda: ["uspace", "kernel"]), nodev, \
+                mock.patch.object(kernelmaster, "main_device", lambda: ("/etc/ethercat.conf", "c4:62:37:06:66:54")), \
                 mock.patch.object(kernelmaster, "loaded_drivers", lambda: []):
             w.session.cfg["master"].pop("variant", None)
             m.show_config()
