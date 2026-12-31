@@ -660,6 +660,7 @@ class TestKernelLog(unittest.TestCase):
                              (None, "no access"))
 
 
+@unittest.skipIf(gui is None, "no PyQt5")
 class TestCard(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

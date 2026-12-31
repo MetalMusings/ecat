@@ -3330,6 +3330,7 @@ class TestCompactForm(unittest.TestCase):
         w.deleteLater()
 
 
+@unittest.skipIf(gui is None, "PyQt5 is not installed")
 class TestMonitorRows(unittest.TestCase):
     """The Synchronization card's rows from the long-term monitoring pins."""
 
