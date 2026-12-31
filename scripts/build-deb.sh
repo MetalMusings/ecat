@@ -21,17 +21,17 @@
 # Build dependencies: build-essential git dpkg-dev libyaml-dev libmodbus-dev (C tests)
 #   LinuxCNC 2.10 or 2.9 (linuxcnc-uspace-dev, or a 2.10 run-in-place build: source
 #   its scripts/rip-environment first; halcompile must be on the PATH), and
-#   both masters' headers: linuxcnc-ethercat-uspace 1.7 or newer (in
-#   /opt/linuxcnc-ethercat-uspace/include) and IgH's libethercat-dev 1.6 or
+#   both masters' headers: linuxcnc-ethercat-uspace 1.11 or newer (in
+#   /opt/linuxcnc-ethercat-uspace/include) and IgH's libethercat-dev 1.7 or
 #   newer (ecrt.h in /usr/include, or IGH_INCLUDE); the package has both parts.
 
 set -euo pipefail
 
 PKG=linuxcnc-ecat
-BASE_VERSION=0.37
+BASE_VERSION=1.0
 MASTER=/opt/linuxcnc-ethercat-uspace
 MASTER_PKG=linuxcnc-ethercat-uspace
-MASTER_MIN=1.7
+MASTER_MIN=1.11
 # The oldest 2.9 a 2.9 package asks for (the user's decision, 2026-11-17:
 # Debian 13's own package; the HAL API is the same in the whole series).
 LINUXCNC29_MIN=2.9.4
@@ -195,7 +195,7 @@ Version: $VERSION
 Architecture: $ARCH
 Maintainer: $MAINTAINER
 Depends: $SHLIBS, python3, python3-yaml
-Recommends: python3-pyqt5, stress-ng, ethtool, $MASTER_PKG (>= $MASTER_MIN) | libethercat (>= 1.6)
+Recommends: python3-pyqt5, stress-ng, ethtool, $MASTER_PKG (>= $MASTER_MIN) | libethercat (>= 1.7)
 Section: misc
 Priority: optional
 Homepage: https://github.com/MetalMusings/ecat

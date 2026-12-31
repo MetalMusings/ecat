@@ -141,16 +141,16 @@ names it. `lcnc_env.series()` gives (2, 9) or (2, 10).
 - **The deb**: `scripts/build-deb.sh [-w] [-o DIR]`. Without `-w` it builds
   the committed state from a fresh clone; `-w` takes the working tree and puts
   `~dirty` after the date. It runs both test suites first, builds the loader
-  and both parts (it needs `linuxcnc-ethercat-uspace` 1.7 or newer and
-  `libethercat-dev`), checks that `ecat_kernel.so` needs no IgH symbol newer
-  than 1.6, and packages the component, EtherCAT Setup with its data folders
+  and both parts (it needs `linuxcnc-ethercat-uspace` 1.11 or newer and
+  `libethercat-dev` 1.7 or newer), checks that `ecat_kernel.so` needs no IgH symbol newer
+  than 1.7, and packages the component, EtherCAT Setup with its data folders
   and the documents (for the Help tab).
   - The series comes from the LinuxCNC it builds against: a run-in-place
     tree's `VERSION`, else `linuxcnc-uspace-dev`'s version. A 2.9 package has
     `+lcnc2.9` in its version and depends on `linuxcnc-uspace (>= 1:2.9.4)`,
     `(<< 1:2.10~)`; build it in a shell without the run-in-place environment.
-  - No master is a dependency: `Recommends: linuxcnc-ethercat-uspace (>= 1.7) |
-    libethercat (>= 1.6)`.
+  - No master is a dependency: `Recommends: linuxcnc-ethercat-uspace (>= 1.11) |
+    libethercat (>= 1.7)`.
   - Version: `<BASE_VERSION>+gitYYYYMMDD[~dirty].<rev>[+lcnc2.9]~debianNN`,
     the date in UTC. `BASE_VERSION` is in `scripts/build-deb.sh`.
 - **The archive for a run-in-place LinuxCNC**: after

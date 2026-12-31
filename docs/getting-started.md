@@ -291,10 +291,8 @@ To find the cause:
 The userspace master runs inside LinuxCNC (or the workbench) only: no kernel
 module, no service, nothing starts at boot. Everything above applies, except:
 
-**Install** `linuxcnc-ethercat-uspace` 1.7 or newer from the master's
-[releases](https://github.com/MetalMusings/ethercat/releases), before ecat. Use
-1.9 or newer for a servo period under 1 ms ([The master's own traffic at short
-periods](ecatsetup.md#the-masters-own-traffic-at-short-periods)).
+**Install** `linuxcnc-ethercat-uspace` 1.11 or newer from the master's
+[releases](https://github.com/MetalMusings/ethercat/releases), before ecat.
 
 ```
 sudo apt install ./linuxcnc-ethercat-uspace_*_amd64.deb

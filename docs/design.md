@@ -106,7 +106,7 @@ Which part:
 3. with both, the kernel master's while `/dev/EtherCAT0` exists.
 
 A part whose master library is missing does not open (dlopen names it); the
-kernel part refuses IgH before 1.6 (`ecrt_version_magic()`). The package
+kernel part refuses IgH before 1.7 (`ecrt_version_magic()`). The package
 contains all three files and only recommends the masters. What the kernel
 master lacks, and how ecat makes up for it, is in [The IgH kernel
 master](#the-igh-kernel-master).

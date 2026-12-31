@@ -33,7 +33,7 @@ on:
     inputs:
       master_release:
         description: uspace-v* release of MetalMusings/ethercat with the master package (1.7 or later)
-        default: uspace-v1.11
+        default: uspace-v1.12
   push:
     tags: ['ecat-v*']
 
@@ -41,7 +41,7 @@ permissions:
   contents: read
 
 env:
-  MASTER_RELEASE: ${{ inputs.master_release || 'uspace-v1.11' }}
+  MASTER_RELEASE: ${{ inputs.master_release || 'uspace-v1.12' }}
   LINUXCNC_COMMIT: 412091e3c2301515101227ea001925eeca0578f1  # 2.10.0~pre2-673, 2026-12-02
 
 jobs:
@@ -96,9 +96,9 @@ jobs:
           curl -fsSL -o /tmp/master.deb "$url"
           apt-get install -y --no-install-recommends /tmp/master.deb
 
-      # ecat_kernel.so: IgH's kernel master's headers and library (1.6 or newer)
+      # ecat_kernel.so: IgH's kernel master's headers and library (1.7 or newer)
       # from EtherLab's repository; build-deb.sh checks that the part needs
-      # nothing newer than IgH 1.6
+      # nothing newer than IgH 1.7
       - name: IgH's libethercat-dev from EtherLab
         run: |
           apt-get install -y --no-install-recommends gnupg
@@ -195,9 +195,9 @@ jobs:
           curl -fsSL -o /tmp/master.deb "$url"
           apt-get install -y --no-install-recommends /tmp/master.deb
 
-      # ecat_kernel.so: IgH's kernel master's headers and library (1.6 or newer)
+      # ecat_kernel.so: IgH's kernel master's headers and library (1.7 or newer)
       # from EtherLab's repository; build-deb.sh checks that the part needs
-      # nothing newer than IgH 1.6
+      # nothing newer than IgH 1.7
       - name: IgH's libethercat-dev from EtherLab
         run: |
           apt-get install -y --no-install-recommends gnupg
@@ -254,4 +254,4 @@ jobs:
             --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}
-          INSTALL: "ecat for LinuxCNC 2.10 and 2.9. **Run-in-place LinuxCNC** (there are no 2.10 packages yet): unpack ecat-rip-*-debian12 or -debian13.tar.gz and run ./install. It installs ecat.so for LinuxCNC ${{ env.LINUXCNC_COMMIT }} (2.10.0~pre2-673) and EtherCAT Setup, and refuses another LinuxCNC (see docs/development.md for building ecat for it). **With a LinuxCNC 2.10 package:** the linuxcnc-ecat .deb without +lcnc2.9. **LinuxCNC 2.9 (2.9.4 or newer, Debian's or linuxcnc.org's packages):** the linuxcnc-ecat .deb with +lcnc2.9 in its name, for Debian 12 or 13. All need an EtherCAT master: linuxcnc-ethercat-uspace 1.7 or newer from [MetalMusings/ethercat](https://github.com/MetalMusings/ethercat/releases) (built against ${{ env.MASTER_RELEASE }}), or IgH's kernel master 1.6 or newer (libethercat, ethercat.service) set up on the computer; with both installed, the configuration chooses (master: variant). The window, ecatsetup --gui, needs python3-pyqt5. To try ecat without disturbing your setup: [getting started](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/docs/getting-started.md). See the [README](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/README.md)."
+          INSTALL: "ecat for LinuxCNC 2.10 and 2.9. **Run-in-place LinuxCNC** (there are no 2.10 packages yet): unpack ecat-rip-*-debian12 or -debian13.tar.gz and run ./install. It installs ecat.so for LinuxCNC ${{ env.LINUXCNC_COMMIT }} (2.10.0~pre2-673) and EtherCAT Setup, and refuses another LinuxCNC (see docs/development.md for building ecat for it). **With a LinuxCNC 2.10 package:** the linuxcnc-ecat .deb without +lcnc2.9. **LinuxCNC 2.9 (2.9.4 or newer, Debian's or linuxcnc.org's packages):** the linuxcnc-ecat .deb with +lcnc2.9 in its name, for Debian 12 or 13. All need an EtherCAT master: linuxcnc-ethercat-uspace 1.11 or newer from [MetalMusings/ethercat](https://github.com/MetalMusings/ethercat/releases) (built against ${{ env.MASTER_RELEASE }}), or IgH's kernel master 1.7 or newer (libethercat, ethercat.service) set up on the computer; with both installed, the configuration chooses (master: variant). The window, ecatsetup --gui, needs python3-pyqt5. To try ecat without disturbing your setup: [getting started](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/docs/getting-started.md). See the [README](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/README.md)."

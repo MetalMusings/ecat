@@ -2409,7 +2409,7 @@ in order:
    update): `dkms status`.
 2. `ec_master` is not loaded: `ethercat.service` failed (its last log lines,
    read with `sudo -n`), was not started, or the userspace master has the card.
-3. IgH older than 1.6 is loaded.
+3. IgH older than 1.7 is loaded.
 4. `/dev/EtherCAT0` is missing.
 5. `MASTER0_DEVICE` is not set.
 6. The master waits for its network card:
